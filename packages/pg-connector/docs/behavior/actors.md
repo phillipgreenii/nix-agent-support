@@ -6,17 +6,17 @@ actors (method `INV-13`).
 
 ## Principals (human or agent)
 
-- **`ACTOR-OP` — Operator** <!-- uuid: d92e6141-e897-4806-9b45-88511cd8e25b --> — a **principal —
+- **`ACTOR-CONNECTOR-OP` — Operator** <!-- uuid: d92e6141-e897-4806-9b45-88511cd8e25b --> — a **principal —
   a human or an agent/automation** — that authors the `connector.<type>` registry (plus the
   separate `attention.sources`/`search.sources` keys), invokes the `pg-connector` CLI to read and
   write `pr`/`issue`/`ci`/`scm` state or fan a cross-cutting `attention list`/`search <query>`
   call out across every registered source, checks auth/config health
   (`auth status`, `config validate`), and chooses the CLI's presentation mode
-  (`--output json|human`). Works through `INTF-CLI`, which is drivable by either a human at a
+  (`--output json|human`). Works through `INTF-CONNECTOR-CLI`, which is drivable by either a human at a
   terminal or a script/subprocess (a pg-router role, a review-orchestrator tool, …) — pg-connector
   draws no distinction between the two. This actor also covers the **backend-implementer** role:
   building a Tier-2 backend against a capability's Provider interface and the wire protocol is
-  `ACTOR-OP` acting in that capacity, not a second actor — the same convention this set's sibling
+  `ACTOR-CONNECTOR-OP` acting in that capacity, not a second actor — the same convention this set's sibling
   `pg-router` behavior-docs set applies to its own operator/implementer split.
 
 ## System actors (participants behind interfaces)

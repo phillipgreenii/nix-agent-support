@@ -2,7 +2,7 @@
 // entity/capability" packet on top of the Tier-1 core's registry/dispatcher
 // and outcome-reporting helper. pg-connector remains the only user-facing
 // CLI surface — pr is one of its verb groups, never a separate binary
-// (interfaces.md's INTF-CLI).
+// (interfaces.md's INTF-CONNECTOR-CLI).
 //
 // show is a targeted, id-keyed op dispatched via cache_dispatch.go's
 // dispatchShowWithCache (phase 14, bead pg2-2j5ac.42.2), which mirrors

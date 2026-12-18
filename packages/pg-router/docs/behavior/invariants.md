@@ -319,7 +319,12 @@ sequenceDiagram
   class `unavailable` (the test that decides a router re-run) and that none of the above claims is
   counted with `reason="upstream-unavailable"`, ranking below `usage-limit`; it is excluded from the
   residual failure-rate alert, has no alert of its own, and remains visible as its own series
-  (`DEC-OBS-3`, amended). **A failure before a handler's
+  (`DEC-OBS-3`, amended). A dispatch for an `issue.changed` event that **ended failed** (the role's
+  bounded re-run and the event's window are spent, or the failure is deterministic) is counted once,
+  when it ends, in a per-event series by event type and role, and **MUST** page, because the core
+  does not run that event again until the issue next changes; this realizes item 4 of `INV-ICD-21`,
+  which the connector set owns, and an event the core re-runs is not counted until its last attempt
+  ends. **A failure before a handler's
   payload is ready is a pre-accept decline, never an accepted failure.** A participant that cannot
   bring its payload to the point where it has taken over the work (a launch that fails, times out
   or dies before it is ready) **MUST** answer the offer with a decline, not with a handler error,

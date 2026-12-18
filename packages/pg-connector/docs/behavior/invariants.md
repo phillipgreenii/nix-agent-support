@@ -412,7 +412,7 @@ close children first or use --force to override`).
   MUST fully match its declared pattern or the call is `invalid_argument`. A request cannot declare
   a parameter, add an expression or change a pattern.
 
-  The umbrella's own `list` fan-out (`INTF-CLI`) treats one backend answering
+  The umbrella's own `list` fan-out (`INTF-CONNECTOR-CLI`) treats one backend answering
   `query_not_recognized` as "not applicable to this backend": skip it, report it in `sources[]` as
   `disabled`, and exclude it from degraded-outcome accounting (`INV-EXIT-2`'s same rule, applied
   here) — a fan-out where at least one OTHER backend recognizes the name is still exit-0 success.
@@ -429,7 +429,7 @@ close children first or use --force to override`).
   (exactly zero or one). Every registry entry MUST be either a bare backend binary name or an
   instance `{name, command}` as stated in `INV-REG-4` — there MUST be no `exec:`-prefix or other
   built-in/external distinction, because nothing is compiled into the umbrella itself
-  (`GOAL-MIN-1`). (`thread` is also list-valued in practice but, as of this
+  (`GOAL-CONNECTOR-MIN-1`). (`thread` is also list-valued in practice but, as of this
   writing, is missing from this enumeration — a pre-existing gap this rule's own text has not yet
   been updated to close.)
 - **`INV-REG-2`** <!-- uuid: 6ea815c2-293c-40ca-93d7-2d8cc1b73b93 --> — A **targeted** op MUST
@@ -968,7 +968,7 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
 
 An issue dependency is a typed, directed edge between two issues of ONE issue backend:
 `{from, to, type}` reads "`from` depends on `to`". These rules govern the `issue` capability's
-dependency writes and the typed read of them (`STORY-OP-16`, `USECASE-ISSUE-DEPENDENCY-WRITE`).
+dependency writes and the typed read of them (`STORY-CONNECTOR-OP-16`, `USECASE-ISSUE-DEPENDENCY-WRITE`).
 
 - **`INV-DEP-1`** <!-- uuid: 1213641e-5858-43c5-8cfe-4210f10ab02d --> — A backend that supports dependencies MUST declare the
   dependency types it accepts under `capabilities.vocabulary.dependency_types`, the way it
@@ -1103,7 +1103,7 @@ such a backend appends to its change feed, so a change consumer (`USECASE-POLL-C
 flooded with events for issues nobody asked to follow. The rules keep the ids they were first
 written under (the `INV-ICD` family); a number missing from the sequence is not defined here. The Jira
 backend's own realization is in its set (`INV-JIRA-FRESH-3`, `INV-JIRA-WRITE-2`). These rules serve
-`STORY-OP-18` and are traced by `USECASE-ISSUE-CHANGE-EMISSION`.
+`STORY-CONNECTOR-OP-18` and are traced by `USECASE-ISSUE-CHANGE-EMISSION`.
 
 - **`INV-ICD-1`** <!-- uuid: 05c1520c-f46a-495b-b8a8-c7f2c0854262 --> — The `issue` entity of a
   backend that reports changes MUST carry a **comment summary**, the count of comments and the time
@@ -1183,7 +1183,7 @@ backend's own realization is in its set (`INV-JIRA-FRESH-3`, `INV-JIRA-WRITE-2`)
 
 ## Goal
 
-- **`GOAL-MIN-1`** <!-- uuid: 5cc7f9a5-54a9-4bb9-93a6-09179abc65e8 --> — Keep the umbrella
+- **`GOAL-CONNECTOR-MIN-1`** <!-- uuid: 5cc7f9a5-54a9-4bb9-93a6-09179abc65e8 --> — Keep the umbrella
   **minimal**: anything specific to a backend or an external system belongs behind `INTF-WIRE`,
   realized inside a Tier-2 backend, never in the umbrella. Adding a backend is therefore
   configuration (one `connector.<type>` registry line) and MUST NOT require an umbrella code

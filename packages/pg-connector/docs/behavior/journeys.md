@@ -8,40 +8,40 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
 
 ## User stories
 
-**Operator (`ACTOR-OP`)**
+**Operator (`ACTOR-CONNECTOR-OP`)**
 
-- **`STORY-OP-1`** <!-- uuid: 359d0179-476e-4f95-9ac2-b157a6979f95 --> — configure the
+- **`STORY-CONNECTOR-OP-1`** <!-- uuid: 359d0179-476e-4f95-9ac2-b157a6979f95 --> — configure the
   `connector.<type>` registry once and use one umbrella for every entity type, so no tool talks
   to GitHub/Jira/beads/git directly, and adding a backend never touches the umbrella's own code.
   _(→ `USECASE-CREATE-BACKEND`, `USECASE-REGISTER-BACKEND`; `INV-CAP-1`, `INV-REG-1`,
-  `GOAL-MIN-1`.)_
-- **`STORY-OP-2`** <!-- uuid: 48c85fad-4c27-4118-9d4b-f5e290c85479 --> — get one command's read
+  `GOAL-CONNECTOR-MIN-1`.)_
+- **`STORY-CONNECTOR-OP-2`** <!-- uuid: 48c85fad-4c27-4118-9d4b-f5e290c85479 --> — get one command's read
   on every registered backend's auth and capability/schema health, so I know a backend is usable
   before relying on it rather than after a call fails against it. _(→ `USECASE-FANOUT-CALL`;
   `INV-AUTH-1`, `INV-VER-1`, `INV-OUT-1`.)_
-- **`STORY-OP-3`** <!-- uuid: 4598e6fc-2c4f-4ce8-9d7b-a303ebb61b6b --> — get a distinguishable
+- **`STORY-CONNECTOR-OP-3`** <!-- uuid: 4598e6fc-2c4f-4ce8-9d7b-a303ebb61b6b --> — get a distinguishable
   partial-vs-total failure on a multi-backend fan-out, so automation can gate on more than a bare
   pass/fail. _(→ `USECASE-FANOUT-CALL`; `INV-EXIT-1`, `INV-EXIT-2`, `INV-OUT-1`.)_
-- **`STORY-OP-4`** <!-- uuid: 79b4c6aa-02c1-43df-9982-5b3806059801 --> — get a definitive
+- **`STORY-CONNECTOR-OP-4`** <!-- uuid: 79b4c6aa-02c1-43df-9982-5b3806059801 --> — get a definitive
   not-found answer for one PR/issue/run/worktree without that reading as a broken backend, so I
   can script around a real negative without a false alarm. _(→ `USECASE-TARGETED-CALL`;
   `INV-EXIT-1`, `INV-ERR-1`, `INV-ERR-2`.)_
-- **`STORY-OP-5`** <!-- uuid: 97f957bf-7b32-4e52-bdff-e69d0837cb8c --> — implement a new Tier-2
+- **`STORY-CONNECTOR-OP-5`** <!-- uuid: 97f957bf-7b32-4e52-bdff-e69d0837cb8c --> — implement a new Tier-2
   backend for a capability by speaking one small wire protocol and implementing one small Go
   interface, never touching the umbrella's own code, and never reaching back into the umbrella or
   a sibling backend to get data my own backend needs. _(→ `USECASE-CREATE-BACKEND`; `INV-CAP-1`,
-  `INV-WIRE-1`, `INV-WIRE-2`, `INV-COMP-1`, `GOAL-MIN-1`.)_
-- **`STORY-OP-6`** <!-- uuid: 6699bfda-f2ca-4c6b-b113-7ea7a1157631 --> — get the same call
+  `INV-WIRE-1`, `INV-WIRE-2`, `INV-COMP-1`, `GOAL-CONNECTOR-MIN-1`.)_
+- **`STORY-CONNECTOR-OP-6`** <!-- uuid: 6699bfda-f2ca-4c6b-b113-7ea7a1157631 --> — get the same call
   rendered either as the stable JSON envelope my scripts already parse, or as readable text for
   my own terminal, chosen explicitly rather than guessed from my environment. _(→
   `USECASE-CHOOSE-OUTPUT`; `INV-OUT-2`.)_
-- **`STORY-OP-7`** <!-- uuid: 1a6e9d34-8c52-4f71-b3a9-6d8e2c5f9a17 --> — enumerate every `pr`/
+- **`STORY-CONNECTOR-OP-7`** <!-- uuid: 1a6e9d34-8c52-4f71-b3a9-6d8e2c5f9a17 --> — enumerate every `pr`/
   `issue` entity matching a named query I define once in config, fanned out across every backend
   that recognizes it, without the umbrella ever needing to know what that query means to each
   backend's own system — and get a clear, distinct signal (never a crash or an empty result) when
   I name a query no backend recognizes. _(→ `USECASE-NAMED-QUERY-CALL`; `INV-WIRE-3`,
   `INV-STATE-1`, `INV-ERR-3`.)_
-- **`STORY-OP-8`** <!-- uuid: 4fe4ecd0-7cca-49a3-b15e-9b9b20d78d5f --> — get one deduped,
+- **`STORY-CONNECTOR-OP-8`** <!-- uuid: 4fe4ecd0-7cca-49a3-b15e-9b9b20d78d5f --> — get one deduped,
   severity-ranked view of everything my registered attention sources raise (a source decides
   for itself what it contributes, so an entity backend need not contribute entity attention),
   and one search query answered across every registered source grouped by where each result came
@@ -50,71 +50,71 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   `USECASE-CROSSCUT-FANOUT-CALL`; `INV-REG-3`, `INV-ATTN-1`, `INV-ATTN-GROUP-1`, `INV-ATTN-CONTENT-1`,
   `INV-SEARCH-1`.)_
 
-- **`STORY-OP-9`** <!-- uuid: 9aa838f2-a978-4842-a33d-3ec21dedc9e6 --> — read what is currently firing (and, for triage, what
+- **`STORY-CONNECTOR-OP-9`** <!-- uuid: 9aa838f2-a978-4842-a33d-3ec21dedc9e6 --> — read what is currently firing (and, for triage, what
   fired within a window) from every registered alert backend through the same umbrella, and tell
   "nothing is firing" apart from "I could not find out" without inspecting an empty list. _(→
   `USECASE-ALERT-READ`; `INV-ALERT-1`, `INV-ALERT-5`, `INV-ALERT-7`, `INV-OUT-1`.)_
-- **`STORY-OP-10`** <!-- uuid: bb3b0ee0-1e88-4311-8a0d-b7c8a8d34bec --> — learn that a connector is
+- **`STORY-CONNECTOR-OP-10`** <!-- uuid: bb3b0ee0-1e88-4311-8a0d-b7c8a8d34bec --> — learn that a connector is
   unhealthy from that connector's own logs, metrics and alert rules, and learn what deserves my
   attention from the attention feed, so the feed never fills with tool-health items or repeats a
   fact an alert already raised. _(→ `USECASE-BACKEND-OBSERVABILITY`; `INV-ATTN-CONTENT-1`,
   `INV-CONOBS-1`, `INV-CONOBS-2`, `INV-CONOBS-3`, `INV-CONOBS-4`.)_
-- **`STORY-OP-11`** <!-- uuid: 8635a83d-372a-4e1f-934a-cf0de20865da --> — save a finished review
+- **`STORY-CONNECTOR-OP-11`** <!-- uuid: 8635a83d-372a-4e1f-934a-cf0de20865da --> — save a finished review
   at the commit I reviewed even though the PR has since moved on, so the comments sit on the lines I
   actually read and a later review of the new head is still seen as needed, and be told plainly
   when the commit I name is not one the PR has. _(→ `USECASE-TARGETED-CALL`; `INV-REVHEAD-1`,
   `INV-REVHEAD-2`, `INV-REVHEAD-3`.)_
-- **`STORY-OP-12`** <!-- uuid: eced1e3e-d6a9-4ff5-9081-24442d63e4e4 --> — poll what changed for a
+- **`STORY-CONNECTOR-OP-12`** <!-- uuid: eced1e3e-d6a9-4ff5-9081-24442d63e4e4 --> — poll what changed for a
   query from a backend that decides for itself what changed, receiving every change at least once
   and acknowledging only what I have actually received, and — when that backend's daemon is down —
   get a clear, retryable `unavailable` that names where to look rather than an empty "nothing
   changed" or old content the umbrella does not hold. _(→ `USECASE-POLL-CHANGES`,
   `USECASE-DAEMON-DOWN-READ`; `INV-CACHE-9`, `INV-LEDGER-FRESH-5`, `INV-ERR-1`, `INV-EXIT-1`.)_
-- **`STORY-OP-13`** <!-- uuid: a260725e-4e73-4368-b752-046812439ff9 --> — read the same PR or
+- **`STORY-CONNECTOR-OP-13`** <!-- uuid: a260725e-4e73-4368-b752-046812439ff9 --> — read the same PR or
   issue repeatedly without every reader calling its origin, and be told for each answer whether it
   came from the origin or from a cache entry and how old it is, so a cache never passes stale
   content off as current, and so a PR or issue I have just changed through the umbrella reads back
   as changed rather than as its pre-write copy. _(→ `USECASE-CACHED-READ`; `INV-CACHE-4`,
   `INV-CACHE-5`, `INV-CACHE-10`, `INV-LEDGER-FRESH-2`, `INV-LEDGER-FRESH-4`, `INV-ASOF-1`, `INV-ASOF-2`.)_
-- **`STORY-OP-14`** <!-- uuid: a8d513e2-b211-40f8-8d0b-9f13239f48ad --> — see my calendar in the
+- **`STORY-CONNECTOR-OP-14`** <!-- uuid: a8d513e2-b211-40f8-8d0b-9f13239f48ad --> — see my calendar in the
   attention feed so that a meeting stands out as it nears and while it runs, at a level that
   follows the clock alone and never my guess at its importance. _(→ `USECASE-CALENDAR-ATTENTION`;
   `INV-CAL-2`, `INV-CAL-3`, `INV-CAL-4`, `INV-CAL-6`.)_
-- **`STORY-OP-15`** <!-- uuid: 4778d7fa-0a22-4142-9aef-754c2e469909 --> — read and sort my mail
+- **`STORY-CONNECTOR-OP-15`** <!-- uuid: 4778d7fa-0a22-4142-9aef-754c2e469909 --> — read and sort my mail
   through the umbrella knowing that nothing in the stack, whatever its name, can delete a message,
   and that mail does not add items to the attention feed on its own. _(→ `USECASE-MAIL-READ`;
   `INV-MAIL-1`, `INV-MAIL-3`, `INV-MAIL-4`.)_
-- **`STORY-OP-16`** <!-- uuid: 4d4afc24-d415-4a9c-be2d-99995da232c2 --> — record that one issue is blocked by (or otherwise
+- **`STORY-CONNECTOR-OP-16`** <!-- uuid: 4d4afc24-d415-4a9c-be2d-99995da232c2 --> — record that one issue is blocked by (or otherwise
   related to) another through the umbrella, in the issue's own tracker, and be told plainly when
   the backend cannot hold such a link, so no edge is ever silently dropped and a request that
   needs a person is handed over by labelling, not by an invented edge. _(→
   `USECASE-ISSUE-DEPENDENCY-WRITE`; `INV-DEP-1`, `INV-DEP-2`, `INV-DEP-3`, `INV-DEP-4`,
   `INV-DEP-5`, `INV-DEP-6`, `INV-DEP-7`.)_
-- **`STORY-OP-17`** <!-- uuid: 08efe028-acf5-405a-873c-880df4a1714a --> — as the implementer of a daemon-backed backend, build its
+- **`STORY-CONNECTOR-OP-17`** <!-- uuid: 08efe028-acf5-405a-873c-880df4a1714a --> — as the implementer of a daemon-backed backend, build its
   change feed on the one shared change engine by writing only its own registration, so every such
   backend polls, acknowledges, baselines and migrates its store the same way and none can drift
   from another or from the rules a consumer already relies on. _(→ `USECASE-SHARED-CHANGE-ENGINE`;
   `INV-HOIST-1`, `INV-HOIST-8`, `INV-HOIST-9`, `INV-HOIST-11`, `INV-HOIST-13`, `INV-HOIST-15`,
   `INV-HOIST-16`, `INV-HOIST-17`, `INV-HOIST-18`, `INV-HOIST-20`, `INV-HOIST-21`, `INV-HOIST-25`,
   `INV-HOIST-26`.)_
-- **`STORY-OP-18`** <!-- uuid: 1f0d585b-86a2-4605-93fd-cff620d4f8eb --> — choose which issues are
+- **`STORY-CONNECTOR-OP-18`** <!-- uuid: 1f0d585b-86a2-4605-93fd-cff620d4f8eb --> — choose which issues are
   followed and be told exactly once when a followed issue really changes (a comment, a label or a
   close included), never for one that has not changed, with the load on the tracker bounded and a
   followed issue that stops being observed raised as an alert, so the role that acts on changes is
   not flooded and not left blind. _(→ `USECASE-ISSUE-CHANGE-EMISSION`; `INV-ICD-1`, `INV-ICD-3`,
   `INV-ICD-5`, `INV-ICD-9`, `INV-ICD-13`, `INV-ICD-14`, `INV-ICD-15`, `INV-ICD-21`.)_
-- **`STORY-OP-19`** <!-- uuid: 6a0f1c2e-3b7d-4e58-9c41-0d2b8f7a5e13 --> — ask a work router, through the same umbrella and without reading its log files, how its roles have been working over a window: the dispatch records filtered by role, time and outcome, and per role the dispatches, errors by failure class, re-runs and result verbs, with an unreadable log shown as unknown rather than as an empty list. _(→ `USECASE-ROUTER-READ`; `INV-ROUTER-1`, `INV-ROUTER-2`, `INV-ROUTER-3`, `INV-OUT-1`.)_
+- **`STORY-CONNECTOR-OP-19`** <!-- uuid: 6a0f1c2e-3b7d-4e58-9c41-0d2b8f7a5e13 --> — ask a work router, through the same umbrella and without reading its log files, how its roles have been working over a window: the dispatch records filtered by role, time and outcome, and per role the dispatches, errors by failure class, re-runs and result verbs, with an unreadable log shown as unknown rather than as an empty list. _(→ `USECASE-ROUTER-READ`; `INV-ROUTER-1`, `INV-ROUTER-2`, `INV-ROUTER-3`, `INV-OUT-1`.)_
 
 ## Journey
 
-### `JOURNEY-FLOW` — the end-to-end arc, and one call's life along it <!-- uuid: 49d62f4d-4f8c-4335-8b24-266d0e6ca63a -->
+### `JOURNEY-CONNECTOR-FLOW` — the end-to-end arc, and one call's life along it <!-- uuid: 49d62f4d-4f8c-4335-8b24-266d0e6ca63a -->
 
-**Actors:** `ACTOR-OP`, `ACTOR-BACKEND`.
+**Actors:** `ACTOR-CONNECTOR-OP`, `ACTOR-BACKEND`.
 **Level:** summary.
 **Intent:** tell the whole arc once — how the use cases compose, and what becomes of one CLI
 invocation as it travels from the operator to a registered backend and back.
 _Requires:_ `INV-CAP-1`, `INV-WIRE-1`, `INV-REG-1`, `INV-REG-2`, `INV-EXIT-1`, `INV-OUT-1`,
-`GOAL-MIN-1`.
+`GOAL-CONNECTOR-MIN-1`.
 _Includes:_ `USECASE-CREATE-BACKEND`, `USECASE-REGISTER-BACKEND`, `USECASE-TARGETED-CALL`,
 `USECASE-FANOUT-CALL`, `USECASE-CHOOSE-OUTPUT`, `USECASE-POLL-CHANGES`, `USECASE-DAEMON-DOWN-READ`.
 
@@ -159,13 +159,13 @@ sequenceDiagram
 
 ### `USECASE-CREATE-BACKEND` — implement a Tier-2 backend for one capability <!-- uuid: da0238bf-1142-4c94-84e1-418457911e72 -->
 
-**Actors:** `ACTOR-OP` (as the backend's implementer), `ACTOR-BACKEND`.
+**Actors:** `ACTOR-CONNECTOR-OP` (as the backend's implementer), `ACTOR-BACKEND`.
 **Level:** user-goal.
 **Preconditions:** none.
 **Intent:** build a Tier-2 backend against exactly one capability's Provider interface and
 `INTF-WIRE`'s common wire contract, so the umbrella can dispatch to it without any code change of
 its own.
-_Requires:_ `INV-CAP-1`, `INV-WIRE-1`, `INV-WIRE-2`, `INV-AUTH-1`, `INV-COMP-1`, `GOAL-MIN-1`.
+_Requires:_ `INV-CAP-1`, `INV-WIRE-1`, `INV-WIRE-2`, `INV-AUTH-1`, `INV-COMP-1`, `GOAL-CONNECTOR-MIN-1`.
 
 **Flow.** The implementer picks exactly one capability (`pr`, `issue`, `ci`, or `scm`) and
 implements that capability's own small Go Provider interface (never a monolithic
@@ -201,7 +201,7 @@ Extensions:
 
 ### `USECASE-SHARED-CHANGE-ENGINE` — give a daemon-backed backend its change feed from the shared change engine <!-- uuid: 81ea7cce-5034-4cd8-8226-2f33ebe696ac -->
 
-**Actors:** `ACTOR-OP` (as the backend's implementer), `ACTOR-BACKEND`.
+**Actors:** `ACTOR-CONNECTOR-OP` (as the backend's implementer), `ACTOR-BACKEND`.
 **Level:** user-goal.
 **Preconditions:** the backend is daemon-backed and declares `owns_changes`.
 **Intent:** decide what changed, keep one cursor per consumer and answer `changes` and
@@ -231,7 +231,7 @@ Extensions:
 
 ### `USECASE-REGISTER-BACKEND` — register an implemented backend under `connector.<type>` <!-- uuid: 0fdc74b6-b29f-4518-b3fc-2e75f150944e -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** the backend has been implemented (`USECASE-CREATE-BACKEND`).
 **Intent:** put an implemented backend's binary name into the `connector.<type>` registry so the
@@ -262,7 +262,7 @@ Extensions:
 
 ### `USECASE-TARGETED-CALL` — invoke a targeted op and read its outcome <!-- uuid: e799d106-9348-4dcc-be8c-cc36111f8823 -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** the target capability's registry entry resolves to exactly one backend, or —
 for an **id-keyed** op — to more than one, resolved via the try-each policy below
@@ -316,7 +316,7 @@ Extensions:
 
 ### `USECASE-FANOUT-CALL` — invoke a fan-out op across every registered backend and read its outcome <!-- uuid: f325a8b7-c43f-4b97-839f-2e32871a68d7 -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** none — a fan-out MAY run against zero registered backends (reported as total
 failure, `INV-EXIT-1`) rather than requiring any minimum registration.
@@ -361,7 +361,7 @@ Extensions:
 
 ### `USECASE-NAMED-QUERY-CALL` — invoke `list` by name and read a distinct unrecognized-query signal <!-- uuid: 2e7c9a41-5b83-4f96-a1d2-8e3c6b9f4d70 -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** the operator has authored a `backends.<binary>.queries.<name>` block for at
 least one registered `pr`/`issue` backend.
@@ -405,7 +405,7 @@ Extensions:
 
 ### `USECASE-CROSSCUT-FANOUT-CALL` — invoke the attention or search fan-out and read its aggregated outcome <!-- uuid: 8794553a-233c-44b4-9480-851511311eab -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** none — like `USECASE-FANOUT-CALL`, MAY run against zero registered sources
 (reported as total failure, `INV-EXIT-1`).
@@ -454,7 +454,7 @@ Extensions:
 
 ### `USECASE-ISSUE-DEPENDENCY-WRITE` — add, remove and read a typed issue dependency, or be refused <!-- uuid: 2710e6f8-f773-4ad1-b913-72eaae5661d8 -->
 
-**Actor:** `ACTOR-OP` (directly, or via automation such as triage tooling).
+**Actor:** `ACTOR-CONNECTOR-OP` (directly, or via automation such as triage tooling).
 **Level:** user-goal.
 **Preconditions:** one or more backends registered under `connector.issue`.
 **Intent:** (1) say that issue A depends on issue B with a type (`blocks` or a backend-native one)
@@ -485,7 +485,7 @@ flowchart TD
 
 ### `USECASE-ISSUE-CHANGE-EMISSION` — follow chosen issues and be told once when one changes <!-- uuid: eae11b95-e884-4664-8220-1a16c0f5cabc -->
 
-**Actor:** `ACTOR-OP` (directly, or via a change consumer such as a scheduler role).
+**Actor:** `ACTOR-CONNECTOR-OP` (directly, or via a change consumer such as a scheduler role).
 **Level:** user-goal.
 **Preconditions:** one or more issue backends registered under `connector.issue` that decide for
 themselves what changed.
@@ -522,7 +522,7 @@ flowchart TD
 
 ### `USECASE-ISSUE-UPDATE-DEFER` — set or clear an issue's deferral time in one update <!-- uuid: de811dfd-6959-4b9e-85a9-90bfdc900187 -->
 
-**Actor:** `ACTOR-OP` (directly, or via automation such as triage tooling).
+**Actor:** `ACTOR-CONNECTOR-OP` (directly, or via automation such as triage tooling).
 **Level:** user-goal.
 **Preconditions:** one or more backends registered under `connector.issue`.
 **Intent:** (1) hide an issue until a time by setting its deferral time through `issue update`,
@@ -550,7 +550,7 @@ flowchart TD
 
 ### `USECASE-ROUTER-READ` — read a work router's dispatch history and per-role outcomes <!-- uuid: 2d77d807-ebc8-4e45-8c10-dcc50b271fc9 -->
 
-**Actor:** `ACTOR-OP` (directly, or via a Tier-3 consumer such as an assistant that reports whether roles work).
+**Actor:** `ACTOR-CONNECTOR-OP` (directly, or via a Tier-3 consumer such as an assistant that reports whether roles work).
 **Level:** user-goal.
 **Preconditions:** zero or more backends registered under `connector.router`.
 **Intent:** answer "do the roles work, and how many dispatches failed" without reading a router's log files by hand.
@@ -561,7 +561,7 @@ _Includes:_ `USECASE-FANOUT-CALL`, `USECASE-CROSSCUT-FANOUT-CALL`.
 
 ### `USECASE-ALERT-READ` — read currently-firing alerts, their history, and the unknown-versus-none distinction <!-- uuid: 32809625-aff9-4052-9f86-523438b9e392 -->
 
-**Actor:** `ACTOR-OP` (directly, or via a Tier-3 consumer such as a menu bar indicator or a
+**Actor:** `ACTOR-CONNECTOR-OP` (directly, or via a Tier-3 consumer such as a menu bar indicator or a
 triage tool).
 **Level:** user-goal.
 **Preconditions:** zero or more backends registered under `connector.alert` and/or
@@ -598,7 +598,7 @@ flowchart TD
 
 ### `USECASE-POLL-CHANGES` — poll a daemon-backed backend's `changes` and acknowledge only what was delivered <!-- uuid: 95adcf12-95c5-4bfb-90db-1532eed2ca77 -->
 
-**Actor:** `ACTOR-OP` (a polling consumer: a scheduler role or a script).
+**Actor:** `ACTOR-CONNECTOR-OP` (a polling consumer: a scheduler role or a script).
 **Level:** user-goal.
 **Preconditions:** the target capability has a backend that declares `owns_changes`
 (`INTF-WIRE`'s section "A daemon-backed backend"), and the consumer polls with a stable
@@ -657,7 +657,7 @@ Extensions:
 
 ### `USECASE-DAEMON-DOWN-READ` — read from a daemon-backed backend whose daemon is down, and retry <!-- uuid: 85f23c4e-f32c-4b58-bfa9-f0975195541c -->
 
-**Actor:** `ACTOR-OP` (a person, a script, or a skill that reads `pr` or `ci`).
+**Actor:** `ACTOR-CONNECTOR-OP` (a person, a script, or a skill that reads `pr` or `ci`).
 **Level:** user-goal.
 **Preconditions:** the target capability has a daemon-backed backend that declares `cache_opt_out`,
 and its daemon cannot be reached.
@@ -697,7 +697,7 @@ Extensions:
 
 ### `USECASE-CACHED-READ` — read an entity through the umbrella's cache and tell how fresh the answer is <!-- uuid: 556f9d0e-57cb-48aa-b844-4267ebad6f25 -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** the `pr` or `issue` backend does not own its cache and changes (a backend that
 does is `USECASE-POLL-CHANGES`'s and `USECASE-DAEMON-DOWN-READ`'s case), and neither the type nor
@@ -755,7 +755,7 @@ Extensions:
 
 ### `USECASE-CALENDAR-ATTENTION` — see calendar events in the attention feed, ramped by time alone <!-- uuid: 8bf21ca6-1f5e-43be-a397-436ef2252c5d -->
 
-**Actor:** `ACTOR-OP` (typically a consumer reading `attention list`, such as an indicator).
+**Actor:** `ACTOR-CONNECTOR-OP` (typically a consumer reading `attention list`, such as an indicator).
 **Level:** user-goal.
 **Preconditions:** a `calendar` backend that reports calendar events as attention items is
 registered under `attention.sources`.
@@ -797,7 +797,7 @@ Extensions:
 
 ### `USECASE-MAIL-READ` — read and triage mail with no way to delete it <!-- uuid: a9d4d76b-5fd6-4a66-b5b3-6e71097b621b -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** user-goal.
 **Preconditions:** a `mail` backend is registered under `connector.mail`.
 **Intent:** list, read, search and sort mail through the umbrella, certain that no operation of the
@@ -827,7 +827,7 @@ flowchart TD
 
 ### `USECASE-BACKEND-OBSERVABILITY` — keep a backend's own health out of attention and in its own telemetry <!-- uuid: a4bd8e4a-e378-496e-8d6b-42bfd7f119b8 -->
 
-**Actor:** `ACTOR-OP`, acting as backend-implementer (see the [actors](actors.md) page).
+**Actor:** `ACTOR-CONNECTOR-OP`, acting as backend-implementer (see the [actors](actors.md) page).
 **Level:** subfunction.
 **Preconditions:** a backend, new or existing, for an external service.
 **Intent:** the operator learns that a connector is unhealthy (unauthenticated, unavailable, out
@@ -854,7 +854,7 @@ flowchart TD
 
 ### `USECASE-CHOOSE-OUTPUT` — choose the CLI's presentation mode <!-- uuid: 632b7e23-25c8-43e2-9572-65f3547023bd -->
 
-**Actor:** `ACTOR-OP`.
+**Actor:** `ACTOR-CONNECTOR-OP`.
 **Level:** subfunction.
 **Preconditions:** none — this applies identically to every targeted or fan-out call.
 **Intent:** render a call's already-decoded result as the stable JSON envelope, or as readable

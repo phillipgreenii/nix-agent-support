@@ -3,7 +3,7 @@
 // pkg/schema placeholder (see doc.go).
 //
 // Unlike pr/issue/ci, scm manages LOCAL git state (worktrees, cwd->branch
-// resolution) and has no remote-sync concept (GOAL-MIN-1). It is
+// resolution) and has no remote-sync concept (GOAL-CONNECTOR-MIN-1). It is
 // deliberately generic, not PR-aware: a caller wanting "check out PR #482
 // for review" composes two calls (pg-connector pr show 482 to resolve the
 // branch, then pg-connector scm worktree add <branch>) rather than one

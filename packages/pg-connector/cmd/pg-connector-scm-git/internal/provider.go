@@ -1,6 +1,6 @@
 // provider.go: Provider implements pkg/provider/scm.Provider against real
 // local git plumbing — worktrees and cwd->branch resolution, no remote
-// sync concept (GOAL-MIN-1). It deliberately does NOT implement
+// sync concept (GOAL-CONNECTOR-MIN-1). It deliberately does NOT implement
 // pkg/provider.AuthChecker: local git has no remote credentials concept at
 // all (INV-AUTH-1) — see this backend's own main.go for how that
 // absence surfaces as "disabled: not applicable" through pg-connector's
@@ -447,7 +447,7 @@ func parseWorktreePorcelain(out string) []schema.WorktreeInfo {
 // value regardless of which one of the repo's own worktrees cwd happens
 // to sit inside) — purely local git state, with no assumption of any
 // particular remote/hosting convention: scm has no remote-sync concept at
-// all (GOAL-MIN-1), so deriving Repo from a remote's URL (as the retired PR tool's
+// all (GOAL-CONNECTOR-MIN-1), so deriving Repo from a remote's URL (as the retired PR tool's
 // own GitHub-flavored `branch detect` does) would reintroduce exactly the
 // remote-awareness this capability is designed without. Base(root) is
 // correct for bare and --separate-git-dir repos too, now that repoRootFor

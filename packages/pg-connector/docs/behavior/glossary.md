@@ -16,7 +16,7 @@ system (GitHub, beads, local git, …) defines its own terms, out of this set's 
 - **Tier 3 — consumer layer** — tooling built on top of pg-connector's own verbs (a TUI, a pg-router
   role, …); out of this set's scope (`## Scope`).
 - **Backend implementer** — the role of building a Tier-2 backend against a capability's Provider
-  interface and the wire protocol; realized by `ACTOR-OP` acting in that capacity, mirroring the
+  interface and the wire protocol; realized by `ACTOR-CONNECTOR-OP` acting in that capacity, mirroring the
   method's own convention of not minting a second actor purely for a build-time role. For the two
   cross-cutting capabilities (`attention`, `search`) this role has a second shape: a **standalone
   plugin** — a binary implementing nothing but `attention.Provider`/`search.Provider`, composing

@@ -18,7 +18,7 @@ policy and its change decisions, which this set only forwards to (`INV-CACHE-9`)
 
 ```mermaid
 flowchart LR
-    OP["operator (human or automation)"] -->|"INTF-CLI: pr/issue/ci/scm/auth/config verbs"| UMB
+    OP["operator (human or automation)"] -->|"INTF-CONNECTOR-CLI: pr/issue/ci/scm/auth/config verbs"| UMB
     subgraph UMB["pg-connector — the umbrella (Facade)"]
       REG["registry: connector.&lt;type&gt; -> backend name(s) and command(s)"]
       DISP["dispatch + outcome reporting"]
@@ -37,7 +37,7 @@ binaries; a capability's own Go `Provider` interface (`pr.Provider`, `issue.Prov
 Adapter** — a separate OS process speaking the wire protocol, never an in-language object — so a
 backend's own dependencies (a `gh` binary, Cloudflare Access credentials, …) never become the
 umbrella's own. `INTF-WIRE` is the one contract every backend speaks regardless of capability or
-system; `INTF-CLI` is the one surface every operator or piece of automation drives regardless of
+system; `INTF-CONNECTOR-CLI` is the one surface every operator or piece of automation drives regardless of
 which capability it's asking about.
 
 ### The boundary principle

@@ -10,18 +10,18 @@ these interfaces.
 pg-connector has exactly two interfaces, both **essential** and both on the same axis the method
 asks every interface to declare (kind of counterparty, and essential-vs-optional participation):
 
-| Interface   | Boundary                                         | Counterparty (kind)                       | Participation | Initiator |
-| ----------- | ------------------------------------------------ | ----------------------------------------- | ------------- | --------- |
-| `INTF-CLI`  | operator commands in; a result or outcome out    | `ACTOR-OP` operator (**actor**)           | driving port  | operator  |
-| `INTF-WIRE` | one op request out; one result-or-error reply in | `ACTOR-BACKEND` backend (**implementer**) | essential     | umbrella  |
+| Interface            | Boundary                                         | Counterparty (kind)                       | Participation | Initiator |
+| -------------------- | ------------------------------------------------ | ----------------------------------------- | ------------- | --------- |
+| `INTF-CONNECTOR-CLI` | operator commands in; a result or outcome out    | `ACTOR-CONNECTOR-OP` operator (**actor**) | driving port  | operator  |
+| `INTF-WIRE`          | one op request out; one result-or-error reply in | `ACTOR-BACKEND` backend (**implementer**) | essential     | umbrella  |
 
-`INTF-CLI` is listed first because it is the one a reader reaches for first, but `INTF-WIRE` is
-where the shared contract actually lives: `INTF-CLI` is a thin, capability-scoped dispatcher over
+`INTF-CONNECTOR-CLI` is listed first because it is the one a reader reaches for first, but `INTF-WIRE` is
+where the shared contract actually lives: `INTF-CONNECTOR-CLI` is a thin, capability-scoped dispatcher over
 it, never a second protocol.
 
 ```mermaid
 flowchart LR
-    OP["operator"] -- "INTF-CLI: pr/issue/ci/scm/auth/config verbs" --> UMB
+    OP["operator"] -- "INTF-CONNECTOR-CLI: pr/issue/ci/scm/auth/config verbs" --> UMB
     subgraph UMB["pg-connector umbrella"]
       C["resolve registered backend(s) -> invoke -> report outcome"]
     end
@@ -65,7 +65,7 @@ Every op, on every capability, shares this shape (`INV-WIRE-1`):
   `unknown_op` 20 app-specific, `version_mismatch` 11, `invalid_argument` and
   `query_not_recognized` 2); `1` stays for a failure with no classifiable error (a failed response
   write). The JSON `error.code` remains the contract; the exit code never disagrees with it.
-  `INTF-CLI`'s own fan-out classification is a separate layer (`INV-EXIT-1`).
+  `INTF-CONNECTOR-CLI`'s own fan-out classification is a separate layer (`INV-EXIT-1`).
 
 ```mermaid
 sequenceDiagram
@@ -671,7 +671,7 @@ it only has to meet the contract the policy reads, and does:
 A **daemon-backed backend** (see the [glossary](glossary.md); ADR 0090) keeps its own store, so for
 the types it serves it owns the entity cache and decides what changed. It says so in its
 `capabilities` answer with two declarations, `owns_changes` and `cache_opt_out`. This section
-describes what crosses `INTF-WIRE` and `INTF-CLI` for such a backend, and the umbrella's own
+describes what crosses `INTF-WIRE` and `INTF-CONNECTOR-CLI` for such a backend, and the umbrella's own
 obligations toward it (`INV-CACHE-9`, `INV-LEDGER-FRESH-5`). A backend that declares neither keeps
 every behavior of the sections above (`INV-CACHE-1`). The wire envelope does not change; result
 shapes gain the fields named below, and the `changes` result's `schemaVersion` is bumped.
@@ -1094,9 +1094,9 @@ umbrella that dispatches it (or sideways into a sibling backend) is not a second
 this same interface — it is a backend becoming its own caller's caller, which this interface does
 not authorize (`INV-COMP-1`).
 
-## `INTF-CLI` — operator commands <!-- uuid: 8bd248e1-b55a-4dc5-aeec-250fc25daf0d -->
+## `INTF-CONNECTOR-CLI` — operator commands <!-- uuid: 8bd248e1-b55a-4dc5-aeec-250fc25daf0d -->
 
-- **Counterparty:** `ACTOR-OP`, the operator — an **actor**, not an implementer, which is what
+- **Counterparty:** `ACTOR-CONNECTOR-OP`, the operator — an **actor**, not an implementer, which is what
   makes this the one **driving port**: nobody on the far side implements a contract this set
   verifies by conformance suite, and every obligation below is the umbrella's own.
   **Initiator:** operator.
@@ -1166,7 +1166,7 @@ detect`; against a daemon-backed backend also `pr explain`, `ci explain`,
 ```mermaid
 sequenceDiagram
     actor Op as operator
-    participant Umb as umbrella (INTF-CLI)
+    participant Umb as umbrella (INTF-CONNECTOR-CLI)
     participant Reg as registry
     participant BE as backend(s)
     Op->>Umb: pg-connector <capability> <verb> [--output json|human] [--backend <binary>]

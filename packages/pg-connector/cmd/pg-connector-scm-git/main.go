@@ -4,7 +4,7 @@
 // human-facing CLI identity (actors.md's ACTOR-BACKEND). It implements
 // pkg/provider/scm.Provider (this backend's own internal.Provider) against
 // real local git plumbing — worktrees and cwd->branch resolution, no
-// remote sync concept (GOAL-MIN-1).
+// remote sync concept (GOAL-CONNECTOR-MIN-1).
 //
 // It implements no pkg/provider.AuthChecker: local git has no remote
 // credentials concept at all (INV-AUTH-1). This binary's

@@ -2,7 +2,7 @@
 // entity/capability" packet on top of the Tier-1 core's registry/dispatcher
 // and outcome-reporting helper. pg-connector remains the only user-facing
 // CLI surface — ci is one of its verb groups, never a separate binary
-// (interfaces.md's INTF-CLI).
+// (interfaces.md's INTF-CONNECTOR-CLI).
 //
 // connector.ci is list-valued (multiple simultaneously-registered CI
 // backends, matching pr/issue) (INV-REG-1). "ci list" is therefore a

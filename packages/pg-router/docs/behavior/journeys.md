@@ -5,8 +5,8 @@ Stories, the journey, the use cases and the open questions carry IDs so downstre
 together they establish the extent, since a set's extent is exactly what its stories, use cases and
 journeys require (`phillipgreenii-nix-agent-support · behavior-docs/docs/behavior · INV-11`). IDs
 are **topical and stable**; numbering gaps are legal, mirroring `invariants.md`'s own convention —
-one such gap sits between the operator stories above (example only, not a citation: `STORY-OP-10`
-is a deliberate skip, not an omission). See the
+one such gap sits between the operator stories above (the tenth is a deliberate skip, not an
+omission). See the
 [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md), and
 [invariants](invariants.md) — every ID cited below resolves in one of those files. Diagrams are
 illustrative (`GOAL-MIN-1` keeps the core minimal; concrete tools, transports, and tuning constants
