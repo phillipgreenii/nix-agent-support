@@ -184,6 +184,9 @@ let
   // lib.optionalAttrs (cfg.informationalBotRules != [ ]) {
     informational_bot_rules = cfg.informationalBotRules;
   }
+  // lib.optionalAttrs (cfg.autoCloseBotRules != [ ]) {
+    auto_close_bot_rules = cfg.autoCloseBotRules;
+  }
   // lib.optionalAttrs (cfg.checkInterpreters != [ ]) { check_interpreters = cfg.checkInterpreters; }
   // lib.optionalAttrs (cfg.reviewExemptChecks != [ ]) {
     review_exempt_checks = cfg.reviewExemptChecks;
@@ -352,6 +355,19 @@ in
       description = ''
         config.yaml's informational_bot_rules: bot comments and review bodies
         that carry no news and so start no feedback cycle. Empty ignores nothing.
+      '';
+    };
+
+    # auto_close_bot_rules renders opaquely too: each entry is
+    # { login; repos = [ "owner/name" ... ]; } in pg-desk's own shape, validated
+    # by pg-desk's config loader (an invalid rule fails `config check`).
+    autoCloseBotRules = lib.mkOption {
+      type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
+      default = [ ];
+      description = ''
+        config.yaml's auto_close_bot_rules: accounts whose closing of a PR in the
+        named repositories is a timeout close (close_kind auto-timeout). Empty
+        classifies nothing as an auto-timeout close.
       '';
     };
 

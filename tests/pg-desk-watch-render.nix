@@ -182,6 +182,17 @@ in
   });
   noBotRules = summarize (evaluate { });
 
+  # autoCloseBotRules render verbatim as auto_close_bot_rules (EXAMPLE names
+  # only); unset renders no key.
+  autoCloseRules = summarize (evaluate {
+    desk.autoCloseBotRules = [
+      {
+        login = "example-close-bot";
+        repos = [ "example-owner/example-repo" ];
+      }
+    ];
+  });
+
   # One query name watched under two issue backends: an assertion fails.
   collision = summarize (evaluate {
     connector = {

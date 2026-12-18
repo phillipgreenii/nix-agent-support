@@ -21610,6 +21610,15 @@
                       }]
                     ' >/dev/null || { echo "botRules: wrong rendering:" >&2; cat ${r.botRules.yaml} >&2; exit 1; }
                     ! grep -q 'informational_bot_rules' ${r.noBotRules.yaml}
+
+                    # autoCloseBotRules render as auto_close_bot_rules; unset
+                    # renders no key.
+                    j ${r.autoCloseRules.yaml} | jq -e '
+                      .auto_close_bot_rules == [{
+                        "login": "example-close-bot", "repos": ["example-owner/example-repo"]
+                      }]
+                    ' >/dev/null || { echo "autoCloseRules: wrong rendering:" >&2; cat ${r.autoCloseRules.yaml} >&2; exit 1; }
+                    ! grep -q 'auto_close_bot_rules' ${r.noBotRules.yaml}
                     touch $out
                   '';
 
