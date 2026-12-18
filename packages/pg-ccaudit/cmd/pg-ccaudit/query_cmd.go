@@ -32,6 +32,8 @@ func cmdQuery(ctx context.Context, args []string, stdout, stderr *os.File) error
 	role := fs.String("role", "", "keep only sessions started by this pg-router role (\"interactive\" = no router row); denied-tool-calls, hook-refusals-in-body, retry-chains, failed-reads-by-root only")
 	groupByRole := fs.Bool("group-by-role", false, "add a role column and group or order by it; same queries as --role")
 	noStaleness := fs.Bool("no-staleness", false, "suppress the staleness note on stderr")
+	withRecorder := fs.Bool("recorder", false, "on a recorder-fed index, also ask the recorder for its newest record time and report the lag in the staleness note")
+	socket := fs.String("socket", "", "recorder socket for --recorder (default: $PG_CLAUDE_CODE_RECORDER_SOCKET, else the recorder's default path)")
 	fs.Usage = func() {
 		fmt.Fprintf(stderr, `pg-ccaudit query <name> [args…] — run a named, versioned canned query
 
@@ -91,7 +93,11 @@ QUERIES
 	defer func() { _ = db.Close() }()
 
 	if !*noStaleness {
-		fmt.Fprintln(stderr, query.Measure(ctx, db, "").Note())
+		s := query.Measure(ctx, db, "")
+		if *withRecorder {
+			addRecorderFreshness(ctx, &s, *socket)
+		}
+		fmt.Fprintln(stderr, s.Note())
 	}
 
 	req := query.Request{

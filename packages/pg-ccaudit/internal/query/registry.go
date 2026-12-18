@@ -1496,8 +1496,8 @@ ORDER BY calls DESC, skill`,
 				"appended. If indexed_bytes < corpus_bytes the remaining bytes are an unparsed tail, " +
 				"not a loss. " +
 				"On the recorder feed every files row is a placeholder (size, complete and line counts " +
-				"stay 0), so this table reads all zeros there; `pg-ccaudit status` detects that and " +
-				"reports event counts instead.",
+				"stay 0), so this table reads all zeros there; `pg-ccaudit status` and the staleness " +
+				"note detect that and report event freshness (newest event ts, files with no event) instead.",
 			SQL: `
 SELECT COUNT(*)                        AS files,
        SUM(complete)                   AS complete_files,

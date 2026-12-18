@@ -37,6 +37,23 @@ type Staleness struct {
 	// Events is the number of rows in events; it is the coverage figure that is
 	// real on the recorder feed.
 	Events int64
+	// EventsApprox is true when Events is an upper bound (the largest events
+	// rowid, an O(log n) read) rather than an exact count; the fast path sets it.
+	EventsApprox bool
+	// NewestEventTS and OldestEventTS are the extreme ts values over events
+	// (indexed reads). They are the recorder-feed freshness figure: they do not
+	// depend on the placeholder size/complete columns.
+	NewestEventTS string
+	OldestEventTS string
+	// FilesNoEvents counts files rows that have no indexed event.
+	FilesNoEvents int64
+	// RecorderNewest is the newest record time the recorder holds for the
+	// transcript source, when the caller asked for it (SetRecorderNewest).
+	// RecorderChecked is true once that lookup was attempted; RecorderErr is its
+	// failure (recorder offline), in which case RecorderNewest stays zero.
+	RecorderNewest  time.Time
+	RecorderChecked bool
+	RecorderErr     error
 	// RootErr records a corpus root that could not be walked. The index is still
 	// queryable; only the staleness comparison is unavailable.
 	RootErr error
@@ -56,9 +73,28 @@ func (s Staleness) Note() string {
 	}
 	var sb strings.Builder
 	if s.RecorderFeed {
+		approx := ""
+		if s.EventsApprox {
+			approx = " (upper bound)"
+		}
 		fmt.Fprintf(&sb, "staleness: not tracked on the recorder feed — %d file row(s) are recorder placeholders "+
-			"(size, complete and line counts are never recorded), so freshness cannot be judged here; %d event(s) indexed",
-			s.FilesIndexed, s.Events)
+			"(size, complete and line counts are never recorded); freshness is judged from events: %d event(s) indexed%s",
+			s.FilesIndexed, s.Events, approx)
+		if s.NewestEventTS != "" {
+			fmt.Fprintf(&sb, ", newest event ts %s, oldest %s", s.NewestEventTS, s.OldestEventTS)
+		} else {
+			sb.WriteString(", no event carries a ts")
+		}
+		fmt.Fprintf(&sb, "; %d file(s) with no indexed event", s.FilesNoEvents)
+		switch {
+		case s.RecorderErr != nil:
+			fmt.Fprintf(&sb, "; recorder newest record unknown (%v)", s.RecorderErr)
+		case s.RecorderChecked && s.RecorderNewest.IsZero():
+			sb.WriteString("; recorder holds no record newer than the newest indexed event (lag 0s)")
+		case s.RecorderChecked:
+			fmt.Fprintf(&sb, "; recorder newest record %s, lag %s",
+				s.RecorderNewest.UTC().Format(time.RFC3339), s.Lag().Round(time.Second))
+		}
 		return sb.String()
 	}
 	if !s.Stale() {
@@ -87,8 +123,51 @@ func (s Staleness) Note() string {
 	return sb.String()
 }
 
+// Lag is how far the newest recorder record is ahead of the newest indexed
+// event; zero when the recorder has nothing newer or either side is unknown.
+func (s Staleness) Lag() time.Duration {
+	if s.RecorderNewest.IsZero() || s.NewestEventTS == "" {
+		return 0
+	}
+	idx, err := time.Parse(time.RFC3339Nano, s.NewestEventTS)
+	if err != nil || !s.RecorderNewest.After(idx) {
+		return 0
+	}
+	return s.RecorderNewest.Sub(idx)
+}
+
+// SetRecorderNewest records the outcome of asking the recorder for its newest
+// transcript record time. newest is zero when the recorder holds nothing newer
+// than the newest indexed event.
+func (s *Staleness) SetRecorderNewest(newest time.Time, err error) {
+	s.RecorderChecked = true
+	s.RecorderNewest = newest
+	s.RecorderErr = err
+}
+
+// FastSQL are the statements the recorder-feed fast path issues over the large
+// events table. Every one is an index probe or an index end-read; a test asserts
+// with EXPLAIN QUERY PLAN that none scans events.
+var FastSQL = []string{
+	`SELECT MAX(ts) FROM events`,
+	`SELECT MIN(ts) FROM events WHERE ts IS NOT NULL`,
+	`SELECT COALESCE(MAX(rowid), 0) FROM events`,
+	`SELECT COUNT(*) FROM files f WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.path = f.path)`,
+}
+
+// MeasureFast is Measure for the recorder feed without any scan of events: the
+// event count is the largest rowid (an upper bound). It never walks a corpus
+// root.
+func MeasureFast(ctx context.Context, db *sql.DB) Staleness {
+	return measure(ctx, db, "", true)
+}
+
 // Measure compares the index against the corpus on disk. It only READS.
 func Measure(ctx context.Context, db *sql.DB, root string) Staleness {
+	return measure(ctx, db, root, false)
+}
+
+func measure(ctx context.Context, db *sql.DB, root string, fast bool) Staleness {
 	s := Staleness{Root: root}
 
 	indexed := map[string]struct {
@@ -124,12 +203,22 @@ func Measure(ctx context.Context, db *sql.DB, root string) Staleness {
 
 	_ = db.QueryRowContext(ctx, `SELECT COALESCE(SUM(lines_bad), 0) FROM files`).Scan(&s.LinesBad)
 
-	_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM events`).Scan(&s.Events)
+	if fast {
+		_ = db.QueryRowContext(ctx, FastSQL[2]).Scan(&s.Events)
+		s.EventsApprox = true
+	} else {
+		_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM events`).Scan(&s.Events)
+	}
 	var tracked int64
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM files
 WHERE size <> 0 OR complete <> 0 OR lines_ok <> 0 OR lines_bad <> 0 OR resume_offset <> 0`).Scan(&tracked); err == nil &&
 		tracked == 0 && s.FilesIndexed > 0 {
 		s.RecorderFeed = true
+		var newest, oldest sql.NullString
+		_ = db.QueryRowContext(ctx, FastSQL[0]).Scan(&newest)
+		_ = db.QueryRowContext(ctx, FastSQL[1]).Scan(&oldest)
+		s.NewestEventTS, s.OldestEventTS = newest.String, oldest.String
+		_ = db.QueryRowContext(ctx, FastSQL[3]).Scan(&s.FilesNoEvents)
 		return s
 	}
 

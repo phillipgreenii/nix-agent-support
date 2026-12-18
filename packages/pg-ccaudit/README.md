@@ -594,6 +594,38 @@ session counts from `events` instead of an all-zero `coverage` table and "index
 current"; `status --json` carries `recorder_feed` and `events`. The `coverage`
 query itself is unchanged and still reads zeros on this feed.
 
+Freshness on this feed does not use the placeholder columns. The staleness note
+(and `status`) reports the newest and oldest indexed event `ts` and the number of
+files with no indexed event, all from index end-reads. Two opt-ins add more:
+
+- `--recorder` (on `status` and `query`, with `--socket` to name the recorder)
+  asks the recorder for the newest record time it holds for the transcript source
+  and reports the lag between that and the newest indexed event. It is bounded to
+  5 seconds, and a recorder that is down is reported in the note, never fatal. The
+  figure is the newest record time per file, the nearest thing the recorder
+  exposes to a transcript's modification time.
+- `status --fast` skips every scan of `events`: the event count becomes an upper
+  bound (the largest rowid), and the distinct-session count is omitted. A test
+  asserts with `EXPLAIN QUERY PLAN` that the fast statements never scan `events`.
+
+### Reading the database read-only
+
+Prefer `pg-ccaudit query ...` (and `status`): both open the database with
+`PRAGMA query_only` latched, so no statement can write, and the main database
+file is never modified. They deliberately open the file read-write at the OS
+level rather than with SQLite's `mode=ro`, because a `mode=ro` connection to a
+WAL database fails with "unable to open database file" when the `-shm` file
+cannot be created.
+
+For ad-hoc `sqlite3` access to the large WAL database:
+
+- `file:<db>?mode=ro` from an ordinary shell. It needs to read (and, if absent,
+  create) the `-wal` and `-shm` files beside the database.
+- `file:<db>?immutable=1` from a sandbox that cannot write next to the database.
+  SQLite then skips the WAL and locking entirely, so it may read a stale snapshot,
+  or an inconsistent one, while ingest is writing. Use it only when `mode=ro`
+  fails, and treat the numbers as approximate.
+
 A snapshot is resumable: each page is committed together with its position (a
 `<subscription>.snapshot` row in `feed_cursors` holding the snapshot cursor and
 the next page token), and the subscription's own cursor is saved only with the

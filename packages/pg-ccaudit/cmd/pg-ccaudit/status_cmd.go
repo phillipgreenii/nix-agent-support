@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -20,6 +19,9 @@ func cmdStatus(ctx context.Context, args []string, stdout, stderr *os.File) erro
 	root := fs.String("root", "", "ignored: kept so existing schedules keep working (ccaudit no longer reads Claude files)")
 	_ = root
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
+	fast := fs.Bool("fast", false, "recorder-fed index: answer in seconds from index end-reads only (event count is an upper bound, session count omitted)")
+	withRecorder := fs.Bool("recorder", false, "on a recorder-fed index, also ask the recorder for its newest record time and report the lag")
+	socket := fs.String("socket", "", "recorder socket for --recorder (default: $PG_CLAUDE_CODE_RECORDER_SOCKET, else the recorder's default path)")
 	fs.Usage = func() {
 		fmt.Fprintf(stderr, `pg-ccaudit status — report index coverage and staleness
 
@@ -45,7 +47,15 @@ FLAGS
 	}
 	defer func() { _ = db.Close() }()
 
-	s := query.Measure(ctx, db, "")
+	var s query.Staleness
+	if *fast {
+		s = query.MeasureFast(ctx, db)
+	} else {
+		s = query.Measure(ctx, db, "")
+	}
+	if *withRecorder {
+		addRecorderFreshness(ctx, &s, *socket)
+	}
 	hasThinking, err := store.HasThinkingTable(ctx, db)
 	if err != nil {
 		return err
@@ -66,6 +76,22 @@ FLAGS
 			"recorder_feed":  s.RecorderFeed,
 			"events":         s.Events,
 		}
+		if s.RecorderFeed {
+			payload["events_approx"] = s.EventsApprox
+			payload["newest_event_ts"] = s.NewestEventTS
+			payload["oldest_event_ts"] = s.OldestEventTS
+			payload["files_without_events"] = s.FilesNoEvents
+			if s.RecorderChecked {
+				if s.RecorderErr != nil {
+					payload["recorder_error"] = s.RecorderErr.Error()
+				} else {
+					payload["recorder_lag_seconds"] = int64(s.Lag().Seconds())
+					if !s.RecorderNewest.IsZero() {
+						payload["recorder_newest"] = s.RecorderNewest.UTC().Format(time.RFC3339)
+					}
+				}
+			}
+		}
 		if !s.NewestOnDisk.IsZero() {
 			payload["newest_on_disk"] = s.NewestOnDisk.UTC().Format(time.RFC3339)
 		}
@@ -84,11 +110,15 @@ FLAGS
 	if s.RecorderFeed {
 		// The files-table coverage columns are all zero by construction on the
 		// recorder feed; printing them would read as an empty but healthy index.
-		var sessions int64
-		var newest sql.NullString
-		_ = db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT session_id), MAX(ts) FROM events`).Scan(&sessions, &newest)
+		sessions := "omitted (--fast)"
+		if !*fast {
+			var n int64
+			_ = db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT session_id) FROM events`).Scan(&n)
+			sessions = fmt.Sprint(n)
+		}
 		fmt.Fprintf(stdout, "coverage: not tracked on the recorder feed (files-table counters are placeholders); "+
-			"events=%d files=%d sessions=%d newest_event_ts=%s\n", s.Events, s.FilesIndexed, sessions, newest.String)
+			"events=%d files=%d sessions=%s newest_event_ts=%s files_without_events=%d\n",
+			s.Events, s.FilesIndexed, sessions, s.NewestEventTS, s.FilesNoEvents)
 		return nil
 	}
 
