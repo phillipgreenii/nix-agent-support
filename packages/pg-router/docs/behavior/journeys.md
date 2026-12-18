@@ -1072,7 +1072,7 @@ clearing one is an ordinary call to the running core.
 **Intent:** halt, then release, the registrations that require a named resource, reversibly and
 without touching configuration (`INV-LIFE-2`).
 _Requires:_ `INV-LIFE-2`, `INV-LIFE-1` (reachability in both run modes).
-_Requires:_ `INV-LVL-1`, `INV-LVL-2`, `INV-LVL-3`, `INV-LVL-4`, `INV-LVL-5`, `INV-LVL-6`, `INV-SEN-1`,
+_Requires:_ `INV-LVL-1`, `INV-LVL-2`, `INV-LVL-3`, `INV-LVL-4`, `INV-LVL-5`, `INV-LVL-6`, `INV-LVL-7`, `INV-SEN-1`,
 `INV-SEN-2`, `INV-SEN-3`, `INV-SEN-4`, `INV-SEN-5`, `INV-SEN-6`, `INV-SEN-7`, `INV-ADM-1`, `INV-ADM-2`,
 `INV-ADM-3`, `INV-ADM-4`, `INV-ADM-5`, `INV-ADM-6`, `INV-ADM-7`, `INV-ADM-8`, `INV-STALE-1`, `INV-ALR-1`.
 _Includes:_ `USECASE-DEBUG-RUN` (reading whether a running core is paused by levels or quiescent).
@@ -1153,7 +1153,7 @@ observability snapshot to read.
 **Intent:** see what a run is doing, and narrow it until a cause is visible — the metric catalog
 through a sink, an injected test event, and the run-scoped selectors.
 _Requires:_ `INV-DISP-1`, `INV-DISP-3`, `INV-EVT-1`, `INV-EVT-3`, `INV-FAIL-1`, `INV-LIFE-1`,
-`INV-LIFE-2`, `INV-OBS-1`, `INV-OBS-2`, `GOAL-MIN-1`.
+`INV-LIFE-2`, `INV-OBS-1`, `INV-OBS-2`, `INV-OBS-4`, `GOAL-MIN-1`.
 
 **Flow — the metric catalog (steady-state reading).** The core **owns the metric catalog** — a
 declared set of metrics, each with `name`, `kind` (counter / gauge / histogram), `unit`, and label
