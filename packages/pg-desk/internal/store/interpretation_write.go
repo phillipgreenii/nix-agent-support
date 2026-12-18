@@ -128,6 +128,16 @@ func decisionPair(approvals, panel string) (waitingOn, p string) {
 	return a.WaitingOn, panel
 }
 
+// decisionReason is the stored waiting-on reason code of an approvals blob;
+// a malformed blob reads as no reason.
+func decisionReason(approvals string) string {
+	var a struct {
+		Reason string `json:"reason"`
+	}
+	_ = json.Unmarshal([]byte(approvals), &a)
+	return a.Reason
+}
+
 // WriteInterpretation is the only code that writes an interpretation row.
 //
 // It runs ONE transaction that takes the write lock FIRST (a no-op UPDATE of
@@ -237,7 +247,8 @@ func (s *Store) writeInterpretationBody(ctx context.Context, tx *sql.Tx, row Int
 	}
 	oldWaiting, _ := decisionPair(oldApprovals, oldPanel)
 	newWaiting, _ := decisionPair(row.Approvals, row.Panel)
-	row.WaitingOnSince = waitingOnSinceFor(hadOld, oldWaiting, oldSince.String, newWaiting, row.AsOf)
+	newReason := decisionReason(row.Approvals)
+	row.WaitingOnSince = waitingOnSinceFor(hadOld, oldWaiting, oldSince.String, newWaiting, row.AsOf, newReason, row.ReviewRequestedAt)
 	if err := upsertInterpretationNew(tx, row, cols, stamp); err != nil {
 		return InterpretationWriteResult{}, wrap(err)
 	}

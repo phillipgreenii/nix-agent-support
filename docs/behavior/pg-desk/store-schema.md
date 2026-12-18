@@ -74,7 +74,13 @@ single creation script and the two steps it replaced describe the same schema.
   value. The one interpretation writer keeps the stored value while `waiting_on` is unchanged and
   sets it to the new row's `as_of` when the value changes, the row is new, or the stored value is
   NULL (so for a row that predates the column it is the first interpretation after the upgrade, a
-  lower bound). It is persisted, so a restart does not move it. The dashboard serves it as
+  lower bound). One preference overrides that rule: when the stored reason is `review-requested`
+  and the connector reported a review-request time for the operator's own login (the
+  `review_requested_at` entry of `pr show`, the latest request event not followed by a removal),
+  the writer stores that request time instead, even when pg-desk first observed the PR later, and a
+  re-request (a later event) restarts the wait. A request for someone else or for a team, an absent
+  field, and every other reason leave the `as_of` rule unchanged. The request time is read from the
+  stored facts on each interpretation, so a restart does not move it. It is persisted, so a restart does not move it. The dashboard serves it as
   `waiting_on_since` on each entry that has one. `pr show --json` serves it as
   `decorations.waiting_on_since`, and `pr open --json` and `open --json` as `waiting_on_since` on
   each row, each read from the stored column (so a restart does not move it) and omitted when

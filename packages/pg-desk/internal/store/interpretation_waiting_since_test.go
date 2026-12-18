@@ -140,3 +140,69 @@ func openFileStoreForWaiting(t *testing.T, path string) *Store {
 	}
 	return s
 }
+
+// The review-request event time (Interpretation.ReviewRequestedAt) replaces
+// the as_of rule only while the stored reason is review-requested.
+
+func wsReqRow(reason, asOf, requestedAt string) Interpretation {
+	r := wsRow("me", asOf)
+	r.Approvals = `{"waiting_on":"me","reason":"` + reason + `"}`
+	r.ReviewRequestedAt = requestedAt
+	return r
+}
+
+func TestWaitingOnSince_ReviewRequestTimeBeatsFirstObserved(t *testing.T) {
+	const req, seen = "2026-11-01T09:00:00Z", "2026-12-01T10:00:00Z"
+	s := wStore(t, false)
+	wsWrite(t, s, wsReqRow("review-requested", seen, req))
+	if got := wGet(t, s, "1").WaitingOnSince; got != req {
+		t.Fatalf("since = %q, want request time %q", got, req)
+	}
+}
+
+func TestWaitingOnSince_ReviewRequestTimeAbsentUsesAsOf(t *testing.T) {
+	const seen = "2026-12-01T10:00:00Z"
+	s := wStore(t, false)
+	wsWrite(t, s, wsReqRow("review-requested", seen, ""))
+	if got := wGet(t, s, "1").WaitingOnSince; got != seen {
+		t.Fatalf("since = %q, want as_of %q", got, seen)
+	}
+}
+
+func TestWaitingOnSince_ReviewRequestTimeIgnoredForOtherReasons(t *testing.T) {
+	const req, seen = "2026-11-01T09:00:00Z", "2026-12-01T10:00:00Z"
+	s := wStore(t, false)
+	wsWrite(t, s, wsReqRow("stale-review", seen, req))
+	if got := wGet(t, s, "1").WaitingOnSince; got != seen {
+		t.Fatalf("since = %q, want as_of %q for a reason other than review-requested", got, seen)
+	}
+}
+
+func TestWaitingOnSince_ReRequestRestartsTheWait(t *testing.T) {
+	const req1, req2 = "2026-11-01T09:00:00Z", "2026-11-20T09:00:00Z"
+	s := wStore(t, false)
+	wsWrite(t, s, wsReqRow("review-requested", "2026-12-01T10:00:00Z", req1))
+	wsWrite(t, s, wsReqRow("review-requested", "2026-12-01T11:00:00Z", req2))
+	if got := wGet(t, s, "1").WaitingOnSince; got != req2 {
+		t.Fatalf("since = %q, want re-request time %q", got, req2)
+	}
+}
+
+func TestWaitingOnSince_ReviewRequestTimeRestartSafe(t *testing.T) {
+	const req = "2026-11-01T09:00:00Z"
+	path := filepath.Join(t.TempDir(), "desk.db")
+	s := openFileStoreForWaiting(t, path)
+	wsWrite(t, s, wsReqRow("review-requested", "2026-12-01T10:00:00Z", req))
+	_ = s.Close()
+
+	s2 := openFileStoreForWaiting(t, path)
+	if got := wGet(t, s2, "1").WaitingOnSince; got != req {
+		t.Fatalf("since after reopen = %q, want %q", got, req)
+	}
+	// A rewrite after the restart whose facts no longer carry the time keeps
+	// the stored value while waiting_on is unchanged.
+	wsWrite(t, s2, wsReqRow("review-requested", "2026-12-02T10:00:00Z", ""))
+	if got := wGet(t, s2, "1").WaitingOnSince; got != req {
+		t.Fatalf("since after rewrite without time = %q, want %q kept", got, req)
+	}
+}

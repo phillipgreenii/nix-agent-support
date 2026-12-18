@@ -49,6 +49,12 @@ type Interpretation struct {
 	// column. The seeding writer stores it as given; WriteInterpretation
 	// computes it and ignores this field.
 	WaitingOnSince string
+
+	// ReviewRequestedAt is an input to WaitingOnSince, never stored: the time
+	// (RFC3339) the operator's own login was last asked to review. The writer
+	// uses it in place of as_of when the row's waiting-on reason is
+	// review-requested; "" means no such time is known.
+	ReviewRequestedAt string
 }
 
 // interpretationSelectList is the column list the readers select. It is

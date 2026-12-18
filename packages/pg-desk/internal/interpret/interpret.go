@@ -297,6 +297,12 @@ type Interpretation struct {
 	// test (same input + same injected time => byte-identical output) to
 	// mean anything, and mirrored by store.Interpretation.AsOf.
 	AsOf string `json:"as_of"`
+	// ReviewRequestedAt is the time (RFC 3339, UTC) the connector reports the
+	// operator's own login was last asked to review, set only while the
+	// waiting-on reason is review-requested and the time is well formed;
+	// empty otherwise. It is an input to the store writer's waiting_on_since
+	// and is not part of the stored interpretation JSON.
+	ReviewRequestedAt string `json:"-"`
 }
 
 // Interpret computes Interpretation for one entity from its gathered facts.
@@ -398,7 +404,29 @@ func Interpret(facts gather.Facts, clock Clock, cfg *config.Config) (Interpretat
 		Degraded:       degraded,
 		CIState:        ci.State,
 		AsOf:           now,
+
+		ReviewRequestedAt: selfReviewRequestTime(pr, selfLogin, reason),
 	}, nil
+}
+
+// selfReviewRequestTime is the connector's request time for the operator's own
+// login, normalized to UTC RFC 3339, when the waiting-on reason is
+// review-requested; "" when the reason differs, there is no self login, the
+// connector stated no time for it (a team or another login has none that
+// counts), or the time does not parse.
+func selfReviewRequestTime(pr prShow, selfLogin, reason string) string {
+	if reason != ReasonReviewRequested || selfLogin == "" {
+		return ""
+	}
+	raw, ok := pr.ReviewRequestedAt[selfLogin]
+	if !ok {
+		return ""
+	}
+	t, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
 }
 
 // --- minimal decode shapes for gather.Facts' JSON payloads -----------------
@@ -468,10 +496,14 @@ type prShow struct {
 	// ChecksRollup is pg-connector's folded statusCheckRollup (success |
 	// failure | pending | none). It only splits an empty CI rollup into none vs
 	// unknown (computeCIRollup); the per-run rollup stays the CI authority.
-	ChecksRollup   string      `json:"checks_rollup,omitempty"`
-	ReviewRequests []string    `json:"review_requests,omitempty"`
-	Comments       []prComment `json:"comments,omitempty"`
-	Reviews        []prReview  `json:"reviews,omitempty"`
+	ChecksRollup   string   `json:"checks_rollup,omitempty"`
+	ReviewRequests []string `json:"review_requests,omitempty"`
+	// ReviewRequestedAt is pg-connector's optional per-login review-request
+	// time (RFC 3339): the latest request event for that login not followed
+	// by a removal. Absent when the connector did not state it.
+	ReviewRequestedAt map[string]string `json:"review_requested_at,omitempty"`
+	Comments          []prComment       `json:"comments,omitempty"`
+	Reviews           []prReview        `json:"reviews,omitempty"`
 	// Connections is pg-connector's per-connection truncation report. A
 	// truncated threads/comments/reviews connection means the comment set
 	// above is PARTIAL, so no "no unresolved thread" conclusion may be drawn

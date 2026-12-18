@@ -35,12 +35,22 @@ func ensureInterpretationWaitingOnSince(ctx context.Context, s *Store) error {
 	return nil
 }
 
-// waitingOnSinceFor decides the value the writer stores: the old row's value
-// while waiting_on is unchanged and the old value is known, else asOf. An
-// empty waiting_on (a row not yet interpreted) has no since.
-func waitingOnSinceFor(hadOld bool, oldWaitingOn, oldSince, newWaitingOn, asOf string) string {
+// reasonReviewRequested is the stored waiting-on reason for a review request
+// naming the operator (interpret.ReasonReviewRequested).
+const reasonReviewRequested = "review-requested"
+
+// waitingOnSinceFor decides the value the writer stores. An empty waiting_on
+// (a row not yet interpreted) has no since. While the reason is
+// review-requested and the connector reported when the operator was asked,
+// that request time is the value, so a PR first observed late reads from the
+// request and a re-request restarts the wait. Otherwise it is the old row's
+// value while waiting_on is unchanged and the old value is known, else asOf.
+func waitingOnSinceFor(hadOld bool, oldWaitingOn, oldSince, newWaitingOn, asOf, newReason, requestedAt string) string {
 	if newWaitingOn == "" {
 		return ""
+	}
+	if newReason == reasonReviewRequested && requestedAt != "" {
+		return requestedAt
 	}
 	if hadOld && oldWaitingOn == newWaitingOn && oldSince != "" {
 		return oldSince
