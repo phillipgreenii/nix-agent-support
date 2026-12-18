@@ -336,7 +336,7 @@ repository), its type and its id.
     carries a note on the link, `note`, `note_by` and `note_at` (see "Notes"); a matter with no note
     has facts byte-identical to those of a store that predates notes;
   - `created_at` (required, an RFC 3339 time) and `created_by` (required, not blank), and, only while the matter is closed, `closed_at`, `closed_by` and
-    `close_reason` (empty when no reason was given). Reopening removes the three closed fields.
+    `close_reason` (absent when no reason was given). Reopening removes the three closed fields.
 
   A field the section does not define is refused wherever facts are read from input (an import line).
 
@@ -369,7 +369,10 @@ repository), its type and its id.
 - **INV-MATTER-2.** <!-- uuid: 03c4b25e-ebac-4c27-88e3-b610cd62c100 --> Every verb that takes a matter MUST accept `17`,
   `matter:17` with the prefix in any case, and either with surrounding spaces, as id 17, and MUST
   refuse `0`, a negative number, a leading zero, `#17`, an empty id and a non-number with exit `2`.
-  Human output MUST write a matter as `matter:<n> "<title>"`.
+  Human output MUST write a matter as `matter:<n> "<title>"` wherever it names a matter in a heading
+  line or in a matters-around list (parent, children, related); the answer lines that only count or
+  confirm (an `import` answer, the `parent` column of a `list` line, a `history` header) MAY name a
+  matter by its bare `matter:<n>`.
 - **INV-MATTER-3.** <!-- uuid: 2be95c2e-ea7b-403c-988e-a4d9d60f411d --> A matter ref MUST be recognized by its own spelling
   (bare digits, or the `matter:` prefix in any case) before any ticket key pattern is consulted, so a
   configured ticket key pattern MUST NOT reinterpret a matter ref; and the id spellings (`17`,
@@ -423,8 +426,9 @@ A link is a `{relation, target}` entry in the matter's `links[]`. The relations 
   that include an item, the other side of a `related` link). A matter's own links are always read
   from its facts. Nothing else writes these rows (no extractor reads a matter, and the hydration
   that replaces an entity's derived rows never runs for a matter), so they can disagree with the
-  facts only through direct tampering; `doctor` reports such a matter, and the next write to it, or
-  an import of a file holding it, rewrites them. Nothing repairs them when the store opens.
+  facts only through direct tampering; `doctor` reports such a matter, and the next write that changes it, or
+  an import (`pg-desk matter export --output f`, then `pg-desk matter import f`), rewrites them. A
+  call that changes nothing writes nothing, so it repairs nothing (`INV-MATTER-15`). Nothing repairs them when the store opens.
 - **Children are not stored.** A matter's children are the matters whose `parent` names it, found
   from the derived rows. A `parent` that would make a cycle (the target is the matter itself or one
   of its descendants) is refused.
@@ -932,8 +936,10 @@ Rules:
   matter MUST NOT matter because it is not written (`INV-MATTER-71`).
 - **INV-MATTER-39.** <!-- uuid: 8474acd8-01c0-4e85-87b8-77a673feda10 --> The `matter` group MUST have no delete verb.
 - **INV-MATTER-40.** <!-- uuid: a53a4e83-77bb-49fc-97cf-63bb362e3bf4 --> A call naming several refs MUST be all or nothing: one
-  refused ref MUST fail the whole call, name every refused ref and write nothing, the counter
-  included, while an already-present ref is not refused; with problems of several classes the exit
+  refused ref MUST fail the whole call, name every refused ref of the most fundamental class
+  present (a usage problem is found before the store is read, so a missing matter is named only when
+  no ref has a usage problem) and write nothing, the counter included, while an already-present ref
+  is not refused; with problems of several classes the exit
   code MUST be `2`, else `4`, else `11`.
 - **INV-MATTER-41.** <!-- uuid: 06d8b4c7-7a39-473c-90f4-08d2e68353f5 --> Every matter write, `import` included, MUST hold the one
   group lock `(primary repository, matter, *)`, shared across processes and store handles, for its
@@ -952,7 +958,9 @@ Rules:
   of the same store are byte-identical. Export reads the store without needing to write it, even in
   a directory it cannot write (a read-only mount, a store set aside into a read-only location): when
   SQLite cannot create the store's side files there, export and the read verbs read the main file as
-  immutable, provided no non-empty `-wal` file beside it holds writes the main file lacks. With
+  immutable, provided no non-empty `-wal` file beside it holds writes the main file lacks (the
+  retry belongs to the store's read-only open, so every read-only caller of the store has it, not
+  only these verbs). With
   `--output` it prints one summary line, `exported <n> matters to <FILE>` (nothing under `--json`).
 - **The export time.** Export takes the time **before** reading the matters and, once the file is
   complete, records that time in the `meta` key `matter.last_export_at`; that one write makes export a
@@ -1226,7 +1234,8 @@ matter:
 
 The gate compares each matter's `derived:matter` rows with its `links[]`. A matter whose rows
 disagree prints `[gate] link rows: FAIL matter:<n> link rows disagree with its facts; remedy: the next
-write to it, or an import, rewrites them`, one line per such matter, and fails `doctor` like any
+write that changes it, or an import (pg-desk matter export --output f, then pg-desk matter import f),
+rewrites them`, one line per such matter, and fails `doctor` like any
 tripped gate. The report line is the `status` line and never fails. On a store with no schema yet the
 block is the single line `matter: no data (the store has no schema yet)`.
 

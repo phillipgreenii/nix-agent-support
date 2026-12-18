@@ -196,8 +196,8 @@ func TestDoctorMatterBlock(t *testing.T) {
 	out, err = f.runMatterDoctor()
 	block = matterBlockOf(t, out)
 	want = "matter:\n" +
-		"  [gate] link rows: FAIL matter:2 link rows disagree with its facts; remedy: the next write to it, or an import, rewrites them\n" +
-		"  [gate] link rows: FAIL matter:3 link rows disagree with its facts; remedy: the next write to it, or an import, rewrites them\n" +
+		"  [gate] link rows: FAIL matter:2 link rows disagree with its facts; remedy: " + matterLinkRowsRemedy + "\n" +
+		"  [gate] link rows: FAIL matter:3 link rows disagree with its facts; remedy: " + matterLinkRowsRemedy + "\n" +
 		"  [report] " + status
 	if block != want {
 		t.Errorf("tampered block:\n%s\nwant\n%s", block, want)

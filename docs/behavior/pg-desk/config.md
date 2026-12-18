@@ -61,7 +61,8 @@ matter may reach by one relation before `pg-desk matter show` treats it as a hub
 that reaches more than the cap by one relation contributes none by that relation and is flagged
 `truncated` (see [`matter.md`](matter.md), "Reading a matter"). A missing key means the default; a
 zero, negative or non-integer value is a load error naming the key. The home module does not expose
-this key; set it in the configuration file.
+this key and renders the configuration file read-only, so on a home-managed host the cap is fixed
+at the default `20`; on a host whose configuration file is hand-written, set it there.
 
 ## The PR lane mode: `pr_lane.mode`
 

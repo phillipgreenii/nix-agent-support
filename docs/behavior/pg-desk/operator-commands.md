@@ -365,8 +365,9 @@ nothing binds <name>` (a disabled role is listed with `(disabled)`). A report, n
 - **The `focus:` block** (described in its own subsection below).
 - **The `matter:` block**, in the same gate and report model: one gate, the link-row consistency of
   every matter (`[gate] link rows: ok (<n> matters)`, or one
-  `[gate] link rows: FAIL matter:<n> link rows disagree with its facts; remedy: the next write to it,
-or an import, rewrites them` line per matter whose `derived:matter` rows differ from its
+  `[gate] link rows: FAIL matter:<n> link rows disagree with its facts; remedy: the next write that
+changes it, or an import (pg-desk matter export --output f, then pg-desk matter import f), rewrites
+them` line per matter whose `derived:matter` rows differ from its
   `links[]`), which fails `doctor` when it trips, and one report, the `matters:` line of `status`,
   which never does. On a store with no schema yet the block is the single line
   `matter: no data (the store has no schema yet)`. See [`matter.md`](matter.md), "`status` and

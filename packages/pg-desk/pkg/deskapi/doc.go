@@ -1,7 +1,9 @@
-// Package deskapi is the published contract of pg-desk's two machine-readable
+// Package deskapi is the published contract of pg-desk's machine-readable
 // outputs: the composite view (contract pg-desk.view/v1, printed by
-// `pg-desk <type> show --json`) and the change envelope (contract
-// pg-desk.changes/v1, printed by `pg-desk <type> changes --json`).
+// `pg-desk <type> show --json`), the change envelope (contract
+// pg-desk.changes/v1, printed by `pg-desk <type> changes --json`) and the
+// four matter contracts (pg-desk.matter/v1, pg-desk.matter-list/v1,
+// pg-desk.matter-export/v1 and pg-desk.matter-import/v1).
 //
 // It is a contract package: it holds the message types, the constants and the
 // codec and nothing else. It imports the standard library only; the closure

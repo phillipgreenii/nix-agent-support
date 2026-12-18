@@ -25,7 +25,7 @@ import (
 const matterGateLinkRows = "matter link rows"
 
 // matterLinkRowsRemedy is the remedy of a matter whose rows disagree.
-const matterLinkRowsRemedy = "the next write to it, or an import, rewrites them"
+const matterLinkRowsRemedy = "the next write that changes it, or an import (pg-desk matter export --output f, then pg-desk matter import f), rewrites them"
 
 // matterStatusLine returns the `matters:` line for a store at schema version
 // version (0 when it has no schema yet, which never held a matter).

@@ -1,6 +1,6 @@
 # pg-desk matter
 
-> Keep a matter: a small record that groups PRs, issues, other entities and sub-matters, kept in the pg-desk store.
+> Keep a matter: a small record that groups PRs, issues, threads and sub-matters, kept in the pg-desk store.
 > Reads and writes only the store; nothing here calls the tracker. A ref is `<n>`, `matter:<n>`, or an item `<type>:<id>`.
 > More information: `pg-desk matter --help`, and `pg-desk matter <verb> --help` for a verb's flags, exit codes and reply.
 
@@ -36,9 +36,13 @@
 
 `pg-desk matter list --member {{pr:acme/api#123}}`
 
-- Close a matter with a reason, and reopen it later:
+- Close a matter with a reason:
 
 `pg-desk matter close {{17}} --reason "{{shipped}}"`
+
+- Reopen a closed matter:
+
+`pg-desk matter reopen {{17}}`
 
 - Show the change history of a matter, at most N records:
 
@@ -46,6 +50,6 @@
 
 - Export every matter to a file, and check an import file before writing it:
 
-`pg-desk matter export --output {{matters.json}}`
+`pg-desk matter export --output {{matters.jsonl}}`
 
-`pg-desk matter import {{matters.json}} --dry-run`
+`pg-desk matter import {{matters.jsonl}} --dry-run`
