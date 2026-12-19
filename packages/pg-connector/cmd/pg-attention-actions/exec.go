@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/attentionactions"
 )
@@ -94,7 +95,7 @@ func executeWith(args []string, regPath string, regErr error, stdout, stderr io.
 			fmt.Fprintf(stderr, "pg-attention-actions: unknown action id %q\n", cmd.ids[0])
 			return exitUsage
 		}
-		out := runAction(a, cmd.human, deps, stdout, stderr)
+		out := runRecorded(a, cmd, reg.Notifier, deps, stdout, stderr)
 		fmt.Fprintf(stderr, "pg-attention-actions: %s\n", out.describe(a.Label))
 		return out.Status
 	}
@@ -125,4 +126,67 @@ func quoteArgv(argv []string) string {
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+// runRecorded runs the action and then writes the audit line and last-output
+// file (stdout and stderr not terminals) and, with --notify, posts one
+// notification. Record keeping failures are reported and never change the
+// run's status.
+func runRecorded(a attentionactions.Action, cmd command, notifier string, d runDeps, stdout, stderr io.Writer) runOutcome {
+	isTTY := func(w io.Writer) bool { return d.isTerminal != nil && d.isTerminal(w) }
+	interactive := isTTY(stdout) || isTTY(stderr)
+	var tail *tailBuf
+	outW, errW := stdout, stderr
+	if !interactive {
+		tail = &tailBuf{max: lastOutputBytes}
+		outW, errW = teeWriter{stdout, tail}, teeWriter{stderr, tail}
+	}
+	began := d.now()
+	out := runAction(a, cmd.human, d, outW, errW)
+	elapsed := d.now().Sub(began)
+	if !out.End.IsZero() && !out.Start.IsZero() {
+		elapsed = out.End.Sub(out.Start)
+	}
+	status := out.Status
+	exit := out.Exit
+	if exit == nil {
+		exit = &status
+	}
+	client := cmd.client
+	if client == "" {
+		client = "cli"
+	}
+	line := auditLine{
+		TS: began.Format(time.RFC3339), ActionID: a.ID, Client: client, Human: cmd.human,
+		Outcome: out.Outcome, Reason: out.Reason, Exit: exit, DurationMS: elapsed.Milliseconds(),
+	}
+	var saved []byte
+	var captured []byte
+	if tail != nil {
+		captured = tail.bytes()
+		if out.Outcome == outcomeRan || out.Outcome == outcomeTimeout {
+			saved = captured
+			if saved == nil {
+				saved = []byte{}
+			}
+		}
+	}
+	if d.stateDir != nil {
+		if dir := d.stateDir(); dir != "" {
+			if err := recordRun(dir, line, saved); err != nil {
+				fmt.Fprintf(stderr, "pg-attention-actions: audit record failed: %v\n", err)
+			}
+		}
+	}
+	if cmd.notify {
+		switch {
+		case notifier == "" || d.notify == nil:
+			fmt.Fprintln(stderr, "pg-attention-actions: --notify: the registry names no notifier")
+		default:
+			if err := d.notify(notifier, a.ID, a.Label, notifyBody(out.Outcome, captured)); err != nil {
+				fmt.Fprintf(stderr, "pg-attention-actions: notification failed: %v\n", err)
+			}
+		}
+	}
+	return out
 }

@@ -85,18 +85,26 @@ type runDeps struct {
 	storeRoot string
 	isFile    func(path string) bool
 	now       func() time.Time
+	// stateDir returns the audit directory; nil or "" disables the record.
+	stateDir func() string
+	notify   notifyFunc
+	// isTerminal reports whether a writer is a terminal; nil means no.
+	isTerminal func(io.Writer) bool
 }
 
 func defaultRunDeps() runDeps {
 	return runDeps{
-		runner:    osRunner,
-		term:      devTTY{},
-		lookupEnv: os.LookupEnv,
-		account:   currentAccount,
-		tmpDir:    systemTmpDir,
-		storeRoot: storeRoot,
-		isFile:    isRegularFile,
-		now:       time.Now,
+		runner:     osRunner,
+		term:       devTTY{},
+		lookupEnv:  os.LookupEnv,
+		account:    currentAccount,
+		tmpDir:     systemTmpDir,
+		storeRoot:  storeRoot,
+		isFile:     isRegularFile,
+		now:        time.Now,
+		stateDir:   defaultStateDir,
+		notify:     execNotify,
+		isTerminal: fileIsTerminal,
 	}
 }
 
