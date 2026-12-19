@@ -1240,7 +1240,7 @@ show` says `deferred by someone else`. A later strike overwrites `released` with
     worker closed is never recreated and never reopened, whatever the cause: "already handled", and
     `focus show` says `closed`. Hold and release are both `update` actions, to which the action
     layer adds `Status` and `ClearDefer` fields (the connector already accepts both on `issue
-    update`); the decider never emits a `close` or a `reopen` for a focus bead, so `closed`
+update`); the decider never emits a `close` or a `reopen` for a focus bead, so `closed`
     keeps meaning "the work is finished" and nothing in the rule depends on who closed an item or how
     (change-flow S26 and INV-DECIDER-5 hold in that sense). The behavior docs do word these rules more
     narrowly, so they need amending (section 12 item (h)).

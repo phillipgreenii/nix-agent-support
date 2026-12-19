@@ -429,10 +429,10 @@ act_verify() {
   fi
   finished="$(rr_now)"
   load1="$(rr_loadavg1)" || load1=""
-  ((!timedout)) || rr_log "check timed out after ${cap}s: $repo@$full (the process group was killed)"
+  ((! timedout)) || rr_log "check timed out after ${cap}s: $repo@$full (the process group was killed)"
   rr_log "check end: exit=$rc after $((t1 - t0))s (load $load1), output in $log"
 
-  if ((!timedout)) && rr_signal_exit "$rc"; then
+  if ((! timedout)) && rr_signal_exit "$rc"; then
     rr_err "nix was killed by signal $((rc - 128)) (exit $rc): a malfunction, no verdict is stored"
     return 1
   fi
@@ -731,7 +731,7 @@ act_build() {
     rr_err "pn refused the set: its workspace id is already registered to the canonical workspace (wsid check): a malfunction, no verdict"
     ok=0
   fi
-  if ((!ok)); then
+  if ((! ok)); then
     rr_ws_finish_set
     return 1
   fi

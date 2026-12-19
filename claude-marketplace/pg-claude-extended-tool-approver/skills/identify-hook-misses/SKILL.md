@@ -660,7 +660,7 @@ expected decision is `<expected_decision>` (based on user outcome: <outcome>).
 ## Reproduce
 
 claude-extended-tool-approver evaluate $SRC --misses-only --format=json | \
- jq '[.[] | select(.command_class | test("<pattern-regex>"))]'
+jq '[.[] | select(.command_class | test("<pattern-regex>"))]'
 
 claude-extended-tool-approver show $SRC <id1> <id2> <id3> --format=json
 

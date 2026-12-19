@@ -208,8 +208,8 @@ decisions that a command data spec should cover instead.
 ## Reproduce
 
 claude-extended-tool-approver evaluate \
- --settings=<path> --format=json | \
- jq '[.[] | select(.category == "miss-caught-by-settings" and (.tool_summary | test("<pattern>")))]'
+--settings=<path> --format=json | \
+jq '[.[] | select(.category == "miss-caught-by-settings" and (.tool_summary | test("<pattern>")))]'
 
 claude-extended-tool-approver show <id1> <id2> --format=json
 

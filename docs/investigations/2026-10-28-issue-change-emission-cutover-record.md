@@ -117,14 +117,14 @@ total is no longer the `mine` count).
 
 ### Inputs, each with its command
 
-| Input                                   | Value                                            | Command                                                                             |
+| Input | Value | Command |
 | --------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------ |
-| Queue log limit (hard)                  | 67,108,864 bytes = 64 MiB                        | `pg_router_queue_log_limit_bytes` on the metrics endpoint; `pg-router status --json | jq .queueLog.limitBytes` |
-| Halt point for polled emitters ("soft") | 60,397,920 bytes (the status field `softBytes`)  | `pg-router status --json                                                            | jq .queueLog.softBytes`  |
-| Current log bytes                       | 700,993 at 15:50:58Z; 778,496 at 16:22:08Z       | `pg_router_queue_log_bytes` on the metrics endpoint                                 |
-| Current log fill                        | 1 percent at 15:50:58Z                           | `pg-router status --json                                                            | jq .queueLog.percent`    |
-| Gates, emitters halted, rejected events | no gate; `emittersHalted` false; 0 rejected      | `pg-router gate list --json` (`[]`); `pg-router status --json                       | jq .queueLog`            |
-| Default compaction threshold            | 8 MiB (runtime compaction; plus once at startup) | read from the router source (`DefaultCompactThresholdBytes = 8 << 20`)              |
+| Queue log limit (hard) | 67,108,864 bytes = 64 MiB | `pg_router_queue_log_limit_bytes` on the metrics endpoint; `pg-router status --json | jq .queueLog.limitBytes` |
+| Halt point for polled emitters ("soft") | 60,397,920 bytes (the status field `softBytes`) | `pg-router status --json                                                            | jq .queueLog.softBytes` |
+| Current log bytes | 700,993 at 15:50:58Z; 778,496 at 16:22:08Z | `pg_router_queue_log_bytes` on the metrics endpoint |
+| Current log fill | 1 percent at 15:50:58Z | `pg-router status --json                                                            | jq .queueLog.percent` |
+| Gates, emitters halted, rejected events | no gate; `emittersHalted` false; 0 rejected | `pg-router gate list --json` (`[]`); `pg-router status --json                       | jq .queueLog` |
+| Default compaction threshold | 8 MiB (runtime compaction; plus once at startup) | read from the router source (`DefaultCompactThresholdBytes = 8 << 20`) |
 
 Formulas for the points: the halt point is 0.9 x 64 MiB = 57.6 MiB = 0.9 x 67,108,864 =
 60,397,977.6 bytes (the router reports 60,397,920, the figure used below, 57.6 bytes lower: the

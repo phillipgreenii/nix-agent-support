@@ -1776,7 +1776,7 @@ pgdr_auto_main() {
     return 1
   fi
 
-  if ((!ignore_power)) && pgdr_auto_on_battery; then
+  if ((! ignore_power)) && pgdr_auto_on_battery; then
     pgdr_auto_log "$(jq -cn --argjson apply "$apply" \
       '{ts: (now | todate), level: "INFO", msg: "on battery power, skipping the run",
         skipped: true, reason: "battery", applied: ($apply == 1)}')"

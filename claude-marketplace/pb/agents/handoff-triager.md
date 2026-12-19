@@ -141,7 +141,7 @@ apply|update`, `sudo`, production deploys and credentials are always `HUMAN`. Be
    PR's work (for example "get sign-off before this PR merges") MUST be filed with
    `--parent <anchor>`, so the decider's all.closed sweep closes it with the anchor when the PR
    merges. Find the anchor with `pg-connector issue list --query work-items-for-pr --param repo=<r>
-   --param pr_number=<n>` (the row whose `dedup_key` ends `:anchor`) or through bd metadata
+--param pr_number=<n>` (the row whose `dedup_key` ends `:anchor`) or through bd metadata
    `repo`/`pr_number`. When no anchor exists yet, file the step standalone with `repo` and
    `pr_number` metadata. A step only INDIRECTLY about the PR is linked with `related` or
    `discovered-from`, never `blocks`, to an anchor child. Never `--blocked-by` a parent on its own

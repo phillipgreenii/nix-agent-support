@@ -1059,12 +1059,12 @@ resolve to a real connector type for either handler.
   ranking logic (a different algorithm from df-survey's — different situations want different
   rankings, even within ZR) to compute a category, then writes it back via a dedicated `pr`
   capability op: `pg-connector pr categorize <id> --category <category>` (wire request `{"op":
-  "categorize", "args": {"id": "<id>", "category": "<category>"}}`, response `{"result": {"id":
-  "<id>", "category": "<category>"}}` on success, `{"error": {"code": "...", "message": "..."}}`
+"categorize", "args": {"id": "<id>", "category": "<category>"}}`, response `{"result": {"id":
+"<id>", "category": "<category>"}}` on success, `{"error": {"code": "...", "message": "..."}}`
   per §4.2's taxonomy on failure). **Categorization is used only for focus/filtering — never for
   anything a human needs to see on github.com itself — so it does not live in a GitHub label.**
   Its confirmed consumer is Grafana dashboards. A CLI focus tool in the shape of a `pg-connector pr
-  open`-equivalent is **not** a confirmed consumer: Appendix B records `pg-pr open`'s own
+open`-equivalent is **not** a confirmed consumer: Appendix B records `pg-pr open`'s own
   disposition as still unanswered — whether the operator keeps using it manually with no stated
   replacement, or it drops entirely — so this design does not rely on that tool existing, and the
   category field's rationale rests on the dashboard consumer alone until Appendix B's question is
