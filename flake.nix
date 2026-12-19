@@ -14542,6 +14542,39 @@
                     touch $out
                   '';
 
+              # test-pg-attention-actions-cli: the pg-attention-actions CLI as the module
+              # configures it, end to end and hermetic (tests/pg-attention-actions/cli.bats
+              # over the fixtures in tests/pg-attention-actions-cli.nix): the registry trust
+              # anchor, the degraded-registry rows, the hostile ambient environment and
+              # run --notify. Unit tier: no daemon, no network.
+              test-pg-attention-actions-cli =
+                let
+                  r = import ./tests/pg-attention-actions-cli.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-pg-attention-actions-cli"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.coreutils
+                      pkgs.gnugrep
+                      pkgs.gnused
+                    ];
+                    PGAA_CONFIGURED = r.configured;
+                    PGAA_BAD_JSON = r.badJson;
+                    PGAA_NEWER_SCHEMA = r.newerSchema;
+                    PGAA_NO_REGISTRY = r.noRegistry;
+                    PGAA_BASE = r.base;
+                  }
+                  ''
+                    ${lib.optionalString (r.failedAssertions != [ ]) ''
+                      echo "pg-attention-actions cli fixture assertions failed" >&2
+                      exit 1
+                    ''}
+                    bats --tap ${./tests/pg-attention-actions/cli.bats} >cli.tap || { cat cli.tap; exit 1; }
+                    cat cli.tap
+                    touch $out
+                  '';
+
               # test-code-review: lib/code-review, the common (agent-, repo- and tool-agnostic)
               # code-review principles and their composer, exposed as flake `lib.codeReview`
               # (docs/guides/code-review-principles.md). tests/code-review.nix runs the eval cases

@@ -28,6 +28,8 @@ mkGoApp {
       ./cmd/pg-attention-actions/trust.go
       ./cmd/pg-attention-actions/grammar.go
       ./cmd/pg-attention-actions/exec.go
+      ./cmd/pg-attention-actions/run.go
+      ./cmd/pg-attention-actions/record.go
       ./pkg/attentionactions/attentionactions.go
     ];
   };
