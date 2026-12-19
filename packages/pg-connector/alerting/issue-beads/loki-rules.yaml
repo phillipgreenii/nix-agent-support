@@ -11,15 +11,15 @@ groups:
     interval: 1m
     rules:
       - alert: pg-conn-beads-budget-denied
-        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | budget_denied > 0 [15m])) > 4'
-        for: 5m
+        expr: 'sum(count_over_time({service_name="pg-connector-issue-beads"} | json | budget_denied > 0 | error_code="unavailable" [5m])) > 4'
+        for: 10m
         labels:
           rule_uid: pg-conn-beads-budget-denied
           severity: warning
         annotations:
           title: "pg-connector-issue-beads bd budget denying calls"
-          summary: "pg-connector-issue-beads: the bd budget denied at least 5 calls in 15 minutes"
-          description: 'The beads backend answered unavailable (retryable) to at least 5 calls in the last 15 minutes, sustained for 5 minutes, because no bd slot or per-minute window entry was free within the wait bound. Callers poll beads faster than the bd budget admits. Inspect the events with {service_name="pg-connector-issue-beads"} | json | budget_denied > 0 and read op and budget_wait_ms. A sustained rate is the signal that would justify a beads daemon.'
+          summary: "pg-connector-issue-beads: the bd budget refused at least 5 calls in a 5-minute window, held for 10 minutes"
+          description: 'The beads backend refused (answered unavailable, retryable) at least 5 calls within a 5-minute window, and that held for 10 minutes, because no bd slot or per-minute window entry was free within the wait bound. Only refusals count: a call that waited out the bound and then answered ok (for example capabilities ok) carries budget_denied but is not counted, and one sub-minute burst cannot hold the rule because the 10-minute hold is longer than the 5-minute window. Callers poll beads faster than the bd budget admits. Inspect the events with {service_name="pg-connector-issue-beads"} | json | budget_denied > 0 | error_code="unavailable" and read op and budget_wait_ms. A sustained rate is the signal that would justify a beads daemon.'
           runbook_id: "pg-connector/beads-budget-denied"
           sleep_class: "event"
       - alert: pg-conn-beads-bd-timeouts

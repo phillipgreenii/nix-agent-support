@@ -55,7 +55,6 @@
     "pg-desk-issue-hydration-failing",
     "pg-desk-pr-hydrate-dead-man",
     "pg-desk-pr-hidden-open-anchor",
-    "pg-conn-beads-budget-denied",
     "pg-conn-github-consumer-stuck",
     "pg-conn-github-daemon-down",
     "pg-conn-github-interactive-slow",
@@ -165,12 +164,17 @@
   "new-rules": [
     "pg-ccrec-startup-stuck",
     "pg-conn-beads-bd-timeouts",
+    "pg-conn-beads-budget-denied",
     "pg-conn-beads-write-timeout",
     "pg-gwm-reap-not-completing",
     "pg-router-flox-unavailable",
     "pg-router-source-frontier-age"
   ],
   "retired": [
+    {
+      "uid": "pg-conn-beads-budget-denied",
+      "reason": "retuned to count only refused calls over a 5m window, held for 10m; the Grafana baseline no longer describes it"
+    },
     {
       "uid": "pg-conn-beads-bd-timeouts",
       "reason": "retuned to a sustained killed-call share (over 5% of bd-backed calls in 1h, for 30m); the Grafana baseline no longer describes it"

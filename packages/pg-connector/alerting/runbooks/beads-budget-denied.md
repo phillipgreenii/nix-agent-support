@@ -2,7 +2,7 @@
 
 ## What it means
 
-`pg-conn-beads-budget-denied` (warning): The beads backend answered unavailable (retryable) to at least 5 calls in the last 15 minutes, sustained for 5 minutes, because no bd slot or per-minute window entry was free within the wait bound. Callers poll beads faster than the bd budget admits. Inspect the events with {service_name="pg-connector-issue-beads"} | json | budget_denied > 0 and read op and budget_wait_ms. A sustained rate is the signal that would justify a beads daemon.
+`pg-conn-beads-budget-denied` (warning): The beads backend refused (answered unavailable, retryable) at least 5 calls within a 5-minute window, and that held for 10 minutes, because no bd slot or per-minute window entry was free within the wait bound. Only refusals count: a call that waited out the bound and then answered ok (for example capabilities ok) carries budget_denied but is not counted, and one sub-minute burst cannot hold the rule because the 10-minute hold is longer than the 5-minute window. Callers poll beads faster than the bd budget admits. Inspect the events with {service_name="pg-connector-issue-beads"} | json | budget_denied > 0 | error_code="unavailable" and read op and budget_wait_ms. A sustained rate is the signal that would justify a beads daemon.
 
 ## Where to check
 
