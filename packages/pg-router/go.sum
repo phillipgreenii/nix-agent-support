@@ -89,8 +89,8 @@ github.com/ncruces/go-strftime v1.2.0 h1:YoXY6lZj7fKOGvyMS1pMFKFURdu6wXvnx5LYjyq
 github.com/ncruces/go-strftime v1.2.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/petermattis/goid v0.0.0-20250813065127-a731cc31b4fe h1:vHpqOnPlnkba8iSxU4j/CvDSS9J4+F4473esQsYLGoE=
 github.com/petermattis/goid v0.0.0-20250813065127-a731cc31b4fe/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
-github.com/phillipgreenii/x v0.0.0-20261219014856-64d5bba86444 h1:ewsj6QCyiyCOonZeOMV0Qp05BbPBB7568OI1OPe3ECU=
-github.com/phillipgreenii/x v0.0.0-20261219014856-64d5bba86444/go.mod h1:diCqYqsoBlTKLjL3zM5NgdyXlCFTtg71VLCo4vQQXGA=
+github.com/phillipgreenii/x v0.0.0-20261219064005-784974a04a5b h1:srlC9O8HE4Csseta4pVnKtAHsOO0ikBNOQWtD8ARSao=
+github.com/phillipgreenii/x v0.0.0-20261219064005-784974a04a5b/go.mod h1:diCqYqsoBlTKLjL3zM5NgdyXlCFTtg71VLCo4vQQXGA=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/prometheus/client_golang v1.24.1 h1:JnJkREXzWxUdCuPFpIWZiPispT9xVV59uiuyR2bPlnU=
 github.com/prometheus/client_golang v1.24.1/go.mod h1:F+oSRECHg4sse5ucfYpYDeIv/hu68Zo0uoHKetWnzcE=

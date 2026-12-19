@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector v0.0.0
 	github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk v0.0.0-00010101000000-000000000000
-	github.com/phillipgreenii/x v0.0.0-20261219014856-64d5bba86444
+	github.com/phillipgreenii/x v0.0.0-20261219064005-784974a04a5b
 	github.com/spf13/cobra v1.10.2
 	pgregory.net/rapid v1.3.0
 )
