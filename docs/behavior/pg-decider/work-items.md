@@ -230,8 +230,11 @@ below skips it as `not matched`. A hidden PR runs no rule, except that `all.clos
 
 ### `review.head-advanced`
 
-A PR qualifies for review items when it is `mine` or `co-owned` (draft included), or `team` and not a
-draft, and it has a head (`INV-REVIEW-2` states the draft half). Any other PR is skipped as `not matched`. Every review item carries `repo`,
+A PR qualifies for review items when it is `mine` or `co-owned` (draft included), or `team` or `other` and
+not a draft, and it has a head (`INV-REVIEW-2` states the draft half). `other` is a PR whose author is
+outside the configured team-members list; pg-decider treats it like `team` (operator-directed change
+of 2026-12-02, "pg-decider treats the 'other' relationship like 'team'", pg-desk classification of PRs
+as mine, team or other). Any other PR is skipped as `not matched`. Every review item carries `repo`,
 `pr_number`, `head_sha` and `branch` metadata and a title `review-pr: <repo>#<n> @ <short head>`, so
 all of a PR's review items, in any state, are found with one tracker query and no link between them:
 
