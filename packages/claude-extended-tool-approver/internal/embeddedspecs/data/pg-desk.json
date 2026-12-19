@@ -68,16 +68,16 @@
         "provenance": "pg-desk matter --help (this host 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+            "source": "`pg-desk matter --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+            "source": "`pg-desk matter --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+            "source": "`pg-desk matter --help`: A matter is the record of one thing the operator works on: a title, a little"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+            "source": "`pg-desk matter --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -90,7 +90,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+              "source": "`pg-desk matter --help`: \"-h, --help[=true|false] help for matter\""
             }
           },
           "-h": {
@@ -102,7 +102,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+              "source": "`pg-desk matter --help`: \"-h, --help[=true|false] help for matter\""
             }
           }
         },
@@ -116,7 +116,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+            "source": "`pg-desk matter --help`: Usage: pg-desk matter [flags]"
           }
         },
         "stdin": "never",
@@ -129,16 +129,16 @@
             "provenance": "pg-desk matter add --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter add --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter add --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter add --help`: Include each item in matter <n>: pr:<n>, pr:#<n>, pr:<owner>/<repo>#<n> or a PR"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter add --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -151,7 +151,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"--actor string Record this actor as the note's author (default: the configured actor); no effect without --note\""
                 }
               },
               "--clear-note": {
@@ -163,7 +163,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"--clear-note[=true|false] Remove the note on the one link or ref this call names\""
                 }
               },
               "--help": {
@@ -175,7 +175,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"-h, --help[=true|false] help for add\""
                 }
               },
               "--json": {
@@ -187,7 +187,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--note": {
@@ -199,7 +199,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"--note string Set a one-line note (1 to 120 characters, not starting with ~) on the one link or ref this call names\""
                 }
               },
               "-h": {
@@ -211,7 +211,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter add --help`: \"-h, --help[=true|false] help for add\""
                 }
               }
             },
@@ -233,7 +233,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter add --help`: Usage: pg-desk matter add <n> <type>:<id> ... [--note T | --clear-note] [--actor A] [flags]"
               }
             },
             "stdin": "never",
@@ -246,16 +246,16 @@
             "provenance": "pg-desk matter close --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter close --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter close --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter close --help`: Close matter <n>: it becomes read-only, keeps its links, and records when, by"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter close --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -268,7 +268,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter close --help`: \"--actor string Record this actor as the closer (default: the configured actor)\""
                 }
               },
               "--help": {
@@ -280,7 +280,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter close --help`: \"-h, --help[=true|false] help for close\""
                 }
               },
               "--json": {
@@ -292,7 +292,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter close --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--reason": {
@@ -304,7 +304,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter close --help`: \"--reason string Why the matter is closed\""
                 }
               },
               "-h": {
@@ -316,7 +316,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter close --help`: \"-h, --help[=true|false] help for close\""
                 }
               }
             },
@@ -335,7 +335,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter close --help`: Usage: pg-desk matter close <n> [--reason R] [--actor A] [flags]"
               }
             },
             "stdin": "never",
@@ -348,16 +348,16 @@
             "provenance": "pg-desk matter create --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter create --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter create --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter create --help`: Create a matter: it gets the next id and is written at version 1 with every"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter create --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -370,7 +370,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--actor string Record this actor as the creator (default: the configured actor)\""
                 }
               },
               "--add": {
@@ -382,7 +382,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--add stringArray Include an item <type>:<id> (repeatable)\""
                 }
               },
               "--add-ref": {
@@ -394,7 +394,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--add-ref stringArray Add an external ref <url>[=<label>] (repeatable)\""
                 }
               },
               "--add-tag": {
@@ -406,7 +406,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--add-tag stringArray Add a tag (repeatable)\""
                 }
               },
               "--description": {
@@ -418,7 +418,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--description string Free-text description\""
                 }
               },
               "--help": {
@@ -430,7 +430,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"-h, --help[=true|false] help for create\""
                 }
               },
               "--json": {
@@ -442,7 +442,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--parent": {
@@ -454,7 +454,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--parent string Make the new matter a sub-matter of matter <n>\""
                 }
               },
               "--ref": {
@@ -466,7 +466,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--ref stringArray Alias of --add-ref\""
                 }
               },
               "--tag": {
@@ -478,7 +478,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--tag stringArray Alias of --add-tag\""
                 }
               },
               "--title": {
@@ -490,7 +490,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"--title string Title: 1 to 200 characters, one line (required)\""
                 }
               },
               "-h": {
@@ -502,7 +502,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter create --help`: \"-h, --help[=true|false] help for create\""
                 }
               }
             },
@@ -516,7 +516,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter create --help`: Usage: pg-desk matter create --title T [--description D] [--add-tag T ...] [--parent <n>] [--add <type>:<id> ...] [--add-ref <url>[=<label>] ...] [--actor A] [flags]"
               }
             },
             "stdin": "never",
@@ -529,16 +529,16 @@
             "provenance": "pg-desk matter export --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter export --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter export --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter export --help`: Write every matter, open and closed, to FILE (or standard output): a header line"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter export --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -551,7 +551,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter export --help`: \"-h, --help[=true|false] help for export\""
                 }
               },
               "--json": {
@@ -563,7 +563,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter export --help`: \"--json[=true|false] Print the same pg-desk.matter-export/v1 JSON lines; with --output, print no summary line (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--output": {
@@ -575,7 +575,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter export --help`: \"--output string Write the export to this file instead of standard output\""
                 }
               },
               "-h": {
@@ -587,7 +587,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter export --help`: \"-h, --help[=true|false] help for export\""
                 }
               }
             },
@@ -601,7 +601,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter export --help`: Usage: pg-desk matter export [--output FILE] [flags]"
               }
             },
             "stdin": "never",
@@ -614,16 +614,16 @@
             "provenance": "pg-desk matter history --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter history --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter history --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter history --help`: List matter <n>'s change records newest first, in the JSON of the typed history"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter history --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -636,7 +636,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter history --help`: \"-h, --help[=true|false] help for history\""
                 }
               },
               "--json": {
@@ -648,7 +648,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter history --help`: \"--json[=true|false] Print {\"records\": [...]} (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--limit": {
@@ -660,7 +660,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter history --help`: \"--limit int Return at most N records (0 = all)\""
                 }
               },
               "-h": {
@@ -672,7 +672,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter history --help`: \"-h, --help[=true|false] help for history\""
                 }
               }
             },
@@ -691,7 +691,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter history --help`: Usage: pg-desk matter history <n> [--limit N] [flags]"
               }
             },
             "stdin": "never",
@@ -704,16 +704,16 @@
             "provenance": "pg-desk matter import --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter import --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter import --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter import --help`: Write the matters of FILE, a pg-desk matter export, into the store, keeping their"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter import --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -726,7 +726,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter import --help`: \"--dry-run[=true|false] Check the file and answer as the import would, writing nothing\""
                 }
               },
               "--help": {
@@ -738,7 +738,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter import --help`: \"-h, --help[=true|false] help for import\""
                 }
               },
               "--json": {
@@ -750,7 +750,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter import --help`: \"--json[=true|false] Print the pg-desk.matter-import/v1 answer (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "-h": {
@@ -762,7 +762,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter import --help`: \"-h, --help[=true|false] help for import\""
                 }
               }
             },
@@ -781,7 +781,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter import --help`: Usage: pg-desk matter import FILE [--dry-run] [flags]"
               }
             },
             "stdin": "never",
@@ -794,16 +794,16 @@
             "provenance": "pg-desk matter list --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter list --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter list --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter list --help`: List matters by id, each with its status, tags, parent and direct member count."
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter list --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -816,7 +816,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"-h, --help[=true|false] help for list\""
                 }
               },
               "--json": {
@@ -828,7 +828,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"--json[=true|false] Print the pg-desk.matter-list/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--member": {
@@ -840,7 +840,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"--member string Only matters that hold this item <type>:<id>, directly or reached\""
                 }
               },
               "--parent": {
@@ -852,7 +852,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"--parent string Only the children of matter <n>\""
                 }
               },
               "--status": {
@@ -864,7 +864,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"--status string open, closed or all (default open; all with --member)\""
                 }
               },
               "--tag": {
@@ -876,7 +876,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"--tag stringArray Only matters with this tag (repeatable: every tag is needed)\""
                 }
               },
               "-h": {
@@ -888,7 +888,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter list --help`: \"-h, --help[=true|false] help for list\""
                 }
               }
             },
@@ -902,7 +902,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter list --help`: Usage: pg-desk matter list [--status open|closed|all] [--tag T ...] [--member <type>:<id>] [--parent <n>] [flags]"
               }
             },
             "stdin": "never",
@@ -915,16 +915,16 @@
             "provenance": "pg-desk matter relate --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter relate --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter relate --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter relate --help`: Relate matter <n> to each matter <m>: <n> holds its own link to <m>, and a pair"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter relate --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -937,7 +937,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"--actor string Record this actor as the note's author (default: the configured actor); no effect without --note\""
                 }
               },
               "--clear-note": {
@@ -949,7 +949,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"--clear-note[=true|false] Remove the note on the one link or ref this call names\""
                 }
               },
               "--help": {
@@ -961,7 +961,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"-h, --help[=true|false] help for relate\""
                 }
               },
               "--json": {
@@ -973,7 +973,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--note": {
@@ -985,7 +985,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"--note string Set a one-line note (1 to 120 characters, not starting with ~) on the one link or ref this call names\""
                 }
               },
               "-h": {
@@ -997,7 +997,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter relate --help`: \"-h, --help[=true|false] help for relate\""
                 }
               }
             },
@@ -1019,7 +1019,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter relate --help`: Usage: pg-desk matter relate <n> <m> ... [--note T | --clear-note] [--actor A] [flags]"
               }
             },
             "stdin": "never",
@@ -1032,16 +1032,16 @@
             "provenance": "pg-desk matter remove --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter remove --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter remove --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter remove --help`: Remove each item's includes link from matter <n>. The call is all or nothing:"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter remove --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -1054,7 +1054,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter remove --help`: \"-h, --help[=true|false] help for remove\""
                 }
               },
               "--json": {
@@ -1066,7 +1066,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter remove --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "-h": {
@@ -1078,7 +1078,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter remove --help`: \"-h, --help[=true|false] help for remove\""
                 }
               }
             },
@@ -1100,7 +1100,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter remove --help`: Usage: pg-desk matter remove <n> <type>:<id> ... [flags]"
               }
             },
             "stdin": "never",
@@ -1113,16 +1113,16 @@
             "provenance": "pg-desk matter reopen --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter reopen --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter reopen --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter reopen --help`: Reopen matter <n>: it is open again and loses its closed fields (when, by whom,"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter reopen --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -1135,7 +1135,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter reopen --help`: \"-h, --help[=true|false] help for reopen\""
                 }
               },
               "--json": {
@@ -1147,7 +1147,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter reopen --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "-h": {
@@ -1159,7 +1159,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter reopen --help`: \"-h, --help[=true|false] help for reopen\""
                 }
               }
             },
@@ -1178,7 +1178,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter reopen --help`: Usage: pg-desk matter reopen <n> [flags]"
               }
             },
             "stdin": "never",
@@ -1191,16 +1191,16 @@
             "provenance": "pg-desk matter show --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter show --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter show --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter show --help`: Read matter <n> from the store, offline: its own record, its direct members"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter show --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -1213,7 +1213,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter show --help`: \"--depth int 1 lists the members' reached entities, 0 lists direct members only (default 1)\""
                 }
               },
               "--help": {
@@ -1225,7 +1225,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter show --help`: \"-h, --help[=true|false] help for show\""
                 }
               },
               "--json": {
@@ -1237,7 +1237,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter show --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "-h": {
@@ -1249,7 +1249,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter show --help`: \"-h, --help[=true|false] help for show\""
                 }
               }
             },
@@ -1268,7 +1268,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter show --help`: Usage: pg-desk matter show <n> [--depth 0|1] [flags]"
               }
             },
             "stdin": "never",
@@ -1281,16 +1281,16 @@
             "provenance": "pg-desk matter unrelate --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter unrelate --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter unrelate --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter unrelate --help`: Remove matter <n>'s own related link to each matter <m>, with its note. Only <n>"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter unrelate --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -1303,7 +1303,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter unrelate --help`: \"-h, --help[=true|false] help for unrelate\""
                 }
               },
               "--json": {
@@ -1315,7 +1315,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter unrelate --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "-h": {
@@ -1327,7 +1327,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter unrelate --help`: \"-h, --help[=true|false] help for unrelate\""
                 }
               }
             },
@@ -1349,7 +1349,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter unrelate --help`: Usage: pg-desk matter unrelate <n> <m> ... [flags]"
               }
             },
             "stdin": "never",
@@ -1362,16 +1362,16 @@
             "provenance": "pg-desk matter update --help (this host 2026-12-16)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter update --help`, pg-desk 0.0.0-b444a03e, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter update --help`: no stdin read is documented for this command (pg-desk 0.0.0-b444a03e)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter update --help`: Change matter <n>. The list flags may repeat. With no change flag, or with"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter update --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -1384,7 +1384,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--actor string Record this actor as the note's author (default: the configured actor); no effect without --note\""
                 }
               },
               "--add-ref": {
@@ -1396,7 +1396,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--add-ref stringArray Add an external ref <url>[=<label>] (repeatable)\""
                 }
               },
               "--add-tag": {
@@ -1408,7 +1408,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--add-tag stringArray Add a tag (repeatable)\""
                 }
               },
               "--clear-note": {
@@ -1420,7 +1420,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--clear-note[=true|false] Remove the note on the one link or ref this call names\""
                 }
               },
               "--description": {
@@ -1432,7 +1432,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--description string New description\""
                 }
               },
               "--help": {
@@ -1444,7 +1444,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"-h, --help[=true|false] help for update\""
                 }
               },
               "--json": {
@@ -1456,7 +1456,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--json[=true|false] Print the pg-desk.matter/v1 document (also selected by PG_DESK_OUTPUT=json)\""
                 }
               },
               "--no-parent": {
@@ -1468,7 +1468,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--no-parent[=true|false] Remove its parent\""
                 }
               },
               "--note": {
@@ -1480,7 +1480,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--note string Set a one-line note (1 to 120 characters, not starting with ~) on the one link or ref this call names\""
                 }
               },
               "--parent": {
@@ -1492,7 +1492,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--parent string Make it a sub-matter of matter <m>\""
                 }
               },
               "--remove-ref": {
@@ -1504,7 +1504,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--remove-ref stringArray Remove the external ref with this URL (repeatable)\""
                 }
               },
               "--remove-tag": {
@@ -1516,7 +1516,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--remove-tag stringArray Remove a tag (repeatable)\""
                 }
               },
               "--title": {
@@ -1528,7 +1528,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"--title string New title\""
                 }
               },
               "-h": {
@@ -1540,7 +1540,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                  "source": "`pg-desk matter update --help`: \"-h, --help[=true|false] help for update\""
                 }
               }
             },
@@ -1559,7 +1559,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-desk\"]"
+                "source": "`pg-desk matter update --help`: Usage: pg-desk matter update <n> [--title T] [--description D] [--add-tag T] [--remove-tag T] [--parent <m> | --no-parent] [--add-ref <url>[=<label>]] [--remove-ref <url>] [--note T | --clear-note] [--actor A] [flags]"
               }
             },
             "stdin": "never",

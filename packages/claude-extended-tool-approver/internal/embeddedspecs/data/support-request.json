@@ -7,16 +7,16 @@
     "provenance": "support-request --help (support-request built from packages/support-request, 2026-12-16)",
     "citations": {
       "provenance": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+        "source": "`support-request --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
       },
       "stdin": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+        "source": "`support-request --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
       },
       "stdout": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+        "source": "`support-request --help`: file, list and answer support-request beads"
       },
       "unknownFlag": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+        "source": "`support-request --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
       }
     },
     "flags": {
@@ -79,7 +79,7 @@
         }
       },
       "citation": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+        "source": "`support-request --help`: Usage: support-request [flags]"
       }
     },
     "stdin": "never",
@@ -92,16 +92,16 @@
         "provenance": "support-request add-bead --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request add-bead --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request add-bead --help`: stdin is documented only for an explicit '-' file operand (\"--context-file string       file holding extra context (optional; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request add-bead --help`: add-bead runs bd dep add <bead> <request> (skipped when the edge exists), reads the"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request add-bead --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -236,7 +236,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request add-bead --help`: Usage: support-request add-bead [flags]"
           }
         },
         "implicitEffects": [
@@ -247,7 +247,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request add-bead --help`: add-bead runs bd dep add <bead> <request> (skipped when the edge exists), reads the; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -261,16 +261,16 @@
         "provenance": "support-request amend --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request amend --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request amend --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (replace; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request amend --help`: amend --append adds one dated section (--by, --heading, --text-file) and changes"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request amend --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -549,7 +549,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request amend --help`: Usage: support-request amend [flags]"
           }
         },
         "implicitEffects": [
@@ -560,7 +560,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request amend --help`: amend --append adds one dated section (--by, --heading, --text-file) and changes; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -574,16 +574,16 @@
         "provenance": "support-request ask-context --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request ask-context --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request ask-context --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string       file holding the question (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request ask-context --help`: ask-context files a question that blocks the request with the same single create as"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request ask-context --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -730,7 +730,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request ask-context --help`: Usage: support-request ask-context [flags]"
           }
         },
         "implicitEffects": [
@@ -741,7 +741,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request ask-context --help`: ask-context files a question that blocks the request with the same single create as; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -755,16 +755,16 @@
         "provenance": "support-request blocks --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request blocks --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request blocks --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request blocks --help`: blocks reads the request's blocks edges in the up direction"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request blocks --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -851,7 +851,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request blocks --help`: Usage: support-request blocks [flags]"
           }
         },
         "stdin": "never",
@@ -864,16 +864,16 @@
         "provenance": "support-request cancel-work --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request cancel-work --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request cancel-work --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request cancel-work --help`: cancel-work lists the bead's open support-request blockers, withdraws each that"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request cancel-work --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -984,7 +984,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request cancel-work --help`: Usage: support-request cancel-work [flags]"
           }
         },
         "implicitEffects": [
@@ -995,7 +995,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request cancel-work --help`: cancel-work lists the bead's open support-request blockers, withdraws each that; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -1009,16 +1009,16 @@
         "provenance": "support-request file --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request file --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request file --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request file --help`: file reads the blocked bead, runs ONE bd create that joins the new request to it"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request file --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -1309,7 +1309,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request file --help`: Usage: support-request file [flags]"
           }
         },
         "implicitEffects": [
@@ -1320,7 +1320,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request file --help`: file reads the blocked bead, runs ONE bd create that joins the new request to it; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -1334,16 +1334,16 @@
         "provenance": "support-request fold --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request fold --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request fold --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request fold --help`: fold adds the request's id to the bead's folded_requests and writes ONLY that key."
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request fold --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -1442,7 +1442,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request fold --help`: Usage: support-request fold [flags]"
           }
         },
         "implicitEffects": [
@@ -1453,7 +1453,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request fold --help`: fold adds the request's id to the bead's folded_requests and writes ONLY that key.; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -1467,16 +1467,16 @@
         "provenance": "support-request hand-up --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request hand-up --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request hand-up --help`: stdin is documented only for an explicit '-' file operand (\"--findings-file string      file holding the findings (triager; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request hand-up --help`: hand-up --from agent runs ONE bd update that adds escalated and releases the"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request hand-up --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -1611,7 +1611,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request hand-up --help`: Usage: support-request hand-up [flags]"
           }
         },
         "implicitEffects": [
@@ -1622,7 +1622,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request hand-up --help`: hand-up --from agent runs ONE bd update that adds escalated and releases the; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -1636,16 +1636,16 @@
         "provenance": "support-request list --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request list --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request list --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request list --help`: list reads the bead's blocks edges and prints every support-request among its"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request list --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -1756,7 +1756,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request list --help`: Usage: support-request list [flags]"
           }
         },
         "stdin": "never",
@@ -1769,16 +1769,16 @@
         "provenance": "support-request not-now --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request not-now --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request not-now --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request not-now --help`: not-now accepts only an RFC 3339 time ending in Z that is in the future, runs"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request not-now --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -1889,7 +1889,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request not-now --help`: Usage: support-request not-now [flags]"
           }
         },
         "implicitEffects": [
@@ -1900,7 +1900,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request not-now --help`: not-now accepts only an RFC 3339 time ending in Z that is in the future, runs; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -1914,16 +1914,16 @@
         "provenance": "support-request open --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request open --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request open --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request open --help`: open without --rung lists every open request in the tracker (bd list). With --rung"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request open --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2010,7 +2010,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request open --help`: Usage: support-request open [flags]"
           }
         },
         "stdin": "never",
@@ -2023,16 +2023,16 @@
         "provenance": "support-request pending --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request pending --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request pending --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request pending --help`: pending prints the closed support-request blockers of the bead whose resolution is"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request pending --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2119,7 +2119,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request pending --help`: Usage: support-request pending [flags]"
           }
         },
         "stdin": "never",
@@ -2132,16 +2132,16 @@
         "provenance": "support-request release --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request release --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request release --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request release --help`: release reads the bead's blockers. With one that is not closed it runs ONE guarded"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request release --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2228,7 +2228,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request release --help`: Usage: support-request release [flags]"
           }
         },
         "implicitEffects": [
@@ -2239,7 +2239,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request release --help`: release reads the bead's blockers. With one that is not closed it runs ONE guarded; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -2253,16 +2253,16 @@
         "provenance": "support-request respond --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request respond --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request respond --help`: stdin is documented only for an explicit '-' file operand (\"--response-file string   file holding the response (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request respond --help`: respond writes resolution and responder with ONE bd update, reads them back and only"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request respond --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2385,7 +2385,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request respond --help`: Usage: support-request respond [flags]"
           }
         },
         "implicitEffects": [
@@ -2396,7 +2396,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request respond --help`: respond writes resolution and responder with ONE bd update, reads them back and only; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -2410,16 +2410,16 @@
         "provenance": "support-request rollback --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request rollback --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request rollback --help`: no stdin read is documented for this command (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request rollback --help`: rollback is the best-effort routine file runs when a stop fails, as a verb. It closes"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request rollback --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2530,7 +2530,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request rollback --help`: Usage: support-request rollback [flags]"
           }
         },
         "implicitEffects": [
@@ -2541,7 +2541,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request rollback --help`: rollback is the best-effort routine file runs when a stop fails, as a verb. It closes; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -2555,16 +2555,16 @@
         "provenance": "support-request send-back --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request send-back --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request send-back --help`: stdin is documented only for an explicit '-' file operand (\"--note-file string   file holding the note (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request send-back --help`: send-back appends the note and removes escalated, human and attention in ONE bd"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request send-back --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2675,7 +2675,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request send-back --help`: Usage: support-request send-back [flags]"
           }
         },
         "implicitEffects": [
@@ -2686,7 +2686,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request send-back --help`: send-back appends the note and removes escalated, human and attention in ONE bd; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],
@@ -2700,16 +2700,16 @@
         "provenance": "support-request withdraw --help (support-request built from packages/support-request, 2026-12-16)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request withdraw --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request withdraw --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (optional; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request withdraw --help`: withdraw first withdraws, deepest first, the request's own open context requests"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request withdraw --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -2820,7 +2820,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+            "source": "`support-request withdraw --help`: Usage: support-request withdraw [flags]"
           }
         },
         "implicitEffects": [
@@ -2831,7 +2831,7 @@
             },
             "target": "beads",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"support-request\"]"
+              "source": "`support-request withdraw --help`: withdraw first withdraws, deepest first, the request's own open context requests; global flag line \"--actor string    actor id (required on every verb that writes)\" shows the verb writes to the tracker"
             }
           }
         ],

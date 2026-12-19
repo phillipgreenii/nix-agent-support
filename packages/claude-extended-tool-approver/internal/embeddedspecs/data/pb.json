@@ -177,16 +177,16 @@
         "provenance": "pb claims --help (pb 0.0.0-b674b6b9, this host 2026-10-05)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+            "source": "`pb claims --help`, pb 0.0.0-b501f805, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+            "source": "`pb claims --help`: no stdin read is documented for this command (pb 0.0.0-b501f805)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+            "source": "`pb claims --help`: Claim hygiene helpers"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+            "source": "`pb claims --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -199,7 +199,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+              "source": "`pb claims --help`: \"-h, --help help for claims\""
             }
           },
           "-h": {
@@ -211,7 +211,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+              "source": "`pb claims --help`: \"-h, --help help for claims\""
             }
           }
         },
@@ -225,7 +225,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+            "source": "`pb claims --help`: Usage: pb claims [command]"
           }
         },
         "stdin": "never",
@@ -238,16 +238,16 @@
             "provenance": "pb claims reclaim-dormant --help (pb 0.0.0-b674b6b9, this host 2026-10-05)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb claims reclaim-dormant --help`, pb 0.0.0-b501f805, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb claims reclaim-dormant --help`: no stdin read is documented for this command (pb 0.0.0-b501f805)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb claims reclaim-dormant --help`: Lists the in_progress beads and considers ONLY those whose assignee is"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb claims reclaim-dormant --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -260,7 +260,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--actor string actor id for the bd comment and update (required)\""
                 }
               },
               "--dir": {
@@ -272,7 +272,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--dir string beads tracker root for bd -C (default: bd's own resolution)\""
                 }
               },
               "--dry-run": {
@@ -284,7 +284,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--dry-run report what would be released; change nothing\""
                 }
               },
               "--help": {
@@ -296,7 +296,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"-h, --help help for reclaim-dormant\""
                 }
               },
               "--json": {
@@ -308,7 +308,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--json JSON output\""
                 }
               },
               "--projects-dir": {
@@ -320,7 +320,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--projects-dir string transcripts directory (default ~/.claude/projects)\""
                 }
               },
               "--sessions-dir": {
@@ -332,7 +332,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--sessions-dir string session records directory (default ~/.claude/sessions)\""
                 }
               },
               "--threshold": {
@@ -344,7 +344,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"--threshold duration transcript idle time needed to release (default 6h0m0s)\""
                 }
               },
               "-h": {
@@ -356,7 +356,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb claims reclaim-dormant --help`: \"-h, --help help for reclaim-dormant\""
                 }
               }
             },
@@ -370,7 +370,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb claims reclaim-dormant --help`: Usage: pb claims reclaim-dormant [flags]"
               }
             },
             "stdin": "never",
@@ -3244,16 +3244,16 @@
             "provenance": "pb unstick withdraw-orphans --help (pb 0.0.0-66f7a333, this host 2026-11-17)",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb unstick withdraw-orphans --help`, pb 0.0.0-b501f805, captured on this host 2026-12-19"
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb unstick withdraw-orphans --help`: no stdin read is documented for this command (pb 0.0.0-b501f805)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb unstick withdraw-orphans --help`: Withdraws each id of the orphan-requests section that"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb unstick withdraw-orphans --help` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
               }
             },
             "flags": {
@@ -3266,7 +3266,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb unstick withdraw-orphans --help`: \"--actor string actor id the helper records on each withdrawal (required)\""
                 }
               },
               "--help": {
@@ -3278,7 +3278,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb unstick withdraw-orphans --help`: \"-h, --help help for withdraw-orphans\""
                 }
               },
               "--root": {
@@ -3290,7 +3290,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb unstick withdraw-orphans --help`: \"--root string pn workspace root holding the beads DB (default: $PN_WORKSPACE_ROOT, else the nearest pn-workspace.toml)\""
                 }
               },
               "--workdir": {
@@ -3302,7 +3302,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb unstick withdraw-orphans --help`: \"--workdir string absolute path of the sweep work directory written by prepare (required)\""
                 }
               },
               "-h": {
@@ -3314,7 +3314,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                  "source": "`pb unstick withdraw-orphans --help`: \"-h, --help help for withdraw-orphans\""
                 }
               }
             },
@@ -3328,7 +3328,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pb\"]"
+                "source": "`pb unstick withdraw-orphans --help`: Usage: pb unstick withdraw-orphans [flags]"
               }
             },
             "stdin": "never",

@@ -1359,7 +1359,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/main.go:60 usage text: \"release  <lease id> | --name N [--remove-landed-branch | --keep-landed-branch]\" lists --keep-landed-branch as a release flag; packages/pg-gwm/cmd/pg-gwm/completion.go:19 lists it in the release flag set"
             }
           },
           "--name": {
@@ -1383,7 +1383,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-gwm\"]"
+              "source": "packages/pg-gwm/cmd/pg-gwm/main.go:60 usage text: \"release  <lease id> | --name N [--remove-landed-branch | --keep-landed-branch]\" lists --remove-landed-branch as a release flag; packages/pg-gwm/cmd/pg-gwm/completion.go:19 lists it in the release flag set"
             }
           },
           "--repo": {

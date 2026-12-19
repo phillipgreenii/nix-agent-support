@@ -153,16 +153,16 @@
         "provenance": "pg-router --help, dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]: read the dispatch log without a core",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+            "source": "`pg-router --help (dispatches entry)`, pg-router 0.0.0-bd2309b5, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+            "source": "`pg-router --help (dispatches entry)`: no stdin read is documented for this command (pg-router 0.0.0-bd2309b5)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+            "source": "`pg-router --help (dispatches entry)`: dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+            "source": "`pg-router --help (dispatches entry)` lists the flags this schema models; any other flag is unmodeled and stays insufficient (fail-closed)"
           }
         },
         "flags": {
@@ -175,7 +175,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           },
           "--outcome": {
@@ -187,7 +187,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           },
           "--role": {
@@ -199,7 +199,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           },
           "--since": {
@@ -211,7 +211,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           },
           "--summary": {
@@ -223,7 +223,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           },
           "--until": {
@@ -235,7 +235,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+              "source": "`pg-router --help (dispatches entry)`: \"dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]\""
             }
           }
         },
@@ -249,7 +249,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pg-router\"]"
+            "source": "`pg-router --help (dispatches entry)`: Usage: dispatches [--role <r>]... [--since <t>] [--until <t>] [--outcome ok|retried|failed] [--summary] [--json]"
           }
         },
         "stdin": "never",
