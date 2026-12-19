@@ -1007,3 +1007,44 @@ func TestDecodeRole_onFailureEnum(t *testing.T) {
 		t.Fatalf("err = %v, want the enum message", err)
 	}
 }
+
+// INV-CCH-46: onFailure accepts support-request (a synonym of add-human) beside
+// unclaim, add-human and escalate, and requestLabels is optional (default
+// empty) and takes plain label tokens only.
+func TestDecodeRole_onFailureAndRequestLabels(t *testing.T) {
+	mk := func(onFailure, extra string) string {
+		return `{"name":"worker","ccpool":{"actor":"a","completion":"close-only","onFailure":"` + onFailure + `","onDispatchFail":"unclaim","promptBody":"p"` + extra + `}}`
+	}
+	for _, a := range []roles.FailureAction{roles.Unclaim, roles.AddHuman, roles.Escalate, roles.SupportRequest} {
+		role, err := loadRoleFile(mustWriteRoleFile(t, mk(string(a), "")))
+		if err != nil {
+			t.Fatalf("onFailure %q: %v", a, err)
+		}
+		if role.CCPool.OnFailure != a {
+			t.Errorf("OnFailure = %q, want %q", role.CCPool.OnFailure, a)
+		}
+		if len(role.CCPool.RequestLabels) != 0 {
+			t.Errorf("RequestLabels must default to empty, got %v", role.CCPool.RequestLabels)
+		}
+	}
+	if _, err := loadRoleFile(mustWriteRoleFile(t, mk("nonsense", ""))); err == nil {
+		t.Error("an unknown onFailure must be rejected")
+	}
+	role, err := loadRoleFile(mustWriteRoleFile(t, mk("support-request", `,"requestLabels":["example-label","example:other","a/b@c+d.e_f-g"]`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(role.CCPool.RequestLabels, ","); got != "example-label,example:other,a/b@c+d.e_f-g" {
+		t.Errorf("RequestLabels = %q", got)
+	}
+	for _, bad := range []string{"escalated", "human", "attention", "", "has space", "-leading", "semi;colon", "new\\nline"} {
+		_, err := loadRoleFile(mustWriteRoleFile(t, mk("support-request", `,"requestLabels":["ok","`+bad+`"]`)))
+		if err == nil {
+			t.Errorf("requestLabels token %q must be rejected", bad)
+			continue
+		}
+		if !strings.Contains(err.Error(), `role "worker"`) || !strings.Contains(err.Error(), "requestLabels[1]") {
+			t.Errorf("rejection of %q must name the role and the token, got: %v", bad, err)
+		}
+	}
+}

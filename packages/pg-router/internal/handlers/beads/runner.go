@@ -10,6 +10,44 @@
 // for events, and the write path (Unclaim/AddHuman/Comment/AddLabel/
 // RemoveLabel below) a handler session's completion policy
 // (internal/complete, internal/watchdog) uses to write a result back to bd.
+//
+// # Filing a support-request for a code-written stop (INV-CCH-46)
+//
+// Every stop that handler code decides with no agent involved goes through ONE
+// primitive, FileStop, a Template Method (stopfile.go). A stop case supplies a
+// StopInput (cause, body content, record, label write, claim step) and never
+// computes a rung, lists blockers or writes the event log itself. Exported
+// names and signatures a later stop-case item reads:
+//
+//	func FileStop(ctx context.Context, r Runner, in StopInput) (StopOutcome, error)
+//	type StopInput struct {
+//		Role, Bead, Session string; Cause StopCause; TriageRole bool
+//		RequestLabels []string; Content StopContent; Record string
+//		KeepClaim, RequireOpenUnassigned bool
+//		LabelWrite func(ctx context.Context) error      // today's labels: labeled work bead, degraded mode
+//		ClaimStep  func(ctx context.Context, v Verified) error // runs only after the verified edge
+//		Log EventLog                                      // nil interface = no records
+//	}
+//	type StopOutcome struct { Result StopResult; Request string; Rung Rung
+//		Reused, Repeat bool; Skip SkipReason; Reason DegradedReason
+//		Unwithdrawn []string; Labeled bool; ClaimErr, LabelErr error }
+//	func (o StopOutcome) Reported() bool // the dispatch report carries support_request
+//
+// Parts: the rung table (StopCause and its eight Cause* values, Causes, Rung
+// with RungEscalated/RungHuman and Labels, StartingRung(cause, triageRole),
+// KindFor, DefaultAsk); the evidence builders (SessionFacts and
+// SessionEvidence, WorkEvidence over parknote.Gather, StopContent, Freshness,
+// Bound with MaxTextBytes and TruncatedMarker); the blocker listing and repeat
+// check (StopRequests returning a StopHistory); the hand-up of a dispatched
+// support-request (HandUp, which FileStop calls itself); degraded-mode
+// detection (RegisteredTypes, TypeRegistered, DetectDegraded returning
+// DegradedTypeUnregistered or DegradedFileFailed); request closing
+// (CloseRequest writes resolution and responder before the close;
+// WithdrawRequest); and IsPlainLabel, the request_labels token rule. The
+// event-log record kinds are EventFiled, EventDegraded, EventSkipped and
+// EventTypeMissing. The read-back, the edge and the create are one sequence
+// inside FileStop: the claim step runs only when the read-back shows an open
+// blocks dependency of the work bead on the request.
 package beads
 
 import (

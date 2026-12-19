@@ -751,12 +751,12 @@ func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err
 			return participant.Report{}
 		}
 		res := failureAction(participant.Unclaimed, beadID)
-		if (cc.OnFailure == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || (!sd.exempt && !sd.noStrike)) {
+		if (cc.OnFailure.Action() == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || (!sd.exempt && !sd.noStrike)) {
 			res.Actions = append([]participant.Action{{Verb: participant.Escalated, Refs: res.Actions[0].Refs}}, res.Actions...)
 		}
 		return res
 	}
-	switch cc.OnFailure {
+	switch cc.OnFailure.Action() {
 	case roles.Unclaim:
 		return failureAction(participant.Unclaimed, beadID)
 	case roles.AddHuman, roles.Escalate:
@@ -2059,7 +2059,7 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 	// no human or escalation is added) and holds the origin instead
 	// (INV-CCH-10); unlike a limit it keeps its own failure text and reason.
 	gitAuth := sig.Signature == failsig.GitAuth
-	action := d.Role.CCPool.OnFailure
+	action := d.Role.CCPool.OnFailure.Action()
 	if exempt || gitAuth {
 		action = roles.Unclaim
 	}

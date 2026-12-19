@@ -105,6 +105,12 @@ type CCPoolConfig struct {
 	// `git push`) belongs here, never in the handler-wide list, which would
 	// widen every role.
 	ExtraAllowedTools []string
+	// RequestLabels (setting request_labels, INV-CCH-46) are the plain label
+	// tokens the handler adds, besides the rung's labels, to every
+	// support-request it files for this role: the handler has no agent to name
+	// labels, so the role's configuration does. Empty (the default) adds none.
+	// Validated at load (beads.IsPlainLabel).
+	RequestLabels []string
 	// Effort (bead pg2-svkob, INV-CCH-31) overrides, for THIS role's dispatches
 	// only, the handler-wide launch-config effort (config.Config.Effort, "medium" by
 	// default), which is what `ccpool new --effort` and so `claude --effort`

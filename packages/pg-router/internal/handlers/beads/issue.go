@@ -49,6 +49,11 @@ type Issue struct {
 	// recent review item that actually reviewed a head.
 	ClosedAt    string `json:"closed_at"`
 	CloseReason string `json:"close_reason"`
+	// Priority is bd's priority (0 is the highest); a support-request is filed
+	// at its work bead's. Description is the bead's body, which the repeat
+	// check reads from an earlier support-request.
+	Priority    int    `json:"priority"`
+	Description string `json:"description"`
 	// Dependencies is bd's dependencies array AS `bd show --json` shapes it
 	// (full issues, each with its dependency_type). It is meaningful ONLY on an
 	// Issue read through ShowObj: `bd ready`/`bd list` shape the same key as

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phillipgreenii/pg-router/internal/handlers/beads"
 	"github.com/phillipgreenii/pg-router/internal/handlers/budget"
 	"github.com/phillipgreenii/pg-router/internal/handlers/config"
 	"github.com/phillipgreenii/pg-router/internal/handlers/executor"
@@ -110,6 +111,12 @@ type RoleFile struct {
 		// the handler-wide allowedTools for this role only; see
 		// roles.CCPoolConfig.ExtraAllowedTools. Absent/empty => no extra grants.
 		ExtraAllowedTools []string `json:"extraAllowedTools"`
+		// RequestLabels (setting request_labels, nix option requestLabels,
+		// INV-CCH-46): the plain label tokens the handler adds, besides the
+		// rung's, to every support-request it files for this role. Absent/empty
+		// => none. A token that is not plain, or that is escalated, human or
+		// attention, is rejected at load.
+		RequestLabels []string `json:"requestLabels"`
 		// Effort (bead pg2-svkob, INV-CCH-31): per-role override of the handler-wide
 		// claude --effort; see roles.CCPoolConfig.Effort. Absent/"" => no override;
 		// anything else must be one of config.ValidEfforts (rejected at load).
@@ -253,6 +260,11 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 			return roles.Role{}, fmt.Errorf("role config %s: extraAllowedTools[%d] is empty", path, i)
 		}
 	}
+	for i, l := range rf.CCPool.RequestLabels {
+		if !beads.IsPlainLabel(l) {
+			return roles.Role{}, fmt.Errorf("role config %s: role %q: requestLabels[%d] %q is not allowed: it must be a plain label token (letters, digits and . _ : / @ + -, starting with a letter or digit) and not escalated, human or attention, which the rung owns", path, rf.Name, i, l)
+		}
+	}
 	if err := config.ValidateEffortOverride(rf.CCPool.Effort); err != nil {
 		return roles.Role{}, fmt.Errorf("role config %s: %w", path, err)
 	}
@@ -322,6 +334,7 @@ func DecodeRole(path string, data []byte, checkSessionEnv bool) (roles.Role, err
 		WorktreeQuietWindow:     quietWindow,
 		NeedsInputStall:         needsInputStall,
 		ExtraAllowedTools:       rf.CCPool.ExtraAllowedTools,
+		RequestLabels:           rf.CCPool.RequestLabels,
 		Effort:                  rf.CCPool.Effort,
 		Model:                   rf.CCPool.Model,
 		Precheck:                rf.CCPool.Precheck,

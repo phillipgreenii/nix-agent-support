@@ -795,6 +795,11 @@ let
         # only, so a role that declares no set never gains its grants.
         extraAllowedTools = roleExtraAllowedTools roleCfg.ccpool;
       }
+      // lib.optionalAttrs (roleCfg.ccpool.requestLabels != [ ]) {
+        # requestLabels: omitted when empty, so a role that never sets it
+        # decodes to "no extra request labels".
+        inherit (roleCfg.ccpool) requestLabels;
+      }
       // lib.optionalAttrs (roleCfg.ccpool.beadsDir != "") {
         # beadsDir (bead pg2-2grpj): omitted when unset, like poolDir.
         inherit (roleCfg.ccpool) beadsDir;
@@ -1348,8 +1353,35 @@ let
                   "unclaim"
                   "add-human"
                   "escalate"
+                  "support-request"
                 ];
-                description = "What to do to the bead on a flagged dispatch (`roleFile.CCPool.OnFailure` / `roles.FailureAction`).";
+                description = ''
+                  What to do to the bead on a flagged dispatch (`roleFile.CCPool.OnFailure` /
+                  `roles.FailureAction`). `support-request` is a synonym of `add-human` until
+                  `add-human` is removed.
+                '';
+              };
+              requestLabels = lib.mkOption {
+                type = lib.types.listOf (
+                  lib.types.addCheck (lib.types.strMatching "^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$") (
+                    s:
+                    !builtins.elem s [
+                      "escalated"
+                      "human"
+                      "attention"
+                    ]
+                  )
+                );
+                default = [ ];
+                example = [ "example-repo-label" ];
+                description = ''
+                  Plain label tokens the handler adds, besides the rung's own labels, to every
+                  support-request it files for this role (`roleFile.CCPool.RequestLabels`). The
+                  handler copies no label from the stopped bead, so a deployment whose tracker
+                  requires a label on every new bead names it here. `escalated`, `human` and
+                  `attention` belong to the rung and are rejected, as is any token that is not a
+                  plain label. Default none.
+                '';
               };
               onDispatchFail = lib.mkOption {
                 type = lib.types.enum [

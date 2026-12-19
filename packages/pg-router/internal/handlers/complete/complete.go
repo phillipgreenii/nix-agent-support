@@ -225,6 +225,7 @@ func (t *Tracker) EndKind(c roles.Completion, obs Observation, ok bool, actor st
 // INTF-CCH-BEADS boundary crossing (docs/behavior/interfaces.md) — a handler
 // session's completion policy writing a result back to bd.
 func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction, beadID string) error {
+	action = action.Action()
 	if action == roles.AddHuman {
 		return beads.AddHuman(ctx, br, beadID)
 	}
@@ -259,6 +260,7 @@ func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction,
 // not a bare `bd reclaim`: that would also rob a live worker whose lease merely
 // lapsed (pg2-7gtae). The caller MUST surface a returned error (failDead does).
 func OnDeath(ctx context.Context, br beads.Runner, action roles.FailureAction, beadID, parkNote string) error {
+	action = action.Action()
 	if action == roles.AddHuman {
 		return beads.AddHumanAndUnclaimHeld(ctx, br, beadID, parkNote)
 	}

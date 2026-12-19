@@ -87,15 +87,29 @@ const (
 	// the `escalated` label (never `human`) and, for a session that is gone,
 	// writes a findings comment and releases the claim in the same update.
 	Escalate FailureAction = "escalate"
+	// SupportRequest is accepted as a synonym of AddHuman until add-human is
+	// removed: a code-written stop of a role with this action files a
+	// support-request that blocks the bead (INV-CCH-46). Code that handles the
+	// failure action asks Action() for the form it switches on.
+	SupportRequest FailureAction = "support-request"
 )
 
 func (a *FailureAction) UnmarshalText(b []byte) error {
 	switch FailureAction(b) {
-	case Unclaim, AddHuman, Escalate:
+	case Unclaim, AddHuman, Escalate, SupportRequest:
 		*a = FailureAction(b)
 		return nil
 	}
-	return fmt.Errorf("invalid on_failure %q (valid: unclaim, add-human, escalate)", b)
+	return fmt.Errorf("invalid on_failure %q (valid: unclaim, add-human, escalate, support-request)", b)
+}
+
+// Action is the action to switch on: SupportRequest reads as AddHuman (its
+// synonym), every other value as itself.
+func (a FailureAction) Action() FailureAction {
+	if a == SupportRequest {
+		return AddHuman
+	}
+	return a
 }
 
 // DispatchFailAction is what to do when the nudge could not be SENT.

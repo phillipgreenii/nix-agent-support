@@ -161,3 +161,62 @@ func (g *dirGit) Output(_ context.Context, dir string, args ...string) (string, 
 	}
 	return "", errors.New("unscripted: " + dir + " " + strings.Join(args, " "))
 }
+
+func TestGather_commitSubjectsAndChangedFiles(t *testing.T) {
+	g := &fakeGit{out: map[string]string{
+		"worktree list --porcelain":                        "worktree /repo\nHEAD a\nbranch refs/heads/main\n\nworktree /repo/.worktrees/b-1\nHEAD b\nbranch refs/heads/drain/b-1\n",
+		"config --get pgii-integrate-branch.primaryBranch": "trunk\n",
+		"rev-list --count trunk..drain/b-1":                "2\n",
+		"log --format=%s --max-count=20 trunk..drain/b-1":  "second change\nfirst change\n",
+		"diff --name-only trunk...drain/b-1":               "a.go\nb/c.go\n\n",
+	}}
+	ev := Gather(context.Background(), baseInput(g))
+	if len(ev.Works) != 1 || ev.Primary != "trunk" {
+		t.Fatalf("evidence = %+v", ev)
+	}
+	w := ev.Works[0]
+	if strings.Join(w.Commits, "|") != "second change|first change" || strings.Join(w.Files, "|") != "a.go|b/c.go" || w.FilesTotal != 2 {
+		t.Errorf("work = %+v", w)
+	}
+	if w.CommitsNote != "" || w.FilesNote != "" {
+		t.Errorf("notes = %q %q", w.CommitsNote, w.FilesNote)
+	}
+	if got := Describe(w, ev.Primary); !strings.Contains(got, "2 commit(s) ahead of trunk") {
+		t.Errorf("describe = %q", got)
+	}
+}
+
+func TestGather_unreadableGitFailsSoft(t *testing.T) {
+	g := &fakeGit{out: map[string]string{
+		"worktree list --porcelain": "worktree /repo/.worktrees/b-1\nHEAD b\nbranch refs/heads/drain/b-1\n",
+	}}
+	ev := Gather(context.Background(), baseInput(g))
+	if len(ev.Works) != 1 {
+		t.Fatalf("evidence = %+v", ev)
+	}
+	w := ev.Works[0]
+	if w.CommitsNote == "" || w.FilesNote == "" || w.Commits != nil || w.Files != nil {
+		t.Errorf("an unreadable part is noted, not fatal: %+v", w)
+	}
+}
+
+func TestGather_boundsTheLists(t *testing.T) {
+	var files, subjects []string
+	for i := 0; i < 70; i++ {
+		files = append(files, "f"+string(rune('a'+i%26))+strings.Repeat("x", i)+".go")
+		subjects = append(subjects, "s")
+	}
+	g := &fakeGit{out: map[string]string{
+		"worktree list --porcelain":                        "worktree /repo/.worktrees/b-1\nHEAD b\nbranch refs/heads/drain/b-1\n",
+		"config --get pgii-integrate-branch.primaryBranch": "main\n",
+		"log --format=%s --max-count=20 main..drain/b-1":   strings.Join(subjects, "\n"),
+		"diff --name-only main...drain/b-1":                strings.Join(files, "\n"),
+	}}
+	w := Gather(context.Background(), baseInput(g)).Works[0]
+	if len(w.Commits) != MaxSubjects {
+		t.Errorf("subjects = %d", len(w.Commits))
+	}
+	if len(w.Files) != MaxFiles || w.FilesTotal != 70 {
+		t.Errorf("files = %d of %d", len(w.Files), w.FilesTotal)
+	}
+}

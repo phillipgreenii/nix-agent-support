@@ -12252,7 +12252,13 @@
                         ccpool = {
                           actor = "drain-actor";
                           completion = "close-or-release";
-                          onFailure = "add-human";
+                          # support-request is a synonym of add-human; requestLabels
+                          # (plain generic placeholders) render into this role's JSON only.
+                          onFailure = "support-request";
+                          requestLabels = [
+                            "example-label"
+                            "example:other"
+                          ];
                           onDispatchFail = "leave";
                           promptBody = "drain prompt";
                           precheck = "ready";
@@ -13506,6 +13512,14 @@
                         jq -e '.ccpool | has("effort") | not' "$ownPoolRolesJson/review.json" >/dev/null
                         jq -e '.ccpool | has("effort") | not' "$twoRolesJson/feedback.json" >/dev/null
                         [ "$(jq -r .effort "$defaultLaunchConfigFile")" = medium ]
+
+                        # onFailure support-request and requestLabels (INV-CCH-46): a
+                        # role that sets them renders both into its own JSON; a
+                        # role that sets no requestLabels carries no such key.
+                        [ "$(jq -r .ccpool.onFailure "$ownPoolRolesJson/drain.json")" = support-request ]
+                        [ "$(jq -c .ccpool.requestLabels "$ownPoolRolesJson/drain.json")" = '["example-label","example:other"]' ]
+                        jq -e '.ccpool | has("requestLabels") | not' "$ownPoolRolesJson/review.json" >/dev/null
+                        jq -e '.ccpool | has("requestLabels") | not' "$twoRolesJson/feedback.json" >/dev/null
 
                         # model (bead pg2-vsepbz, INV-CCH-40): the same shape as
                         # effort; the launch config's default is the new

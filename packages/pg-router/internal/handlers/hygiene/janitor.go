@@ -446,6 +446,9 @@ func serveJanitor(ctx context.Context, stdout io.Writer, opts janitorOptions, mk
 		run.runPass(rctx, passOrphan, name, jr.deps, func(ctx context.Context) int { return passes.orphan(ctx, jr.role, jr.cfg, jr.deps) })
 		rcancel()
 	}
+	// Host-side warning for a tracker without the support-request type, once per
+	// tracker per run (detached from the run deadline, like the lock GC).
+	warnMissingRequestType(context.WithoutCancel(runCtx), log, jroles)
 	// Lock-file collection: handler-wide and cheap, once per run, after every
 	// role's pass so the locks they just used count as freshly used.
 	lockDeps := executor.Deps{LockDir: lockDir}

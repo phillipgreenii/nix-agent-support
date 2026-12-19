@@ -113,7 +113,52 @@ type Work struct {
 	AheadKnown bool
 	// Dirty is "yes", "no" or "unknown" (uncommitted changes in Path).
 	Dirty string
+	// Commits holds the subject lines of the commits ahead of the primary
+	// branch (newest first, at most MaxSubjects; Ahead says how many exist) and
+	// Files the names of the files they change (at most MaxFiles; FilesTotal
+	// says how many there are). They are the part of the work evidence a
+	// responder with no checkout needs. CommitsNote and FilesNote are non-empty,
+	// and say why, when the part could not be read (the park note ignores them).
+	Commits     []string
+	Files       []string
+	FilesTotal  int
+	CommitsNote string
+	FilesNote   string
 }
+
+const (
+	// MaxSubjects and MaxFiles bound what Work.Commits and Work.Files hold.
+	MaxSubjects = 20
+	MaxFiles    = 50
+)
+
+// Evidence is the work-facts half of a support-request body: everything the
+// park note discovers (worktree, branch, commits ahead, dirty state) as data,
+// plus the commit subjects and changed files.
+type Evidence struct {
+	Works    []Work
+	Primary  string
+	Searched []string
+	// Problems lists what discovery could not determine.
+	Problems []string
+}
+
+// Gather discovers the bead's drain worktree and branch like Build does and
+// returns the facts as data. It never fails: whatever cannot be read is named
+// in Problems or in a Work's notes.
+func Gather(ctx context.Context, in Input) Evidence {
+	g := in.Git
+	if g == nil {
+		g = OSGit{}
+	}
+	dctx, cancel := context.WithTimeout(ctx, discoverTimeout)
+	defer cancel()
+	found, primary, searched, problems := discover(dctx, g, in.Run, in.Bead, in.Dirs)
+	return Evidence{Works: found, Primary: primary, Searched: searched, Problems: problems}
+}
+
+// Describe is the one-line description of w against the primary branch.
+func Describe(w Work, primary string) string { return describe(w, primary) }
 
 // Build discovers the bead's drain worktree and branch and renders the note.
 func Build(ctx context.Context, in Input) string {
@@ -327,6 +372,10 @@ func measure(ctx context.Context, g Git, dir, primary, path, branch string) Work
 			}
 		}
 	}
+	if branch != "" && primary != "" {
+		w.Commits, w.CommitsNote = commitSubjects(ctx, g, dir, primary, branch)
+		w.Files, w.FilesTotal, w.FilesNote = changedFiles(ctx, g, dir, primary, branch)
+	}
 	if path != "" {
 		if _, err := os.Stat(path); err == nil {
 			if out, err := gitOut(ctx, g, path, "status", "--porcelain"); err == nil {
@@ -338,6 +387,40 @@ func measure(ctx context.Context, g Git, dir, primary, path, branch string) Work
 		}
 	}
 	return w
+}
+
+// commitSubjects returns the subject lines of primary..branch, newest first,
+// at most MaxSubjects of them; the note says why when git could not be read.
+func commitSubjects(ctx context.Context, g Git, dir, primary, branch string) (subjects []string, note string) {
+	out, err := gitOut(ctx, g, dir, "log", "--format=%s", "--max-count="+strconv.Itoa(MaxSubjects), primary+".."+branch)
+	if err != nil {
+		return nil, "commit subjects not determined"
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if l = strings.TrimSpace(l); l != "" && len(subjects) < MaxSubjects {
+			subjects = append(subjects, l)
+		}
+	}
+	return subjects, ""
+}
+
+// changedFiles returns the names of the files primary...branch changes (at
+// most MaxFiles of them) and how many there are in all.
+func changedFiles(ctx context.Context, g Git, dir, primary, branch string) (files []string, total int, note string) {
+	out, err := gitOut(ctx, g, dir, "diff", "--name-only", primary+"..."+branch)
+	if err != nil {
+		return nil, 0, "changed files not determined"
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if l = strings.TrimSpace(l); l == "" {
+			continue
+		}
+		total++
+		if len(files) < MaxFiles {
+			files = append(files, l)
+		}
+	}
+	return files, total, ""
 }
 
 // primaryBranch resolves the repo's primary branch: the
