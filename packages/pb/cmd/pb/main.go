@@ -29,7 +29,6 @@ func newRootCmd() *cobra.Command {
 	root.AddCommand(newGateCmd())
 	root.AddCommand(newDrainCmd())
 	root.AddCommand(newUnstickCmd())
-	root.AddCommand(newConvertStopsCmd())
 	root.AddCommand(newActorCmd())
 	root.AddCommand(newClaimsCmd())
 	return root
