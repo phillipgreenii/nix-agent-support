@@ -119,6 +119,28 @@ and refuses `--human`, so an allow rule would add nothing when the hook works an
 `human_only` guard when the hook fails open. The Reject-wins answer is what lets the CETA rule be
 relied on; it does not relax this prohibition.
 
+## pg-attention-actions rule
+
+Rule `pg-attention-actions` (`internal/rules/pgattentionactions`) is registered FIRST in `RuleChain`,
+before `config-rules`, because the chain is first-match per leaf and `config-rules` approves a
+consumer's `approvedCommands` entry argument-blind. It is reject-unless-exact for Bash calls:
+
+- Approve only the bare `pg-attention-actions` as one plain leaf with exactly `run <id>`,
+  `run <id> --client <name>`, `show <id>`, `show --json <id>...`, `list` or `list --json` (`<id>` and
+  `<name>` match `^[a-z0-9][a-z0-9-]*$`, `<name>` is not `menubar`).
+- Reject every other call of it, by any path or behind any prefix: any extra argument, `--human` in any
+  spelling, `--client menubar`, `--notify`, a redirection, an environment assignment, a live expansion,
+  a compound. The reason says to run the approved form alone and, for `--human`, to ask the operator to
+  click the offer. The Rejects hold in every permission mode.
+- Backstop: Reject an opaque evaluator (`eval`, `source`, `.`, `xargs`, `bash`/`sh`/`zsh`/`dash` with a
+  `-c`-style flag or a heredoc or here-string) whose text contains the word `pg-attention-actions`.
+- Documented limits, asserted by engine-level tests so a change is noticed: an unparseable command
+  (an unterminated heredoc) ends at the NoOpinion floor, and `Monitor` is approved without looking at
+  its command.
+
+It relies on the V1 answer above: a hook Reject wins over a matching Claude Code allow rule, so the
+Reject holds even where an allow rule exists; no allow list MAY name `pg-attention-actions`.
+
 ## Decision Database
 
 Stored at `~/.local/share/claude-extended-tool-approver/asks.db` (or `$XDG_DATA_HOME/claude-extended-tool-approver/asks.db`).

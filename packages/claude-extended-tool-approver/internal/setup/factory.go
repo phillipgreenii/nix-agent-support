@@ -29,6 +29,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/nixoutlink"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pathsafety"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pb"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgattentionactions"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgccaudit"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgconnector"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/pgdiskreclaimer"
@@ -193,6 +194,11 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 	primaryResolver := primarycommit.NewFileResolver()
 
 	return []hookio.RuleModule{
+		// pg-attention-actions is FIRST, before config-rules: the chain is first-match
+		// per leaf and config-rules approves a consumer's approvedCommands entry
+		// argument-blind, so a later position would let such an entry approve
+		// `pg-attention-actions run <id> --human`. The rule is reject-unless-exact.
+		pgattentionactions.New(),
 		configrules.NewFromConfig(cfg),
 		// denied-roots runs FIRST among the generic security validators (pg2-fxu7k):
 		// a fabricated-absolute-root reference (a machine-configured root known not
