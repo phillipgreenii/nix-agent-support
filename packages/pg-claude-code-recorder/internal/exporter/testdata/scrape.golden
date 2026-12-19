@@ -1,0 +1,765 @@
+# HELP pg_claude_code_recorder_backfill_files_copied Files copied by the startup backfill so far.
+# HELP pg_claude_code_recorder_backfill_files_total Files the startup backfill has to copy.
+# HELP pg_claude_code_recorder_blocked_no_space_total Times the recorder could not do an operation because the volume had no room for it, by op (copy, parse_index, archive, removal_barrier, index_checkpoint, rebuild).
+# HELP pg_claude_code_recorder_bytes_pending_settle Bytes of conversations waiting to settle.
+# HELP pg_claude_code_recorder_caught_up 1 when the startup backfill has finished, else 0.
+# HELP pg_claude_code_recorder_control_inbox_state Processes by control inbox state.
+# HELP pg_claude_code_recorder_control_requests_total Control requests, by verb and outcome.
+# HELP pg_claude_code_recorder_conversation_end_total Conversation ends observed, by the evidence available.
+# HELP pg_claude_code_recorder_conversations_by_stage Conversations by lifecycle stage as of the last settle tick.
+# HELP pg_claude_code_recorder_conversations_removed_total Conversations removed.
+# HELP pg_claude_code_recorder_conversations_settled_total Conversations settled.
+# HELP pg_claude_code_recorder_copier_lock_wait_seconds Seconds callers queued for the copier lock; contended acquisitions only.
+# HELP pg_claude_code_recorder_copy_lag_bytes Bytes of source files not yet copied.
+# HELP pg_claude_code_recorder_copy_lag_seconds Age in seconds of the oldest uncopied source data.
+# HELP pg_claude_code_recorder_copy_lag_seconds_histogram Distribution of the copy lag in seconds.
+# HELP pg_claude_code_recorder_copy_recopied_bytes_total Uncommitted copy bytes cut off and copied again from a source that is still present, by where (live: next append after a failed commit; start: crash recovery).
+# HELP pg_claude_code_recorder_doctor_cursor_age_seconds Seconds since the rolling doctor cursor was last written (0 when no cycle is open).
+# HELP pg_claude_code_recorder_doctor_cycle_duration_seconds Seconds the last completed rolling doctor cycle took.
+# HELP pg_claude_code_recorder_doctor_cycle_progress_ratio Fraction of the open rolling doctor cycle's files checked (1 when idle).
+# HELP pg_claude_code_recorder_doctor_last_run_timestamp Unix time of the last doctor run.
+# HELP pg_claude_code_recorder_doctor_mismatch_files Files the current or last doctor cycle found mismatched.
+# HELP pg_claude_code_recorder_doctor_projected_cycle_seconds Projected rolling doctor cycle length in seconds: copy bytes over the slice budget, times the slice interval.
+# HELP pg_claude_code_recorder_doctor_race_skips_total Doctor findings dropped because the file changed between the snapshot and the re-check.
+# HELP pg_claude_code_recorder_doctor_slice_duration_seconds Distribution of rolling doctor slice durations in seconds.
+# HELP pg_claude_code_recorder_doctor_slices_total Rolling doctor slices, by outcome (a skipped_gone is a file whose copy was reclaimed under the slice).
+# HELP pg_claude_code_recorder_dropped_bytes_total Bytes the copier could not preserve, by reason.
+# HELP pg_claude_code_recorder_end_reason_source_files_total End-reason source files handled, by outcome.
+# HELP pg_claude_code_recorder_feed_waiters Feed requests currently waiting for new data.
+# HELP pg_claude_code_recorder_file_id_collisions_total File records that met an existing file id of a different mode or source, by where (write: rejected; replay: tolerated from the journal).
+# HELP pg_claude_code_recorder_hello_duration_seconds Distribution of GET /v1/hello latencies in seconds; hello reads no database, so a high bucket means a stalled daemon.
+# HELP pg_claude_code_recorder_index_rebuilds_total Index rebuilds run.
+# HELP pg_claude_code_recorder_ingest_results_total Ingest calls by result (the copier action, or error); also the count of copier_ingest passes.
+# HELP pg_claude_code_recorder_insert_table_seconds_total Estimated seconds of the insert step's statements by table, from one line in 16 scaled up; lookups are not in the split.
+# HELP pg_claude_code_recorder_lag_rebuild_total Lag reconcile runs (maintained parse-lag figures against a whole-table rebuild), by result (match, drift).
+# HELP pg_claude_code_recorder_last_sweep_timestamp_seconds Unix time of the last completed sweep.
+# HELP pg_claude_code_recorder_loop_duration_seconds Distribution of background loop pass durations in seconds, by loop (removal_pass is nested inside settle_tick).
+# HELP pg_claude_code_recorder_loop_in_flight_seconds Seconds the oldest running pass of the loop has been in flight, 0 when idle.
+# HELP pg_claude_code_recorder_loop_last_timestamp_seconds Unix time the last pass of the loop finished.
+# HELP pg_claude_code_recorder_loop_runs_total Background loop passes, by loop and outcome (copier_ingest is counted by its results counter, not here).
+# HELP pg_claude_code_recorder_oldest_held_age_seconds Age in seconds of the oldest held conversation.
+# HELP pg_claude_code_recorder_parse_file_duration_seconds Distribution of the seconds one file's generation took in one parse call (read, parse and insert).
+# HELP pg_claude_code_recorder_process_cpu_seconds_total CPU seconds used by the daemon process.
+# HELP pg_claude_code_recorder_processes_without_control_inbox Processes without a control inbox.
+# HELP pg_claude_code_recorder_quarantine_bytes Bytes in quarantine.
+# HELP pg_claude_code_recorder_quarantine_files Files in quarantine.
+# HELP pg_claude_code_recorder_quarantine_oldest_age_seconds Age in seconds of the oldest quarantined file.
+# HELP pg_claude_code_recorder_query_duration_seconds Distribution of query request durations in seconds, by op.
+# HELP pg_claude_code_recorder_query_timeouts_total Requests that hit the query deadline, by op.
+# HELP pg_claude_code_recorder_rebuild_refused_total Index rebuilds refused by the free-space preflight.
+# HELP pg_claude_code_recorder_refresh_gauges_duration_seconds Distribution of gauge refresh durations in seconds.
+# HELP pg_claude_code_recorder_registry_stale_at_discovery_total Process registries found stale at discovery.
+# HELP pg_claude_code_recorder_removal_backlog_bytes Bytes waiting for removal.
+# HELP pg_claude_code_recorder_removal_backlog_conversations Conversations waiting for removal.
+# HELP pg_claude_code_recorder_removal_due 1 when removal is due: the quiet share is over remove.dueShare, or quiet Conversations exist and no run completed within remove.dueEvery.
+# HELP pg_claude_code_recorder_removal_last_run_timestamp Unix time of the last completed removal run (0 when none has completed).
+# HELP pg_claude_code_recorder_removal_quarantine_mismatch_total Quarantine entries that did not match the archive.
+# HELP pg_claude_code_recorder_removal_quiet_share Share (0 to 1) of settled Conversations that have been quiet longer than remove.after.
+# HELP pg_claude_code_recorder_requests_inflight Requests being served now, by op.
+# HELP pg_claude_code_recorder_requests_json_reads_total Reads of the control mod request window, by path (tail: incremental read from the cursor; full: whole-file read).
+# HELP pg_claude_code_recorder_requests_total Requests served, by client, op and outcome.
+# HELP pg_claude_code_recorder_settle_clone_private_after_bytes_total Private (unshared) bytes of the clones that replaced the preserved copies at settle, since the daemon started; before minus after is the space re-shared.
+# HELP pg_claude_code_recorder_settle_clone_private_before_bytes_total Private (unshared) bytes of the preserved copies just before a clone-mode settle replaced them, since the daemon started.
+# HELP pg_claude_code_recorder_settle_counts_drift_total Reconciles that found the incrementally kept settle counts different from the from-scratch ones.
+# HELP pg_claude_code_recorder_settle_dirty_sessions Conversations in the settler's dirty set at the last wake (event mode).
+# HELP pg_claude_code_recorder_settle_due_queue_depth Entries in the settler's due-time queue at the last wake (event mode).
+# HELP pg_claude_code_recorder_settle_reconcile_rescued_total Sessions whose stage changed in a settle reconcile that no event caused.
+# HELP pg_claude_code_recorder_settle_tick_by_kind_duration_seconds Distribution of settle pass durations in seconds, by kind: scan (a scan-mode tick), reconcile (an event-mode full reconciliation) or wake (an event wake).
+# HELP pg_claude_code_recorder_settle_tick_duration_seconds Distribution of settle wake durations in seconds: one scan tick or reconcile in scan mode, one event wake or reconcile in event mode.
+# HELP pg_claude_code_recorder_settle_tick_examined_total Conversations processed per settle wake (every Conversation in a scan tick or reconcile, only the dirty or due ones in an event wake).
+# HELP pg_claude_code_recorder_settle_tick_in_flight_seconds Seconds the running settle tick has been in flight, 0 when idle.
+# HELP pg_claude_code_recorder_settle_tick_last_duration_seconds Duration in seconds of the last settle tick.
+# HELP pg_claude_code_recorder_settle_tick_last_timestamp_seconds Unix time the last settle tick finished.
+# HELP pg_claude_code_recorder_settle_tick_transitions_total Stage transitions made by settle ticks.
+# HELP pg_claude_code_recorder_settle_wakes_total Settle wakes by trigger: dirty, due, reconcile or poll (event mode).
+# HELP pg_claude_code_recorder_skipped_files_total Files skipped by removal, by reason.
+# HELP pg_claude_code_recorder_stale_fifos_removed_total Stale control FIFOs removed.
+# HELP pg_claude_code_recorder_startup_elapsed_seconds Seconds the daemon has been starting (store open and recovery, before it serves), 0 once it serves.
+# HELP pg_claude_code_recorder_state_dir_low_space 1 when the state directory is low on space, else 0.
+# HELP pg_claude_code_recorder_state_used_bytes Database-derived bytes of the state directory (copies, index, journal, checkpoint); excludes archives, manifests and orphans.
+# HELP pg_claude_code_recorder_step_calls_total Calls of each parse step: chunk reads, lines parsed, lines inserted, per-file savepoints, batch commits and ParseAll calls.
+# HELP pg_claude_code_recorder_step_seconds_total Seconds of the parse path by step: read, parse, insert, savepoint, commit and other (other is ParseAll's remainder, added once per ParseAll call).
+# HELP pg_claude_code_recorder_store_write_lock_wait_seconds Seconds callers queued for the store's single write lock; contended acquisitions only.
+# HELP pg_claude_code_recorder_sweep_changed_total Walked files that are not known unchanged, by reason: new (path not seen before), size, mtime, ino (device, inode or birth time differs) or not_cached (observation matches but the path is not in the caught-up cache).
+# HELP pg_claude_code_recorder_sweep_files_total Files per sweep by outcome: walked (seen by the directory walk), ingested (files the sweep ingested because they were new, changed, exempt or not caught up), unchanged_candidate (size, mtime and inode match the last observation and the stored size; a sweep skips such a file once its last ingest left it caught up; only a forced sweep, run by the sweep --force command, ingests every file again) and skipped (files the sweep did not ingest because they were caught up and unchanged).
+# HELP pg_claude_code_recorder_sweep_lstat_fallbacks_total Files the sweep did not find present by the directory walk and so checked with a per-file lstat.
+# HELP pg_claude_code_recorder_sweep_skipped_ratio Share of the files the last sweep walked that it skipped as caught up and unchanged (skipped over walked; 0 when it walked none).
+# HELP pg_claude_code_recorder_sweep_verify_forced_total Sweeps that were a full verification: one started by the sweep --force command, or the first sweep after a start with an empty seen table.
+# HELP pg_claude_code_recorder_tracker_fallback_found_total Items a slow fallback scan found that the event path had missed, by kind (ends, fifos).
+# HELP pg_claude_code_recorder_wait_duration_seconds Distribution of wait request durations in seconds.
+# HELP pg_claude_code_recorder_wal_bytes Size in bytes of the database write-ahead log.
+# HELP pg_claude_code_recorder_wal_checkpoint_duration_seconds Distribution of passive WAL checkpoint durations in seconds.
+# HELP pg_claude_code_recorder_wal_checkpoint_last_timestamp_seconds Unix time of the last passive WAL checkpoint.
+# HELP pg_claude_code_recorder_wal_checkpointed_frames Write-ahead log pages checkpointed at the last passive checkpoint.
+# HELP pg_claude_code_recorder_wal_frames Pages in the write-ahead log at the last passive checkpoint.
+# HELP pg_claude_code_recorder_wal_truncate_duration_seconds Distribution of periodic WAL TRUNCATE checkpoint durations in seconds.
+# HELP pg_claude_code_recorder_wal_truncate_total Periodic WAL TRUNCATE checkpoint attempts, by outcome.
+# TYPE pg_claude_code_recorder_backfill_files_copied gauge
+# TYPE pg_claude_code_recorder_backfill_files_total gauge
+# TYPE pg_claude_code_recorder_blocked_no_space_total counter
+# TYPE pg_claude_code_recorder_bytes_pending_settle gauge
+# TYPE pg_claude_code_recorder_caught_up gauge
+# TYPE pg_claude_code_recorder_control_inbox_state gauge
+# TYPE pg_claude_code_recorder_control_requests_total counter
+# TYPE pg_claude_code_recorder_conversation_end_total counter
+# TYPE pg_claude_code_recorder_conversations_by_stage gauge
+# TYPE pg_claude_code_recorder_conversations_removed_total counter
+# TYPE pg_claude_code_recorder_conversations_settled_total counter
+# TYPE pg_claude_code_recorder_copier_lock_wait_seconds histogram
+# TYPE pg_claude_code_recorder_copy_lag_bytes gauge
+# TYPE pg_claude_code_recorder_copy_lag_seconds gauge
+# TYPE pg_claude_code_recorder_copy_lag_seconds_histogram histogram
+# TYPE pg_claude_code_recorder_copy_recopied_bytes_total counter
+# TYPE pg_claude_code_recorder_doctor_cursor_age_seconds gauge
+# TYPE pg_claude_code_recorder_doctor_cycle_duration_seconds gauge
+# TYPE pg_claude_code_recorder_doctor_cycle_progress_ratio gauge
+# TYPE pg_claude_code_recorder_doctor_last_run_timestamp gauge
+# TYPE pg_claude_code_recorder_doctor_mismatch_files gauge
+# TYPE pg_claude_code_recorder_doctor_projected_cycle_seconds gauge
+# TYPE pg_claude_code_recorder_doctor_race_skips_total counter
+# TYPE pg_claude_code_recorder_doctor_slice_duration_seconds histogram
+# TYPE pg_claude_code_recorder_doctor_slices_total counter
+# TYPE pg_claude_code_recorder_dropped_bytes_total counter
+# TYPE pg_claude_code_recorder_end_reason_source_files_total counter
+# TYPE pg_claude_code_recorder_feed_waiters gauge
+# TYPE pg_claude_code_recorder_file_id_collisions_total counter
+# TYPE pg_claude_code_recorder_hello_duration_seconds histogram
+# TYPE pg_claude_code_recorder_index_rebuilds_total counter
+# TYPE pg_claude_code_recorder_ingest_results_total counter
+# TYPE pg_claude_code_recorder_insert_table_seconds_total counter
+# TYPE pg_claude_code_recorder_lag_rebuild_total counter
+# TYPE pg_claude_code_recorder_last_sweep_timestamp_seconds gauge
+# TYPE pg_claude_code_recorder_loop_duration_seconds histogram
+# TYPE pg_claude_code_recorder_loop_in_flight_seconds gauge
+# TYPE pg_claude_code_recorder_loop_last_timestamp_seconds gauge
+# TYPE pg_claude_code_recorder_loop_runs_total counter
+# TYPE pg_claude_code_recorder_oldest_held_age_seconds gauge
+# TYPE pg_claude_code_recorder_parse_file_duration_seconds histogram
+# TYPE pg_claude_code_recorder_process_cpu_seconds_total counter
+# TYPE pg_claude_code_recorder_processes_without_control_inbox gauge
+# TYPE pg_claude_code_recorder_quarantine_bytes gauge
+# TYPE pg_claude_code_recorder_quarantine_files gauge
+# TYPE pg_claude_code_recorder_quarantine_oldest_age_seconds gauge
+# TYPE pg_claude_code_recorder_query_duration_seconds histogram
+# TYPE pg_claude_code_recorder_query_timeouts_total counter
+# TYPE pg_claude_code_recorder_rebuild_refused_total counter
+# TYPE pg_claude_code_recorder_refresh_gauges_duration_seconds histogram
+# TYPE pg_claude_code_recorder_registry_stale_at_discovery_total counter
+# TYPE pg_claude_code_recorder_removal_backlog_bytes gauge
+# TYPE pg_claude_code_recorder_removal_backlog_conversations gauge
+# TYPE pg_claude_code_recorder_removal_due gauge
+# TYPE pg_claude_code_recorder_removal_last_run_timestamp gauge
+# TYPE pg_claude_code_recorder_removal_quarantine_mismatch_total counter
+# TYPE pg_claude_code_recorder_removal_quiet_share gauge
+# TYPE pg_claude_code_recorder_requests_inflight gauge
+# TYPE pg_claude_code_recorder_requests_json_reads_total counter
+# TYPE pg_claude_code_recorder_requests_total counter
+# TYPE pg_claude_code_recorder_settle_clone_private_after_bytes_total counter
+# TYPE pg_claude_code_recorder_settle_clone_private_before_bytes_total counter
+# TYPE pg_claude_code_recorder_settle_counts_drift_total counter
+# TYPE pg_claude_code_recorder_settle_dirty_sessions gauge
+# TYPE pg_claude_code_recorder_settle_due_queue_depth gauge
+# TYPE pg_claude_code_recorder_settle_reconcile_rescued_total counter
+# TYPE pg_claude_code_recorder_settle_tick_by_kind_duration_seconds histogram
+# TYPE pg_claude_code_recorder_settle_tick_duration_seconds histogram
+# TYPE pg_claude_code_recorder_settle_tick_examined_total counter
+# TYPE pg_claude_code_recorder_settle_tick_in_flight_seconds gauge
+# TYPE pg_claude_code_recorder_settle_tick_last_duration_seconds gauge
+# TYPE pg_claude_code_recorder_settle_tick_last_timestamp_seconds gauge
+# TYPE pg_claude_code_recorder_settle_tick_transitions_total counter
+# TYPE pg_claude_code_recorder_settle_wakes_total counter
+# TYPE pg_claude_code_recorder_skipped_files_total counter
+# TYPE pg_claude_code_recorder_stale_fifos_removed_total counter
+# TYPE pg_claude_code_recorder_startup_elapsed_seconds gauge
+# TYPE pg_claude_code_recorder_state_dir_low_space gauge
+# TYPE pg_claude_code_recorder_state_used_bytes gauge
+# TYPE pg_claude_code_recorder_step_calls_total counter
+# TYPE pg_claude_code_recorder_step_seconds_total counter
+# TYPE pg_claude_code_recorder_store_write_lock_wait_seconds histogram
+# TYPE pg_claude_code_recorder_sweep_changed_total counter
+# TYPE pg_claude_code_recorder_sweep_files_total counter
+# TYPE pg_claude_code_recorder_sweep_lstat_fallbacks_total counter
+# TYPE pg_claude_code_recorder_sweep_skipped_ratio gauge
+# TYPE pg_claude_code_recorder_sweep_verify_forced_total counter
+# TYPE pg_claude_code_recorder_tracker_fallback_found_total counter
+# TYPE pg_claude_code_recorder_wait_duration_seconds histogram
+# TYPE pg_claude_code_recorder_wal_bytes gauge
+# TYPE pg_claude_code_recorder_wal_checkpoint_duration_seconds histogram
+# TYPE pg_claude_code_recorder_wal_checkpoint_last_timestamp_seconds gauge
+# TYPE pg_claude_code_recorder_wal_checkpointed_frames gauge
+# TYPE pg_claude_code_recorder_wal_frames gauge
+# TYPE pg_claude_code_recorder_wal_truncate_duration_seconds histogram
+# TYPE pg_claude_code_recorder_wal_truncate_total counter
+pg_claude_code_recorder_backfill_files_copied 0
+pg_claude_code_recorder_backfill_files_total 0
+pg_claude_code_recorder_blocked_no_space_total{op="archive"} 0
+pg_claude_code_recorder_blocked_no_space_total{op="copy"} 0
+pg_claude_code_recorder_blocked_no_space_total{op="index_checkpoint"} 0
+pg_claude_code_recorder_blocked_no_space_total{op="parse_index"} 0
+pg_claude_code_recorder_blocked_no_space_total{op="rebuild"} 0
+pg_claude_code_recorder_blocked_no_space_total{op="removal_barrier"} 0
+pg_claude_code_recorder_bytes_pending_settle 0
+pg_claude_code_recorder_caught_up 0
+pg_claude_code_recorder_control_inbox_state{state="gone"} 0
+pg_claude_code_recorder_control_inbox_state{state="never_loaded"} 0
+pg_claude_code_recorder_control_inbox_state{state="present"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="interrupt"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="other"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="ping"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="read"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="run"} 0
+pg_claude_code_recorder_control_requests_total{outcome="duplicate",verb="submit"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="interrupt"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="other"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="ping"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="read"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="run"} 0
+pg_claude_code_recorder_control_requests_total{outcome="ok",verb="submit"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="interrupt"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="other"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="ping"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="read"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="run"} 0
+pg_claude_code_recorder_control_requests_total{outcome="other",verb="submit"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="interrupt"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="other"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="ping"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="read"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="run"} 0
+pg_claude_code_recorder_control_requests_total{outcome="refused",verb="submit"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="interrupt"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="other"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="ping"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="read"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="run"} 0
+pg_claude_code_recorder_control_requests_total{outcome="rejected",verb="submit"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="false",exit_observed="false",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="false",exit_observed="false",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="false",exit_observed="true",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="false",exit_observed="true",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="true",exit_observed="false",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="true",exit_observed="false",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="true",exit_observed="true",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="false",exit_entry="true",exit_observed="true",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="false",exit_observed="false",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="false",exit_observed="false",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="false",exit_observed="true",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="false",exit_observed="true",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="true",exit_observed="false",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="true",exit_observed="false",registry_present="true"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="true",exit_observed="true",registry_present="false"} 0
+pg_claude_code_recorder_conversation_end_total{clear_entry="true",exit_entry="true",exit_observed="true",registry_present="true"} 0
+pg_claude_code_recorder_conversations_by_stage{stage="held"} 0
+pg_claude_code_recorder_conversations_by_stage{stage="live"} 3
+pg_claude_code_recorder_conversations_by_stage{stage="quiet"} 0
+pg_claude_code_recorder_conversations_by_stage{stage="removal_pending"} 0
+pg_claude_code_recorder_conversations_by_stage{stage="removed"} 0
+pg_claude_code_recorder_conversations_by_stage{stage="settled"} 0
+pg_claude_code_recorder_conversations_removed_total 0
+pg_claude_code_recorder_conversations_settled_total 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_copier_lock_wait_seconds_count 0
+pg_claude_code_recorder_copier_lock_wait_seconds_sum 0
+pg_claude_code_recorder_copy_lag_bytes 0
+pg_claude_code_recorder_copy_lag_seconds 0
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="+Inf"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="0.1"} 0
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="0.5"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="1"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="30"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="300"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_bucket{le="5"} 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_count 1
+pg_claude_code_recorder_copy_lag_seconds_histogram_sum 0.3
+pg_claude_code_recorder_copy_recopied_bytes_total{where="live"} 0
+pg_claude_code_recorder_copy_recopied_bytes_total{where="start"} 0
+pg_claude_code_recorder_doctor_cursor_age_seconds 0
+pg_claude_code_recorder_doctor_cycle_duration_seconds 0
+pg_claude_code_recorder_doctor_cycle_progress_ratio 0
+pg_claude_code_recorder_doctor_last_run_timestamp 0
+pg_claude_code_recorder_doctor_mismatch_files 0
+pg_claude_code_recorder_doctor_projected_cycle_seconds 0
+pg_claude_code_recorder_doctor_race_skips_total 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_count 0
+pg_claude_code_recorder_doctor_slice_duration_seconds_sum 0
+pg_claude_code_recorder_doctor_slices_total{outcome="deferred"} 0
+pg_claude_code_recorder_doctor_slices_total{outcome="error"} 0
+pg_claude_code_recorder_doctor_slices_total{outcome="ok"} 0
+pg_claude_code_recorder_doctor_slices_total{outcome="skipped_gone"} 0
+pg_claude_code_recorder_dropped_bytes_total{reason="copy_trimmed"} 17
+pg_claude_code_recorder_dropped_bytes_total{reason="file_vanished"} 0
+pg_claude_code_recorder_dropped_bytes_total{reason="generation_restart"} 0
+pg_claude_code_recorder_dropped_bytes_total{reason="removal_race"} 0
+pg_claude_code_recorder_dropped_bytes_total{reason="snapshot_missed"} 0
+pg_claude_code_recorder_end_reason_source_files_total{outcome="ingested"} 0
+pg_claude_code_recorder_end_reason_source_files_total{outcome="invalid"} 0
+pg_claude_code_recorder_end_reason_source_files_total{outcome="removed"} 0
+pg_claude_code_recorder_feed_waiters 0
+pg_claude_code_recorder_file_id_collisions_total{where="replay"} 0
+pg_claude_code_recorder_file_id_collisions_total{where="write"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="0.001"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="0.005"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="0.025"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="0.1"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="0.5"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="10"} 0
+pg_claude_code_recorder_hello_duration_seconds_bucket{le="2"} 0
+pg_claude_code_recorder_hello_duration_seconds_count 0
+pg_claude_code_recorder_hello_duration_seconds_sum 0
+pg_claude_code_recorder_index_rebuilds_total 0
+pg_claude_code_recorder_ingest_results_total{result="copied"} 0
+pg_claude_code_recorder_ingest_results_total{result="error"} 0
+pg_claude_code_recorder_ingest_results_total{result="link"} 0
+pg_claude_code_recorder_ingest_results_total{result="missing"} 0
+pg_claude_code_recorder_ingest_results_total{result="new_generation"} 0
+pg_claude_code_recorder_ingest_results_total{result="raced"} 0
+pg_claude_code_recorder_ingest_results_total{result="skipped"} 0
+pg_claude_code_recorder_ingest_results_total{result="snapshot"} 0
+pg_claude_code_recorder_ingest_results_total{result="tombstone"} 0
+pg_claude_code_recorder_ingest_results_total{result="unchanged"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="ext"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="fields"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="fts"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="other"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="records"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="sessions"} 0
+pg_claude_code_recorder_insert_table_seconds_total{table="texts"} 0
+pg_claude_code_recorder_lag_rebuild_total{result="drift"} 0
+pg_claude_code_recorder_lag_rebuild_total{result="match"} 0
+pg_claude_code_recorder_last_sweep_timestamp_seconds 1.7e+09
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="copier_ingest",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="doctor",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="parser_drain",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="refresh_gauges",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="removal_pass",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="+Inf"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="0.25"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="1"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="120"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="15"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="1800"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="30"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="300"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="5"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="60"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="settle_tick",le="600"} 1
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="status_refresh",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_poll",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="tracker_tick",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="wal_checkpoint",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="+Inf"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="0.01"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="0.05"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="0.25"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="1"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="120"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="15"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="1800"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="30"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="300"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="5"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="60"} 0
+pg_claude_code_recorder_loop_duration_seconds_bucket{loop="watcher_sweep",le="600"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="copier_ingest"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="doctor"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="parser_drain"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="refresh_gauges"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="removal_pass"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="settle_tick"} 1
+pg_claude_code_recorder_loop_duration_seconds_count{loop="status_refresh"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="tracker_poll"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="tracker_tick"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="wal_checkpoint"} 0
+pg_claude_code_recorder_loop_duration_seconds_count{loop="watcher_sweep"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="copier_ingest"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="doctor"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="parser_drain"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="refresh_gauges"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="removal_pass"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="settle_tick"} 0.2
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="status_refresh"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="tracker_poll"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="tracker_tick"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="wal_checkpoint"} 0
+pg_claude_code_recorder_loop_duration_seconds_sum{loop="watcher_sweep"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="doctor"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="parser_drain"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="refresh_gauges"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="removal_pass"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="settle_tick"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="status_refresh"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="tracker_poll"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="tracker_tick"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="wal_checkpoint"} 0
+pg_claude_code_recorder_loop_in_flight_seconds{loop="watcher_sweep"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="doctor"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="parser_drain"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="refresh_gauges"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="removal_pass"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="settle_tick"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="status_refresh"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="tracker_poll"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="tracker_tick"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="wal_checkpoint"} 0
+pg_claude_code_recorder_loop_last_timestamp_seconds{loop="watcher_sweep"} 0
+pg_claude_code_recorder_loop_runs_total{loop="doctor",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="doctor",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="parser_drain",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="parser_drain",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="refresh_gauges",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="refresh_gauges",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="removal_pass",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="removal_pass",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="settle_tick",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="settle_tick",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="status_refresh",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="status_refresh",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="tracker_poll",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="tracker_poll",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="tracker_tick",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="tracker_tick",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="wal_checkpoint",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="wal_checkpoint",outcome="ok"} 0
+pg_claude_code_recorder_loop_runs_total{loop="watcher_sweep",outcome="error"} 0
+pg_claude_code_recorder_loop_runs_total{loop="watcher_sweep",outcome="ok"} 0
+pg_claude_code_recorder_oldest_held_age_seconds 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_parse_file_duration_seconds_count 0
+pg_claude_code_recorder_parse_file_duration_seconds_sum 0
+pg_claude_code_recorder_process_cpu_seconds_total 1.5
+pg_claude_code_recorder_processes_without_control_inbox 0
+pg_claude_code_recorder_quarantine_bytes 0
+pg_claude_code_recorder_quarantine_files 0
+pg_claude_code_recorder_quarantine_oldest_age_seconds 0
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="+Inf"} 2
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="0.001"} 0
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="0.005"} 1
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="0.025"} 1
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="0.1"} 1
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="0.5"} 1
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="10"} 2
+pg_claude_code_recorder_query_duration_seconds_bucket{op="status",le="2"} 1
+pg_claude_code_recorder_query_duration_seconds_count{op="status"} 2
+pg_claude_code_recorder_query_duration_seconds_sum{op="status"} 3.003
+pg_claude_code_recorder_query_timeouts_total{op="unknown"} 0
+pg_claude_code_recorder_rebuild_refused_total 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_count 0
+pg_claude_code_recorder_refresh_gauges_duration_seconds_sum 0
+pg_claude_code_recorder_registry_stale_at_discovery_total 0
+pg_claude_code_recorder_removal_backlog_bytes 0
+pg_claude_code_recorder_removal_backlog_conversations 0
+pg_claude_code_recorder_removal_due 0
+pg_claude_code_recorder_removal_last_run_timestamp 0
+pg_claude_code_recorder_removal_quarantine_mismatch_total 0
+pg_claude_code_recorder_removal_quiet_share 0
+pg_claude_code_recorder_requests_inflight{op="status"} 1
+pg_claude_code_recorder_requests_json_reads_total{path="full"} 0
+pg_claude_code_recorder_requests_json_reads_total{path="tail"} 0
+pg_claude_code_recorder_requests_total{client="other",op="status",outcome="ok"} 2
+pg_claude_code_recorder_settle_clone_private_after_bytes_total 0
+pg_claude_code_recorder_settle_clone_private_before_bytes_total 0
+pg_claude_code_recorder_settle_counts_drift_total 0
+pg_claude_code_recorder_settle_dirty_sessions 0
+pg_claude_code_recorder_settle_due_queue_depth 0
+pg_claude_code_recorder_settle_reconcile_rescued_total 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_count 0
+pg_claude_code_recorder_settle_tick_by_kind_duration_seconds_sum 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_settle_tick_duration_seconds_count 0
+pg_claude_code_recorder_settle_tick_duration_seconds_sum 0
+pg_claude_code_recorder_settle_tick_examined_total 0
+pg_claude_code_recorder_settle_tick_in_flight_seconds 0
+pg_claude_code_recorder_settle_tick_last_duration_seconds 0
+pg_claude_code_recorder_settle_tick_last_timestamp_seconds 0
+pg_claude_code_recorder_settle_tick_transitions_total 0
+pg_claude_code_recorder_settle_wakes_total{reason="dirty"} 0
+pg_claude_code_recorder_settle_wakes_total{reason="due"} 0
+pg_claude_code_recorder_settle_wakes_total{reason="poll"} 0
+pg_claude_code_recorder_settle_wakes_total{reason="reconcile"} 0
+pg_claude_code_recorder_skipped_files_total{reason="file_replaced"} 0
+pg_claude_code_recorder_skipped_files_total{reason="holder_found"} 0
+pg_claude_code_recorder_skipped_files_total{reason="live_process"} 0
+pg_claude_code_recorder_skipped_files_total{reason="no_archive"} 0
+pg_claude_code_recorder_skipped_files_total{reason="quarantine_unavailable"} 0
+pg_claude_code_recorder_skipped_files_total{reason="registry_names_session"} 0
+pg_claude_code_recorder_skipped_files_total{reason="restore_conflict"} 0
+pg_claude_code_recorder_skipped_files_total{reason="unlink_failed"} 0
+pg_claude_code_recorder_skipped_files_total{reason="write_after_rename"} 0
+pg_claude_code_recorder_stale_fifos_removed_total 0
+pg_claude_code_recorder_startup_elapsed_seconds 0
+pg_claude_code_recorder_state_dir_low_space 0
+pg_claude_code_recorder_state_used_bytes 0
+pg_claude_code_recorder_step_calls_total{step="commit"} 0
+pg_claude_code_recorder_step_calls_total{step="insert"} 0
+pg_claude_code_recorder_step_calls_total{step="other"} 0
+pg_claude_code_recorder_step_calls_total{step="parse"} 0
+pg_claude_code_recorder_step_calls_total{step="read"} 0
+pg_claude_code_recorder_step_calls_total{step="savepoint"} 0
+pg_claude_code_recorder_step_seconds_total{step="commit"} 0
+pg_claude_code_recorder_step_seconds_total{step="insert"} 0
+pg_claude_code_recorder_step_seconds_total{step="other"} 0
+pg_claude_code_recorder_step_seconds_total{step="parse"} 0
+pg_claude_code_recorder_step_seconds_total{step="read"} 0
+pg_claude_code_recorder_step_seconds_total{step="savepoint"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_count 0
+pg_claude_code_recorder_store_write_lock_wait_seconds_sum 0
+pg_claude_code_recorder_sweep_changed_total{reason="ino"} 0
+pg_claude_code_recorder_sweep_changed_total{reason="mtime"} 0
+pg_claude_code_recorder_sweep_changed_total{reason="new"} 0
+pg_claude_code_recorder_sweep_changed_total{reason="not_cached"} 0
+pg_claude_code_recorder_sweep_changed_total{reason="size"} 0
+pg_claude_code_recorder_sweep_files_total{outcome="ingested"} 0
+pg_claude_code_recorder_sweep_files_total{outcome="skipped"} 0
+pg_claude_code_recorder_sweep_files_total{outcome="unchanged_candidate"} 0
+pg_claude_code_recorder_sweep_files_total{outcome="walked"} 0
+pg_claude_code_recorder_sweep_lstat_fallbacks_total 0
+pg_claude_code_recorder_sweep_skipped_ratio 0
+pg_claude_code_recorder_sweep_verify_forced_total 0
+pg_claude_code_recorder_tracker_fallback_found_total{kind="ends"} 0
+pg_claude_code_recorder_tracker_fallback_found_total{kind="fifos"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="0.1"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_wait_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_wait_duration_seconds_count 0
+pg_claude_code_recorder_wait_duration_seconds_sum 0
+pg_claude_code_recorder_wal_bytes 4096
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_count 0
+pg_claude_code_recorder_wal_checkpoint_duration_seconds_sum 0
+pg_claude_code_recorder_wal_checkpoint_last_timestamp_seconds 0
+pg_claude_code_recorder_wal_checkpointed_frames 0
+pg_claude_code_recorder_wal_frames 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="+Inf"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="0.01"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="0.05"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="0.25"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="1"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="120"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="15"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="1800"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="30"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="300"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="5"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="60"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_bucket{le="600"} 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_count 0
+pg_claude_code_recorder_wal_truncate_duration_seconds_sum 0
+pg_claude_code_recorder_wal_truncate_total{outcome="busy"} 0
+pg_claude_code_recorder_wal_truncate_total{outcome="error"} 0
+pg_claude_code_recorder_wal_truncate_total{outcome="ok"} 0

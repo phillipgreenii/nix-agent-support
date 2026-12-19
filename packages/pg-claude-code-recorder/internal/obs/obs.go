@@ -5,7 +5,6 @@ package obs
 
 import (
 	"log/slog"
-	"sort"
 	"strings"
 	"sync"
 )
@@ -449,6 +448,10 @@ var AllReasons = []string{ReasonVanished, ReasonGeneration, ReasonTrimmed, Reaso
 // gauges and histograms (empty), so each series exists from start and an alert
 // never sees an absent series as a healthy one. It is idempotent.
 func (o *Obs) RegisterStandard() {
+	// Help first: an instrument takes its description when it is created.
+	for name, text := range helpTexts {
+		o.Reg.Help(name, text)
+	}
 	for _, r := range AllReasons {
 		o.Reg.Add(MDroppedBytes, map[string]string{"reason": r}, 0)
 	}
@@ -599,9 +602,6 @@ func (o *Obs) RegisterStandard() {
 	// here and each op's series is registered when the operation is (the server).
 	o.Reg.RegisterHistL(MQueryDuration, RequestBuckets, nil)
 	o.Reg.RegisterHistL(MFeedDuration, RequestBuckets, nil)
-	for name, text := range helpTexts {
-		o.Reg.Help(name, text)
-	}
 }
 
 // ClientLabel maps a caller-supplied client name to the bounded label value:
@@ -664,219 +664,4 @@ func (o *Obs) EventsNamed(name string) []Event {
 		}
 	}
 	return out
-}
-
-// Registry holds counters, gauges and histograms keyed by name and labels.
-type Registry struct {
-	// OnLock, when non-nil, is called once per registry lock acquisition. It is a
-	// test seam (nil in production) so a test can count acquisitions; set it
-	// before the registry is shared.
-	OnLock func()
-
-	mu       sync.Mutex
-	counters map[string]float64
-	gauges   map[string]float64
-	hist     map[string]*Histogram
-	bounds   map[string][]float64 // bucket bounds per histogram name, for label sets not registered up front
-	help     map[string]string
-}
-
-// lock takes the registry mutex and reports the acquisition to OnLock.
-func (r *Registry) lock() {
-	r.mu.Lock()
-	if r.OnLock != nil {
-		r.OnLock()
-	}
-}
-
-// Histogram is a cumulative-bucket histogram.
-type Histogram struct {
-	Bounds  []float64
-	Counts  []uint64 // len(Bounds)+1, last is +Inf
-	Sum     float64
-	Samples uint64
-}
-
-// NewRegistry returns an empty registry.
-func NewRegistry() *Registry {
-	return &Registry{counters: map[string]float64{}, gauges: map[string]float64{}, hist: map[string]*Histogram{}, bounds: map[string][]float64{}, help: map[string]string{}}
-}
-
-func key(name string, labels map[string]string) string {
-	if len(labels) == 0 {
-		return name
-	}
-	ks := make([]string, 0, len(labels))
-	for k := range labels {
-		ks = append(ks, k)
-	}
-	sort.Strings(ks)
-	var b strings.Builder
-	b.WriteString(name)
-	b.WriteByte('{')
-	for i, k := range ks {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		b.WriteString(k + "=" + labels[k])
-	}
-	b.WriteByte('}')
-	return b.String()
-}
-
-// Add increments a counter (registering it at zero when v is 0).
-func (r *Registry) Add(name string, labels map[string]string, v float64) {
-	r.lock()
-	r.counters[key(name, labels)] += v
-	r.mu.Unlock()
-}
-
-// SetCounter sets a counter to the absolute value v, for a counter whose source
-// is itself cumulative (process CPU, GC pause). A v below the current value is
-// ignored so the counter never moves backwards.
-func (r *Registry) SetCounter(name string, labels map[string]string, v float64) {
-	k := key(name, labels)
-	r.lock()
-	if cur, ok := r.counters[k]; !ok || v > cur {
-		r.counters[k] = v
-	}
-	r.mu.Unlock()
-}
-
-// Counter returns a counter value and whether the series exists.
-func (r *Registry) Counter(name string, labels map[string]string) (float64, bool) {
-	r.lock()
-	defer r.mu.Unlock()
-	v, ok := r.counters[key(name, labels)]
-	return v, ok
-}
-
-// Set sets a gauge.
-func (r *Registry) Set(name string, labels map[string]string, v float64) {
-	r.lock()
-	r.gauges[key(name, labels)] = v
-	r.mu.Unlock()
-}
-
-// AddGauge adds delta to a gauge (registering it at zero first when absent).
-func (r *Registry) AddGauge(name string, labels map[string]string, delta float64) {
-	r.lock()
-	r.gauges[key(name, labels)] += delta
-	r.mu.Unlock()
-}
-
-// Gauge returns a gauge value and whether it was set.
-func (r *Registry) Gauge(name string, labels map[string]string) (float64, bool) {
-	r.lock()
-	defer r.mu.Unlock()
-	v, ok := r.gauges[key(name, labels)]
-	return v, ok
-}
-
-// RegisterHist registers an unlabelled histogram with no samples (a no-op when
-// it exists).
-func (r *Registry) RegisterHist(name string, bounds []float64) {
-	r.RegisterHistL(name, bounds, []map[string]string{nil})
-}
-
-// RegisterHistL registers the histogram name with the given bucket bounds and
-// one empty series per label set (a nil or empty set is the unlabelled series).
-// An existing series is kept. Later ObserveL calls with a label set not listed
-// here use the same bounds.
-func (r *Registry) RegisterHistL(name string, bounds []float64, labelSets []map[string]string) {
-	r.lock()
-	defer r.mu.Unlock()
-	if _, ok := r.bounds[name]; !ok {
-		r.bounds[name] = bounds
-	}
-	for _, ls := range labelSets {
-		k := key(name, ls)
-		if r.hist[k] == nil {
-			r.hist[k] = &Histogram{Bounds: r.bounds[name], Counts: make([]uint64, len(r.bounds[name])+1)}
-		}
-	}
-}
-
-// Help sets the one-line help text exported for the metric name.
-func (r *Registry) Help(name, text string) {
-	r.lock()
-	r.help[name] = text
-	r.mu.Unlock()
-}
-
-// HelpTexts returns a copy of the help texts keyed by metric name.
-func (r *Registry) HelpTexts() map[string]string {
-	r.lock()
-	defer r.mu.Unlock()
-	out := make(map[string]string, len(r.help))
-	for k, v := range r.help {
-		out[k] = v
-	}
-	return out
-}
-
-// Snapshot returns copies of every counter, gauge and histogram, keyed by
-// "name" or "name{k=v,...}".
-func (r *Registry) Snapshot() (counters, gauges map[string]float64, hists map[string]*Histogram) {
-	r.lock()
-	defer r.mu.Unlock()
-	counters = make(map[string]float64, len(r.counters))
-	for k, v := range r.counters {
-		counters[k] = v
-	}
-	gauges = make(map[string]float64, len(r.gauges))
-	for k, v := range r.gauges {
-		gauges[k] = v
-	}
-	hists = make(map[string]*Histogram, len(r.hist))
-	for k, h := range r.hist {
-		c := *h
-		c.Counts = append([]uint64(nil), h.Counts...)
-		hists[k] = &c
-	}
-	return counters, gauges, hists
-}
-
-// Observe records v in the unlabelled histogram name; it is ObserveL(name, nil, v).
-func (r *Registry) Observe(name string, v float64) {
-	r.ObserveL(name, nil, v)
-}
-
-// ObserveL records v in the histogram series name{labels}, using the bounds the
-// name was registered with and LagBuckets when it never was. It takes the
-// registry lock once.
-func (r *Registry) ObserveL(name string, labels map[string]string, v float64) {
-	k := key(name, labels)
-	r.lock()
-	defer r.mu.Unlock()
-	h := r.hist[k]
-	if h == nil {
-		b, ok := r.bounds[name]
-		if !ok {
-			b = LagBuckets
-		}
-		h = &Histogram{Bounds: b, Counts: make([]uint64, len(b)+1)}
-		r.hist[k] = h
-	}
-	i := sort.SearchFloat64s(h.Bounds, v)
-	h.Counts[i]++
-	h.Sum += v
-	h.Samples++
-}
-
-// Hist returns a copy of the unlabelled histogram name, or nil.
-func (r *Registry) Hist(name string) *Histogram { return r.HistL(name, nil) }
-
-// HistL returns a copy of the histogram series name{labels}, or nil.
-func (r *Registry) HistL(name string, labels map[string]string) *Histogram {
-	k := key(name, labels)
-	r.lock()
-	defer r.mu.Unlock()
-	h := r.hist[k]
-	if h == nil {
-		return nil
-	}
-	c := *h
-	c.Counts = append([]uint64(nil), h.Counts...)
-	return &c
 }

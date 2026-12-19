@@ -1,10 +1,22 @@
 schema = 3
 cachePackages = [
   'github.com/BurntSushi/toml',
+  'github.com/beorn7/perks/quantile',
+  'github.com/cenkalti/backoff/v5',
   'github.com/cespare/xxhash/v2',
   'github.com/dustin/go-humanize',
+  'github.com/go-logr/logr',
+  'github.com/go-logr/logr/funcr',
+  'github.com/go-logr/stdr',
   'github.com/google/uuid',
+  'github.com/grpc-ecosystem/grpc-gateway/v2/runtime',
+  'github.com/grpc-ecosystem/grpc-gateway/v2/utilities',
+  'github.com/hashicorp/go-version',
+  'github.com/json-iterator/go',
   'github.com/mattn/go-isatty',
+  'github.com/modern-go/concurrent',
+  'github.com/modern-go/reflect2',
+  'github.com/munnerz/goautoneg',
   'github.com/ncruces/go-strftime',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-sqlite/sqliteopen',
   'github.com/phillipgreenii/x/cmdrun',
@@ -12,13 +24,120 @@ cachePackages = [
   'github.com/phillipgreenii/x/exitcode',
   'github.com/phillipgreenii/x/jsonllogger',
   'github.com/phillipgreenii/x/lifecycle',
+  'github.com/phillipgreenii/x/otelsetup',
+  'github.com/phillipgreenii/x/otelsetup/otelprom',
+  'github.com/phillipgreenii/x/otelsetup/spool',
   'github.com/phillipgreenii/x/pprofserver',
   'github.com/phillipgreenii/x/scrapesnap/scrapetest',
+  'github.com/prometheus/client_golang/prometheus',
+  'github.com/prometheus/client_golang/prometheus/promhttp',
+  'github.com/prometheus/client_model/go',
+  'github.com/prometheus/common/expfmt',
+  'github.com/prometheus/common/model',
   'github.com/remyoudompheng/bigfft',
+  'go.opentelemetry.io/auto/sdk',
+  'go.opentelemetry.io/collector/featuregate',
+  'go.opentelemetry.io/collector/pdata/pcommon',
+  'go.opentelemetry.io/collector/pdata/pmetric',
+  'go.opentelemetry.io/collector/pdata/pmetric/pmetricotlp',
+  'go.opentelemetry.io/collector/pdata/ptrace',
+  'go.opentelemetry.io/collector/pdata/ptrace/ptraceotlp',
+  'go.opentelemetry.io/otel',
+  'go.opentelemetry.io/otel/attribute',
+  'go.opentelemetry.io/otel/baggage',
+  'go.opentelemetry.io/otel/codes',
+  'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp',
+  'go.opentelemetry.io/otel/exporters/otlp/otlptrace',
+  'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp',
+  'go.opentelemetry.io/otel/exporters/prometheus',
+  'go.opentelemetry.io/otel/metric',
+  'go.opentelemetry.io/otel/metric/embedded',
+  'go.opentelemetry.io/otel/metric/noop',
+  'go.opentelemetry.io/otel/propagation',
+  'go.opentelemetry.io/otel/sdk',
+  'go.opentelemetry.io/otel/sdk/instrumentation',
+  'go.opentelemetry.io/otel/sdk/metric',
+  'go.opentelemetry.io/otel/sdk/metric/exemplar',
+  'go.opentelemetry.io/otel/sdk/metric/metricdata',
+  'go.opentelemetry.io/otel/sdk/resource',
+  'go.opentelemetry.io/otel/sdk/trace',
+  'go.opentelemetry.io/otel/semconv/v1.37.0',
+  'go.opentelemetry.io/otel/semconv/v1.40.0',
+  'go.opentelemetry.io/otel/semconv/v1.43.0',
+  'go.opentelemetry.io/otel/semconv/v1.43.0/otelconv',
+  'go.opentelemetry.io/otel/trace',
+  'go.opentelemetry.io/otel/trace/embedded',
+  'go.opentelemetry.io/otel/trace/noop',
+  'go.opentelemetry.io/proto/otlp/collector/metrics/v1',
+  'go.opentelemetry.io/proto/otlp/collector/trace/v1',
+  'go.opentelemetry.io/proto/otlp/common/v1',
+  'go.opentelemetry.io/proto/otlp/metrics/v1',
+  'go.opentelemetry.io/proto/otlp/resource/v1',
+  'go.opentelemetry.io/proto/otlp/trace/v1',
   'go.uber.org/goleak',
+  'go.uber.org/multierr',
+  'golang.org/x/net/http/httpguts',
+  'golang.org/x/net/http2',
+  'golang.org/x/net/http2/hpack',
+  'golang.org/x/net/idna',
+  'golang.org/x/net/trace',
   'golang.org/x/sync/errgroup',
   'golang.org/x/sys/cpu',
   'golang.org/x/sys/unix',
+  'golang.org/x/text/secure/bidirule',
+  'golang.org/x/text/transform',
+  'golang.org/x/text/unicode/bidi',
+  'golang.org/x/text/unicode/norm',
+  'google.golang.org/genproto/googleapis/api/httpbody',
+  'google.golang.org/genproto/googleapis/rpc/status',
+  'google.golang.org/grpc',
+  'google.golang.org/grpc/attributes',
+  'google.golang.org/grpc/backoff',
+  'google.golang.org/grpc/balancer',
+  'google.golang.org/grpc/balancer/base',
+  'google.golang.org/grpc/balancer/endpointsharding',
+  'google.golang.org/grpc/balancer/grpclb/state',
+  'google.golang.org/grpc/balancer/pickfirst',
+  'google.golang.org/grpc/balancer/roundrobin',
+  'google.golang.org/grpc/binarylog/grpc_binarylog_v1',
+  'google.golang.org/grpc/channelz',
+  'google.golang.org/grpc/codes',
+  'google.golang.org/grpc/connectivity',
+  'google.golang.org/grpc/credentials',
+  'google.golang.org/grpc/credentials/insecure',
+  'google.golang.org/grpc/encoding',
+  'google.golang.org/grpc/encoding/gzip',
+  'google.golang.org/grpc/encoding/proto',
+  'google.golang.org/grpc/experimental/balancer/weight',
+  'google.golang.org/grpc/experimental/stats',
+  'google.golang.org/grpc/grpclog',
+  'google.golang.org/grpc/health/grpc_health_v1',
+  'google.golang.org/grpc/keepalive',
+  'google.golang.org/grpc/mem',
+  'google.golang.org/grpc/metadata',
+  'google.golang.org/grpc/peer',
+  'google.golang.org/grpc/resolver',
+  'google.golang.org/grpc/resolver/dns',
+  'google.golang.org/grpc/serviceconfig',
+  'google.golang.org/grpc/stats',
+  'google.golang.org/grpc/status',
+  'google.golang.org/grpc/tap',
+  'google.golang.org/protobuf/encoding/protodelim',
+  'google.golang.org/protobuf/encoding/protojson',
+  'google.golang.org/protobuf/encoding/prototext',
+  'google.golang.org/protobuf/encoding/protowire',
+  'google.golang.org/protobuf/proto',
+  'google.golang.org/protobuf/protoadapt',
+  'google.golang.org/protobuf/reflect/protoreflect',
+  'google.golang.org/protobuf/reflect/protoregistry',
+  'google.golang.org/protobuf/runtime/protoiface',
+  'google.golang.org/protobuf/runtime/protoimpl',
+  'google.golang.org/protobuf/types/known/anypb',
+  'google.golang.org/protobuf/types/known/durationpb',
+  'google.golang.org/protobuf/types/known/fieldmaskpb',
+  'google.golang.org/protobuf/types/known/structpb',
+  'google.golang.org/protobuf/types/known/timestamppb',
+  'google.golang.org/protobuf/types/known/wrapperspb',
   'modernc.org/libc',
   'modernc.org/libc/errno',
   'modernc.org/libc/fcntl',
@@ -56,6 +175,14 @@ cachePackages = [
     version = 'v1.6.0'
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
 
+  [mod.'github.com/beorn7/perks']
+    version = 'v1.0.1'
+    hash = 'sha256-h75GUqfwJKngCJQVE5Ao5wnO3cfKD9lSIteoLp/3xJ4='
+
+  [mod.'github.com/cenkalti/backoff/v5']
+    version = 'v5.0.3'
+    hash = 'sha256-bKq43PPD8RM6e7HePxHaO27traqm76bkvHcTVTQ+jeY='
+
   [mod.'github.com/cespare/xxhash/v2']
     version = 'v2.3.0'
     hash = 'sha256-7hRlwSR+fos1kx4VZmJ/7snR7zHh8ZFKX+qqqqGcQpY='
@@ -64,13 +191,45 @@ cachePackages = [
     version = 'v1.1.0'
     hash = 'sha256-Qa7BSAXtgH7CB5STBiXTTOCgivWUiA65u3KxDOSZCkQ='
 
+  [mod.'github.com/go-logr/logr']
+    version = 'v1.4.4'
+    hash = 'sha256-q9HX9aelONTLsywyLY4Wc5UYCK+wG0FbSzFWisCYiIA='
+
+  [mod.'github.com/go-logr/stdr']
+    version = 'v1.2.2'
+    hash = 'sha256-rRweAP7XIb4egtT1f2gkz4sYOu7LDHmcJ5iNsJUd0sE='
+
   [mod.'github.com/google/uuid']
     version = 'v1.6.0'
     hash = 'sha256-VWl9sqUzdOuhW0KzQlv0gwwUQClYkmZwSydHG2sALYw='
 
+  [mod.'github.com/grpc-ecosystem/grpc-gateway/v2']
+    version = 'v2.30.0'
+    hash = 'sha256-SKvojuMn48wxg9Dd8D0BcS4PZO3OHIFOJEMYlpvgLsk='
+
+  [mod.'github.com/hashicorp/go-version']
+    version = 'v1.9.0'
+    hash = 'sha256-sRr/50k8Wra0PJLCJgSkIxvR+ce3PItx4HpFvVijGYk='
+
+  [mod.'github.com/json-iterator/go']
+    version = 'v1.1.12'
+    hash = 'sha256-To8A0h+lbfZ/6zM+2PpRpY3+L6725OPC66lffq6fUoM='
+
   [mod.'github.com/mattn/go-isatty']
     version = 'v0.0.24'
     hash = 'sha256-pmq8KKIb2+qMF3E1cR2B7NAj5joF2tZduyXjIfIlkTk='
+
+  [mod.'github.com/modern-go/concurrent']
+    version = 'v0.0.0-20180306012644-bacd9c7ef1dd'
+    hash = 'sha256-OTySieAgPWR4oJnlohaFTeK1tRaVp/b0d1rYY8xKMzo='
+
+  [mod.'github.com/modern-go/reflect2']
+    version = 'v1.0.3-0.20250322232337-35a7c28c31ee'
+    hash = 'sha256-0pkWWZRB3lGFyzmlxxrm0KWVQo9HNXNafaUu3k+rE1g='
+
+  [mod.'github.com/munnerz/goautoneg']
+    version = 'v0.0.0-20191010083416-a7dc8b61c822'
+    hash = 'sha256-79URDDFenmGc9JZu+5AXHToMrtTREHb3BC84b/gym9Q='
 
   [mod.'github.com/ncruces/go-strftime']
     version = 'v1.1.0'
@@ -81,8 +240,24 @@ cachePackages = [
     hash = 'sha256-67f5PY1iAwKwnX7EeNkNoLlh01FAqXILXwxeScsCvNc='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261202200524-ad890dd75e82'
-    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
+    version = 'v0.0.0-20261219064005-784974a04a5b'
+    hash = 'sha256-tI2YrVx6nB9c0rcxBjd54owjDp8DXCu4X9JnBv6AixY='
+
+  [mod.'github.com/prometheus/client_golang']
+    version = 'v1.24.1'
+    hash = 'sha256-HAOFVYyPiU7hVS1XXMMjkbGgTT7/UN0zVHXYOnjr7is='
+
+  [mod.'github.com/prometheus/client_model']
+    version = 'v0.6.3'
+    hash = 'sha256-uYXpFkXMT4AXWJShrCRnu51vhGQAuAU3LFQhhGVJ+74='
+
+  [mod.'github.com/prometheus/common']
+    version = 'v0.70.1'
+    hash = 'sha256-xlhVEswCWaBnAXn53KOUzquoDEnZVd/NcTbj52EJ6rE='
+
+  [mod.'github.com/prometheus/procfs']
+    version = 'v0.21.1'
+    hash = 'sha256-5SpWprdX29oVntHJyadiICOk9UAP+hu+xJM51/A8Ig4='
 
   [mod.'github.com/remyoudompheng/bigfft']
     version = 'v0.0.0-20230129092748-24d4a6f8daec'
@@ -92,9 +267,69 @@ cachePackages = [
     version = 'v0.3.9'
     hash = 'sha256-eH87hn1sP9O8BEHt3M899Cw2HYFNuzRXdYlnJQJfdsI='
 
+  [mod.'go.opentelemetry.io/auto/sdk']
+    version = 'v1.2.1'
+    hash = 'sha256-73bFYhnxNf4SfeQ52ebnwOWywdQbqc9lWawCcSgofvE='
+
+  [mod.'go.opentelemetry.io/collector/featuregate']
+    version = 'v1.65.0'
+    hash = 'sha256-2N4nCucHX3zb09YR6z2G7gOPyd7T4494/01Gt8EJVzE='
+
+  [mod.'go.opentelemetry.io/collector/pdata']
+    version = 'v1.65.0'
+    hash = 'sha256-58OGvARo590PNGVZxP0zSqMKzA1lOo5sAvRMqKFyGYs='
+
+  [mod.'go.opentelemetry.io/otel']
+    version = 'v1.46.0'
+    hash = 'sha256-2+xTacXn22hsJuMGGgXwazMbP/ZW5gkPRnf+rNUZgvQ='
+
+  [mod.'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp']
+    version = 'v1.46.0'
+    hash = 'sha256-b04JcnVsAhuaDUfrqJY6+KfcgObKhn2KM/aIA+XvMO8='
+
+  [mod.'go.opentelemetry.io/otel/exporters/otlp/otlptrace']
+    version = 'v1.46.0'
+    hash = 'sha256-dhQCMAwny2CrgH3iJfTW0r0klpi7os0nht3zdLeWL6E='
+
+  [mod.'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp']
+    version = 'v1.46.0'
+    hash = 'sha256-EfYe0k/r58lSJwc4csdhoycyTpHL/neecqXkVrLLXdg='
+
+  [mod.'go.opentelemetry.io/otel/exporters/prometheus']
+    version = 'v0.56.0'
+    hash = 'sha256-JX0D9U6rMqVC8HPxMrSnokKofQB03awj8iUjxsJOH10='
+
+  [mod.'go.opentelemetry.io/otel/metric']
+    version = 'v1.46.0'
+    hash = 'sha256-cY1DXXzRfcP0kKh7oBzowbu6kbFr3jANiEVyMlD5Bt8='
+
+  [mod.'go.opentelemetry.io/otel/sdk']
+    version = 'v1.46.0'
+    hash = 'sha256-bDS4r1NfK2jZmTx5KUcrPJpPC2Men1lOuEKhy3vkMxc='
+
+  [mod.'go.opentelemetry.io/otel/sdk/metric']
+    version = 'v1.46.0'
+    hash = 'sha256-7HyWcBj0lBc9V29f14gPFS3mBPrHZmC3TFuRsfIo7mI='
+
+  [mod.'go.opentelemetry.io/otel/trace']
+    version = 'v1.46.0'
+    hash = 'sha256-zfj85gCR5Z3v1N+8nlOO+6+FVShaL/7Vb/3lXjdXnnw='
+
+  [mod.'go.opentelemetry.io/proto/otlp']
+    version = 'v1.11.0'
+    hash = 'sha256-jBcVUiab9mWgLmPsrCYK7sC2j15AJ47QJM4prnqGGkE='
+
   [mod.'go.uber.org/goleak']
     version = 'v1.3.0'
     hash = 'sha256-uuwtET8BZ4zjKgSV92DN47k/PM2zYdnWl+naP2CfO5M='
+
+  [mod.'go.uber.org/multierr']
+    version = 'v1.11.0'
+    hash = 'sha256-Lb6rHHfR62Ozg2j2JZy3MKOMKdsfzd1IYTR57r3Mhp0='
+
+  [mod.'golang.org/x/net']
+    version = 'v0.58.0'
+    hash = 'sha256-fDOkQJXURrbq2dBGa91bCUsXknCZlo3ru2JIofSOGRo='
 
   [mod.'golang.org/x/sync']
     version = 'v0.24.0'
@@ -103,6 +338,26 @@ cachePackages = [
   [mod.'golang.org/x/sys']
     version = 'v0.49.0'
     hash = 'sha256-/1S3yy3in72ygZT1CKymvOzJZqCMYiGSqZDfvSyB3LI='
+
+  [mod.'golang.org/x/text']
+    version = 'v0.41.0'
+    hash = 'sha256-22nHcolG87qSPahT2Ey8S5iGlCLAglE9ObYXO6XZ3ZY='
+
+  [mod.'google.golang.org/genproto/googleapis/api']
+    version = 'v0.0.0-20260819154853-08b0e4226688'
+    hash = 'sha256-x471Es3eGzAXtx3AsSze2J7P2ys2jpQI8oStVNzIMRw='
+
+  [mod.'google.golang.org/genproto/googleapis/rpc']
+    version = 'v0.0.0-20260819154853-08b0e4226688'
+    hash = 'sha256-CQdjYGIrgAnEDfWW3DIJF9Orf7oJdhx3G9rGg6fow88='
+
+  [mod.'google.golang.org/grpc']
+    version = 'v1.83.1'
+    hash = 'sha256-FpEi28U8I4/pzzfS+Gv4PySLcxkjVTy1pqtRlEDZJ54='
+
+  [mod.'google.golang.org/protobuf']
+    version = 'v1.36.12'
+    hash = 'sha256-MKd0AdkWEe2A79mGPzOY5I76nMqTsGJKQNPJOKyOwkQ='
 
   [mod.'modernc.org/libc']
     version = 'v1.79.1'

@@ -79,24 +79,6 @@ func TestObserveLConcurrentIsRaceFree(t *testing.T) {
 	}
 }
 
-func TestOnLockCountsAcquisitionsAndObserveLTakesAtMostTwo(t *testing.T) {
-	r := NewRegistry()
-	if r.OnLock != nil {
-		t.Fatal("OnLock must be nil in production")
-	}
-	n := 0
-	r.OnLock = func() { n++ }
-	r.ObserveL("h", map[string]string{"op": "x"}, 1)
-	if n < 1 || n > 2 {
-		t.Fatalf("one ObserveL took the registry lock %d times", n)
-	}
-	before := n
-	r.Add("c", nil, 1)
-	if n != before+1 {
-		t.Fatalf("Add took %d acquisitions", n-before)
-	}
-}
-
 func TestEveryStandardMetricHasHelp(t *testing.T) {
 	o := New(nil)
 	help := o.Reg.HelpTexts()
@@ -118,4 +100,33 @@ func TestEveryStandardMetricHasHelp(t *testing.T) {
 			t.Errorf("metric %s has no help text", name)
 		}
 	}
+}
+
+// A scrape runs gauge callbacks under the SDK's collection lock while writers
+// create instruments; the two must not deadlock (a callback taking a lock that
+// a writer holds while it creates an instrument did).
+func TestConcurrentScrapeAndFirstUseDoNotDeadlock(t *testing.T) {
+	r := NewRegistry()
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				_, _ = r.Gatherer().Gather()
+			}
+		}
+	}()
+	for i := range 200 {
+		n := "g" + strings.Repeat("x", i%7) + string(rune('a'+i%26))
+		r.Set(n, nil, 1)
+		r.Add("c"+n, nil, 1)
+		r.Observe("h"+n, 1)
+	}
+	close(stop)
+	wg.Wait()
 }

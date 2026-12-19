@@ -131,10 +131,10 @@ func TestRenderedExpositionPassesGrammarCheck(t *testing.T) {
 
 func TestRenderLabelledHistogramPutsLeLastAndKeepsLabelsOnSumAndCount(t *testing.T) {
 	r := obs.NewRegistry()
+	r.Help("lat", "Latency.") // before first use: an instrument takes its help when created
 	r.RegisterHistL("lat", []float64{1, 10}, []map[string]string{{"op": "x"}, {"op": "y"}})
 	r.ObserveL("lat", map[string]string{"op": "x"}, 0.5)
 	r.ObserveL("lat", map[string]string{"op": "x"}, 5)
-	r.Help("lat", "Latency.")
 	var b bytes.Buffer
 	Render(&b, r)
 	out := b.String()

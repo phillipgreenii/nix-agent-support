@@ -23,8 +23,8 @@ cachePackages = [
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261202200524-ad890dd75e82'
-    hash = 'sha256-kOWkP5K3G1zO7KcrptPeK01+ILrwOStz92kq2jwrPkI='
+    version = 'v0.0.0-20261219064005-784974a04a5b'
+    hash = 'sha256-tI2YrVx6nB9c0rcxBjd54owjDp8DXCu4X9JnBv6AixY='
 
   [mod.'go.uber.org/goleak']
     version = 'v1.3.0'

@@ -182,47 +182,6 @@ func TestFailedIngestCountsAsError(t *testing.T) {
 	}
 }
 
-// The T3 addition on the per-event path is one registry lock acquisition (the
-// result counter); the lock waits add none while the locks are free. The
-// measured total is logged: it is dominated by the copier's own gauge sets.
-func TestIngestPathRegistryLocksAreMeasured(t *testing.T) {
-	e := newEnv(t, false)
-	p := e.transcript("a.jsonl", "{\"type\":\"user\"}\n", time.Now().Add(-time.Hour))
-	d := e.open(t)
-	d.ingest(p) // first copy
-
-	appendLine := func() {
-		f, err := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = f.WriteString("{\"type\":\"user\"}\n")
-		_ = f.Close()
-	}
-	count := func(fn func()) int {
-		n := 0
-		d.obs.Reg.OnLock = func() { n++ }
-		fn()
-		d.obs.Reg.OnLock = nil
-		return n
-	}
-	appendLine()
-	copierAlone := count(func() { _, _ = d.cp.Ingest(p) })
-	appendLine()
-	whole := count(func() { d.ingest(p) })
-	counter := count(func() { d.obs.Reg.Add(obs.MIngestResults, map[string]string{"result": "copied"}, 1) })
-	hist := count(func() { d.obs.Reg.ObserveL(obs.MLoopDuration, ingestLabels, 0) })
-	t.Logf("registry lock acquisitions per copying ingest: copier alone %d; whole d.ingest %d (copier %d + loop histogram %d + result counter %d)",
-		copierAlone, whole, copierAlone, hist, counter)
-	if counter != 1 {
-		t.Fatalf("the result counter takes %d registry locks, want 1", counter)
-	}
-	if whole != copierAlone+hist+counter {
-		t.Fatalf("whole ingest took %d locks, want copier %d + histogram %d + counter %d (the lock waits must add none while uncontended)",
-			whole, copierAlone, hist, counter)
-	}
-}
-
 func copierResult() copier.Result { return copier.Result{} }
 
 // A same-size, same-mtime rewrite is invisible to the incremental sweep, and

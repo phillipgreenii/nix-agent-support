@@ -1,6 +1,7 @@
 schema = 3
 cachePackages = [
   'github.com/BurntSushi/toml',
+  'github.com/beorn7/perks/quantile',
   'github.com/cenkalti/backoff/v5',
   'github.com/cespare/xxhash/v2',
   'github.com/dustin/go-humanize',
@@ -16,6 +17,7 @@ cachePackages = [
   'github.com/mattn/go-isatty',
   'github.com/modern-go/concurrent',
   'github.com/modern-go/reflect2',
+  'github.com/munnerz/goautoneg',
   'github.com/ncruces/go-strftime',
   'github.com/phillipgreenii/claude-transcript',
   'github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client',
@@ -34,8 +36,14 @@ cachePackages = [
   'github.com/phillipgreenii/x/otelsetup',
   'github.com/phillipgreenii/x/otelsetup/exporttest',
   'github.com/phillipgreenii/x/otelsetup/otellog',
+  'github.com/phillipgreenii/x/otelsetup/otelprom',
   'github.com/phillipgreenii/x/otelsetup/spool',
   'github.com/phillipgreenii/x/tmux',
+  'github.com/prometheus/client_golang/prometheus',
+  'github.com/prometheus/client_golang/prometheus/promhttp',
+  'github.com/prometheus/client_model/go',
+  'github.com/prometheus/common/expfmt',
+  'github.com/prometheus/common/model',
   'github.com/remyoudompheng/bigfft',
   'go.opentelemetry.io/auto/sdk',
   'go.opentelemetry.io/collector/featuregate',
@@ -53,6 +61,7 @@ cachePackages = [
   'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp',
   'go.opentelemetry.io/otel/exporters/otlp/otlptrace',
   'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp',
+  'go.opentelemetry.io/otel/exporters/prometheus',
   'go.opentelemetry.io/otel/log',
   'go.opentelemetry.io/otel/log/embedded',
   'go.opentelemetry.io/otel/log/global',
@@ -131,6 +140,7 @@ cachePackages = [
   'google.golang.org/grpc/stats',
   'google.golang.org/grpc/status',
   'google.golang.org/grpc/tap',
+  'google.golang.org/protobuf/encoding/protodelim',
   'google.golang.org/protobuf/encoding/protojson',
   'google.golang.org/protobuf/encoding/prototext',
   'google.golang.org/protobuf/encoding/protowire',
@@ -182,6 +192,10 @@ cachePackages = [
   [mod.'github.com/BurntSushi/toml']
     version = 'v1.6.0'
     hash = 'sha256-ptdUJvuc21ixeLt+M5way/na3aCnCO4MYHWulWp8NEY='
+
+  [mod.'github.com/beorn7/perks']
+    version = 'v1.0.1'
+    hash = 'sha256-h75GUqfwJKngCJQVE5Ao5wnO3cfKD9lSIteoLp/3xJ4='
 
   [mod.'github.com/cenkalti/backoff/v5']
     version = 'v5.0.3'
@@ -235,6 +249,10 @@ cachePackages = [
     version = 'v1.0.3-0.20250322232337-35a7c28c31ee'
     hash = 'sha256-0pkWWZRB3lGFyzmlxxrm0KWVQo9HNXNafaUu3k+rE1g='
 
+  [mod.'github.com/munnerz/goautoneg']
+    version = 'v0.0.0-20191010083416-a7dc8b61c822'
+    hash = 'sha256-79URDDFenmGc9JZu+5AXHToMrtTREHb3BC84b/gym9Q='
+
   [mod.'github.com/ncruces/go-strftime']
     version = 'v1.1.0'
     hash = 'sha256-Q8VG+Tvb9/dr6p/wLbHwe4Myk8e+dtbVSlgoCfE6t3M='
@@ -244,8 +262,24 @@ cachePackages = [
     hash = 'sha256-67f5PY1iAwKwnX7EeNkNoLlh01FAqXILXwxeScsCvNc='
 
   [mod.'github.com/phillipgreenii/x']
-    version = 'v0.0.0-20261218160902-858380c30465'
-    hash = 'sha256-uxrficKIKCV8Sd7CGvBEof1luhoAp+l4nSczrBI1mDM='
+    version = 'v0.0.0-20261219064005-784974a04a5b'
+    hash = 'sha256-tI2YrVx6nB9c0rcxBjd54owjDp8DXCu4X9JnBv6AixY='
+
+  [mod.'github.com/prometheus/client_golang']
+    version = 'v1.24.1'
+    hash = 'sha256-HAOFVYyPiU7hVS1XXMMjkbGgTT7/UN0zVHXYOnjr7is='
+
+  [mod.'github.com/prometheus/client_model']
+    version = 'v0.6.3'
+    hash = 'sha256-uYXpFkXMT4AXWJShrCRnu51vhGQAuAU3LFQhhGVJ+74='
+
+  [mod.'github.com/prometheus/common']
+    version = 'v0.70.1'
+    hash = 'sha256-xlhVEswCWaBnAXn53KOUzquoDEnZVd/NcTbj52EJ6rE='
+
+  [mod.'github.com/prometheus/procfs']
+    version = 'v0.21.1'
+    hash = 'sha256-5SpWprdX29oVntHJyadiICOk9UAP+hu+xJM51/A8Ig4='
 
   [mod.'github.com/remyoudompheng/bigfft']
     version = 'v0.0.0-20230129092748-24d4a6f8daec'
@@ -290,6 +324,10 @@ cachePackages = [
   [mod.'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp']
     version = 'v1.46.0'
     hash = 'sha256-EfYe0k/r58lSJwc4csdhoycyTpHL/neecqXkVrLLXdg='
+
+  [mod.'go.opentelemetry.io/otel/exporters/prometheus']
+    version = 'v0.56.0'
+    hash = 'sha256-JX0D9U6rMqVC8HPxMrSnokKofQB03awj8iUjxsJOH10='
 
   [mod.'go.opentelemetry.io/otel/log']
     version = 'v0.22.0'

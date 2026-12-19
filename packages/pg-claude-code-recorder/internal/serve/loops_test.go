@@ -2,7 +2,6 @@ package serve
 
 import (
 	"errors"
-	"sync"
 	"testing"
 	"time"
 
@@ -140,36 +139,14 @@ func TestLoopWrapperAddsNoStoreQuery(t *testing.T) {
 	}
 }
 
-// The per-event copier_ingest path adds at most two registry lock acquisitions
-// per call (one histogram observation here, the results counter later). The
-// copier's own lag gauges are not the wrapper's, so the test ingests a file that
-// is already copied and compares with the copier alone.
-func TestIngestTakesTheRegistryLockAtMostTwice(t *testing.T) {
+// The per-event copier_ingest path writes no loop_runs_total, last-timestamp or
+// in-flight series (only the loop duration histogram and the results counter).
+func TestIngestWritesNoPassLoopSeries(t *testing.T) {
 	e := newEnv(t, false)
 	p := e.transcript("a.jsonl", "{\"type\":\"user\"}\n", time.Now().Add(-time.Hour))
 	d := e.open(t)
 	defer func() { _ = d.Close() }()
-	d.ingest(p) // copies it
-	var mu sync.Mutex
-	locks := 0
-	count := func(f func()) int {
-		mu.Lock()
-		locks = 0
-		mu.Unlock()
-		f()
-		mu.Lock()
-		defer mu.Unlock()
-		return locks
-	}
-	d.obs.Reg.OnLock = func() { mu.Lock(); locks++; mu.Unlock() }
-	base := count(func() { _, _ = d.cp.Ingest(p) })
-	n := count(func() { d.ingest(p) })
-	t.Logf("registry lock acquisitions per ingest: copier alone %d, with the wrapper %d", base, n)
-	// The bound is on what the loop wrapper adds: one now, two with the results
-	// counter. The copier's own lag gauges (base) are not the wrapper's.
-	if added := n - base; added < 1 || added > 2 {
-		t.Fatalf("the wrapper added %d registry lock acquisitions (copier alone %d, total %d), want 1 or 2", added, base, n)
-	}
+	d.ingest(p)
 	if v, _ := d.obs.Reg.Counter(obs.MLoopRuns, map[string]string{"loop": obs.LoopCopierIngest, "outcome": obs.OutcomeOK}); v != 0 {
 		t.Fatal("copier_ingest wrote a loop_runs_total series")
 	}
