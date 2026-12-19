@@ -252,7 +252,7 @@ in
         echo "--- structure"
         jq -e '.uid == "hermes"' "$d" >/dev/null || fail "uid is not hermes"
         jq -e '[.panels[] | select(.type == "row")] | length == 8' "$d" >/dev/null || fail "want 8 rows"
-        jq -e '[.panels[] | select(.type != "row")] | length == 37' "$d" >/dev/null || fail "want 37 panels"
+        jq -e '[.panels[] | select(.type != "row")] | length == 39' "$d" >/dev/null || fail "want 39 panels"
         jq -e '[.panels[] | select(.type == "row") | .collapsed] | all(. == false)' "$d" >/dev/null || fail "a row is collapsed"
         jq -e '[.panels[].id] | length == (unique | length)' "$d" >/dev/null || fail "panel ids are not unique"
         jq -e '(.templating.list // []) | length == 0' "$d" >/dev/null || fail "one Hermes per machine: no template variables"

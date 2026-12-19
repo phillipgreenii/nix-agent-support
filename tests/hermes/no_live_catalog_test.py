@@ -4,8 +4,8 @@ Run by checks.<system>.test-hermes-no-live-catalog with the package's own Python
 pointing at a site-packages: the patched package's (must pass) and the unpatched one's (the
 negative control: must fail). HERMES_HOME is a throwaway home with no catalog cache.
 
-Every way the module could reach the network is recorded and refused: httpx's top-level get and
-its transports, and socket connect/getaddrinfo. Each public entry point that reaches
+Every way the module could reach the network is recorded and refused: httpx's top-level get,
+stream and client entry points, its transports, the module's own download helper, and socket connect/getaddrinfo. Each public entry point that reaches
 fetch_live_catalog is called, with and without force, and the result must be the no-live-data
 answer (None, or an empty removed list) with nothing recorded.
 
@@ -39,10 +39,17 @@ import httpx  # noqa: E402
 
 httpx.get = refuse("httpx.get")
 httpx.request = refuse("httpx.request")
+# The fetch streams its body (httpx.stream, the download helper), so the client-level entry points
+# are recorded too: a client built before any transport is reached is already an attempt.
+httpx.stream = refuse("httpx.stream")
+httpx.Client.send = refuse("httpx.Client.send")
+httpx.Client.stream = refuse("httpx.Client.stream")
 httpx.HTTPTransport.handle_request = refuse("httpx.HTTPTransport")
 httpx.AsyncHTTPTransport.handle_async_request = refuse("httpx.AsyncHTTPTransport")
 
 from hermes_cli import plugin_catalog  # noqa: E402
+
+plugin_catalog._download_live_catalog = refuse("plugin_catalog._download_live_catalog")
 
 cache = plugin_catalog._live_cache_path()
 assert not cache.exists(), "fixture home already holds a catalog cache: %s" % cache

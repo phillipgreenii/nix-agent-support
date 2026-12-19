@@ -1,4 +1,4 @@
-"""Builds a fixture state.db with Hermes's OWN SessionDB (the real schema) and fills token counters.
+"""Builds a fixture state.db through Hermes's OWN storage interface (the real schema) and fills token counters.
 
     HERMES_SITE=<hermes site-packages> python3 -I usage_fixture.py <db-path>
 
@@ -13,20 +13,23 @@ import time
 
 site.addsitedir(os.environ["HERMES_SITE"])
 
-from hermes_state import SessionDB  # noqa: E402
+from pathlib import Path  # noqa: E402
 
-path = sys.argv[1]
-db = SessionDB(db_path=__import__("pathlib").Path(path))
-db.create_session("recent-1", "cli")
-db.update_token_counts("recent-1", input_tokens=100, output_tokens=50, cache_read_tokens=700,
-                       cache_write_tokens=200, reasoning_tokens=7, api_call_count=3)
-db.create_session("recent-2", "cli")
-db.update_token_counts("recent-2", input_tokens=10, output_tokens=5, cache_read_tokens=90,
-                       cache_write_tokens=0, reasoning_tokens=0, api_call_count=1)
-db.create_session("old-1", "cli")
-db.update_token_counts("old-1", input_tokens=5000, output_tokens=5000, cache_read_tokens=5000,
-                       cache_write_tokens=5000, reasoning_tokens=5000, api_call_count=50)
-db.close()
+from persistence.conversation.sessions import NewSession  # noqa: E402
+from persistence.conversation.usage import TokenCounts, UsageDelta  # noqa: E402
+from persistence_assembly import open_persistence, profile_scope  # noqa: E402
+
+path = Path(sys.argv[1])
+# The storage interface keeps state.db inside a profile home: the fixture's directory is that home.
+with open_persistence(profile_scope(home=path.parent), eager=True) as db:
+    for sid, tokens, calls in (
+        ("recent-1", TokenCounts(100, 50, 700, 200, 7), 3),
+        ("recent-2", TokenCounts(10, 5, 90, 0, 0), 1),
+        ("old-1", TokenCounts(5000, 5000, 5000, 5000, 5000), 50),
+    ):
+        db.sessions.create(NewSession(session_id=sid, source="cli"))
+        db.usage.queue_usage(sid, UsageDelta(tokens=tokens, api_call_count=calls, source="cli"))
+    assert db.usage.flush_usage(30), "usage deltas were not flushed"
 
 con = sqlite3.connect(path)
 con.execute("UPDATE sessions SET started_at = ? WHERE id = 'old-1'", (time.time() - 3 * 86400,))

@@ -157,8 +157,8 @@ if providers != set(expected_set["modelProviders"]):
         "bundled model providers differ: unreviewed %s, gone %s"
         % (sorted(providers - set(expected_set["modelProviders"])), sorted(set(expected_set["modelProviders"]) - providers))
     )
-if len(providers) != 39:
-    failures.append("expected 39 bundled model-provider directories, found %d" % len(providers))
+if len(providers) != 37:
+    failures.append("expected 37 bundled model-provider directories, found %d" % len(providers))
 
 if failures:
     print("plugin policy not honoured:\n  " + "\n  ".join(failures), file=sys.stderr)

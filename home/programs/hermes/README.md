@@ -211,7 +211,7 @@ secret reaches argv.
 ## Bundled backends, plugins and residual risks
 
 Hermes loads its bundled plugins by default: every image_gen, video_gen, web and browser backend
-and every platform registers at start, and the 39 bundled model-provider plugins register through
+and every platform registers at start, and the 37 bundled model-provider plugins register through
 their own path. The toolsets (the image, video and browser toolsets are off) and the missing
 credentials keep them unused, but a key typed into the dashboard Env tab would turn a provider on
 with no policy objection, so the managed scope narrows the surface:

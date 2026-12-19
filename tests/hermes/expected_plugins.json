@@ -10,10 +10,8 @@
     "platforms/a2a",
     "platforms/bluebubbles",
     "platforms/buzz",
-    "platforms/dingtalk",
     "platforms/discord",
     "platforms/email",
-    "platforms/feishu",
     "platforms/google_chat",
     "platforms/irc",
     "platforms/line",
@@ -21,7 +19,6 @@
     "platforms/mattermost",
     "platforms/ntfy",
     "platforms/photon",
-    "platforms/qqbot",
     "platforms/raft",
     "platforms/signal",
     "platforms/simplex",
@@ -29,25 +26,15 @@
     "platforms/sms",
     "platforms/teams",
     "platforms/telegram",
-    "platforms/wecom",
-    "platforms/weixin",
     "platforms/whatsapp",
     "platforms/whatsapp_cloud",
-    "platforms/yuanbao",
     "web/searxng"
   ],
-  "inert": [
-    "disk-cleanup",
-    "google_meet",
-    "security-guidance",
-    "teams_pipeline"
-  ],
+  "inert": ["disk-cleanup", "security-guidance"],
   "categoryOwned": [
     "computer_use/cua",
     "config_backends/remote",
-    "cron_providers/chronos",
-    "memory/byterover",
-    "memory/retaindb"
+    "cron_providers/chronos"
   ],
   "modelProviders": [
     "actual",
@@ -63,7 +50,6 @@
     "deepinfra",
     "deepseek",
     "fireworks",
-    "gemini",
     "gmi",
     "huggingface",
     "kilocode",
@@ -81,7 +67,6 @@
     "openrouter",
     "qwen-oauth",
     "router",
-    "solstice",
     "stepfun",
     "tencent-tokenhub",
     "upstage",
