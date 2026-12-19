@@ -618,7 +618,15 @@ in
       user = {
         services = {
           pg-router-drain = lib.mkIf cfg.periodicDrain.enable {
-            Unit.Description = "pg-router run-until-idle: one discover -> dispatch -> wait pass";
+            Unit = {
+              Description = "pg-router run-until-idle: one discover -> dispatch -> wait pass";
+              # A pass is a oneshot that dispatches whole agent sessions and runs for
+              # many minutes. Restarting it on a home-manager switch makes activation
+              # wait for the whole pass, which outlasts the home-manager unit's start
+              # timeout and fails the apply. Keep the running pass; the timer starts
+              # the next one with the new definition.
+              X-SwitchMethod = "keep-old";
+            };
             Service = {
               Type = "oneshot";
               ExecStart = "${cfg.package}/bin/pg-router run-until-idle";

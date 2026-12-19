@@ -11581,6 +11581,10 @@
                 # Drain unit: run-until-idle, never the bare "drain" alias.
                 assert lib.hasInfix "run-until-idle" drainService.ExecStart;
                 assert !lib.hasInfix "drain" drainService.ExecStart;
+                # The drain pass is a long oneshot: a home-manager switch MUST NOT
+                # restart it, or activation waits out the whole pass and the
+                # home-manager unit's start timeout fails the apply.
+                assert drainOnly.systemd.user.services.pg-router-drain.Unit.X-SwitchMethod == "keep-old";
                 # Daemon unit: the bare "run" subcommand.
                 assert lib.hasSuffix " run" daemonService.ExecStart;
                 # The file-backed gate env vars are GONE (pg2-h63eu): gates are
