@@ -1,6 +1,6 @@
 module github.com/phillipgreenii/claude-extended-tool-approver
 
-go 1.26.10
+go 1.27.4
 
 require (
 	github.com/phillipgreenii/x v0.0.0-20261206033024-764ea2d53d1e

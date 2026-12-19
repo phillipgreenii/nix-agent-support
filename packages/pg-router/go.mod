@@ -1,6 +1,6 @@
 module github.com/phillipgreenii/pg-router
 
-go 1.26.10
+go 1.27.4
 
 require (
 	github.com/phillipgreenii/claude-transcript v0.0.0
