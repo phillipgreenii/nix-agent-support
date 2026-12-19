@@ -381,6 +381,7 @@ add_filtered_file() {
 @test "flox: the rebase and the pg-rescue chain run under flox activate -d <leased worktree> --" {
   make_pr clean
   ITEM=$(new_item)
+  write_chain give-up
   run_shim
   assert_resolved
   # One probe, then the chain, both against the same leased worktree path.
@@ -395,10 +396,13 @@ add_filtered_file() {
 @test "flox: a failed activation prints the pg-wrap[flox] marker, exits 77, and the chain never runs" {
   make_pr clean
   ITEM=$(new_item)
+  write_chain give-up
   export FAKE_FLOX_FAIL=1
   run_shim
   [ "$status" -eq 77 ]
-  [[ $stderr == *"pg-wrap[flox]: flox activate -d /"*" failed (exit 3): fake flox: cannot activate /"* ]]
+  # The shim keeps its stderr in the run log.
+  log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
+  [[ $(<"$log") == *"pg-wrap[flox]: flox activate -d /"*" failed (exit 3): fake flox: cannot activate /"* ]]
   # Only the probe ran; the rebase chain and any handler did not.
   [ "$(wc -l <"$FLOX_LOG")" -eq 1 ]
   [[ $(cut -f2 "$FLOX_LOG") == "true" ]]
