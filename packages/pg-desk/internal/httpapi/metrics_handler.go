@@ -8,9 +8,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	otelprometheus "go.opentelemetry.io/otel/exporters/prometheus"
 	"go.opentelemetry.io/otel/metric"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+
+	"github.com/phillipgreenii/x/otelsetup/otelprom"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/changes"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/config"
@@ -59,25 +59,22 @@ func newMetricsRegistry(ctx context.Context, st *store.Store, cfg *config.Config
 	for _, o := range opts {
 		o(&ro)
 	}
-	registry := prometheus.NewRegistry()
 	// WithoutScopeInfo: without it every catalog member would carry extra
 	// otel_scope_name/otel_scope_version labels and the exporter would add
 	// a standalone otel_scope_info series — noise the design's own PromQL
 	// examples (bare names like pg_desk_liveness, no scope-label filter)
 	// don't expect.
-	exporter, err := otelprometheus.New(
-		otelprometheus.WithRegisterer(registry),
-		otelprometheus.WithoutScopeInfo(),
-	)
+	prov, err := otelprom.New(otelprom.WithoutScopeInfo())
 	if err != nil {
-		return nil, fmt.Errorf("httpapi: new prometheus exporter: %w", err)
+		return nil, fmt.Errorf("httpapi: new prometheus provider: %w", err)
 	}
+	registry := prov.Registry
 	// The per-collector wall-time histogram is a plain prometheus collector
 	// shared by every registry, so it is registered beside the OTel catalog.
 	if err := registry.Register(collectorDuration); err != nil {
 		return nil, fmt.Errorf("httpapi: register collector duration: %w", err)
 	}
-	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(exporter))
+	mp := prov.MeterProvider
 	if ro.withProvider != nil {
 		ro.withProvider(mp)
 	}

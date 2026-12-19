@@ -18,7 +18,6 @@ import (
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/httpapi"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/store"
-	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-desk/internal/telemetry"
 )
 
 // shutdownGrace bounds how long a SIGINT/SIGTERM shutdown waits for
@@ -90,7 +89,7 @@ var (
 // gates every route behind httpapi.NewHandler's 503-until-first-
 // interpretation check, and logs to serve.log (or the default above).
 //
-// serve is the ONLY pg-desk subcommand that wires telemetry.Init: its
+// serve is the ONLY pg-desk subcommand that wires newLogBridge: its
 // WARN/ERROR-level operational log lines export over OTLP as
 // {service_name="pg-desk-serve"} once OTEL_EXPORTER_OTLP_ENDPOINT is
 // configured (darwin/modules/pg-desk-serve's obs.mkEmitterEnv call).
@@ -175,13 +174,13 @@ func runServe(cmd *cobra.Command, args []string) error {
 	// OTLP endpoint installs a no-op LoggerProvider and never blocks
 	// startup. Scoped to serve only; run/run issue keep their existing
 	// unstructured logging untouched (see serveCmd's own doc comment).
-	shutdown, _ := telemetry.Init(cmd.Context(), "pg-desk-serve", Version)
+	logs := newLogBridge(cmd.Context(), Version)
 	defer func() {
 		shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), telemetryFlushGrace)
 		defer cancelShutdown()
-		_ = shutdown(shutdownCtx)
+		_ = logs.Shutdown(shutdownCtx)
 	}()
-	logger := slog.New(jsonllogger.Fanout(slog.NewTextHandler(logFile, nil), telemetry.NewSlogHandler()))
+	logger := slog.New(jsonllogger.Fanout(slog.NewTextHandler(logFile, nil), logs.Handler))
 
 	// The shutdown clock starts when the signal context ends; the deferred
 	// observation below runs once the stores are closed, so the recorded
