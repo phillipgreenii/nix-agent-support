@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -134,6 +135,40 @@ func TestFileStoresMetaPairsUnchangedNextToKind(t *testing.T) {
 	}
 	if meta["kind"] != "question" || meta["filed_by"] != "drain" || meta["note"] != "a=b" || len(meta) != 3 {
 		t.Fatalf("metadata %v", meta)
+	}
+}
+
+func TestFileAcceptsRouterCodeStopMetadata(t *testing.T) {
+	causes := []string{
+		"budget-stop", "session-died", "session-timeout", "needs-input-stall",
+		"unclaimed-end", "pool-eviction", "split-unsplittable", "split-failed",
+	}
+	for _, cause := range causes {
+		t.Run(cause, func(t *testing.T) {
+			b := newFakeBD(t)
+			blockedBead(b, 2)
+			r := runCLI(t, b, "", fileArgs(t,
+				"--meta", "filed_by=pg-router-handler",
+				"--meta", "stop_cause="+cause,
+				"--meta", "stop_session=sess-ext-1")...)
+			if r.code != 0 {
+				t.Fatalf("exit %d: %s %s", r.code, r.stdout, r.stderr)
+			}
+			var meta map[string]string
+			m, _ := flagVal(b.creates[0].args, "--metadata")
+			if err := json.Unmarshal([]byte(m), &meta); err != nil {
+				t.Fatal(err)
+			}
+			want := map[string]string{
+				"kind":         "question",
+				"filed_by":     "pg-router-handler",
+				"stop_cause":   cause,
+				"stop_session": "sess-ext-1",
+			}
+			if !maps.Equal(meta, want) {
+				t.Fatalf("metadata %v, want %v", meta, want)
+			}
+		})
 	}
 }
 
