@@ -19,8 +19,10 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"sort"
 	"strings"
 
@@ -55,6 +57,10 @@ type AttentionOutcome struct {
 type MergedAttentionItem struct {
 	schema.AttentionItem
 	Via []string `json:"via"`
+	// Actions are the descriptive offers resolved for this item (attention
+	// schema version 4). They exist only here, never on a source's own
+	// schema.AttentionItem, so a producer-emitted "actions" key is ignored.
+	Actions []schema.AttentionActionOffer `json:"actions,omitempty"`
 }
 
 // fanOutAttentionList queries list_attention against every backend in
@@ -74,7 +80,7 @@ type MergedAttentionItem struct {
 // this call's own config argument. reg may be nil (every
 // existing test predating this bead exercises that path); Registry.
 // BackendConfig is nil-receiver-safe and simply answers (nil, nil).
-func fanOutAttentionList(ctx context.Context, reg *registry.Registry, backends []string) (map[string][]schema.AttentionItem, FanOutOutcome) {
+func fanOutAttentionList(ctx context.Context, reg *registry.Registry, backends []string, diag io.Writer) (map[string][]schema.AttentionItem, FanOutOutcome) {
 	perSource := make(map[string][]schema.AttentionItem, len(backends))
 	// Sources starts as a non-nil empty slice so a zero-backend
 	// (misconfigured host) result still marshals its sources[] field as
@@ -96,10 +102,29 @@ func fanOutAttentionList(ctx context.Context, reg *registry.Registry, backends [
 			out.Sources = append(out.Sources, SourceResult{Source: b, Status: SourceDegraded, Reason: err.Error()})
 			continue
 		}
-		var items []schema.AttentionItem
-		if err := scriptout.Decode(resp.Result, &items); err != nil {
+		var rawItems []json.RawMessage
+		if err := scriptout.Decode(resp.Result, &rawItems); err != nil {
 			out.Sources = append(out.Sources, SourceResult{Source: b, Status: SourceDegraded, Reason: err.Error()})
 			continue
+		}
+		var items []schema.AttentionItem
+		var defects []string
+		var decodeErr error
+		for _, r := range rawItems {
+			item, d, derr := schema.DecodeAttentionItem(r)
+			if derr != nil {
+				decodeErr = derr
+				break
+			}
+			items = append(items, item)
+			defects = append(defects, d...)
+		}
+		if decodeErr != nil {
+			out.Sources = append(out.Sources, SourceResult{Source: b, Status: SourceDegraded, Reason: decodeErr.Error()})
+			continue
+		}
+		if len(defects) > 0 && diag != nil {
+			fmt.Fprintf(diag, "pg-connector: attention source %s: %s\n", b, strings.Join(defects, "; "))
 		}
 		perSource[b] = items
 		out.Sources = append(out.Sources, SourceResult{Source: b, Status: SourceSucceeded, Count: len(items)})
@@ -280,7 +305,7 @@ func newAttentionListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			perSource, fanOut := fanOutAttentionList(cmd.Context(), reg, backends)
+			perSource, fanOut := fanOutAttentionList(cmd.Context(), reg, backends, cmd.ErrOrStderr())
 			outcome := AttentionOutcome{
 				FanOutOutcome: fanOut,
 				Items:         mergeAttentionItems(perSource, backends),

@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -155,7 +157,7 @@ func TestMergeAttentionItems_PreservesEachSourcesOwnItemOrderOnFullTie(t *testin
 
 func TestFanOutAttentionList_Succeeded(t *testing.T) {
 	writeFakeBackend(t, "backend-ok", `{"protocolVersion":1,"schemaVersion":1,"result":[{"type":"pr","id":"1","summary":"s"}]}`)
-	perSource, out := fanOutAttentionList(context.Background(), nil, []string{"backend-ok"})
+	perSource, out := fanOutAttentionList(context.Background(), nil, []string{"backend-ok"}, io.Discard)
 	if len(out.Sources) != 1 || out.Sources[0].Status != SourceSucceeded || out.Sources[0].Count != 1 {
 		t.Fatalf("sources = %+v", out.Sources)
 	}
@@ -166,7 +168,7 @@ func TestFanOutAttentionList_Succeeded(t *testing.T) {
 
 func TestFanOutAttentionList_Degraded(t *testing.T) {
 	writeFakeBackend(t, "backend-broken", `{"protocolVersion":1,"error":{"code":"unavailable","message":"boom"}}`)
-	_, out := fanOutAttentionList(context.Background(), nil, []string{"backend-broken"})
+	_, out := fanOutAttentionList(context.Background(), nil, []string{"backend-broken"}, io.Discard)
 	if len(out.Sources) != 1 || out.Sources[0].Status != SourceDegraded {
 		t.Fatalf("sources = %+v", out.Sources)
 	}
@@ -174,7 +176,7 @@ func TestFanOutAttentionList_Degraded(t *testing.T) {
 
 func TestFanOutAttentionList_DisabledNotApplicable(t *testing.T) {
 	writeFakeBackend(t, "backend-noattention", `{"protocolVersion":1,"error":{"code":"unknown_op","message":"unknown op \"list_attention\""}}`)
-	_, out := fanOutAttentionList(context.Background(), nil, []string{"backend-noattention"})
+	_, out := fanOutAttentionList(context.Background(), nil, []string{"backend-noattention"}, io.Discard)
 	if len(out.Sources) != 1 {
 		t.Fatalf("sources = %+v", out.Sources)
 	}
@@ -211,7 +213,7 @@ func TestFanOutAttentionList_AttachesBackendConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseRegistry: %v", err)
 	}
-	perSource, out := fanOutAttentionList(context.Background(), reg, []string{"backend-config-aware"})
+	perSource, out := fanOutAttentionList(context.Background(), reg, []string{"backend-config-aware"}, io.Discard)
 	if len(out.Sources) != 1 || out.Sources[0].Status != SourceSucceeded {
 		t.Fatalf("sources = %+v, want succeeded (backend must have received attention_threshold=72h in its config)", out.Sources)
 	}
@@ -405,5 +407,47 @@ func TestRun_AttentionList_NoCap_NoTruncationMarker(t *testing.T) {
 	}
 	if strings.Contains(stdout, "truncated") || strings.Contains(stdout, "total_before_cap") {
 		t.Fatalf("stdout carries a truncation marker with no --cap passed: %s", stdout)
+	}
+}
+
+func TestMergedAttentionItem_RoundTripKeepsViaAndActions(t *testing.T) {
+	in := MergedAttentionItem{
+		AttentionItem: schema.AttentionItem{Type: "alert", ID: "1", Summary: "s", MatchKey: "k"},
+		Via:           []string{"a", "b"},
+		Actions:       []schema.AttentionActionOffer{{ID: "x", Label: "L", Agent: schema.AttentionAgentAllowed}},
+	}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out MergedAttentionItem
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Via) != 2 || len(out.Actions) != 1 || out.Actions[0].ID != "x" || out.MatchKey != "k" {
+		t.Fatalf("round trip lost fields: %s -> %+v", raw, out)
+	}
+}
+
+func TestFanOutAttentionList_TolerantDecode(t *testing.T) {
+	writeFakeBackend(t, "backend-tolerant", `{"protocolVersion":1,"schemaVersion":4,"result":[{"type":"pr","id":"1","summary":"a","match_key":9,"action_ids":["x",3]},{"type":"pr","id":"2","summary":"b","action_ids":"nope"}]}`)
+	var diag bytes.Buffer
+	perSource, out := fanOutAttentionList(context.Background(), nil, []string{"backend-tolerant"}, &diag)
+	if len(out.Sources) != 1 || out.Sources[0].Status != SourceSucceeded || out.Sources[0].Count != 2 {
+		t.Fatalf("sources = %+v", out.Sources)
+	}
+	if got := perSource["backend-tolerant"]; len(got) != 2 || got[0].MatchKey != "" || len(got[0].ActionIDs) != 1 {
+		t.Fatalf("items = %+v", got)
+	}
+	if n := strings.Count(strings.TrimRight(diag.String(), "\n"), "\n") + 1; n != 1 || !strings.Contains(diag.String(), "backend-tolerant") {
+		t.Fatalf("want exactly one diagnostic line naming the source, got %q", diag.String())
+	}
+}
+
+func TestFanOutAttentionList_OtherDecodeErrorStillDegrades(t *testing.T) {
+	writeFakeBackend(t, "backend-badtype", `{"protocolVersion":1,"schemaVersion":4,"result":[{"type":5,"id":"1","summary":"a"}]}`)
+	_, out := fanOutAttentionList(context.Background(), nil, []string{"backend-badtype"}, io.Discard)
+	if len(out.Sources) != 1 || out.Sources[0].Status != SourceDegraded {
+		t.Fatalf("sources = %+v", out.Sources)
 	}
 }

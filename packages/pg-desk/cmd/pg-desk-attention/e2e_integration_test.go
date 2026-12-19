@@ -89,7 +89,7 @@ func runUmbrellaAttentionList(t *testing.T, umbrella, storePath string) (umbrell
 
 // TestE2E_PgConnectorAttentionList drives the plugin through the real
 // umbrella over a fixture store: the source is queried and succeeds, one item
-// per entity arrives with the group intact (attention schema version 3
+// per entity arrives with the group intact (attention schema version 4
 // passes it through unread), and the merged feed order round-trips to the
 // evaluator's order.
 func TestE2E_PgConnectorAttentionList(t *testing.T) {

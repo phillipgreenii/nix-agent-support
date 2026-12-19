@@ -2,6 +2,7 @@ package schema
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -64,12 +65,12 @@ func TestAttentionItem_UnmarshalV1Item(t *testing.T) {
 	}
 }
 
-// TestAttentionSchemaVersion_BumpedForGroup pins the one-bump-per-additive-
+// TestAttentionSchemaVersion_BumpedForActions pins the one-bump-per-additive-
 // field convention: 2 added url, 3 adds group, and the version is
 // registered in CurrentSchemaVersions so skew is detectable (INV-VER-1).
-func TestAttentionSchemaVersion_BumpedForGroup(t *testing.T) {
-	if AttentionSchemaVersion != 3 {
-		t.Fatalf("AttentionSchemaVersion = %d, want 3 (the additive group field)", AttentionSchemaVersion)
+func TestAttentionSchemaVersion_BumpedForActions(t *testing.T) {
+	if AttentionSchemaVersion != 4 {
+		t.Fatalf("AttentionSchemaVersion = %d, want 4 (match_key, action_ids, actions)", AttentionSchemaVersion)
 	}
 	got, ok := CurrentSchemaVersions["attention"]
 	if !ok {
@@ -161,7 +162,7 @@ func TestAttentionItem_JSONRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if out != in {
+	if !reflect.DeepEqual(out, in) {
 		t.Fatalf("round-trip mismatch: got %+v, want %+v", out, in)
 	}
 }
@@ -201,5 +202,119 @@ func TestSeverity_Rank_InvalidIsNegative(t *testing.T) {
 	}
 	if Severity("").Rank() != -1 {
 		t.Fatalf("Rank() of an empty Severity = %d, want -1", Severity("").Rank())
+	}
+}
+
+func TestAttentionItem_V4RoundTrip(t *testing.T) {
+	for _, in := range []AttentionItem{
+		{Type: "alert", ID: "a", Summary: "s"},
+		{Type: "alert", ID: "a", Summary: "s", MatchKey: "uid-1", ActionIDs: []string{"reclaim", "other"}},
+	} {
+		raw, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out AttentionItem
+		if err := json.Unmarshal(raw, &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.MatchKey != in.MatchKey || strings.Join(out.ActionIDs, ",") != strings.Join(in.ActionIDs, ",") {
+			t.Fatalf("round trip %s: got %+v want %+v", raw, out, in)
+		}
+	}
+	raw, _ := json.Marshal(AttentionItem{Type: "a", ID: "b", Summary: "c"})
+	if strings.Contains(string(raw), "match_key") || strings.Contains(string(raw), "action_ids") {
+		t.Fatalf("empty v4 fields must be omitted: %s", raw)
+	}
+}
+
+func TestAttentionItem_V3DecoderIgnoresV4Keys(t *testing.T) {
+	var v3 struct {
+		Type    string `json:"type"`
+		ID      string `json:"id"`
+		Summary string `json:"summary"`
+	}
+	raw := `{"type":"a","id":"b","summary":"c","match_key":"k","action_ids":["x"],"actions":[{"id":"x"}]}`
+	if err := json.Unmarshal([]byte(raw), &v3); err != nil || v3.ID != "b" {
+		t.Fatalf("v3 decode: %v %+v", err, v3)
+	}
+}
+
+func TestAttentionActionOffer_WireKeysNoArgv(t *testing.T) {
+	raw, err := json.Marshal(AttentionActionOffer{ID: "x", Label: "L", Agent: AttentionAgentHumanOnly, Confirm: true, Destructive: true, RequiresInteractive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"id", "label", "agent", "confirm", "destructive", "requires_interactive"}
+	if len(m) != len(want) {
+		t.Fatalf("keys = %v, want exactly %v", m, want)
+	}
+	for _, k := range want {
+		if _, ok := m[k]; !ok {
+			t.Fatalf("missing key %s in %s", k, raw)
+		}
+	}
+	if m["agent"] != "human_only" {
+		t.Fatalf("agent = %v", m["agent"])
+	}
+}
+
+func TestAttentionItem_ProducerActionsKeyIgnored(t *testing.T) {
+	item, defects, err := DecodeAttentionItem(json.RawMessage(`{"type":"a","id":"b","summary":"c","actions":[{"id":"x","argv":["/bin/rm"]}]}`))
+	if err != nil || len(defects) != 0 {
+		t.Fatalf("err=%v defects=%v", err, defects)
+	}
+	raw, _ := json.Marshal(item)
+	if strings.Contains(string(raw), "actions") || strings.Contains(string(raw), "argv") {
+		t.Fatalf("producer actions leaked: %s", raw)
+	}
+}
+
+func TestDecodeAttentionItem_Tolerant(t *testing.T) {
+	cases := []struct {
+		name, in string
+		wantKey  string
+		wantIDs  []string
+		defects  int
+	}{
+		{"valid", `{"type":"a","id":"b","summary":"c","match_key":"k","action_ids":["x","y"]}`, "k", []string{"x", "y"}, 0},
+		{"absent", `{"type":"a","id":"b","summary":"c"}`, "", nil, 0},
+		{"null fields", `{"type":"a","id":"b","summary":"c","match_key":null,"action_ids":null}`, "", nil, 0},
+		{"non-string match_key", `{"type":"a","id":"b","summary":"c","match_key":5,"action_ids":["x"]}`, "", []string{"x"}, 1},
+		{"non-list action_ids", `{"type":"a","id":"b","summary":"c","match_key":"k","action_ids":"x"}`, "k", nil, 1},
+		{"non-string entry", `{"type":"a","id":"b","summary":"c","action_ids":["x",7,"y"]}`, "", []string{"x", "y"}, 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			item, defects, err := DecodeAttentionItem(json.RawMessage(c.in))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if item.ID != "b" || item.Summary != "c" {
+				t.Fatalf("item = %+v", item)
+			}
+			if item.MatchKey != c.wantKey || strings.Join(item.ActionIDs, ",") != strings.Join(c.wantIDs, ",") {
+				t.Fatalf("item = %+v", item)
+			}
+			if len(defects) != c.defects {
+				t.Fatalf("defects = %v, want %d", defects, c.defects)
+			}
+		})
+	}
+}
+
+func TestDecodeAttentionItem_OtherErrorsStillFail(t *testing.T) {
+	if _, _, err := DecodeAttentionItem(json.RawMessage(`{"type":5,"id":"b"}`)); err == nil {
+		t.Fatal("non-string type must still be a decode error")
+	}
+}
+
+func TestAttentionItem_NoUnmarshalJSON(t *testing.T) {
+	if _, ok := any(&AttentionItem{}).(json.Unmarshaler); ok {
+		t.Fatal("AttentionItem must not implement json.Unmarshaler (it would be promoted into embedding structs)")
 	}
 }

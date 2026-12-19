@@ -10,6 +10,11 @@
 // clears itself is source-specific and happens out-of-band.
 package schema
 
+import (
+	"encoding/json"
+	"fmt"
+)
+
 // AttentionSchemaVersion is the attention capability's own schema version,
 // populated into the wire envelope's schemaVersion field by each of the
 // attention capability's dispatch-table entries
@@ -27,9 +32,12 @@ package schema
 // Version history: 1 = {type, id, summary, severity?}; 2 = adds the optional
 // url (additive: a v1 consumer ignores it, a v2 consumer tolerates its
 // absence); 3 = adds the optional group {key, label} (additive: a v2
-// consumer ignores it, a v3 consumer tolerates its absence). One bump per
-// additive field.
-const AttentionSchemaVersion = 3
+// consumer ignores it, a v3 consumer tolerates its absence); 4 = adds
+// match_key and action_ids per source and actions on the aggregated item
+// (additive: a v3 consumer ignores them, a v4 consumer tolerates their
+// absence). Unlike the earlier bumps, v4 adds three fields at once because
+// they ship and are tested together.
+const AttentionSchemaVersion = 4
 
 // AttentionItem is the attention capability's shared JSON wire shape: a
 // single source's own list_attention response item is exactly this shape —
@@ -80,6 +88,91 @@ type AttentionItem struct {
 	// merge layer, which passes it through unread and keeps the winning
 	// contributor's own value, never merging groups across contributors.
 	Group *AttentionGroup `json:"group,omitempty"`
+
+	// MatchKey is the exact key an operator-owned match rule may attach
+	// actions by (attention schema version 4). A source with none omits it
+	// (omitempty). It is descriptive only and passes through the merge
+	// layer with the winning contributor.
+	MatchKey string `json:"match_key,omitempty"`
+
+	// ActionIDs names the actions a producer offers for this item (attention
+	// schema version 4). The aggregator resolves ids to offers and clears
+	// this field in its output; a producer never supplies argv or offers.
+	ActionIDs []string `json:"action_ids,omitempty"`
+}
+
+// AttentionAgent is an action offer's two-state agent flag.
+type AttentionAgent string
+
+const (
+	// AttentionAgentAllowed means an agent MAY run the action.
+	AttentionAgentAllowed AttentionAgent = "allowed"
+	// AttentionAgentHumanOnly means only a person may run the action.
+	AttentionAgentHumanOnly AttentionAgent = "human_only"
+)
+
+// AttentionActionOffer is the descriptive offer the aggregator attaches to a
+// merged item (attention schema version 4). It carries no argv: the wire
+// stays descriptive and stateless, and running an action never changes
+// attention state. It is deliberately not a field of AttentionItem, so a
+// producer-emitted "actions" key is ignored on decode.
+type AttentionActionOffer struct {
+	ID                  string         `json:"id"`
+	Label               string         `json:"label"`
+	Agent               AttentionAgent `json:"agent"`
+	Confirm             bool           `json:"confirm,omitempty"`
+	Destructive         bool           `json:"destructive,omitempty"`
+	RequiresInteractive bool           `json:"requires_interactive,omitempty"`
+}
+
+// attentionItemAux mirrors AttentionItem but reads the two v4 fields raw, so
+// a type error in either is tolerated rather than failing the whole item.
+// AttentionItem itself MUST NOT get an UnmarshalJSON method: Go would
+// promote it into every struct embedding AttentionItem (MergedAttentionItem
+// and consumer decoders), silently dropping their own fields.
+type attentionItemAux struct {
+	Type      string          `json:"type"`
+	ID        string          `json:"id"`
+	Summary   string          `json:"summary"`
+	Severity  Severity        `json:"severity"`
+	URL       string          `json:"url"`
+	Group     *AttentionGroup `json:"group"`
+	MatchKey  json.RawMessage `json:"match_key"`
+	ActionIDs json.RawMessage `json:"action_ids"`
+}
+
+// DecodeAttentionItem decodes one source item. A non-string match_key, a
+// non-list action_ids, or a non-string entry of action_ids is dropped and
+// described in defects (the item is still returned, err nil). Any other
+// decode error is returned as err, as plain decoding would.
+func DecodeAttentionItem(raw json.RawMessage) (item AttentionItem, defects []string, err error) {
+	var aux attentionItemAux
+	if err := json.Unmarshal(raw, &aux); err != nil {
+		return AttentionItem{}, nil, err
+	}
+	item = AttentionItem{Type: aux.Type, ID: aux.ID, Summary: aux.Summary, Severity: aux.Severity, URL: aux.URL, Group: aux.Group}
+	if len(aux.MatchKey) > 0 && string(aux.MatchKey) != "null" {
+		if err := json.Unmarshal(aux.MatchKey, &item.MatchKey); err != nil {
+			item.MatchKey = ""
+			defects = append(defects, fmt.Sprintf("item %s/%s: match_key is not a string; dropped", aux.Type, aux.ID))
+		}
+	}
+	if len(aux.ActionIDs) > 0 && string(aux.ActionIDs) != "null" {
+		var entries []json.RawMessage
+		if err := json.Unmarshal(aux.ActionIDs, &entries); err != nil {
+			defects = append(defects, fmt.Sprintf("item %s/%s: action_ids is not a list; dropped", aux.Type, aux.ID))
+		} else {
+			for _, e := range entries {
+				var id string
+				if err := json.Unmarshal(e, &id); err != nil {
+					defects = append(defects, fmt.Sprintf("item %s/%s: action_ids entry %s is not a string; dropped", aux.Type, aux.ID, string(e)))
+					continue
+				}
+				item.ActionIDs = append(item.ActionIDs, id)
+			}
+		}
+	}
+	return item, defects, nil
 }
 
 // AttentionGroup is the optional work-context group of an AttentionItem
