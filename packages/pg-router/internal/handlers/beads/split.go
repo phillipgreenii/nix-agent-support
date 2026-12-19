@@ -153,6 +153,15 @@ func releaseIfClaimed(ctx context.Context, r Runner, iss Issue) error {
 // a human (human added, needs-split-review removed, comment naming the created
 // children) so the session never loops back into the split path.
 func ApplySplit(ctx context.Context, r Runner, parentID string, plan SplitPlan) ([]string, error) {
+	return ApplySplitFiling(ctx, r, parentID, plan, nil)
+}
+
+// ApplySplitFiling is ApplySplit whose failure after children were created files
+// a support-request (cause split-failed, operator rung) through FileStop when f
+// is not nil, instead of writing the labels of before: the failed-safe parent is
+// blocked by the request, its claim released after the read-back and
+// needs-split-review removed last. A nil f is ApplySplit.
+func ApplySplitFiling(ctx context.Context, r Runner, parentID string, plan SplitPlan, f *SplitFiling) ([]string, error) {
 	if err := plan.Validate(); err != nil {
 		return nil, err
 	}
@@ -169,13 +178,31 @@ func ApplySplit(ctx context.Context, r Runner, parentID string, plan SplitPlan) 
 	labels := childLabels(parent)
 	var ids []string
 	fail := func(err error) ([]string, error) {
-		msg := fmt.Sprintf("split-triage failed after creating children [%s]: %v; escalated to human", strings.Join(ids, ", "), err)
-		_ = HandToHuman(ctx, r, parentID)
-		_ = Comment(ctx, r, parentID, msg)
-		if rerr := releaseIfClaimed(ctx, r, parent); rerr != nil {
-			slog.Error("split-triage: release of the failed-safe parent's claim failed", "bead", parentID, "err", rerr)
+		labelWrite := func(ctx context.Context) error {
+			msg := fmt.Sprintf("split-triage failed after creating children [%s]: %v; escalated to human", strings.Join(ids, ", "), err)
+			_ = HandToHuman(ctx, r, parentID)
+			_ = Comment(ctx, r, parentID, msg)
+			if rerr := releaseIfClaimed(ctx, r, parent); rerr != nil {
+				slog.Error("split-triage: release of the failed-safe parent's claim failed", "bead", parentID, "err", rerr)
+			}
+			_ = RemoveLabel(ctx, r, parentID, LabelNeedsSplitReview)
+			return nil
 		}
-		_ = RemoveLabel(ctx, r, parentID, LabelNeedsSplitReview)
+		if f == nil {
+			_ = labelWrite(ctx)
+			return ids, fmt.Errorf("%w (parent %s failed safe to human)", err, parentID)
+		}
+		out, ferr := FileStop(ctx, r, f.stopInput(r, parentID, CauseSplitFailed, splitFailedContent(plan, ids, err), labelWrite,
+			"split-triage failed after creating children: "+Bound(err.Error())))
+		switch {
+		case ferr != nil:
+			slog.Error("split-triage: could not file the split-failed request", "bead", parentID, "err", ferr)
+			return ids, fmt.Errorf("%w (parent %s: %v)", err, parentID, ferr)
+		case out.Reported() && out.ClaimErr != nil:
+			return ids, fmt.Errorf("%w (parent %s blocked by %s; its release failed: %v)", err, parentID, out.Request, out.ClaimErr)
+		case out.Reported():
+			return ids, fmt.Errorf("%w (parent %s blocked by support-request %s)", err, parentID, out.Request)
+		}
 		return ids, fmt.Errorf("%w (parent %s failed safe to human)", err, parentID)
 	}
 	for _, c := range plan.Children {
@@ -229,6 +256,15 @@ func ApplySplit(ctx context.Context, r Runner, parentID string, plan SplitPlan) 
 // comment (the triage session's reason plus the deterministic stop history),
 // a held claim released, and needs-split-review removed last.
 func MarkUnsplittable(ctx context.Context, r Runner, parentID, reason string) error {
+	return MarkUnsplittableFiling(ctx, r, parentID, reason, nil)
+}
+
+// MarkUnsplittableFiling is MarkUnsplittable that files a support-request
+// (cause split-unsplittable, kind question, operator rung) through FileStop when
+// f is not nil, instead of writing the labels of before: the bead is blocked by
+// the request, its held claim released after the read-back and needs-split-review
+// removed last, with no outcome comment on the bead. A nil f is MarkUnsplittable.
+func MarkUnsplittableFiling(ctx context.Context, r Runner, parentID, reason string, f *SplitFiling) error {
 	if strings.TrimSpace(reason) == "" {
 		return errors.New("a reason is required to mark a bead not splittable")
 	}
@@ -239,18 +275,109 @@ func MarkUnsplittable(ctx context.Context, r Runner, parentID, reason string) er
 	if parent.ID == "" {
 		parent.ID = parentID
 	}
-	if err := HandToHuman(ctx, r, parentID); err != nil {
-		return err
+	labelWrite := func(ctx context.Context) error {
+		if err := HandToHuman(ctx, r, parentID); err != nil {
+			return err
+		}
+		comment := fmt.Sprintf("split-triage: not splittable; escalated to human. reason: %s. budget stops: %d (sessions: %s)",
+			strings.TrimSpace(reason), BudgetStopCount(parent), strings.Join(BudgetStopSessions(parent), ", "))
+		if err := Comment(ctx, r, parentID, comment); err != nil {
+			return err
+		}
+		if err := releaseIfClaimed(ctx, r, parent); err != nil {
+			return err
+		}
+		return RemoveLabel(ctx, r, parentID, LabelNeedsSplitReview)
 	}
-	comment := fmt.Sprintf("split-triage: not splittable; escalated to human. reason: %s. budget stops: %d (sessions: %s)",
-		strings.TrimSpace(reason), BudgetStopCount(parent), strings.Join(BudgetStopSessions(parent), ", "))
-	if err := Comment(ctx, r, parentID, comment); err != nil {
-		return err
+	if f == nil {
+		return labelWrite(ctx)
 	}
-	if err := releaseIfClaimed(ctx, r, parent); err != nil {
+	out, err := FileStop(ctx, r, f.stopInput(r, parentID, CauseSplitUnsplittable, unsplittableContent(parent, reason), labelWrite,
+		"split-triage: not splittable. reason: "+Bound(reason)))
+	switch {
+	case err != nil:
 		return err
+	case out.LabelErr != nil:
+		return out.LabelErr
+	case out.ClaimErr != nil:
+		return out.ClaimErr
 	}
-	return RemoveLabel(ctx, r, parentID, LabelNeedsSplitReview)
+	return nil
+}
+
+// SplitFiling configures the support-request a split outcome files: the split
+// role's name, the pool session's external id (the request's stop_session), the
+// role's request_labels and the event-log writer (nil writes no record).
+type SplitFiling struct {
+	Role, Session string
+	RequestLabels []string
+	Log           EventLog
+}
+
+// stopInput builds the StopInput of a split outcome. The split role is a triage
+// role (its stop starts on the operator rung). The claim step releases a held
+// claim from the read-back (a stale guard is not a failure) and then removes
+// needs-split-review LAST, the completion signal, whether or not a claim was
+// held.
+func (f *SplitFiling) stopInput(r Runner, bead string, cause StopCause, content StopContent, labelWrite func(context.Context) error, record string) StopInput {
+	return StopInput{
+		Role: f.Role, Bead: bead, Session: f.Session, Cause: cause, TriageRole: true,
+		RequestLabels: f.RequestLabels, Content: content, Record: record, Log: f.Log,
+		LabelWrite: labelWrite,
+		ClaimStep: func(ctx context.Context, v Verified) error {
+			if err := releaseIfClaimed(ctx, r, v.Bead); err != nil {
+				return err
+			}
+			return RemoveLabel(ctx, r, bead, LabelNeedsSplitReview)
+		},
+	}
+}
+
+// unsplittableContent is the body of a split-unsplittable question: the
+// triager's self-contained reason, the stop history and the options with a pro
+// and a con each, with no recommendation.
+func unsplittableContent(parent Issue, reason string) StopContent {
+	var b strings.Builder
+	b.WriteString("The split triager's reason (bounded):\n\n" + Bound(reason) + "\n\n")
+	fmt.Fprintf(&b, "Stop history: %d budget stop(s), sessions: %s.\n\n", BudgetStopCount(parent), orNone(strings.Join(BudgetStopSessions(parent), ", ")))
+	b.WriteString("Options:\n\n")
+	b.WriteString("- Divide it by hand. Pro: the work gets smaller pieces a session can finish. Con: it takes a person's time to find the seams the triager could not.\n")
+	b.WriteString("- Rewrite the bead with a clearer or narrower scope and let it resume. Pro: keeps one bead and its history. Con: the same scope may exhaust the budget again.\n")
+	b.WriteString("- Raise the budget or work it interactively. Pro: finishes the bead as written. Con: spends more than one session's budget on one bead.\n")
+	return StopContent{
+		Ask:     "The bead cannot be split by the split triager; choose how to proceed.",
+		Options: b.String(),
+	}
+}
+
+// splitFailedContent is the body of a split-failed fault: the error text and
+// each created child's id, title and intended edge.
+func splitFailedContent(plan SplitPlan, ids []string, cause error) StopContent {
+	var ev, work strings.Builder
+	ev.WriteString("- error: " + Bound(cause.Error()) + "\n")
+	fmt.Fprintf(&ev, "- children created before the failure: %d of %d planned\n", len(ids), len(plan.Children))
+	if len(ids) == 0 {
+		work.WriteString("- no child was created\n")
+	}
+	for i, id := range ids {
+		title := ""
+		if i < len(plan.Children) {
+			title = oneLine(plan.Children[i].Title)
+		}
+		work.WriteString("- child " + id + " (" + Bound(title) + "): intended edge: the stopped bead is blocked by it; the edge may be missing\n")
+	}
+	return StopContent{
+		Ask:      "A split of the bead failed after creating children; repair the children and edges and let the bead resume.",
+		Evidence: ev.String(),
+		Work:     work.String(),
+	}
+}
+
+func orNone(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "none"
+	}
+	return s
 }
 
 func splitRefusal(iss Issue) string {

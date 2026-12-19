@@ -12,6 +12,7 @@ import (
 	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 	"github.com/phillipgreenii/pg-router/internal/handlers/complete"
 	"github.com/phillipgreenii/pg-router/internal/handlers/gitenv"
+	"github.com/phillipgreenii/pg-router/internal/handlers/parknote"
 	"github.com/phillipgreenii/x/cmdrun"
 	"github.com/phillipgreenii/x/gitclient"
 )
@@ -94,18 +95,39 @@ func (w *Watchdog) terminal(ctx context.Context, sessionName, beadID string, be 
 	// event (bead pg2-92rfu).
 	_, _ = ccpool.CloseIfOpen(ctx, w.CC, sessionName, false)
 
-	_ = beads.Comment(ctx, w.BD, beadID, "interrupted — budget")
-	iss, stops, counted := w.recordBudgetStop(ctx, sessionName, beadID)
-	outcome, closed := "", false
-	if counted {
-		outcome, closed = w.escalate(ctx, sessionName, beadID, be, iss, stops)
+	var (
+		iss      beads.Issue
+		stops    int
+		counted  bool
+		outcome  string
+		closed   bool
+		released bool // the claim step of a filed request already released the claim
+	)
+	if w.FileRequests {
+		// The stop is counted FIRST so the handler knows whether this stop files
+		// before it comments: the comments of a stop that files are in the request.
+		iss, stops, counted = w.countBudgetStop(ctx, sessionName, beadID)
+		if counted && stops >= w.BudgetStopEscalateAfter {
+			outcome, closed, released = w.fileBudgetStop(ctx, sessionName, beadID, be, row, iss, stops)
+		} else {
+			_ = beads.Comment(ctx, w.BD, beadID, "interrupted — budget")
+			if counted {
+				w.commentBudgetStopCount(ctx, sessionName, beadID, stops)
+			}
+		}
+	} else {
+		_ = beads.Comment(ctx, w.BD, beadID, "interrupted — budget")
+		iss, stops, counted = w.recordBudgetStop(ctx, sessionName, beadID)
+		if counted {
+			outcome, closed = w.escalate(ctx, sessionName, beadID, be, iss, stops)
+		}
 	}
 	// Never unclaim (= reopen) a bead that is already closed (bead pg2-sx246).
 	// escalate only learns that on the AT-threshold path; below the threshold
 	// (or with counting disabled / the record failed) it reports closed=false, so
 	// the status is read fresh here, right before the release. A failed read
 	// falls back to the plain unclaim (the pre-existing safe direction).
-	if !closed {
+	if !closed && !released {
 		if st, err := beads.Status(ctx, w.BD, beadID); err == nil && st == "closed" {
 			closed = true
 		}
@@ -115,15 +137,8 @@ func (w *Watchdog) terminal(ctx context.Context, sessionName, beadID string, be 
 		w.emit("info", "budget_unclaim_skipped", "bead already closed; release skipped (no reopen)", map[string]any{
 			"session": sessionName, "bead": beadID, "role": be.Role,
 		})
-	} else if err := beads.UnclaimHeld(ctx, w.BD, beadID); err != nil {
-		// The claim usually belongs to the worker's actor, not this runner's, so
-		// the release is guarded by the observed holder (pg2-ybkav). A stale guard
-		// means the claim changed hands and is not a failure.
-		if !beads.IsGuardStale(err) {
-			w.emit("error", "budget_unclaim_failed", "budget hard stop could not release the claim", map[string]any{
-				"session": sessionName, "bead": beadID, "role": be.Role, "error": err.Error(),
-			})
-		}
+	} else if !released { // a filed request's claim step already released it
+		w.releaseClaim(ctx, sessionName, beadID, be, nil)
 	}
 	fields := map[string]any{
 		"session": sessionName, "bead": beadID, "worktree_reset": didReset, "worktree": wt,
@@ -152,6 +167,42 @@ func (w *Watchdog) terminal(ctx context.Context, sessionName, beadID string, be 
 // so the caller falls back to today's plain unclaim (the safe direction); the
 // Budget is never touched.
 func (w *Watchdog) recordBudgetStop(ctx context.Context, sessionName, beadID string) (iss beads.Issue, stops int, counted bool) {
+	iss, stops, counted = w.countBudgetStop(ctx, sessionName, beadID)
+	if counted {
+		w.commentBudgetStopCount(ctx, sessionName, beadID, stops)
+	}
+	return iss, stops, counted
+}
+
+// commentBudgetStopCount writes the "budget stop n of t" comment of a counted
+// stop.
+func (w *Watchdog) commentBudgetStopCount(ctx context.Context, sessionName, beadID string, n int) {
+	_ = beads.Comment(ctx, w.BD, beadID,
+		fmt.Sprintf("budget stop %d of %d (session %s)", n, w.BudgetStopEscalateAfter, sessionName))
+}
+
+// releaseClaim is the guarded release of the stopped bead's claim, observed
+// from iss when the caller has already read the bead and read fresh when nil.
+// A stale guard means the claim changed hands and is not a failure.
+func (w *Watchdog) releaseClaim(ctx context.Context, sessionName, beadID string, be *BudgetError, iss *beads.Issue) {
+	var err error
+	if iss != nil {
+		err = beads.UnclaimObserved(ctx, w.BD, *iss)
+	} else {
+		// The claim usually belongs to the worker's actor, not this runner's, so
+		// the release is guarded by the observed holder (pg2-ybkav).
+		err = beads.UnclaimHeld(ctx, w.BD, beadID)
+	}
+	if err != nil && !beads.IsGuardStale(err) {
+		w.emit("error", "budget_unclaim_failed", "budget hard stop could not release the claim", map[string]any{
+			"session": sessionName, "bead": beadID, "role": be.Role, "error": err.Error(),
+		})
+	}
+}
+
+// countBudgetStop is recordBudgetStop without the count comment: it writes the
+// stop's label and reads the count back.
+func (w *Watchdog) countBudgetStop(ctx context.Context, sessionName, beadID string) (iss beads.Issue, stops int, counted bool) {
 	if w.BudgetStopEscalateAfter <= 0 {
 		return beads.Issue{}, 0, false
 	}
@@ -169,8 +220,6 @@ func (w *Watchdog) recordBudgetStop(ctx context.Context, sessionName, beadID str
 		})
 		return beads.Issue{}, 0, false
 	}
-	_ = beads.Comment(ctx, w.BD, beadID,
-		fmt.Sprintf("budget stop %d of %d (session %s)", n, w.BudgetStopEscalateAfter, sessionName))
 	return iss, n, true
 }
 
@@ -242,6 +291,22 @@ func (w *Watchdog) escalate(ctx context.Context, sessionName, beadID string, be 
 		})
 		return "", true
 	}
+	outcome, fields, err := w.escalateLabels(ctx, sessionName, beadID, be, iss, stops)
+	if err != nil {
+		fields["err"] = err.Error()
+		w.emit("warn", "budget_escalation_failed", "budget escalation failed; plain unclaim", fields)
+		return "", false
+	}
+	w.emit("warn", "budget_escalation", "budget stops reached threshold; escalated to "+outcome, fields)
+	return outcome, false
+}
+
+// escalateLabels is today's label write of the threshold: the escalated label
+// (or human + attention for a triage role's own stop), the threshold comment
+// and, for a triage role, needs-split-review removed. It returns the outcome and
+// the fields of the budget_escalation record; on a failed label write the
+// outcome is "" and err is set.
+func (w *Watchdog) escalateLabels(ctx context.Context, sessionName, beadID string, be *BudgetError, iss beads.Issue, stops int) (outcome string, fields map[string]any, err error) {
 	triage := isTriageRole(be.Role)
 	reason := splitIneligibleReason(be.Role, iss)
 	outcome, how := OutcomeEscalated, "labelled escalated for the escalation triager"
@@ -254,7 +319,7 @@ func (w *Watchdog) escalate(ctx context.Context, sessionName, beadID string, be 
 	comment := fmt.Sprintf("budget stops reached threshold %d; %s. stop sessions: %s. last stop: session=%s limit=%s used=%s cap=%s",
 		w.BudgetStopEscalateAfter, how, strings.Join(beads.BudgetStopSessions(iss), ", "), sessionName, be.Limit,
 		strconv.FormatFloat(be.Used, 'f', -1, 64), strconv.FormatFloat(be.Cap, 'f', -1, 64))
-	fields := map[string]any{
+	fields = map[string]any{
 		"session": sessionName, "bead": beadID, "role": be.Role, "pool": be.Pool,
 		"outcome": outcome, "reason": reason, "budget_stops": stops, "threshold": w.BudgetStopEscalateAfter,
 	}
@@ -262,16 +327,13 @@ func (w *Watchdog) escalate(ctx context.Context, sessionName, beadID string, be 
 	// human + attention, written through the one-call helper (bead pg2-ikkpk;
 	// docs/guides/bead-label-vocabulary.md). Every other role's stop only
 	// labels the bead escalated for the triager.
-	var labelErr error
 	if triage {
-		labelErr = beads.HandToHuman(ctx, w.BD, beadID)
+		err = beads.HandToHuman(ctx, w.BD, beadID)
 	} else {
-		labelErr = beads.AddLabel(ctx, w.BD, beadID, LabelEscalated)
+		err = beads.AddLabel(ctx, w.BD, beadID, LabelEscalated)
 	}
-	if err := labelErr; err != nil {
-		fields["err"] = err.Error()
-		w.emit("warn", "budget_escalation_failed", "budget escalation failed; plain unclaim", fields)
-		return "", false
+	if err != nil {
+		return "", fields, err
 	}
 	_ = beads.Comment(ctx, w.BD, beadID, comment)
 	if triage {
@@ -280,8 +342,159 @@ func (w *Watchdog) escalate(ctx context.Context, sessionName, beadID string, be 
 		// split-triage completion sees a decided outcome. Never re-enters split.
 		_ = beads.RemoveLabel(ctx, w.BD, beadID, LabelNeedsSplitReview)
 	}
-	w.emit("warn", "budget_escalation", "budget stops reached threshold; escalated to "+outcome, fields)
-	return outcome, false
+	return outcome, fields, nil
+}
+
+// fileBudgetStop is the budget stop at its threshold on a role whose
+// on_failure is support-request: it files ONE support-request for the stop
+// through beads.FileStop, which verifies the blocking edge and only then runs
+// the claim step (the guarded release, then needs-split-review removed last for
+// a triage role's bead that carries it). A dispatched support-request is handed
+// up one rung, and a work bead that already carries escalated or a human label,
+// or a tracker that cannot take the request, gets today's label write (outcome,
+// comments and all). outcome is the rung (escalated or human), "" when nothing
+// was written; closed reports a bead found closed (no write, no release);
+// released reports that the claim step already released the claim.
+func (w *Watchdog) fileBudgetStop(ctx context.Context, sessionName, beadID string, be *BudgetError, row ccpool.Session, iss beads.Issue, stops int) (outcome string, closed, released bool) {
+	triage := isTriageRole(be.Role)
+	var labelFields map[string]any
+	labelOutcome := ""
+	labelWrite := func(ctx context.Context) error {
+		// Today's writes of this stop, in today's order: the interruption, the
+		// count and the threshold comments.
+		_ = beads.Comment(ctx, w.BD, beadID, "interrupted — budget")
+		w.commentBudgetStopCount(ctx, sessionName, beadID, stops)
+		o, fields, err := w.escalateLabels(ctx, sessionName, beadID, be, iss, stops)
+		labelFields = fields
+		if err != nil {
+			fields["err"] = err.Error()
+			w.emit("warn", "budget_escalation_failed", "budget escalation failed; plain unclaim", fields)
+			return err
+		}
+		labelOutcome = o
+		return nil
+	}
+	claimStep := func(ctx context.Context, v beads.Verified) error {
+		released = true
+		bead := v.Bead
+		w.releaseClaim(ctx, sessionName, beadID, be, &bead)
+		if triage && bead.HasLabel(LabelNeedsSplitReview) {
+			// The split-triage session hit its OWN budget: drop needs-split-review
+			// LAST so the bead is not left half-parked and the split-triage
+			// completion sees a decided outcome. Never re-enters split.
+			_ = beads.RemoveLabel(ctx, w.BD, beadID, LabelNeedsSplitReview)
+		}
+		return nil
+	}
+	in := beads.StopInput{
+		Role: be.Role, Bead: beadID, Session: sessionName, Cause: beads.CauseBudgetStop,
+		TriageRole: triage, RequestLabels: w.RequestLabels,
+		Content: w.budgetStopContent(ctx, sessionName, beadID, be, row, iss, stops),
+		Record: fmt.Sprintf("interrupted — budget; budget stop %d of %d (session %s): limit=%s used=%s cap=%s",
+			stops, w.BudgetStopEscalateAfter, sessionName, be.Limit,
+			strconv.FormatFloat(be.Used, 'f', -1, 64), strconv.FormatFloat(be.Cap, 'f', -1, 64)),
+		LabelWrite: labelWrite, ClaimStep: claimStep,
+	}
+	if w.Log != nil {
+		in.Log = w.Log
+	}
+	res, err := beads.FileStop(ctx, w.BD, in)
+	fields := map[string]any{
+		"session": sessionName, "bead": beadID, "role": be.Role, "pool": be.Pool,
+		"budget_stops": stops, "threshold": w.BudgetStopEscalateAfter,
+		"reason": splitIneligibleReason(be.Role, iss),
+	}
+	if triage {
+		fields["reason"] = "triage role"
+	}
+	switch {
+	case err != nil:
+		// The bead could not be re-read and nothing was written: today's comments
+		// and the plain release.
+		fields["err"] = err.Error()
+		w.emit("warn", "budget_escalation_failed", "budget escalation failed; plain unclaim", fields)
+		_ = beads.Comment(ctx, w.BD, beadID, "interrupted — budget")
+		w.commentBudgetStopCount(ctx, sessionName, beadID, stops)
+		return "", false, false
+	case res.Result == beads.StopClosedBead:
+		w.emit("info", "budget_escalation_skipped", "bead closed mid-flight; no escalation", map[string]any{
+			"session": sessionName, "bead": beadID, "role": be.Role,
+		})
+		return "", true, false
+	case res.Result == beads.StopFiled || res.Result == beads.StopReused:
+		fields["outcome"], fields["rung"], fields["support_request"] = string(res.Rung), string(res.Rung), res.Request
+		w.emit("warn", "budget_escalation", "budget stops reached threshold; filed a support-request on the "+string(res.Rung)+" rung", fields)
+		return string(res.Rung), false, released
+	case res.Result == beads.StopHandedUp:
+		if res.LabelErr != nil {
+			fields["err"] = res.LabelErr.Error()
+			w.emit("warn", "budget_escalation_failed", "budget escalation failed; plain unclaim", fields)
+			return "", false, false
+		}
+		fields["outcome"], fields["rung"] = string(res.Rung), string(res.Rung)
+		w.emit("warn", "budget_escalation", "budget stops reached threshold; handed the support-request up to the "+string(res.Rung)+" rung", fields)
+		return string(res.Rung), false, false
+	}
+	// Skipped (a labeled work bead) or degraded: today's label write ran.
+	if res.LabelErr != nil || labelOutcome == "" {
+		return "", false, false
+	}
+	for k, v := range labelFields {
+		fields[k] = v
+	}
+	fields["rung"] = labelOutcome
+	w.emit("warn", "budget_escalation", "budget stops reached threshold; escalated to "+labelOutcome, fields)
+	return labelOutcome, false, false
+}
+
+// budgetStopContent is the body content of a budget-stop request: the stopped
+// session's facts, the limit it hit with used and cap, the bead's stop history,
+// whether the session made progress, and the work it left (worktree, branch,
+// commit subjects and changed files), all bounded and failing soft.
+func (w *Watchdog) budgetStopContent(ctx context.Context, sessionName, beadID string, be *BudgetError, row ccpool.Session, iss beads.Issue, stops int) beads.StopContent {
+	f := beads.SessionFacts{
+		ID: sessionName, Role: be.Role,
+		CloseReason: "closed by the budget hard stop (non-purge close; the transcript is kept)",
+		ExitFacts:   "session state at the stop: " + string(row.State),
+		Signature:   "budget",
+		SignatureEvidence: fmt.Sprintf("limit=%s used=%s cap=%s", be.Limit,
+			strconv.FormatFloat(be.Used, 'f', -1, 64), strconv.FormatFloat(be.Cap, 'f', -1, 64)),
+	}
+	if t, ok := ccpool.ParseMetaTime(row.Meta[ccpool.MetaKeyLaunchedAt]); ok {
+		f.Started = t
+	}
+	if row.LastActivityAt > 0 {
+		f.LastTranscript = time.Unix(row.LastActivityAt, 0)
+	}
+	ev := beads.SessionEvidence(f)
+	ev += fmt.Sprintf("- limit hit: %s; used %s of cap %s; elapsed %s seconds\n", be.Limit,
+		strconv.FormatFloat(be.Used, 'f', -1, 64), strconv.FormatFloat(be.Cap, 'f', -1, 64),
+		strconv.FormatFloat(be.Elapsed.Seconds(), 'f', -1, 64))
+	earlier := strings.Join(beads.BudgetStopSessions(iss), ", ")
+	ev += fmt.Sprintf("- budget stops on this bead: %d of the threshold %d; the sessions stopped by a budget: %s\n",
+		stops, w.BudgetStopEscalateAfter, earlier)
+
+	dirs := []string{w.RepoRoot}
+	if row.CWD != "" && row.CWD != w.RepoRoot {
+		dirs = append(dirs, row.CWD)
+	}
+	work := parknote.Gather(ctx, parknote.Input{
+		Session: sessionName, Role: be.Role, Bead: beadID, Dirs: dirs,
+	})
+	progress := "no work found, so no progress is known"
+	for _, wk := range work.Works {
+		if wk.AheadKnown && wk.Ahead > 0 {
+			progress = fmt.Sprintf("yes: %d commit(s) ahead of the primary branch on %s", wk.Ahead, wk.Branch)
+			break
+		}
+		progress = "none found: no commits ahead of the primary branch"
+	}
+	ev += "- progress made: " + progress + "\n"
+	return beads.StopContent{
+		Ask:      "Work on the bead was halted by a budget limit; decide whether it continues, is split or is changed.",
+		Evidence: ev,
+		Work:     beads.WorkEvidence(work),
+	}
 }
 
 // sessionRow returns the pool row of the session named externalID, or the zero

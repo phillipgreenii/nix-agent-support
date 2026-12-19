@@ -2488,9 +2488,18 @@ func TestRenderNudge_notDontAsk_omitsProtectedPathNotice(t *testing.T) {
 // sessionEnv and returns the env and meta the (fake) ccpool Ensure received.
 func launchEnvMeta(t *testing.T, sessionEnv map[string]string, it item.Item) (env, meta map[string]string) {
 	t.Helper()
+	return launchEnvMetaWith(t, sessionEnv, it, nil)
+}
+
+// launchEnvMetaWith is launchEnvMeta with a hook that edits the role first.
+func launchEnvMetaWith(t *testing.T, sessionEnv map[string]string, it item.Item, edit func(*roles.Role)) (env, meta map[string]string) {
+	t.Helper()
 	cfg := fastCfg()
 	role := feedbackRole(cfg)
 	role.SessionEnv = sessionEnv
+	if edit != nil {
+		edit(&role)
+	}
 	display := role.DisplayName(cfg.SessionPrefix, it.ID)
 	bd := &dtest.ScriptBD{StatusSeq: map[string][]string{it.ID: {"in_progress", "closed"}}}
 	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{
@@ -2558,6 +2567,26 @@ func TestDispatch_launchEnv_noSessionEnv(t *testing.T) {
 	want := []string{"BEADS_ACTOR", "BEADS_DIR", "PG_ROUTER_DISPATCH_ID", "PG_ROUTER_EVENT_ID", "PG_ROUTER_ITEM_ID", "PG_ROUTER_ITEM_TYPE", "PG_ROUTER_ROLE", "WORKSPACE_ROOT"}
 	if !slices.Equal(got, want) {
 		t.Errorf("launch env keys = %v, want %v", got, want)
+	}
+}
+
+// A role whose on_failure is support-request launches its session with what
+// the `split` subcommand needs to file its stop; any other role launches
+// without it.
+func TestDispatch_launchEnv_supportRequestRole(t *testing.T) {
+	it := item.Item{ID: "zr-c", Type: "task"}
+	env, _ := launchEnvMetaWith(t, nil, it, func(r *roles.Role) {
+		r.CCPool.OnFailure = roles.SupportRequest
+		r.CCPool.RequestLabels = []string{"example-a", "example-b"}
+	})
+	if env[EnvSession] != "att-1" || env[EnvFileRequests] != "1" || env[EnvRequestLabels] != "example-a,example-b" || env[EnvStateDir] == "" {
+		t.Errorf("launch env = %v", env)
+	}
+	plain, _ := launchEnvMetaWith(t, nil, it, func(r *roles.Role) { r.CCPool.OnFailure = roles.AddHuman })
+	for _, k := range []string{EnvSession, EnvFileRequests, EnvRequestLabels, EnvStateDir} {
+		if _, ok := plain[k]; ok {
+			t.Errorf("a role that does not file requests must not carry %s", k)
+		}
 	}
 }
 

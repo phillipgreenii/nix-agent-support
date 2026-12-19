@@ -452,6 +452,13 @@ func (r *ccpoolRun) run(ctx context.Context, d DispatchContext) (participant.Rep
 	for k, v := range itemContextEnv(d.Role.Name, d.Item, d.EventID, d.DispatchID) {
 		env[k] = v
 	}
+	if cc.OnFailure == roles.SupportRequest {
+		// The session runs the handler's own `split` subcommand, which files its
+		// stop as a support-request and so needs what the role configures.
+		for k, v := range supportRequestEnv(r.deps.Cfg, cc, r.deps.ExternalID) {
+			env[k] = v
+		}
+	}
 	env["BEADS_ACTOR"] = cc.Actor
 	// BEADS_DIR stays repo-rooted: worktrees share .git but the beads dolt store
 	// is repo-rooted, so the worker must read/write the SAME bead store, just on
@@ -1687,6 +1694,8 @@ func (r *ccpoolRun) workerWaitWithWatchdog(ctx context.Context, d DispatchContex
 		Pool:   d.Role.CCPool.PoolDir,
 		// Per-bead budget-stop counter (pg2-6akgz); 0 = disabled.
 		BudgetStopEscalateAfter: d.Role.CCPool.BudgetStopEscalateAfter,
+		FileRequests:            d.Role.CCPool.OnFailure == roles.SupportRequest,
+		RequestLabels:           d.Role.CCPool.RequestLabels,
 		RepoRoot:                r.deps.Cfg.RepoRoot,
 		SessionWorktree:         worktreeDir, // the per-bead worktree the worker ran in (pg2-yukh)
 		Start:                   start,       // zero = now; an absorbed session passes its recorded launch time

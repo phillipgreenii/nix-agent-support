@@ -468,6 +468,8 @@ func stopActiveOrphan(ctx context.Context, role roles.Role, deps executor.Deps, 
 		CC: deps.CC, BD: deps.BD, Log: deps.Log,
 		Role: role.Name, Pool: cc.PoolDir,
 		BudgetStopEscalateAfter: cc.BudgetStopEscalateAfter,
+		FileRequests:            cc.OnFailure == roles.SupportRequest,
+		RequestLabels:           cc.RequestLabels,
 		RepoRoot:                deps.Cfg.RepoRoot,
 		SessionWorktree:         s.CWD, // the orphan's own worktree, which safeToReset requires
 	}

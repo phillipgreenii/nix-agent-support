@@ -65,7 +65,14 @@ type Watchdog struct {
 	// records nothing. It never alters Budget: budgets stay fixed. When the count
 	// reaches the threshold escalate labels the bead escalated (a triage role's
 	// own stop goes to human instead), bead pg2-cty80.
-	BudgetStopEscalateAfter   int
+	BudgetStopEscalateAfter int
+	// FileRequests is true when the role's on_failure is support-request: the
+	// budget stop that reaches its threshold then files a support-request that
+	// blocks the bead (through beads.FileStop) instead of writing escalated or
+	// human on it. RequestLabels are the role's request_labels, the only labels
+	// besides the rung's that such a request carries.
+	FileRequests              bool
+	RequestLabels             []string
 	RepoRoot, SessionWorktree string
 	ReminderMsg, WrapUpMsg    string
 	// Git is no longer read by this package's own hard-stop sequence

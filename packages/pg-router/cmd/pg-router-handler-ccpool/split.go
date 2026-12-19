@@ -5,9 +5,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/phillipgreenii/pg-router/api/participant"
 	"github.com/phillipgreenii/pg-router/internal/handlers/beads"
+	"github.com/phillipgreenii/pg-router/internal/handlers/eventlog"
+	"github.com/phillipgreenii/pg-router/internal/handlers/executor"
+	"github.com/phillipgreenii/pg-router/internal/handlers/handlerstate"
 )
 
 // splitHelp documents the split-triage write path (bead pg2-47rsh).
@@ -36,9 +41,37 @@ the input holds JSON: Claude Code's dontAsk permission matcher refuses a Bash
 command whose heredoc body contains a brace followed by a double quote, so a
 JSON plan on a heredoc never runs; a file written with the Write tool does.
 
+When the role's on_failure is support-request, "unsplittable" and a failed
+"apply" file a support-request on the operator rung that blocks the bead (and
+write no outcome comment on it) instead of adding human + attention: the claim
+is released after the request is read back and needs-split-review is removed
+last. A tracker without the type, or a failed filing, falls back to the labels.
+
 All bead text arrives on stdin or in that file and goes to bd as discrete argv
 elements, never through a shell.
 `
+
+// splitFilingFromEnv reads, from the environment the handler launched the split
+// role's session with (executor.EnvFileRequests and its siblings), whether the
+// role's on_failure is support-request and what the request carries. It is nil
+// when the role is not configured to file, which keeps the labels of before.
+func splitFilingFromEnv(getenv func(string) string) *beads.SplitFiling {
+	if getenv(executor.EnvFileRequests) != "1" {
+		return nil
+	}
+	f := &beads.SplitFiling{Role: getenv("PG_ROUTER_ROLE"), Session: getenv(executor.EnvSession)}
+	for _, l := range strings.Split(getenv(executor.EnvRequestLabels), ",") {
+		if l = strings.TrimSpace(l); l != "" {
+			f.RequestLabels = append(f.RequestLabels, l)
+		}
+	}
+	if dir := getenv(executor.EnvStateDir); dir != "" {
+		if w, err := eventlog.New(filepath.Join(dir, handlerstate.EventLogName)); err == nil {
+			f.Log = w
+		}
+	}
+	return f
+}
 
 func runSplit(args []string) int {
 	return runSplitWith(args, os.Stdin, os.Stdout, os.Stderr, &beads.CLIRunner{})
@@ -78,6 +111,7 @@ func runSplitInput(verb, id, path string, stdin io.Reader, stdout, stderr io.Wri
 		return participant.ExitError
 	}
 	ctx := context.Background()
+	filing := splitFilingFromEnv(os.Getenv)
 	switch verb {
 	case "apply":
 		plan, err := beads.DecodeSplitPlan(raw)
@@ -85,7 +119,7 @@ func runSplitInput(verb, id, path string, stdin io.Reader, stdout, stderr io.Wri
 			fmt.Fprintln(stderr, "split apply:", err)
 			return participant.ExitUsage
 		}
-		ids, err := beads.ApplySplit(ctx, br, id, plan)
+		ids, err := beads.ApplySplitFiling(ctx, br, id, plan, filing)
 		for _, c := range ids {
 			fmt.Fprintln(stdout, c)
 		}
@@ -95,7 +129,7 @@ func runSplitInput(verb, id, path string, stdin io.Reader, stdout, stderr io.Wri
 		}
 		return participant.ExitOK
 	case "unsplittable":
-		if err := beads.MarkUnsplittable(ctx, br, id, string(raw)); err != nil {
+		if err := beads.MarkUnsplittableFiling(ctx, br, id, string(raw), filing); err != nil {
 			fmt.Fprintln(stderr, "split unsplittable:", err)
 			return participant.ExitError
 		}

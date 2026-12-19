@@ -1,6 +1,40 @@
 package executor
 
-import "github.com/phillipgreenii/pg-router/internal/handlers/item"
+import (
+	"strings"
+
+	"github.com/phillipgreenii/pg-router/internal/handlers/config"
+	"github.com/phillipgreenii/pg-router/internal/handlers/handlerstate"
+	"github.com/phillipgreenii/pg-router/internal/handlers/item"
+	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
+)
+
+// Environment a session of a role whose on_failure is support-request is
+// launched with, for the handler's own `split` subcommand that runs inside the
+// session: the pool session's external id (the request's stop_session), a
+// switch that selects filing over the labels of before, the role's
+// request_labels (comma separated; a plain label token never holds a comma) and
+// the handler state directory the event log lives in. The names are shared with
+// cmd/pg-router-handler-ccpool through the exported constants.
+const (
+	EnvSession       = "PG_ROUTER_SESSION"
+	EnvFileRequests  = "PG_ROUTER_FILE_REQUESTS"
+	EnvRequestLabels = "PG_ROUTER_REQUEST_LABELS"
+	EnvStateDir      = "PG_ROUTER_HANDLER_STATE_DIR"
+)
+
+// supportRequestEnv is that environment for one launch.
+func supportRequestEnv(cfg config.Config, cc *roles.CCPoolConfig, session string) map[string]string {
+	m := map[string]string{
+		EnvSession:      session,
+		EnvFileRequests: "1",
+		EnvStateDir:     handlerstate.Dir(cfg),
+	}
+	if len(cc.RequestLabels) > 0 {
+		m[EnvRequestLabels] = strings.Join(cc.RequestLabels, ",")
+	}
+	return m
+}
 
 // Item-context environment variable names (INV-CCH-32). Both adapters set
 // exactly these three for every payload; the ccpool launch (ccpool.go) and the
