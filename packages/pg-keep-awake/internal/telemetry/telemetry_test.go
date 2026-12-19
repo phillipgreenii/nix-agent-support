@@ -4,44 +4,46 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/phillipgreenii/x/otelsetup/exporttest"
 	"go.opentelemetry.io/otel/attribute"
-	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
+	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
 )
 
-// memLogs is an in-memory log exporter.
+// memLogs is an in-memory slog handler.
 type memLogs struct {
 	mu   sync.Mutex
-	recs []sdklog.Record
+	recs []slog.Record
 }
 
-func (m *memLogs) Export(_ context.Context, r []sdklog.Record) error {
+func (m *memLogs) Enabled(context.Context, slog.Level) bool { return true }
+func (m *memLogs) Handle(_ context.Context, r slog.Record) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, x := range r {
-		m.recs = append(m.recs, x.Clone())
-	}
+	m.recs = append(m.recs, r.Clone())
 	return nil
 }
-func (m *memLogs) Shutdown(context.Context) error   { return nil }
-func (m *memLogs) ForceFlush(context.Context) error { return nil }
+func (m *memLogs) WithAttrs([]slog.Attr) slog.Handler { return m }
+func (m *memLogs) WithGroup(string) slog.Handler      { return m }
 
 func newTest(t *testing.T) (Emitter, *sdkmetric.ManualReader, *memLogs) {
 	t.Helper()
 	r := sdkmetric.NewManualReader()
 	logs := &memLogs{}
-	e, err := NewWithReader(r, sdklog.NewSimpleProcessor(logs))
+	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(r))
+	e, err := newEmitter(context.Background(), mp.Meter(scopeName), slog.New(logs))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = e.Close(context.Background()) })
+	t.Cleanup(func() { _ = mp.Shutdown(context.Background()) })
 	return e, r, logs
 }
 
@@ -326,60 +328,6 @@ func TestLeaseIDAndPIDNeverMetricLabels(t *testing.T) {
 	}
 }
 
-func TestLogEvents(t *testing.T) {
-	e, _, logs := newTest(t)
-	now := time.Date(2026, 10, 15, 1, 2, 3, 0, time.UTC)
-	e.LogLeaseCreated("l1", "alice")
-	e.LogLeaseReaped("l1", "alice", "expired")
-	e.LogAssertionSpawned(11)
-	e.LogAssertionAdopted(12)
-	e.LogAssertionReleased("linger")
-	e.LogGateTransition("ok", "released")
-	e.LogConfigError(errors.New("bad toml"))
-	e.LogAnchorExit("blind_threshold", 9, 13, now)
-
-	logs.mu.Lock()
-	defer logs.mu.Unlock()
-	var names []string
-	byName := map[string]map[string]string{}
-	for _, rec := range logs.recs {
-		attrs := map[string]string{}
-		rec.WalkAttributes(func(kv attribute.KeyValue) bool {
-			attrs[string(kv.Key)] = kv.Value.String()
-			return true
-		})
-		n := attrs["event_name"]
-		names = append(names, n)
-		byName[n] = attrs
-		if rec.Body().AsString() != n {
-			t.Errorf("body %q != event_name %q", rec.Body().AsString(), n)
-		}
-	}
-	wantNames := []string{
-		"lease.created", "lease.reaped", "assertion.spawned", "assertion.adopted",
-		"assertion.released", "gate.transition", "config.error", "anchor.exit",
-	}
-	if strings.Join(names, ",") != strings.Join(wantNames, ",") {
-		t.Fatalf("events = %v, want %v", names, wantNames)
-	}
-	if a := byName["lease.reaped"]; a["lease_id"] != "l1" || a["reason"] != "expired" || a["owner"] != "alice" {
-		t.Errorf("lease.reaped attrs: %v", a)
-	}
-	if a := byName["gate.transition"]; a["from"] != "ok" || a["to"] != "released" {
-		t.Errorf("gate.transition attrs: %v", a)
-	}
-	if a := byName["config.error"]; a["error"] != "bad toml" {
-		t.Errorf("config.error attrs: %v", a)
-	}
-	a := byName["anchor.exit"]
-	if a["reason"] != "blind_threshold" || a["percent"] != "9" || a["pid"] != "13" || a["at"] != "2026-10-15T01:02:03Z" {
-		t.Errorf("anchor.exit attrs: %v", a)
-	}
-	if a := byName["assertion.spawned"]; a["pid"] != "11" {
-		t.Errorf("assertion.spawned attrs: %v", a)
-	}
-}
-
 func TestNoEndpointIsNoop(t *testing.T) {
 	e, err := New(context.Background(), Options{ServiceName: "pg-keep-awake"})
 	if err != nil {
@@ -451,24 +399,150 @@ func TestUnreachableCollectorDoesNotBlock(t *testing.T) {
 	}
 }
 
-func TestExportHealthThrottle(t *testing.T) {
-	now := time.Unix(0, 0)
-	h := newExportHealth(func() time.Time { return now }, time.Minute)
-	if _, ok := h.onFailure(errors.New("boom")); !ok {
-		t.Error("first failure of a streak must be surfaced")
+func TestLogEvents(t *testing.T) {
+	e, _, logs := newTest(t)
+	now := time.Date(2026, 10, 15, 1, 2, 3, 0, time.UTC)
+	e.LogLeaseCreated("l1", "alice")
+	e.LogLeaseReaped("l1", "alice", "expired")
+	e.LogAssertionSpawned(11)
+	e.LogAssertionAdopted(12)
+	e.LogAssertionReleased("linger")
+	e.LogGateTransition("ok", "released")
+	e.LogConfigError(errors.New("bad toml"))
+	e.LogAnchorExit("blind_threshold", 9, 13, now)
+
+	logs.mu.Lock()
+	defer logs.mu.Unlock()
+	var names []string
+	byName := map[string]map[string]string{}
+	levels := map[string]slog.Level{}
+	for _, rec := range logs.recs {
+		attrs := map[string]string{}
+		rec.Attrs(func(a slog.Attr) bool {
+			attrs[a.Key] = a.Value.String()
+			return true
+		})
+		n := attrs["event_name"]
+		names = append(names, n)
+		byName[n] = attrs
+		levels[n] = rec.Level
+		if rec.Message != n {
+			t.Errorf("message %q != event_name %q", rec.Message, n)
+		}
 	}
-	if _, ok := h.onFailure(errors.New("boom")); ok {
-		t.Error("second failure inside the throttle window must be suppressed")
+	wantNames := []string{
+		"lease.created", "lease.reaped", "assertion.spawned", "assertion.adopted",
+		"assertion.released", "gate.transition", "config.error", "anchor.exit",
 	}
-	now = now.Add(2 * time.Minute)
-	if _, ok := h.onFailure(errors.New("boom")); !ok {
-		t.Error("failure after the throttle window must be surfaced")
+	if strings.Join(names, ",") != strings.Join(wantNames, ",") {
+		t.Fatalf("events = %v, want %v", names, wantNames)
 	}
-	line, ok := h.onSuccess()
-	if !ok || !strings.Contains(line, "RECOVERED") || !strings.Contains(line, "pg-keep-awake") {
-		t.Errorf("recovery line = %q, %v", line, ok)
+	if a := byName["lease.reaped"]; a["lease_id"] != "l1" || a["reason"] != "expired" || a["owner"] != "alice" {
+		t.Errorf("lease.reaped attrs: %v", a)
 	}
-	if _, ok := h.onSuccess(); ok {
-		t.Error("steady success must be silent")
+	if a := byName["gate.transition"]; a["from"] != "ok" || a["to"] != "released" {
+		t.Errorf("gate.transition attrs: %v", a)
 	}
+	if a := byName["config.error"]; a["error"] != "bad toml" {
+		t.Errorf("config.error attrs: %v", a)
+	}
+	a := byName["anchor.exit"]
+	if a["reason"] != "blind_threshold" || a["percent"] != "9" || a["pid"] != "13" || a["at"] != "2026-10-15T01:02:03Z" {
+		t.Errorf("anchor.exit attrs: %v", a)
+	}
+	if a := byName["assertion.spawned"]; a["pid"] != "11" {
+		t.Errorf("assertion.spawned attrs: %v", a)
+	}
+	if levels["config.error"] != slog.LevelError || levels["anchor.exit"] != slog.LevelWarn || levels["lease.created"] != slog.LevelInfo {
+		t.Errorf("levels = %v", levels)
+	}
+}
+
+// TestOTLPExportNamesBucketsAndTemporality drives the real New against an
+// in-process OTLP/HTTP receiver and checks what reaches the collector: every
+// instrument name, delta temporality on the counters and the histogram, and
+// the SDK default histogram buckets.
+func TestOTLPExportNamesBucketsAndTemporality(t *testing.T) {
+	rcv := exporttest.NewLoopbackReceiver()
+	defer rcv.Close()
+
+	e, err := New(context.Background(), Options{Endpoint: rcv.Addr(), ServiceName: "pg-keep-awake", ServiceVersion: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := e.(Noop); ok {
+		t.Fatal("endpoint set but got Noop")
+	}
+	e.RecordKeeperUp(true)
+	e.RecordTick(250*time.Millisecond, time.Unix(1700000000, 0))
+	e.RecordLeasesLive(map[string]int{"alice": 2})
+	e.IncLeasesReaped("expired")
+	e.IncLeasesRejected("too_large")
+	e.RecordAssertion(true, []string{"idle"})
+	e.RecordGateState("ok")
+	e.RecordBattery(55, true)
+	e.RecordReleasePct(20)
+	e.IncBatteryRelease("spawn_blocked")
+	e.IncAnchorExit("watchdog")
+	// The log exporter has nothing to send to the receiver (it serves only
+	// traces and metrics), so Close may report that; the metrics are what is
+	// under test.
+	_ = e.Close(context.Background())
+
+	got := map[string]*metricspb.Metric{}
+	for _, req := range rcv.Metrics() {
+		for _, rm := range req.ResourceMetrics {
+			for _, sm := range rm.ScopeMetrics {
+				for _, m := range sm.Metrics {
+					got[m.Name] = m
+				}
+			}
+		}
+	}
+	wantNames := []string{
+		"pg_keep_awake.keeper.up", "pg_keep_awake.keeper.last_tick_timestamp_seconds",
+		"pg_keep_awake.tick.duration", "pg_keep_awake.leases.live",
+		"pg_keep_awake.leases.reaped_total", "pg_keep_awake.leases.rejected_total",
+		"pg_keep_awake.assertion.held", "pg_keep_awake.assertion.flags",
+		"pg_keep_awake.gate.state", "pg_keep_awake.battery.percent",
+		"pg_keep_awake.battery.on_battery", "pg_keep_awake.battery.release_pct",
+		"pg_keep_awake.battery.releases_total", "pg_keep_awake.anchor.exits_total",
+	}
+	for _, n := range wantNames {
+		if got[n] == nil {
+			t.Errorf("%s: not received by the collector (got %v)", n, keysPB(got))
+		}
+	}
+	if len(got) != len(wantNames) {
+		t.Errorf("received %d metrics, want %d: %v", len(got), len(wantNames), keysPB(got))
+	}
+
+	h := got["pg_keep_awake.tick.duration"].GetHistogram()
+	if h == nil {
+		t.Fatal("tick.duration is not a histogram")
+	}
+	if h.AggregationTemporality != metricspb.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA {
+		t.Errorf("tick.duration temporality = %v, want delta", h.AggregationTemporality)
+	}
+	if len(h.DataPoints) != 1 {
+		t.Fatalf("tick.duration data points = %d", len(h.DataPoints))
+	}
+	if b := h.DataPoints[0].ExplicitBounds; fmt.Sprint(b) != fmt.Sprint(tickDurationBuckets) {
+		t.Errorf("tick.duration bounds = %v, want %v", b, tickDurationBuckets)
+	}
+	for _, n := range []string{"pg_keep_awake.leases.reaped_total", "pg_keep_awake.battery.releases_total"} {
+		s := got[n].GetSum()
+		if s == nil || s.AggregationTemporality != metricspb.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA || !s.IsMonotonic {
+			t.Errorf("%s: want a monotonic delta sum, got %v", n, got[n])
+		}
+	}
+}
+
+func keysPB(m map[string]*metricspb.Metric) []string {
+	var k []string
+	for n := range m {
+		k = append(k, n)
+	}
+	sort.Strings(k)
+	return k
 }

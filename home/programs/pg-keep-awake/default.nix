@@ -35,7 +35,7 @@ let
     if obs ? mkEmitterEnv then
       obs.mkEmitterEnv {
         serviceName = "pg-keep-awake";
-        protocol = "grpc";
+        protocol = "http/protobuf";
       }
     else
       { };

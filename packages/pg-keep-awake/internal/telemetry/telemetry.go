@@ -10,26 +10,25 @@
 // log processor ship data from their own goroutines, so a recording call only
 // updates in-memory aggregation and a collector refusal cannot stall the
 // keeper's tick. Metric names are dotted and become underscored series, as in
-// the pa-monitor emitter this package is derived from (see resource.go and
-// health.go for the copied pieces).
+// the pa-monitor emitter this package is derived from.
+//
+// Provider setup is not this package's own: metrics go through
+// x/otelsetup.Init (OTLP/HTTP push, delta temporality, bounded flush) and logs
+// through x/otelsetup/otellog.
 package telemetry
 
 import (
 	"context"
-	"os"
+	"errors"
+	"log/slog"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
+	"github.com/phillipgreenii/x/otelsetup"
+	"github.com/phillipgreenii/x/otelsetup/otellog"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
-	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
-	otellog "go.opentelemetry.io/otel/log"
 	"go.opentelemetry.io/otel/metric"
-	sdklog "go.opentelemetry.io/otel/sdk/log"
-	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
-	"go.opentelemetry.io/otel/sdk/resource"
 )
 
 // MaxOwners is the number of distinct owner label values kept; every owner
@@ -39,8 +38,18 @@ const MaxOwners = 16
 // OtherOwner is the label value for owners beyond MaxOwners.
 const OtherOwner = "other"
 
-// exportInterval is how often the periodic reader pushes metrics.
+// exportInterval is how often the periodic reader pushes metrics. The keeper
+// is a resident daemon, so the reader runs on this cadence.
 const exportInterval = 15 * time.Second
+
+// scopeName is the instrumentation scope of the metrics and the log bridge.
+const scopeName = "pg-keep-awake"
+
+// tickDurationBuckets are the OTel SDK default explicit histogram boundaries.
+// pg_keep_awake.tick.duration has always been exported with them (the keeper
+// never configured a view), so they are passed to otelsetup explicitly to keep
+// the bucket layout unchanged; otelsetup's own default would differ.
+var tickDurationBuckets = []float64{0, 5, 10, 25, 50, 75, 100, 250, 500, 750, 1000, 2500, 5000, 7500, 10000}
 
 // Fixed label value sets, so no counter label can grow without bound.
 var (
@@ -111,8 +120,8 @@ type Emitter interface {
 
 // Options configures New.
 type Options struct {
-	// Endpoint is the OTLP gRPC collector. Either host:port (insecure) or a
-	// URL such as http://localhost:4317. Empty selects the no-op emitter.
+	// Endpoint is the OTLP/HTTP collector. Either host:port (plain HTTP) or a
+	// base URL such as http://localhost:4318. Empty selects the no-op emitter.
 	Endpoint       string
 	ServiceName    string
 	ServiceVersion string
@@ -149,56 +158,46 @@ func (Noop) Close(context.Context) error               { return nil }
 // A constructor failure is returned (with a Noop emitter) so the keeper can
 // log it and carry on; telemetry is never a reason to stop holding the
 // assertion.
+//
+// Metrics go through otelsetup.Init (OTLP/HTTP push, delta temporality) and
+// logs through otellog; neither installs a global provider.
 func New(ctx context.Context, opts Options) (Emitter, error) {
 	if opts.Endpoint == "" {
 		return Noop{}, nil
 	}
-	res, err := buildResource(ctx, opts.ServiceName, opts.ServiceVersion)
-	if err != nil {
-		return Noop{}, err
-	}
-	health := newExportHealth(time.Now, defaultHealthThrottle)
-
-	var (
-		mopts []otlpmetricgrpc.Option
-		lopts []otlploggrpc.Option
+	tel, err := otelsetup.Init(ctx,
+		otelsetup.Config{Endpoint: opts.Endpoint, ServiceName: opts.ServiceName, Version: opts.ServiceVersion},
+		otelsetup.WithMetricInterval(exportInterval),
+		otelsetup.WithHistogramBuckets(tickDurationBuckets),
 	)
-	if strings.Contains(opts.Endpoint, "://") {
-		mopts = append(mopts, otlpmetricgrpc.WithEndpointURL(opts.Endpoint))
-		lopts = append(lopts, otlploggrpc.WithEndpointURL(opts.Endpoint))
-	} else {
-		mopts = append(mopts, otlpmetricgrpc.WithEndpoint(opts.Endpoint), otlpmetricgrpc.WithInsecure())
-		lopts = append(lopts, otlploggrpc.WithEndpoint(opts.Endpoint), otlploggrpc.WithInsecure())
-	}
-	metricExp, err := otlpmetricgrpc.New(ctx, mopts...)
 	if err != nil {
 		return Noop{}, err
 	}
-	logExp, err := otlploggrpc.New(ctx, lopts...)
+	logs, err := otellog.New(ctx, otellog.Config{
+		Endpoint:    opts.Endpoint,
+		ServiceName: opts.ServiceName,
+		Version:     opts.ServiceVersion,
+		Scope:       scopeName,
+	})
 	if err != nil {
-		_ = metricExp.Shutdown(ctx)
+		_ = tel.Shutdown(ctx)
 		return Noop{}, err
 	}
-	reader := sdkmetric.NewPeriodicReader(
-		&healthMetricExporter{Exporter: metricExp, health: health, out: os.Stderr},
-		sdkmetric.WithInterval(exportInterval),
-	)
-	proc := sdklog.NewBatchProcessor(&healthLogExporter{Exporter: logExp, health: health, out: os.Stderr})
-	return newEmitter(ctx, reader, proc, res)
-}
-
-// NewWithReader builds an Emitter whose metrics are served by reader (for
-// example an sdkmetric.ManualReader) and whose logs go to proc, instead of the
-// OTLP exporters. It exists so tests in other packages can observe recordings
-// without a collector; production code uses New. Either argument may be nil.
-func NewWithReader(reader sdkmetric.Reader, proc sdklog.Processor) (Emitter, error) {
-	return newEmitter(context.Background(), reader, proc, nil)
+	e, err := newEmitter(ctx, tel.Meter, slog.New(logs.Handler))
+	if err != nil {
+		_ = tel.Shutdown(ctx)
+		_ = logs.Shutdown(ctx)
+		return Noop{}, err
+	}
+	e.shutdown = func(ctx context.Context) error {
+		return errors.Join(tel.Shutdown(ctx), logs.Shutdown(ctx))
+	}
+	return e, nil
 }
 
 type emitter struct {
-	mp     *sdkmetric.MeterProvider
-	lp     *sdklog.LoggerProvider
-	logger otellog.Logger
+	logger   *slog.Logger
+	shutdown func(context.Context) error
 
 	up          metric.Int64Gauge
 	lastTick    metric.Float64Gauge
@@ -224,38 +223,22 @@ type emitter struct {
 
 var _ Emitter = (*emitter)(nil)
 
-func newEmitter(ctx context.Context, reader sdkmetric.Reader, proc sdklog.Processor, res *resource.Resource) (*emitter, error) {
-	var mpOpts []sdkmetric.Option
-	if reader != nil {
-		mpOpts = append(mpOpts, sdkmetric.WithReader(reader))
-	}
-	var lpOpts []sdklog.LoggerProviderOption
-	if proc != nil {
-		lpOpts = append(lpOpts, sdklog.WithProcessor(proc))
-	}
-	if res != nil {
-		mpOpts = append(mpOpts, sdkmetric.WithResource(res))
-		lpOpts = append(lpOpts, sdklog.WithResource(res))
-	}
+// newEmitter registers the instruments on meter and logs through logger.
+func newEmitter(ctx context.Context, meter metric.Meter, logger *slog.Logger) (*emitter, error) {
 	e := &emitter{
-		mp:         sdkmetric.NewMeterProvider(mpOpts...),
-		lp:         sdklog.NewLoggerProvider(lpOpts...),
+		logger:     logger,
 		owners:     newLabelCap(MaxOwners),
 		flagLabels: newLabelCap(MaxOwners),
 		liveSeen:   map[string]struct{}{},
 		flagsSeen:  map[string]struct{}{},
 	}
-	e.logger = e.lp.Logger("pg-keep-awake")
-	if err := e.register(ctx); err != nil {
-		_ = e.mp.Shutdown(ctx)
-		_ = e.lp.Shutdown(ctx)
+	if err := e.register(ctx, meter); err != nil {
 		return nil, err
 	}
 	return e, nil
 }
 
-func (e *emitter) register(ctx context.Context) error {
-	m := e.mp.Meter("pg-keep-awake")
+func (e *emitter) register(ctx context.Context, m metric.Meter) error {
 	var err error
 	i64g := func(name, desc string) metric.Int64Gauge {
 		if err != nil {
@@ -429,11 +412,10 @@ func (e *emitter) IncAnchorExit(reason string) {
 }
 
 func (e *emitter) Close(ctx context.Context) error {
-	err := e.mp.Shutdown(ctx)
-	if lerr := e.lp.Shutdown(ctx); err == nil {
-		err = lerr
+	if e.shutdown == nil {
+		return nil
 	}
-	return err
+	return e.shutdown(ctx)
 }
 
 // labelCap hands out label values for an unbounded input set while bounding
@@ -462,48 +444,36 @@ func (c *labelCap) label(v string) string {
 
 // logEvent emits one structured log record. Metric labels never carry lease
 // ids or pids, but log attributes may, so a record can be traced to a lease.
-func (e *emitter) logEvent(name string, sev otellog.Severity, attrs ...attribute.KeyValue) {
-	var rec otellog.Record
-	rec.SetTimestamp(time.Now())
-	rec.SetSeverity(sev)
-	rec.SetBody(attribute.StringValue(name))
-	rec.AddAttributes(attribute.String("event_name", name))
-	for _, kv := range attrs {
-		switch kv.Value.Type() {
-		case attribute.INT64:
-			rec.AddAttributes(attribute.Int64(string(kv.Key), kv.Value.AsInt64()))
-		default:
-			rec.AddAttributes(attribute.String(string(kv.Key), kv.Value.AsString()))
-		}
-	}
-	e.logger.Emit(context.Background(), rec)
+func (e *emitter) logEvent(name string, level slog.Level, attrs ...slog.Attr) {
+	e.logger.LogAttrs(context.Background(), level, name,
+		append([]slog.Attr{slog.String("event_name", name)}, attrs...)...)
 }
 
 func (e *emitter) LogLeaseCreated(id, owner string) {
-	e.logEvent("lease.created", otellog.SeverityInfo,
-		attribute.String("lease_id", id), attribute.String("owner", owner))
+	e.logEvent("lease.created", slog.LevelInfo,
+		slog.String("lease_id", id), slog.String("owner", owner))
 }
 
 func (e *emitter) LogLeaseReaped(id, owner, reason string) {
-	e.logEvent("lease.reaped", otellog.SeverityInfo,
-		attribute.String("lease_id", id), attribute.String("owner", owner), attribute.String("reason", reason))
+	e.logEvent("lease.reaped", slog.LevelInfo,
+		slog.String("lease_id", id), slog.String("owner", owner), slog.String("reason", reason))
 }
 
 func (e *emitter) LogAssertionSpawned(pid int) {
-	e.logEvent("assertion.spawned", otellog.SeverityInfo, attribute.Int("pid", pid))
+	e.logEvent("assertion.spawned", slog.LevelInfo, slog.Int("pid", pid))
 }
 
 func (e *emitter) LogAssertionAdopted(pid int) {
-	e.logEvent("assertion.adopted", otellog.SeverityInfo, attribute.Int("pid", pid))
+	e.logEvent("assertion.adopted", slog.LevelInfo, slog.Int("pid", pid))
 }
 
 func (e *emitter) LogAssertionReleased(reason string) {
-	e.logEvent("assertion.released", otellog.SeverityInfo, attribute.String("reason", reason))
+	e.logEvent("assertion.released", slog.LevelInfo, slog.String("reason", reason))
 }
 
 func (e *emitter) LogGateTransition(from, to string) {
-	e.logEvent("gate.transition", otellog.SeverityInfo,
-		attribute.String("from", from), attribute.String("to", to))
+	e.logEvent("gate.transition", slog.LevelInfo,
+		slog.String("from", from), slog.String("to", to))
 }
 
 func (e *emitter) LogConfigError(err error) {
@@ -511,11 +481,11 @@ func (e *emitter) LogConfigError(err error) {
 	if err != nil {
 		msg = err.Error()
 	}
-	e.logEvent("config.error", otellog.SeverityError, attribute.String("error", msg))
+	e.logEvent("config.error", slog.LevelError, slog.String("error", msg))
 }
 
 func (e *emitter) LogAnchorExit(reason string, percent, pid int, at time.Time) {
-	e.logEvent("anchor.exit", otellog.SeverityWarn,
-		attribute.String("reason", reason), attribute.Int("percent", percent),
-		attribute.Int("pid", pid), attribute.String("at", at.UTC().Format(time.RFC3339)))
+	e.logEvent("anchor.exit", slog.LevelWarn,
+		slog.String("reason", reason), slog.Int("percent", percent),
+		slog.Int("pid", pid), slog.String("at", at.UTC().Format(time.RFC3339)))
 }
