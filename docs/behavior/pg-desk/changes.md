@@ -34,6 +34,208 @@ flowchart LR
     OUT -->|"after the flush"| ADV["advance cursor"]
 ```
 
+## Stories
+
+The actors are the operator, who chooses what pg-desk watches and recovers it when it breaks; a
+**consumer**, a named reader of the change feed (the decider, or any other agent) that wants each
+change once; and the backend that serves the tracker (the beads backend, the Jira backend, the
+GitHub backend), which pg-desk reads and never replaces.
+
+- **`STORY-CHANGES-DELIVER`** <!-- uuid: 0cf02899-a780-4ad3-a7a6-d251ecc2e4a0 --> — As a consumer, I want every change delivered once and in order, with my
+  cursor moving only after I have received it, and to be forgotten cleanly when I am retired, so I
+  never miss a change, never see one twice, and never hold up the log. _(→
+  `JOURNEY-CHANGES-POLL`, `JOURNEY-CHANGES-RECOVER`; `INV-CHANGES-1`, `INV-CHANGES-2`,
+  `INV-CHANGES-15`, `INV-CHANGES-19`, `INV-CHANGES-20`, `INV-CHANGES-28`, `INV-CONSUMER-1`,
+  `INV-CONSUMER-2`, `INV-CONSUMER-3`, `INV-CONSUMER-4`, `INV-CONSUMER-5`, `INV-STORE-8`.)_
+- **`STORY-CHANGES-HONEST`** <!-- uuid: da691f53-444f-45f3-b3e3-7a621b8725bc --> — As the operator, I want a failed, degraded or stale read to write nothing
+  and fake nothing, so the feed never reports a removal, a close or a change that did not happen. _(→
+  `JOURNEY-CHANGES-POLL`, `JOURNEY-CHANGES-RECOVER`; `INV-CHANGES-3`, `INV-CHANGES-6`,
+  `INV-CHANGES-9`, `INV-CHANGES-10`, `INV-CHANGES-11`, `INV-CHANGES-26`, `INV-CHANGES-27`,
+  `INV-GATHER-1`, `INV-STORE-7`.)_
+- **`STORY-CHANGES-WATCH`** <!-- uuid: 54737a10-0383-44f1-8d24-cf5fad4b50fe --> — As the operator, I want nothing watched unless I say so, a first run of a
+  watched query to mark its members without announcing each as new, and an issue I asked to watch to
+  stay watched until it closes, so the feed carries only what I care about and starts quiet. _(→
+  `JOURNEY-CHANGES-POLL`, `JOURNEY-CHANGES-REFRESH`, `JOURNEY-CHANGES-RECOVER`; `INV-CHANGES-18`, `INV-CHANGES-21`,
+  `INV-CHANGES-22`, `INV-CHANGES-23`, `INV-CHANGES-24`, `INV-CHANGES-25`, `INV-CHANGES-30`,
+  `INV-CONFIG-6`, `INV-CONFIG-7`, `INV-OPERATOR-1`, `INV-OPERATOR-2`, `INV-OPERATOR-3`, `INV-STORE-4`, `INV-STORE-5`,
+  `INV-STORE-6`, `INV-STORE-9`.)_
+- **`STORY-CHANGES-OWNERSHIP`** <!-- uuid: ca9d4870-bc54-4285-ac19-0913f61ee70f --> — As the operator, I want each backend's changes found by whoever owns that
+  detection, and an issue never re-announced when it has not changed, so there is one detector per
+  change and no timer quietly re-fires old work. _(→ `JOURNEY-CHANGES-POLL`,
+  `JOURNEY-CHANGES-BACKEND-OWNED`; `INV-CHANGES-4`, `INV-CHANGES-5`, `INV-CHANGES-7`,
+  `INV-CHANGES-8`, `INV-CHANGES-12`, `INV-CHANGES-13`, `INV-CHANGES-14`, `INV-CHANGES-16`,
+  `INV-CHANGES-17`, `INV-CONFIG-8`, `INV-CONFIG-9`.)_
+- **`STORY-CHANGES-REFRESH`** <!-- uuid: ce471070-cfd8-4127-b5ed-c2c15b270f57 --> — As the operator, I want to re-read one entity on demand, optionally marking
+  it watched, and be told in one line why it failed, so I can fix one entity without running the
+  whole flow. _(→ `JOURNEY-CHANGES-REFRESH`; `INV-REFRESH-1`, `INV-REFRESH-2`, `INV-REFRESH-3`,
+  `INV-REFRESH-4`, `INV-REFRESH-5`, `INV-REFRESH-6`, `INV-REFRESH-7`, `INV-REFRESH-8`.)_
+- **`STORY-CHANGES-STORE`** <!-- uuid: 958b9e0b-1399-495f-a22c-e5f088671640 --> — As the operator, I want the change flow's extra state to be added to my
+  store without a migration, so an older binary and a newer one can share a store and a rollback
+  loses nothing. _(→ `JOURNEY-CHANGES-RECOVER`; `INV-STORE-1`, `INV-STORE-2`, `INV-STORE-3`.)_
+- **`STORY-CHANGES-ALERT`** <!-- uuid: 1ba5d5bc-6566-4db9-87e7-ebc71112e74e --> — As the operator, I want `doctor` and `status` to flag the situations that need
+  me (a stuck entity, an old baseline, an expired cursor, a configuration mismatch) and to show the
+  backlog as counts only, so a quiet system is quiet and a stuck one cannot hide. _(→
+  `JOURNEY-CHANGES-RECOVER`; `INV-CHANGES-29`, `INV-CHANGES-31`, `INV-CHANGES-32`, `INV-OPERATOR-4`,
+  `INV-OPERATOR-5`, `INV-OPERATOR-6`, `INV-OPERATOR-7`.)_
+- **`STORY-CHANGES-REPOS`** <!-- uuid: 265d647d-96f2-4474-aef7-9ebf65081b1e --> — As the operator with more than one repository, I want each pull request kept
+  under the repository it belongs to and a wrong repository refused by name, so two repositories
+  with the same number never mix. _(→ `JOURNEY-CHANGES-BACKEND-OWNED`; `INV-CONFIG-11`,
+  `INV-CONFIG-12`, `INV-STORE-13`.)_
+- **`STORY-CHANGES-ANNOTATIONS`** <!-- uuid: 5cd2c567-786d-4bb3-a437-83dfa3497a68 --> — As a consumer that acts on pull requests, I want pg-desk's own
+  annotation changes delivered as items with stable ids, from a cursor I cannot confuse with a
+  change feed's, so a hide or a force-review wakes the decider even though no backend can see it. _(→
+  `JOURNEY-CHANGES-BACKEND-OWNED`; `INV-ANNITEMS-1`, `INV-ANNITEMS-2`, `INV-ANNITEMS-3`,
+  `INV-ANNITEMS-4`, `INV-ANNITEMS-5`, `INV-ANNITEMS-6`.)_
+
+## Journeys
+
+### `JOURNEY-CHANGES-POLL` — watch a query and read its changes <!-- uuid: 5069362e-745a-4af2-a621-f922ce868f54 -->
+
+**Primary actor:** a consumer. **Other actors:** the operator, the backend. _Requires:_
+`INV-CHANGES-1`, `INV-CHANGES-3`, `INV-CHANGES-4`, `INV-CHANGES-5`, `INV-CHANGES-6`,
+`INV-CHANGES-7`, `INV-CHANGES-8`, `INV-CHANGES-9`, `INV-CHANGES-10`, `INV-CHANGES-11`,
+`INV-CHANGES-12`, `INV-CHANGES-16`, `INV-CHANGES-17`, `INV-CHANGES-21`, `INV-CHANGES-22`,
+`INV-CHANGES-23`, `INV-CHANGES-24`, `INV-CHANGES-25`, `INV-CHANGES-26`, `INV-CHANGES-27`,
+`INV-CONFIG-6`, `INV-CONFIG-8`, `INV-CONFIG-9`, `INV-GATHER-1`,
+`INV-STORE-6`, `INV-STORE-9`. _Includes:_ none.
+
+1. The operator marks one beads query as watched in the configuration; every other query stays
+   unwatched, which is what a query is without the mark (`INV-CHANGES-21`, `INV-CONFIG-6`,
+   `INV-CHANGES-22`).
+2. The scheduler calls `pg-desk issue changes --consumer decider`. The query has no baseline yet:
+   pg-desk lists it with fingerprints, marks every member watched and appends no row. The baseline
+   is recorded only in the poll that hydrated the last member, so a budget that cut the first poll
+   short makes the next poll finish it (`INV-CHANGES-24`, `INV-CHANGES-4`, `INV-STORE-9`,
+   `INV-CHANGES-5`, `INV-CHANGES-8`, `INV-CONFIG-9`).
+3. A member's description is edited. The next poll lists the query, sees one fingerprint differ,
+   and hydrates that entity fresh. Only a real difference in the normalised snapshot appends a row;
+   a change to the update time alone appends none (`INV-CHANGES-12`, `INV-GATHER-1`,
+   `INV-CHANGES-26`, `INV-CHANGES-27`, `INV-CHANGES-9`).
+4. A new ticket enters the query: its first observation appends exactly one `added` row. Another
+   issue that nobody asked to watch, but that was read once, appends nothing (`INV-CHANGES-24`,
+   `INV-CHANGES-21`, `INV-CHANGES-23`, `INV-STORE-6`).
+5. The consumer reads the envelope; its cursor advances only after the envelope was written
+   (`INV-CHANGES-1`).
+6. A ticket leaves the query because someone moved it elsewhere: no `removed` row is written and it
+   stays watched; pg-desk reads it by id until it closes (`INV-CHANGES-6`, `INV-CHANGES-25`,
+   `INV-CHANGES-7`).
+7. A blocker closes. The poll appends `closed` and, within the same hydration budget, re-reads the
+   blocker's watched, open, direct dependants, whose ready state may have changed (`INV-CHANGES-17`,
+   `INV-CHANGES-16`).
+
+Extensions:
+
+- 3a. The read fails, comes back degraded or stale: nothing is written, the entity stays due and
+  the next scheduled poll is the only retry (`INV-CHANGES-10`, `INV-CHANGES-11`, `INV-CHANGES-27`).
+- 3b. The listing itself was truncated: no absent member is read and none is declared removed
+  (`INV-CHANGES-3`, `INV-CHANGES-11`).
+- 6a. The read by id answers `not_found`: one `removed` row is appended and the entity stops being
+  watched in the same transaction (`INV-CHANGES-11`).
+- 7a. The operator turns on dependency reads with `hydration.read_issue_deps`; without it no
+  dependency call is made (`INV-CHANGES-16`).
+
+### `JOURNEY-CHANGES-BACKEND-OWNED` — a feed the backend owns, and the annotations only pg-desk sees <!-- uuid: 38960d7b-c2c9-42a9-8dcb-c5ae1198e713 -->
+
+**Primary actor:** a consumer. **Other actors:** the operator, the backend. _Requires:_
+`INV-ANNITEMS-1`, `INV-ANNITEMS-2`, `INV-ANNITEMS-3`, `INV-ANNITEMS-4`, `INV-ANNITEMS-5`,
+`INV-ANNITEMS-6`, `INV-CHANGES-5`, `INV-CHANGES-13`, `INV-CHANGES-14`, `INV-CONFIG-11`,
+`INV-CONFIG-12`, `INV-STORE-13`. _Includes:_ none.
+
+1. The operator configures two repositories. A pull request polled under either is keyed by the
+   repository its id names, and a request naming a repository that is not configured is rejected
+   (`INV-CONFIG-11`, `INV-CONFIG-12`, `INV-STORE-13`).
+2. For pull requests and CI the GitHub backend owns detection and the consumers' cursors: pg-desk
+   keeps no baseline, runs no sweep and hydrates nothing to find a change. A CI change behind an
+   unchanged rollup still re-triggers the PR's categorization once (`INV-CHANGES-13`,
+   `INV-CHANGES-14`, `INV-CHANGES-5`).
+3. The operator hides a pull request. No backend sees that, so a consumer named `annotations:decider`
+   runs `pr annotation-items`: its first registration starts at the log's current end, and it
+   prints one item per annotation record, in sequence, `[]` when there is none (`INV-ANNITEMS-4`,
+   `INV-ANNITEMS-1`).
+4. Each item's id is the entity id and twelve hex digits that are stable for that record and differ
+   from every other record's; it carries no sequence in its metadata. An `--retry-window` adds the
+   expiry time and nothing else does (`INV-ANNITEMS-2`, `INV-ANNITEMS-6`).
+5. The verb reads the local store only and moves its cursor to the last row it scanned, after the
+   output is flushed (`INV-ANNITEMS-5`, `INV-ANNITEMS-3`).
+
+Extensions:
+
+- 3a. A consumer named here without the `annotations:` prefix is refused, and a `changes` verb
+  refuses a consumer named with it (`INV-ANNITEMS-4`).
+- 3b. The store is on the retired schema: the verb refuses before reading (`INV-ANNITEMS-5`).
+
+### `JOURNEY-CHANGES-REFRESH` — look at one issue and keep watching it <!-- uuid: 29a6de99-cc47-4f25-95c3-2cb0597b0a38 -->
+
+**Primary actor:** the operator. **Other actors:** the backend, a consumer. _Requires:_
+`INV-CHANGES-21`, `INV-CHANGES-23`, `INV-OPERATOR-1`, `INV-REFRESH-1`, `INV-REFRESH-2`,
+`INV-REFRESH-3`, `INV-REFRESH-4`, `INV-REFRESH-5`, `INV-REFRESH-6`, `INV-REFRESH-7`,
+`INV-REFRESH-8`. _Includes:_ none.
+
+1. The operator runs `pg-desk issue refresh <id>` on an issue no query lists. pg-desk reads it
+   through pg-connector, hydrates it, and appends no row, because an unwatched issue delivers
+   nothing (`INV-REFRESH-3`, `INV-REFRESH-5`, `INV-CHANGES-23`).
+2. The operator runs it again with `--watch`. Exactly that issue is marked watched in the hydration
+   write and one `added` row is appended; the backend is pinned from the entity's stored backend or
+   from the configured watched queries (`INV-OPERATOR-1`, `INV-REFRESH-7`, `INV-REFRESH-6`,
+   `INV-CHANGES-21`).
+3. Later edits are classified by the refresh verb's own classifier, whether or not the backend's
+   feed works (`INV-REFRESH-4`).
+
+Extensions:
+
+- 2a. The issue no longer exists: exit `3`, one `class=not_found` line, and the entity is left
+  active (`INV-REFRESH-2`, `INV-REFRESH-8`).
+- 2b. The backend is unavailable: exit `5`, one `class=transient` line whatever the message says,
+  and nothing is written to the entity or the log (`INV-REFRESH-1`, `INV-REFRESH-8`).
+
+### `JOURNEY-CHANGES-RECOVER` — a feed that fell behind, a store that moved <!-- uuid: f34d10a2-e3d2-4902-a4dd-186e08af7f3f -->
+
+**Primary actor:** the operator. **Other actors:** a consumer, the backend. _Requires:_
+`INV-CHANGES-2`, `INV-CHANGES-15`, `INV-CHANGES-19`, `INV-CHANGES-20`, `INV-CHANGES-28`,
+`INV-CHANGES-29`, `INV-CHANGES-30`, `INV-CHANGES-31`, `INV-CHANGES-32`, `INV-CONSUMER-1`,
+`INV-CONSUMER-2`, `INV-CONSUMER-3`, `INV-CONSUMER-4`, `INV-CONSUMER-5`, `INV-OPERATOR-2`,
+`INV-OPERATOR-3`, `INV-OPERATOR-4`, `INV-OPERATOR-5`, `INV-OPERATOR-6`, `INV-OPERATOR-7`, `INV-OPERATOR-8`, `INV-STORE-1`, `INV-STORE-2`, `INV-STORE-3`,
+`INV-STORE-7`, `INV-STORE-8`. _Includes:_ none.
+
+1. The Jira backend's feed delivers a batch. pg-desk hydrates and commits row by row, in order,
+   and acknowledges only what it committed; an empty poll still acknowledges the scanned position
+   (`INV-CHANGES-19`, `INV-STORE-8`, `INV-CONSUMER-5`).
+2. One row cannot be hydrated. Its entity id and sequence go into the failed-ingest table with the
+   connector's error class; the poll continues, acknowledges past it, and retries the table at every
+   poll with no counter. A `not_found` or `invalid_argument` entry is flagged and no longer retried,
+   stays visible in `status` and does not count as pending backlog (`INV-CHANGES-19`,
+   `INV-STORE-7`, `INV-CHANGES-29`).
+3. The feed redelivers a row it already delivered: no row, no version bump, no event
+   (`INV-CHANGES-20`, `INV-STORE-8`).
+4. `doctor` gates on an entry older than its bound, a baseline open for more than a day, a dispatch
+   mismatch, and a backend that says `cursor_expired:`; the reports never fail it. `status` shows the
+   backlog as counts, and for issues the backlog counts only pending hydrations (`INV-OPERATOR-5`,
+   `INV-OPERATOR-4`, `INV-OPERATOR-6`, `INV-OPERATOR-7`, `INV-CHANGES-31`, `INV-CHANGES-32`).
+5. The operator moves a damaged store aside. After migration to schema 2 each safe verb runs without
+   a schema or ledger error; an older binary opening the store still succeeds, and the column-only
+   write that adds the new state appends no change record (`INV-OPERATOR-8`, `INV-STORE-1`,
+   `INV-STORE-2`, `INV-STORE-3`).
+6. The operator runs the one-time backfill: every held Jira entity gets its backend (and, for a
+   member of a watched query, its watched mark), no entity is left without a backend, and no row is
+   appended and no version bumped (`INV-OPERATOR-2`).
+7. For an expired cursor the operator refreshes every watched entity of the backend, selected through
+   the configured queries and the one-off watches, and replays with `--reset`: only watched active
+   issues come back, as `added` with origin `reset`, never as `reconcile` (`INV-OPERATOR-4`,
+   `INV-CHANGES-30`, `INV-OPERATOR-3`).
+8. A retired consumer is forgotten with `issue consumer forget decider`: only that name under that
+   type is deleted, the log stops waiting for it, and listing consumers registers nobody
+   (`INV-CONSUMER-1`, `INV-CONSUMER-2`, `INV-CONSUMER-3`).
+9. A run that did not finish is recovered by the feed's redelivery and the periodic lanes, not by a
+   decider acknowledgement or a local reconcile; a total failure logs nothing and leaves the cursor
+   where it was (`INV-CHANGES-15`, `INV-CHANGES-2`).
+
+Extensions:
+
+- 1a. The feed's kinds are stored as given; pg-desk does not classify them and does not keep
+  per-query membership for this backend (`INV-CHANGES-28`).
+- 7a. For pull requests the backend, not pg-desk, holds the consumers' cursors, so there is nothing
+  to forget (`INV-CONSUMER-4`).
+
 ## Who owns change detection
 
 ADR 0090 lets a backend that declares it owns its changes decide what changed for its own types, so

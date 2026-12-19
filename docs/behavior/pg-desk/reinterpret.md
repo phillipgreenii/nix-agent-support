@@ -25,6 +25,83 @@ The actors are the operator (who runs `pg-desk pr reinterpret`), the heartbeat (
 - **Behind** — an interpretation whose stamp differs from the running stamp. A row with no stamp
   (written before stamping existed) is behind.
 
+## Stories
+
+- **`STORY-REINTERPRET-ONE-PATH`** <!-- uuid: 094bfd81-134a-4169-b258-37ca4fa66f1c --> — As the operator, I want a hydration and a re-interpretation of the same
+  facts to give the same answer, whatever my configuration file is called or how its keys are
+  ordered, so a quiet pull request is never judged by an old rule and a new rule never disagrees with
+  itself. _(→ `JOURNEY-REINTERPRET-UPGRADE`, `JOURNEY-REINTERPRET-BY-HAND`; `INV-REINTERPRET-1`,
+  `INV-REINTERPRET-2`, `INV-REINTERPRET-5`, `INV-REINTERPRET-6`, `INV-REINTERPRET-12`,
+  `INV-REINTERPRET-13`, `INV-REINTERPRET-14`.)_
+- **`STORY-REINTERPRET-CATCHUP`** <!-- uuid: f47e6821-180f-461c-8f0b-d538e27a0dc6 --> — As the operator, I want a new build or a changed interpretation setting
+  to bring every open pull request's interpretation up to date by itself, in the background, without
+  ever making the heartbeat late or waking an agent, and to see in `status` how far behind it is, so
+  I can upgrade without a manual pass. _(→ `JOURNEY-REINTERPRET-UPGRADE`,
+  `JOURNEY-REINTERPRET-BY-HAND`; `INV-REINTERPRET-3`, `INV-REINTERPRET-4`, `INV-REINTERPRET-7`,
+  `INV-REINTERPRET-8`, `INV-REINTERPRET-9`, `INV-REINTERPRET-10`, `INV-REINTERPRET-11`,
+  `INV-REINTERPRET-15`, `INV-OPERATOR-12`, `INV-OPERATOR-13`.)_
+
+## Journeys
+
+### `JOURNEY-REINTERPRET-UPGRADE` — a new build, caught up by the heartbeat <!-- uuid: d6346063-acbf-4d57-90d1-0709e29cfc5a -->
+
+**Primary actor:** the operator. **Other actors:** the heartbeat, the hydration flows. _Requires:_
+`INV-REINTERPRET-1`, `INV-REINTERPRET-3`, `INV-REINTERPRET-4`, `INV-REINTERPRET-5`,
+`INV-REINTERPRET-7`, `INV-REINTERPRET-8`, `INV-REINTERPRET-10`, `INV-REINTERPRET-11`,
+`INV-REINTERPRET-13`, `INV-REINTERPRET-14`, `INV-REINTERPRET-15`, `INV-OPERATOR-12`,
+`INV-OPERATOR-13`. _Includes:_ none.
+
+1. The operator applies a build whose interpretation rules changed. Every stored interpretation
+   carries the stamp of the build and of the interpretation-relevant configuration that wrote it, so
+   every one of them is now behind; moving the configuration file or reordering its keys changes
+   nothing, a changed value does (`INV-REINTERPRET-4`, `INV-REINTERPRET-5`).
+2. `pg-desk status` shows how many interpretations are behind, how many are marked failed and when
+   the last catch-up ran, as counts and with no verdict. On a store that has no stamp column yet it
+   prints the behind count as unknown, never `0` (`INV-OPERATOR-12`, `INV-REINTERPRET-13`).
+3. At the next heartbeat pg-desk stamps liveness first, then catches up: it re-interprets open pull
+   requests only, at most 25 rows within a few seconds and holding no write lock across rows, and
+   skips when a previous catch-up is still running (`INV-OPERATOR-13`, `INV-REINTERPRET-10`,
+   `INV-REINTERPRET-3`).
+4. A pull request whose answer to "who owes the next step" changed gets exactly one history record
+   and its version is not bumped; one whose answer did not change gets none. Nothing is woken by
+   it (`INV-REINTERPRET-7`, `INV-REINTERPRET-15`).
+5. One row fails to re-interpret: it keeps its old content, is marked failed under this stamp and is
+   not selected again until the stamp changes; the rest of the pass continues (`INV-REINTERPRET-8`).
+6. A pass that finds nothing behind costs one query and writes nothing; a pass that stopped at its
+   limit records how many rows remain (`INV-REINTERPRET-11`).
+7. Meanwhile an issue refresh hydrates a ticket: the same single path writes its interpretation with
+   the stamp, and a handle with no stamp warns once and writes none (`INV-REINTERPRET-1`,
+   `INV-REINTERPRET-14`).
+
+Extensions:
+
+- 3a. A `dev` build skips the catch-up; a heartbeat that has almost no time left skips it too, and
+  neither changes the heartbeat's exit code (`INV-REINTERPRET-10`, `INV-OPERATOR-13`).
+
+### `JOURNEY-REINTERPRET-BY-HAND` — the operator re-interprets one pull request <!-- uuid: d829e099-5400-473a-9b09-5f110856c9c0 -->
+
+**Primary actor:** the operator. **Other actors:** none. _Requires:_ `INV-REINTERPRET-2`,
+`INV-REINTERPRET-3`, `INV-REINTERPRET-6`, `INV-REINTERPRET-8`, `INV-REINTERPRET-9`,
+`INV-REINTERPRET-12`, `INV-OPERATOR-13`. _Includes:_ none.
+
+1. The operator suspects one pull request is classified wrongly after a rule change. They run
+   `pg-desk pr reinterpret <pr> --dry-run`: nothing is written and no network call is made
+   (`INV-REINTERPRET-9`).
+2. They run it without `--dry-run`. The row is recomputed from the stored facts alone; the facts,
+   the as-of time and the version are untouched. A pull request that is not open is re-interpreted in
+   full because it was named (`INV-REINTERPRET-2`, `INV-REINTERPRET-3`).
+3. If another writer changed the facts in between, the write is skipped; a bare version change with
+   the same facts does not skip it (`INV-REINTERPRET-6`).
+4. The command exits `0` only when nothing failed; a row that failed becomes eligible again because
+   the operator named it (`INV-OPERATOR-13`, `INV-REINTERPRET-8`).
+
+Extensions:
+
+- 1a. The operator passes both a pull request and `--open`, or neither: a usage error
+  (`INV-REINTERPRET-9`).
+- 1b. The store is on the retired schema: the command refuses before writing anything, as do
+  `run issue` and `run thread` (`INV-REINTERPRET-9`, `INV-REINTERPRET-12`).
+
 ## The single interpretation path
 
 There is one way to derive an interpretation, one way to write it, and one way to re-interpret

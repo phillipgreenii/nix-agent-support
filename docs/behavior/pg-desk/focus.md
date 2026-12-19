@@ -12,6 +12,152 @@ The group has no behavior of its own: run bare, `pg-desk focus` prints its help.
 config-driven like the rest of pg-desk and carries no organization identifiers; the time zone a day
 is measured in is the one configuration key `focus.time_zone`.
 
+## Stories
+
+The actors are the operator, who decides what the day holds, and the planning agent, which runs the
+verbs for the operator and carries the operator's reply to them. A script that calls a verb is the
+planning agent for that purpose.
+
+- **`STORY-FOCUS-PLAN`** <!-- uuid: 2da16085-82a1-4430-af14-476083e36f6b --> — As the operator, I want to see the day's candidates once, in one stable
+  proposed order with the cap line and the drift noted, so the order does not shift while I read it
+  and I can answer in one reply. _(→ `JOURNEY-FOCUS-DAY`, `JOURNEY-FOCUS-ADJUST`; `INV-FOCUS-11`,
+  `INV-FOCUS-12`, `INV-FOCUS-13`, `INV-FOCUS-14`, `INV-FOCUS-15`, `INV-FOCUS-16`, `INV-FOCUS-17`,
+  `INV-FOCUS-18`, `INV-RANK-1`, `INV-RANK-2`, `INV-RANK-3`, `INV-RANK-4`, `INV-RANK-5`.)_
+- **`STORY-FOCUS-LOCK`** <!-- uuid: 8c8ee83c-b13c-422c-b652-f5c255abac48 --> — As the operator, I want one reply to lock the plan in one step, with every row
+  it adds or removes named with its cause before anything else happens, so a mistyped key or a
+  half-applied reply never changes my day silently. _(→ `JOURNEY-FOCUS-DAY`, `JOURNEY-FOCUS-ADJUST`,
+  `JOURNEY-FOCUS-REFUSALS`; `INV-FOCUS-8`, `INV-FOCUS-9`, `INV-FOCUS-10`, `INV-FOCUS-19`,
+  `INV-FOCUS-20`, `INV-FOCUS-21`, `INV-FOCUS-22`, `INV-FOCUS-23`, `INV-FOCUS-24`, `INV-FOCUS-25`,
+  `INV-FOCUS-26`, `INV-FOCUS-27`, `INV-FOCUS-28`, `INV-FOCUS-29`, `INV-FOCUS-30`.)_
+- **`STORY-FOCUS-PULL`** <!-- uuid: fa39f99d-87c1-4884-af92-cffb02bb7d52 --> — As the operator, I want to add an item or the next few candidates to the plan
+  during the day without disturbing what is already there, so a mid-day request never re-sorts my
+  plan. _(→ `JOURNEY-FOCUS-DAY`; `INV-FOCUS-31`, `INV-FOCUS-32`, `INV-FOCUS-33`, `INV-FOCUS-34`,
+  `INV-FOCUS-35`, `INV-FOCUS-36`.)_
+- **`STORY-FOCUS-CLOSE`** <!-- uuid: cc9b71c2-a0c5-4531-8c0e-d0fd160dd797 --> — As the operator, I want to end the day with a summary that is recorded once
+  and cannot be amended, so the history of the days is a record and not a draft. _(→
+  `JOURNEY-FOCUS-DAY`, `JOURNEY-FOCUS-REFUSALS`; `INV-FOCUS-37`, `INV-FOCUS-38`, `INV-FOCUS-39`,
+  `INV-FOCUS-40`, `INV-FOCUS-41`.)_
+- **`STORY-FOCUS-EXPLAIN`** <!-- uuid: 55e0133b-53d2-4d37-bc85-6f50090dc2c1 --> — As the operator, I want to ask why an item is in the plan or is missing from
+  it and get an answer computed from what is stored now, so I can trust the answer without a side
+  effect. _(→ `JOURNEY-FOCUS-ADJUST`; `INV-FOCUS-42`, `INV-FOCUS-43`, `INV-FOCUS-44`,
+  `INV-FOCUS-48`.)_
+- **`STORY-FOCUS-SCRIPT`** <!-- uuid: 90d51ba1-679b-44be-a872-66ce32a4b2a2 --> — As the planning agent, I want one period per call, exit codes I can branch
+  on, one line naming the way out of every failure, a versioned JSON document and help that documents
+  the reply grammar, so I never parse prose or guess the day. _(→ `JOURNEY-FOCUS-DAY`,
+  `JOURNEY-FOCUS-REFUSALS`; `INV-FOCUS-1`, `INV-FOCUS-2`, `INV-FOCUS-3`, `INV-FOCUS-4`,
+  `INV-FOCUS-5`, `INV-FOCUS-6`, `INV-FOCUS-7`, `INV-FOCUS-45`, `INV-FOCUS-46`, `INV-FOCUS-47`.)_
+- **`STORY-FOCUS-CONFIG`** <!-- uuid: ebc54348-8200-48d7-8579-bacb2e13514f --> — As the operator, I want every focus setting to be optional with a stated
+  default and a wrong value to stop the load naming the setting, so focus works out of the box and a
+  typo is never silently ignored. _(→ `JOURNEY-FOCUS-DAY`; `INV-CONFIG-1`, `INV-CONFIG-2`,
+  `INV-CONFIG-3`, `INV-CONFIG-4`, `INV-CONFIG-5`.)_
+
+## Journeys
+
+### `JOURNEY-FOCUS-DAY` — plan the day, add to it, close it <!-- uuid: 79d11bf5-6a68-400b-ac21-b0f892c14069 -->
+
+**Primary actor:** the operator. **Other actors:** the planning agent. _Requires:_ `INV-FOCUS-1`,
+`INV-FOCUS-7`, `INV-FOCUS-8`, `INV-FOCUS-11`, `INV-FOCUS-12`, `INV-FOCUS-15`, `INV-FOCUS-16`,
+`INV-FOCUS-17`, `INV-FOCUS-19`, `INV-FOCUS-20`, `INV-FOCUS-23`, `INV-FOCUS-30`, `INV-FOCUS-31`,
+`INV-FOCUS-32`, `INV-FOCUS-33`, `INV-FOCUS-35`, `INV-FOCUS-37`, `INV-FOCUS-38`, `INV-FOCUS-39`, `INV-FOCUS-40`,
+`INV-CONFIG-1`, `INV-CONFIG-5`, `INV-RANK-1`. _Includes:_ none.
+
+1. In the morning the operator asks the planning agent for the day. With no setting changed, the
+   defaults apply and the time zone decides which day "today" is (`INV-CONFIG-1`, `INV-FOCUS-1`).
+   The agent runs `pg-desk focus show --json`: pg-desk ranks the candidates, stores one draft, and
+   returns the ordered rows with `+` on the top ones and the cap line. Nothing goes to the network
+   (`INV-FOCUS-11`, `INV-FOCUS-12`, `INV-FOCUS-16`, `INV-FOCUS-7`, `INV-RANK-1`).
+2. The operator reads it for a while; the agent runs `show` again and gets the same order, because
+   the stored draft is re-rendered and not recomputed. A ticket whose priority name is spelled in
+   another case still ranks by its mapped priority (`INV-FOCUS-15`, `INV-CONFIG-5`,
+   `INV-FOCUS-17`).
+3. The operator replies `ok -<key> cap=4`. The agent passes the reply to `select`: the whole reply
+   is parsed first and the final set is taken from the draft the operator saw, with no new rank. The
+   CHANGES block names each row added or removed and its cause, and the echo table names every
+   resolved entity (`INV-FOCUS-19`, `INV-FOCUS-20`, `INV-FOCUS-30`).
+4. The lock reconciles the plan, deletes the draft and writes the run record in one transaction;
+   the same record is printed as one line on stderr (`INV-FOCUS-23`, `INV-FOCUS-8`).
+5. At noon a review lands on the operator's desk. The agent runs `focus pull <key>`: the row is
+   appended after the existing ones, nothing is removed or re-sorted, and the draft is untouched.
+   Running it again adds nothing (`INV-FOCUS-31`, `INV-FOCUS-32`, `INV-FOCUS-33`).
+6. In the evening the operator reviews the day. The agent writes its per-bead notes first, then runs
+   `focus close` with the summary as one JSON object on stdin; the period row records the close time
+   and the summary (`INV-FOCUS-40`, `INV-FOCUS-39`, `INV-FOCUS-37`).
+
+Extensions:
+
+- 3a. The operator names a key the plan already holds, or one that stopped being a candidate: the
+  key is a routine skip and the verb exits `0` (`INV-FOCUS-35`).
+- 5a. The agent asks for a count with `--top 2` instead of a key: the two best candidates are
+  added; `--top` together with a key is a usage error (`INV-FOCUS-33`).
+- 6a. The operator closes again with the same summary: exit `0`, "already closed". With a different
+  summary the verb exits `20` and keeps the recorded one (`INV-FOCUS-38`).
+
+### `JOURNEY-FOCUS-ADJUST` — change the plan, ask why <!-- uuid: bb712b52-eac0-4de4-95a8-e42ca0ffefd5 -->
+
+**Primary actor:** the operator. **Other actors:** the planning agent. _Requires:_
+`INV-FOCUS-13`, `INV-FOCUS-14`, `INV-FOCUS-18`, `INV-FOCUS-21`, `INV-FOCUS-22`, `INV-FOCUS-24`,
+`INV-FOCUS-25`, `INV-FOCUS-26`, `INV-FOCUS-27`, `INV-FOCUS-28`, `INV-FOCUS-29`, `INV-FOCUS-42`,
+`INV-FOCUS-43`, `INV-FOCUS-44`, `INV-FOCUS-48`, `INV-RANK-3`, `INV-RANK-4`, `INV-RANK-5`.
+_Includes:_ none.
+
+1. Mid-morning the operator asks the agent to look again. `focus replan` stores a fresh draft over
+   the locked plan: the plan rows stay where they were recorded, the other candidates are ordered
+   afresh, and nothing is proposed, so a bare `ok` changes nothing. A candidate that reached the
+   desk only through a link is not placed among those the operator already started
+   (`INV-FOCUS-13`, `INV-FOCUS-14`, `INV-RANK-3`).
+2. The operator wonders why a ticket is last. `focus explain <key>` answers from the stored rows
+   alone, labels the skip reasons as recomputed now, and writes nothing. A due date more than a week
+   away or one that cannot be read counts as no due date, and each such silent degradation is
+   counted in the inputs the answer reports (`INV-FOCUS-42`, `INV-FOCUS-43`, `INV-RANK-4`,
+   `INV-RANK-5`).
+3. The operator asks about a key the store does not hold: the verb says it is not held and exits `0`.
+   Typing a key stem and pressing tab completes from the store read-only and prints nothing if
+   anything goes wrong (`INV-FOCUS-44`, `INV-FOCUS-48`).
+4. The operator replies `+<bead> -<key> cap=3`. The bead column shows the same words everywhere;
+   the hand-added bead is hydrated only after every other check passed, and a dry run first shows the
+   same echo that the apply then writes. A strike deletes the entity's rows in every period and
+   resets its `focus_selected` annotation. `cap=3` can remove only unfinished rows that were
+   already in the plan (`INV-FOCUS-18`, `INV-FOCUS-29`, `INV-FOCUS-26`, `INV-FOCUS-25`,
+   `INV-FOCUS-21`, `INV-FOCUS-22`).
+5. A claimed bead stays in the plan: claims, defers and merges never remove a row (`INV-FOCUS-22`).
+6. Two tickets turn out to be the same work. `select --merge` records one `focus:merge` link and
+   writes no row, no annotation and no change record; `+<absorbedKey>` removes the link (`INV-FOCUS-28`).
+7. After a crash the annotations disagree with the rows. `select --repair` reads no reply and
+   rewrites each annotation without a row to `none` (`INV-FOCUS-27`).
+
+Extensions:
+
+- 4a. The operator tries a first lock for yesterday after today's plan exists: it is refused with
+  exit `2`, and an empty first lock replaces nothing (`INV-FOCUS-24`).
+
+### `JOURNEY-FOCUS-REFUSALS` — refused calls <!-- uuid: ab8d72ec-6548-4d1d-8719-05170baaa970 -->
+
+**Primary actor:** the planning agent. **Other actors:** the operator. _Requires:_
+`INV-FOCUS-2`, `INV-FOCUS-3`, `INV-FOCUS-4`, `INV-FOCUS-5`, `INV-FOCUS-6`, `INV-FOCUS-9`,
+`INV-FOCUS-10`, `INV-FOCUS-19`, `INV-FOCUS-38`, `INV-FOCUS-39`, `INV-FOCUS-41`, `INV-FOCUS-45`,
+`INV-FOCUS-46`, `INV-FOCUS-47`, `INV-FOCUS-34`. _Includes:_ none.
+
+1. The agent forgets the grammar and reads `focus select --help`: the reply grammar with examples,
+   the exit codes and `--dry-run` are all there, and the identity setting is described as
+   Jira-only (`INV-FOCUS-47`, `INV-FOCUS-46`, `INV-FOCUS-45`).
+2. The agent passes an empty reply, then a reply with two conflicting signs: both exit `2` with one
+   line on stderr naming the problem and the way out, and no selection state changed
+   (`INV-FOCUS-19`, `INV-FOCUS-3`, `INV-FOCUS-4`).
+3. The agent passes `--period week`: a usage error (`INV-FOCUS-2`).
+4. The agent runs a writing verb with yesterday's `--date`: the verb prints
+   `NOTE: writing into period <date>, not today` so a mistyped date is visible (`INV-FOCUS-6`).
+5. The agent pulls into a closed period: exit `20`; into a period with no rows while another holds
+   rows: exit `2` (`INV-FOCUS-34`, `INV-FOCUS-3`).
+6. The agent closes with malformed stdin: exit `2`. A `close --dry-run` writes nothing, not even the
+   period row (`INV-FOCUS-39`, `INV-FOCUS-41`).
+7. The store is on the retired schema: every verb exits `2`, says so and applies nothing
+   (`INV-FOCUS-5`).
+8. The process died between the lock and the finish: the run record row has no exit code and is
+   counted as a total failure; its run id is a ULID, so the runs sort by time (`INV-FOCUS-9`,
+   `INV-FOCUS-10`).
+9. The operator closes a day twice with different summaries: the second attempt is refused with exit
+   `20` and the recorded summary stands (`INV-FOCUS-38`).
+
 ## Shared flags
 
 Every verb takes the same three flags:

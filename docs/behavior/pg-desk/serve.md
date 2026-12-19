@@ -11,6 +11,125 @@ port move to `9818` as the primary is out of scope for this doc set (see "Out of
 `serve` reads the store only and reloads its config on `SIGHUP`. It MUST NOT block a request on
 the pipeline; it only ever reads committed rows.
 
+## Stories
+
+The actors are the operator, who looks at the menu bar and the dashboard; an agent, which reads one
+item or its links to act on it; and the metrics and alerting stack that scrapes `serve` and tells the
+operator when the pipeline is unhealthy.
+
+- **`STORY-SERVE-ATTENTION`** <!-- uuid: abd6b971-cd2a-4cdc-9662-5bd63cb79754 --> — As the operator, I want the menu bar and the dashboard to show the same
+  list of what needs me, computed by one pure evaluator, and never to show an empty list when the
+  evaluation could not run, so I can trust that no row is missing and no two views disagree. _(→
+  `JOURNEY-SERVE-LOOK`; `INV-ATTNEVAL-1`, `INV-ATTNEVAL-2`, `INV-ATTNEVAL-3`, `INV-ATTNEVAL-4`,
+  `INV-ATTNEVAL-5`, `INV-ATTNEVAL-6`, `INV-ATTNEVAL-7`.)_
+- **`STORY-SERVE-ITEM`** <!-- uuid: f16347d0-af20-41f5-b5f8-fcfa85d3de2f --> — As the operator or an agent, I want to open one item and see its facts, its
+  links in both directions and its CI, and to look up the links of any item without side effects, so
+  that looking never changes anything and a failed lookup never reads as "nothing pending". _(→
+  `JOURNEY-SERVE-LOOK`; `INV-SHOW-1`, `INV-SHOW-2`, `INV-SHOW-3`, `INV-SHOW-4`, `INV-SHOW-5`,
+  `INV-SHOW-6`, `INV-SHOW-7`, `INV-SHOW-8`, `INV-LINKS-1`, `INV-LINKS-2`, `INV-LINKS-3`,
+  `INV-LINKS-4`.)_
+- **`STORY-SERVE-FRESH`** <!-- uuid: 086f4446-957e-4904-8c9b-984d467def0b --> — As the operator, I want to know how old the data behind each source is, as
+  the time of the last successful fetch from the origin, and to have a source with no success read as
+  stale, so a quiet dashboard cannot be a dead one. _(→ `JOURNEY-SERVE-LOOK`; `INV-FRESH-1`,
+  `INV-FRESH-2`, `INV-FRESH-3`, `INV-FRESH-4`, `INV-FRESH-5`, `INV-FRESH-6`, `INV-FRESH-7`.)_
+- **`STORY-SERVE-DECLUTTER`** <!-- uuid: c1c6896f-e962-4a72-b0ac-631aa861b73d --> — As the operator, I want to hide or park an item, force a review or mark
+  work in progress, with the change recorded exactly once and with only the output that helps, so the
+  list shows what needs me and nothing is silently lost. _(→ `JOURNEY-SERVE-DECLUTTER`;
+  `INV-ANNOTATE-1`, `INV-ANNOTATE-2`, `INV-ANNOTATE-3`, `INV-HIDE-1`.)_
+- **`STORY-SERVE-ALERTS`** <!-- uuid: 026dfe67-1552-4e78-a07e-a1ed8ce61a46 --> — As the operator, I want the pull request lane, the ingest and the watched
+  sources to be measured on every scrape and to alert only when something is really wrong, never
+  from a missing or failed read, so the alerts mean what they say. _(→ `JOURNEY-SERVE-ALERTS`;
+  `INV-SERVE-1`, `INV-SERVE-2`, `INV-SERVE-3`, `INV-SERVE-4`, `INV-SERVE-5`, `INV-SERVE-6`,
+  `INV-SERVE-7`, `INV-SERVE-8`, `INV-SERVE-9`, `INV-CONFIG-10`, `INV-STORE-10`, `INV-STORE-11`,
+  `INV-STORE-12`, `INV-OPERATOR-9`, `INV-OPERATOR-10`, `INV-OPERATOR-11`.)_
+
+## Journeys
+
+### `JOURNEY-SERVE-LOOK` — see what needs me, open it, know how old it is <!-- uuid: db4b2d51-7418-410f-ac8b-ad020d6268a9 -->
+
+**Primary actor:** the operator. **Other actors:** an agent. _Requires:_ `INV-ATTNEVAL-1`,
+`INV-ATTNEVAL-2`, `INV-ATTNEVAL-3`, `INV-ATTNEVAL-4`, `INV-ATTNEVAL-5`, `INV-ATTNEVAL-6`,
+`INV-ATTNEVAL-7`, `INV-FRESH-1`, `INV-FRESH-4`, `INV-FRESH-5`, `INV-FRESH-6`, `INV-LINKS-1`,
+`INV-LINKS-2`, `INV-LINKS-3`, `INV-LINKS-4`, `INV-SHOW-1`, `INV-SHOW-2`, `INV-SHOW-4`,
+`INV-SHOW-5`, `INV-SHOW-6`, `INV-SHOW-8`. _Includes:_ none.
+
+1. The operator glances at the menu bar: the plugin asks the evaluator for the entities that need
+   them. Each entity yields at most one item, and nothing is written or fetched; the same store and
+   clock always give the same list (`INV-ATTNEVAL-1`, `INV-ATTNEVAL-3`, `INV-ATTNEVAL-7`).
+2. The operator opens the dashboard: the `attention` groups are the same call, so they match the
+   menu bar. A rule whose facts are missing raises nothing; an unreadable store is an error, never an
+   empty list (`INV-ATTNEVAL-2`, `INV-ATTNEVAL-6`).
+3. A pull request they expected is missing. `pg-desk attention explain` names the rule or the
+   annotation that suppressed it (`INV-ATTNEVAL-4`).
+4. The dashboard shows each source's age. A source with no recorded success is `stale` with a null
+   age, and an abandoned ledger row does not make a healthy backend stale. A dead scheduler shows as
+   a stale dashboard, a separate signal from the data age (`INV-FRESH-1`, `INV-FRESH-4`,
+   `INV-FRESH-6`, `INV-FRESH-5`).
+5. The operator opens a pull request: `pg-desk pr show 7` prints its facts, its links (each link
+   also appears in the other entity's view), its CI as stored data and its review as `unknown` if
+   the lookup failed. Nothing is written and no network call is made (`INV-SHOW-1`, `INV-SHOW-2`,
+   `INV-SHOW-5`, `INV-SHOW-6`).
+6. An agent that needs the clickable links for a row asks `pg-desk links pr:7`: only plain web links
+   are returned, a failing build links exactly the runs the dashboard counts as failed, and an
+   unknown ref answers `known: false` with exit `0` (`INV-LINKS-1`, `INV-LINKS-2`, `INV-LINKS-3`,
+   `INV-LINKS-4`).
+
+Extensions:
+
+- 2a. The store is not on schema 2: the evaluator refuses with the retired-schema error and
+  `attention` is `null` with the reason (`INV-ATTNEVAL-5`).
+- 5a. The operator asks for `--refresh` and the refresh fails: the stored view is still printed,
+  marked stale, before a non-zero exit (`INV-SHOW-4`).
+- 5b. The row was never hydrated: the human output ends with the one line telling the operator to
+  refresh it (`INV-SHOW-8`).
+
+### `JOURNEY-SERVE-DECLUTTER` — hide it, park it, force a review <!-- uuid: 7436138c-483c-4c14-91c2-ee8208ceeaa8 -->
+
+**Primary actor:** the operator. **Other actors:** the decider. _Requires:_ `INV-ANNOTATE-1`,
+`INV-ANNOTATE-2`, `INV-ANNOTATE-3`, `INV-HIDE-1`, `INV-ATTNEVAL-4`. _Includes:_ none.
+
+1. The operator hides a pull request they will not review: `pg-desk pr hide 7`. One
+   `annotation_changed` record is written in the same transaction as the annotation. Hiding it again
+   writes nothing. The output says that beads already open for the pull request stay open and
+   claimable, and prints no instruction to run the decider by hand (`INV-ANNOTATE-1`, `INV-HIDE-1`).
+2. The item disappears from the menu bar; `attention explain` still names the annotation that
+   suppresses it (`INV-ATTNEVAL-4`).
+3. The operator marks another as work in progress; the command prints nothing (`INV-HIDE-1`).
+4. The operator forces a review with `pr force-review`: setting the flag consumes nothing; only
+   `--clear` consumes it (`INV-ANNOTATE-3`).
+5. A script writes the focus annotation with a bad date: the write is rejected and nothing is
+   written; the word `none` and a calendar date are the only accepted values (`INV-ANNOTATE-2`).
+
+### `JOURNEY-SERVE-ALERTS` — the pipeline is unhealthy <!-- uuid: 3b1f0cd9-d822-4805-aae9-7eb23a3e653e -->
+
+**Primary actor:** the operator. **Other actors:** the metrics and alerting stack, the pull request
+lane. _Requires:_ `INV-CONFIG-10`, `INV-OPERATOR-9`, `INV-OPERATOR-10`, `INV-OPERATOR-11`,
+`INV-SERVE-1`, `INV-SERVE-2`, `INV-SERVE-3`, `INV-SERVE-4`, `INV-SERVE-5`, `INV-SERVE-6`,
+`INV-SERVE-7`, `INV-SERVE-8`, `INV-SERVE-9`, `INV-STORE-10`, `INV-STORE-11`, `INV-STORE-12`.
+_Includes:_ none.
+
+1. The lane is configured with a mode the system does not know: it reads as `off` and the load does
+   not fail (`INV-CONFIG-10`). Each scrape emits the lane mode (`1` on the configured one) and, at
+   schema 2, every lane family with a value, `0` before any run; a failed read has no series at
+   all, never `0` (`INV-SERVE-1`, `INV-SERVE-2`).
+2. A lane run is recorded: its counters are incremented inside SQLite so concurrent writers lose no
+   increment, and the lane-level mode and flip time are written only by a run whose mode equals the
+   configured one (`INV-STORE-10`, `INV-STORE-11`, `INV-STORE-12`).
+3. `status` and `doctor` print the live lane line from the stored state; an unreadable store is never
+   reported as zeros. An unminted selection that is red until the lane flips carries a tag saying so
+   and is still a gate (`INV-OPERATOR-9`, `INV-OPERATOR-11`). A lane document with an unknown member
+   is rejected without a write (`INV-OPERATOR-10`).
+4. A decider run fails to authenticate: the hard-failure rule fires at the first increase, with no
+   hold. While the router is paused, or the lane is not in `apply` mode, the pending and stale-anchor
+   rules stay quiet (`INV-SERVE-6`, `INV-SERVE-5`, `INV-SERVE-3`).
+5. The open-anchor figures count a hidden pull request only as hidden (`INV-SERVE-4`).
+6. A row sits in the failed-ingest table for over half an hour: the ingest alert fires, clears when
+   the table empties, and stays quiet while pg-desk itself is down (`INV-SERVE-8`). An issue of a
+   watched query that is still unmarked after two polls, or a source not observed for a day, alerts
+   the same way (`INV-SERVE-9`).
+7. A pull request series never makes the sweep-bound or the listing-degraded alert fire; those read
+   issue and thread series only (`INV-SERVE-7`).
+
 ## Behavior
 
 `serve` MUST return `503` until the store has at least one interpretation. Once it has one, it
