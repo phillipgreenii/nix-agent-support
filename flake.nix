@@ -14510,9 +14510,11 @@
                     nativeBuildInputs = [
                       pkgs.jq
                       pkgs.coreutils
+                      pkgs.claude-extended-tool-approver
                     ];
                     configuredPkg = r.artifacts.package;
                     xdgFile = r.artifacts.xdgFile;
+                    reclaimArgvJson = builtins.toJSON r.reclaimArgv;
                   }
                   ''
                     ${lib.optionalString (r.failures != [ ]) ''
@@ -14539,6 +14541,21 @@
                       | (keys | sort) == (["agent","argv","confirm","destructive","env","id","label","passEnv","requires_interactive"])
                       and .env == {} and .requires_interactive == true' "$f" >/dev/null \
                       || { cat "$f" >&2; echo "apply entry shape wrong" >&2; exit 1; }
+                    # The reclaimer's evaluated argv through the REAL approver hook: the dry run
+                    # (executable written as its bare name, as an agent types it) is approved by
+                    # the existing pg-disk-reclaimer rule; the apply is not, and is human_only.
+                    export HOME="$PWD/home" XDG_CONFIG_HOME="$PWD/xdg" XDG_DATA_HOME="$PWD/data" XDG_STATE_HOME="$PWD/state"
+                    mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
+                    verdict() {
+                      jq -nc --arg c "$1" --arg d "$PWD" '{session_id:"s",cwd:$d,tool_name:"Bash",tool_input:{command:$c},permission_mode:"auto",hook_event_name:"PreToolUse",tool_use_id:"t"}'                         | claude-extended-tool-approver 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "none"'
+                    }
+                    bare() { echo "$reclaimArgvJson" | jq -r ".$1 | .[1:] | map(@sh) | join(\" \")"; }
+                    dry="pg-disk-reclaimer $(bare dryRun)"
+                    apply="pg-disk-reclaimer $(bare apply)"
+                    [ "$(verdict "$dry")" = allow ] || { echo "dry run not approved: $dry -> $(verdict "$dry")" >&2; exit 1; }
+                    [ "$(verdict "$apply")" != allow ] || { echo "apply approved: $apply" >&2; exit 1; }
+                    [ "$(echo "$reclaimArgvJson" | jq -r .applyAgent)" = human_only ] || { echo "apply not human_only" >&2; exit 1; }
+                    echo "$apply" | grep -q -- '--apply' || { echo "apply argv lacks --apply: $apply" >&2; exit 1; }
                     touch $out
                   '';
 
@@ -14564,6 +14581,7 @@
                     PGAA_NEWER_SCHEMA = r.newerSchema;
                     PGAA_NO_REGISTRY = r.noRegistry;
                     PGAA_BASE = r.base;
+                    PGAA_RECLAIM_PIN = r.reclaimPin;
                   }
                   ''
                     ${lib.optionalString (r.failedAssertions != [ ]) ''

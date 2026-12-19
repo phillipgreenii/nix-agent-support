@@ -63,14 +63,52 @@ let
     printf '%s\0' "$@" > "$NOTIFY_LOG_DIR/call.$n"
   '';
 
+  # The reclaimer module's own stubs (it is evaluated here with its real attention
+  # contribution) and a fake reclaimer that prints the registry path it resolved.
+  reclaimerStubs =
+    { lib, ... }:
+    {
+      options = {
+        programs.tldr = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+          };
+          customPages = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        home.homeDirectory = lib.mkOption {
+          type = lib.types.str;
+          default = "/example/home";
+        };
+      };
+    };
+  fakeReclaimer = pkgs.writeShellScriptBin "pg-disk-reclaimer" ''
+    echo "FAKE-RECLAIMER args: $*"
+    reg="''${XDG_CONFIG_HOME:-$HOME/.config}/pg-disk-reclaimer/registry.json"
+    echo "REGISTRY-PATH=$reg"
+    echo "REGISTRY-IDS=$(${pkgs.jq}/bin/jq -r 'map(.id) | join(",")' "$reg")"
+  '';
+
   evalWith =
     mods:
     (lib.evalModules {
-      specialArgs = { inherit pkgs; };
+      specialArgs = {
+        inherit pkgs;
+        osConfig = null;
+      };
       modules = [
         stubs
+        reclaimerStubs
         ../home/programs/pg-attention-actions/default.nix
+        ../home/programs/pg-disk-reclaimer/default.nix
         {
+          phillipgreenii.programs.pg-disk-reclaimer = {
+            enable = true;
+            package = fakeReclaimer;
+          };
           phillipgreenii.programs.pg-attention-actions = {
             enable = true;
             notifier = "${notifier}";
@@ -119,6 +157,10 @@ in
 {
   failedAssertions = lib.filter (a: !a.assertion) cfg.assertions;
   inherit configured;
+  # The registry directory the reclaim actions pin (a store path), and a store path
+  # to read the shipped registry's ids from.
+  reclaimPin =
+    cfg.phillipgreenii.programs.pg-attention-actions.actions.disk-reclaim-dry-run.env.XDG_CONFIG_HOME;
   # Registry variants beside a copy of the same binary.
   badJson = variant "bad-json" "echo '{not json' > $out/share/pg-attention-actions/actions.json";
   newerSchema = variant "newer-schema" ''

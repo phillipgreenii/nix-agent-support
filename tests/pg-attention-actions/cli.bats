@@ -5,7 +5,8 @@
 # configures it: the registry trust anchor, the degraded-registry rows, the hostile
 # ambient environment, and run --notify. The fixtures (tests/pg-attention-actions-cli.nix)
 # pass these paths: PGAA_CONFIGURED, PGAA_BAD_JSON, PGAA_NEWER_SCHEMA, PGAA_NO_REGISTRY,
-# PGAA_BASE (each a store package with bin/pg-attention-actions).
+# PGAA_BASE (each a store package with bin/pg-attention-actions), PGAA_RECLAIM_PIN (the
+# store directory the reclaimer actions pin as XDG_CONFIG_HOME).
 
 bats_require_minimum_version 1.5.0
 
@@ -135,6 +136,19 @@ ALLOWLIST="FIXED_VAR HOME LANG LOGNAME PATH TMPDIR USER XDG_CACHE_HOME XDG_CONFI
   [[ $names == *PASSED_VAR* ]]
   [[ $names != *UNLISTED_VAR* && $names != *LD_PRELOAD* && $names != *PGDR_NOW_CMD* && $names != *DYLD_LIBRARY_PATH* ]]
   [ "$(printf '%s\n' "$names" | grep -vx PASSED_VAR)" = "$(printf '%s\n' $ALLOWLIST | sort)" ]
+}
+
+@test "the reclaimer dry-run action reads the pinned registry, not one under a hostile HOME" {
+  : "${PGAA_RECLAIM_PIN:?}"
+  mkdir -p "$HOME/.config/pg-disk-reclaimer"
+  printf '[{"id":"hostile-item"}]\n' >"$HOME/.config/pg-disk-reclaimer/registry.json"
+  export XDG_CONFIG_HOME="$HOME/.config"
+  run "$CLI" run disk-reclaim-dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"FAKE-RECLAIMER args: reclaim --aggressiveness"* ]]
+  [[ $output == *"REGISTRY-PATH=$PGAA_RECLAIM_PIN/pg-disk-reclaimer/registry.json"* ]]
+  [[ $output == *"REGISTRY-IDS="*library-caches* ]]
+  [[ $output != *hostile-item* && $output != *"$HOME"* ]]
 }
 
 @test "--human inside a Claude Code session is refused" {

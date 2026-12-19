@@ -318,6 +318,128 @@ let
   # `null`. Applies to the item level only: variants carry no optional fields.
   dropNullFields = lib.filterAttrs (_name: value: value != null);
   renderedRegistryEntries = map dropNullFields cfg.registryEntries;
+
+  registryFile =
+    (pkgs.formats.json { }).generate "pg-disk-reclaimer-registry.json"
+      renderedRegistryEntries;
+  telemetryFile = tomlFormat.generate "pg-disk-reclaimer-telemetry.toml" (
+    {
+      enabled = true;
+    }
+    // lib.optionalAttrs (cfg.telemetry.spoolDir != null) { spool_dir = cfg.telemetry.spoolDir; }
+  );
+
+  # The reclaimer reads its registry from ${XDG_CONFIG_HOME:-$HOME/.config}/pg-disk-reclaimer
+  # and has no registry flag, and the registry names the commands a run executes. An
+  # attention action therefore runs it with XDG_CONFIG_HOME pointing at this store
+  # directory (the same rendered files this module installs), so a user-writable file
+  # under the caller's home cannot decide what an allowed dry run executes or what the
+  # operator's apply click deletes.
+  configPin = pkgs.linkFarm "pg-disk-reclaimer-pinned-config" (
+    [
+      {
+        name = "pg-disk-reclaimer/registry.json";
+        path = registryFile;
+      }
+    ]
+    ++ lib.optional cfg.telemetry.enable {
+      name = "pg-disk-reclaimer/telemetry.toml";
+      path = telemetryFile;
+    }
+  );
+
+  # Attention-item actions (the low-disk example). Defined only when the registry
+  # module is declared: defining an undeclared option fails evaluation even under
+  # mkIf false, and tests evaluate this module without the actions module.
+  hasAttentionActions = options.phillipgreenii.programs ? pg-attention-actions;
+  aa = cfg.attentionActions;
+  reclaimerBin = "${cfg.package}/bin/pg-disk-reclaimer";
+  actionsOf = config.phillipgreenii.programs.pg-attention-actions.actions;
+
+  # Selection facts for one reclaim argv: its verb flags, aggressiveness ceiling and item ids.
+  parseReclaim =
+    argv:
+    let
+      rest = lib.drop 1 argv;
+      isReclaim = rest != [ ] && lib.head rest == "reclaim";
+      args = lib.drop 1 rest;
+      levelIdx = lib.filter (i: lib.elemAt args i == "--aggressiveness") (
+        lib.range 0 (lib.length args - 1)
+      );
+      levelAt = if levelIdx == [ ] then null else lib.head levelIdx;
+      level = if levelAt == null then null else lib.toIntBase10 (lib.elemAt args (levelAt + 1));
+      ids = lib.filter (a: !(lib.hasPrefix "-" a)) (
+        lib.imap0 (i: a: if levelAt != null && i == levelAt + 1 then "--" else a) args
+      );
+    in
+    {
+      inherit isReclaim level ids;
+      apply = lib.elem "--apply" args;
+    };
+
+  registryIds = map (e: e.id) cfg.registryEntries;
+
+  # True when some selected item has a variant at level 4 or 5 within the ceiling:
+  # under --apply the tool then asks its own confirmation on the terminal.
+  selectionAsks =
+    p:
+    lib.any (
+      e:
+      lib.elem e.id p.ids && lib.any (v: v.aggressiveness >= 4 && v.aggressiveness <= p.level) e.variants
+    ) cfg.registryEntries;
+
+  reclaimArgv =
+    extra:
+    [
+      reclaimerBin
+      "reclaim"
+      "--aggressiveness"
+      (toString aa.aggressiveness)
+    ]
+    ++ extra
+    ++ aa.itemIds;
+  applyAsks = selectionAsks {
+    level = aa.aggressiveness;
+    ids = aa.itemIds;
+  };
+
+  # Every entry whose argv[0] is this module's reclaimer binary, wherever defined.
+  reclaimEntries = lib.filterAttrs (
+    _: a: (parseReclaim a.argv).isReclaim && lib.head a.argv == reclaimerBin
+  ) actionsOf;
+
+  reclaimAssertions = lib.concatLists (
+    lib.mapAttrsToList (
+      id: a:
+      let
+        p = parseReclaim a.argv;
+        where = "pg-disk-reclaimer attention action '${id}'";
+        missing = lib.filter (i: !(lib.elem i registryIds)) p.ids;
+      in
+      [
+        {
+          assertion = missing == [ ];
+          message = "${where}: argv names item ids absent from the reclaimer registry: ${lib.concatStringsSep ", " missing}";
+        }
+        {
+          assertion = (a.env.XDG_CONFIG_HOME or null) == "${configPin}";
+          message = "${where}: env.XDG_CONFIG_HOME MUST be the store directory holding this module's rendered registry (${configPin}), so a user-writable registry cannot decide what the action executes";
+        }
+        {
+          assertion = !p.apply || a.agent == "human_only";
+          message = "${where}: a reclaim --apply entry MUST be agent = human_only (agents run only a dry run)";
+        }
+        {
+          assertion = !p.apply || p.level == null || !(selectionAsks p) || a.requires_interactive;
+          message = "${where}: --apply with a level 4 or 5 variant within --aggressiveness ${toString p.level} asks its own confirmation on the terminal, so the entry MUST set requires_interactive = true";
+        }
+        {
+          assertion = !p.apply || p.level == null || selectionAsks p || a.confirm;
+          message = "${where}: --apply with no level 4 or 5 variant selected never asks, so the entry MUST set confirm = true";
+        }
+      ]
+    ) reclaimEntries
+  );
 in
 {
   options.phillipgreenii.programs.pg-disk-reclaimer = {
@@ -612,6 +734,44 @@ in
       };
     };
 
+    attentionActions = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.growerEntries.enable;
+        defaultText = lib.literalMD "`growerEntries.enable` (the default item ids are the grower entries)";
+        description = ''
+          Contribute the low-disk attention actions to the pg-attention-actions
+          registry when that module is declared: `disk-reclaim-dry-run` (an agent
+          MAY run it) and `disk-reclaim-apply` (human only), and a rule offering
+          both next to the host disk alerts. Both pin the reclaimer's registry to
+          this module's rendered copy in the store.
+        '';
+      };
+      itemIds = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "pg2-scratch-caches"
+          "library-caches"
+          "treefmt-eval-cache"
+        ];
+        description = ''
+          Registry item ids the actions select. Each MUST exist in the merged
+          registry (asserted), because the agent-run dry run is approved only with
+          explicit ids.
+        '';
+      };
+      aggressiveness = lib.mkOption {
+        type = lib.types.ints.between 0 5;
+        default = 2;
+        description = ''
+          The `--aggressiveness` ceiling both actions pass. The apply entry is
+          interactive when the selection holds a level 4 or 5 variant within it
+          (the tool then asks its own confirmation), and confirms in the menubar
+          otherwise.
+        '';
+      };
+    };
+
     # bead pg2-9lfsj: build-time aggregation option for the tool's registry,
     # mirroring the private work-deployment repo's `services.localProxy.registrations`
     # precedent (structured submodule data, no ordering requirement, so plain
@@ -809,20 +969,11 @@ in
       # hand-authored per-consumer (the private work-deployment repo's machine config);
       # every consumer now gets this materialization for free just by setting
       # `enable` and appending to `registryEntries`.
-      xdg.configFile."pg-disk-reclaimer/registry.json".source =
-        (pkgs.formats.json { }).generate "pg-disk-reclaimer-registry.json"
-          renderedRegistryEntries;
+      xdg.configFile."pg-disk-reclaimer/registry.json".source = registryFile;
     })
 
     (lib.mkIf (cfg.enable && cfg.telemetry.enable) {
-      xdg.configFile."pg-disk-reclaimer/telemetry.toml".source =
-        tomlFormat.generate "pg-disk-reclaimer-telemetry.toml"
-          (
-            {
-              enabled = true;
-            }
-            // lib.optionalAttrs (cfg.telemetry.spoolDir != null) { spool_dir = cfg.telemetry.spoolDir; }
-          );
+      xdg.configFile."pg-disk-reclaimer/telemetry.toml".source = telemetryFile;
     })
 
     {
@@ -853,6 +1004,51 @@ in
         }
       ];
     })
+
+    (lib.optionalAttrs hasAttentionActions (
+      lib.mkIf (cfg.enable && aa.enable) {
+        assertions = reclaimAssertions;
+        phillipgreenii.programs.pg-attention-actions = {
+          actions = {
+            disk-reclaim-dry-run = {
+              label = "Preview disk reclaim (dry run)";
+              description = "pg-disk-reclaimer reclaim --aggressiveness ${toString aa.aggressiveness} ${lib.concatStringsSep " " aa.itemIds}: sizes what a reclaim would free; deletes nothing.";
+              argv = reclaimArgv [ ];
+              agent = "allowed";
+              timeout_seconds = 540;
+              env.XDG_CONFIG_HOME = "${configPin}";
+            };
+            disk-reclaim-apply = {
+              label = "Reclaim disk space";
+              description = "pg-disk-reclaimer reclaim --aggressiveness ${toString aa.aggressiveness} --apply ${lib.concatStringsSep " " aa.itemIds}: deletes what the selected registry items select. Human only.";
+              argv = reclaimArgv [ "--apply" ];
+              agent = "human_only";
+              destructive = true;
+              requires_interactive = applyAsks;
+              confirm = !applyAsks;
+              # An interactive action has no timeout; a confirmed one gets a generous
+              # ceiling because the deletion itself can run long.
+              timeout_seconds = if applyAsks then null else 1800;
+              env.XDG_CONFIG_HOME = "${configPin}";
+            };
+          };
+          rules = [
+            {
+              source = "pg-connector-alert-alertmanager";
+              type = "alert";
+              match_keys = [
+                "host-disk-low"
+                "host-disk-early-warning"
+              ];
+              action_ids = [
+                "disk-reclaim-dry-run"
+                "disk-reclaim-apply"
+              ];
+            }
+          ];
+        };
+      }
+    ))
 
     # LaunchAgent registration via the HM-scoped launchdServices registry (the
     # tmp-sweep pattern): gated on the flag and the platform at ENTRY level (mkIf)

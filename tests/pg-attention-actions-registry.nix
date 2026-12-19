@@ -77,23 +77,25 @@ let
 
   failedAssertions = c: lib.filter (a: !a.assertion) c.assertions;
   # Forcing the rendered attrs forces every option value, so a type error throws here.
-  probe =
-    mods:
+  probeIn =
+    ev: mods:
     builtins.tryEval (
       let
-        c = evalWith mods;
+        c = ev mods;
       in
       builtins.deepSeq c.phillipgreenii.programs.pg-attention-actions.rendered {
         failed = failedAssertions c;
         inherit (c) warnings;
       }
     );
-  accepted =
-    mods:
+  acceptedIn =
+    ev: mods:
     let
-      p = probe mods;
+      p = probeIn ev mods;
     in
     p.success && p.value.failed == [ ];
+  probe = probeIn evalWith;
+  accepted = acceptedIn evalWith;
   rejected = mods: !(accepted mods);
   warns =
     mods:
@@ -112,6 +114,92 @@ let
     (act "example" (base // { inherit argv; }))
     { phillipgreenii.programs.pg-attention-actions.extraForbiddenArgs = extraArgs; }
   ];
+
+  # The reclaimer module evaluated together with the registry module, the way a
+  # home configuration holds both (its own stubs: tldr and the home directory).
+  reclaimerStubs =
+    { lib, ... }:
+    {
+      options = {
+        programs.tldr = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+          };
+          customPages = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        };
+        home.homeDirectory = lib.mkOption {
+          type = lib.types.str;
+          default = "/example/home";
+        };
+      };
+    };
+  reclaimerPath = ../home/programs/pg-disk-reclaimer/default.nix;
+  evalRec =
+    mods:
+    (lib.evalModules {
+      specialArgs = {
+        inherit pkgs;
+        osConfig = null;
+      };
+      modules = [
+        stubs
+        reclaimerStubs
+        modulePath
+        reclaimerPath
+        {
+          phillipgreenii.programs.pg-attention-actions.enable = true;
+          phillipgreenii.programs.pg-disk-reclaimer.enable = true;
+        }
+      ]
+      ++ mods;
+    }).config;
+  recAccepted = acceptedIn evalRec;
+  recRejected = mods: !(recAccepted mods);
+  recQuiet =
+    mods:
+    let
+      p = probeIn evalRec mods;
+    in
+    p.success && p.value.failed == [ ] && p.value.warnings == [ ];
+  recAct = id: a: { phillipgreenii.programs.pg-attention-actions.actions.${id} = a; };
+  force = lib.mkForce;
+  reclaimerBin = "${pkgs.pg-disk-reclaimer}/bin/pg-disk-reclaimer";
+  recBase = evalRec [ ];
+  recActions = recBase.phillipgreenii.programs.pg-attention-actions.actions;
+  # An item with a level 4 variant, to reach the interactive branch.
+  deepItem = {
+    phillipgreenii.programs.pg-disk-reclaimer.registryEntries = [
+      {
+        id = "deep-item";
+        description = "d";
+        path = "~/d";
+        displayCommand = "true";
+        variants = [
+          {
+            aggressiveness = 4;
+            variantDescription = "d";
+            dryRunCommand = "true";
+            removeCommand = "true";
+          }
+        ];
+      }
+    ];
+  };
+  deepSelect = [
+    deepItem
+    {
+      phillipgreenii.programs.pg-disk-reclaimer.attentionActions = {
+        itemIds = [ "deep-item" ];
+        aggressiveness = 4;
+      };
+    }
+  ];
+  # Level 2 selection of an item that exists but whose variants stop at 2.
+  pinOf = recActions.disk-reclaim-dry-run.env.XDG_CONFIG_HOME;
 
   cases = [
     {
@@ -415,6 +503,169 @@ let
         in
         c.home.packages == [ ] && c.xdg.configFile == { };
     }
+    # ---- the reclaimer's contribution (low-disk example) ----
+    {
+      name = "the reclaimer contributes both reclaim entries and the host disk rule, quietly";
+      ok =
+        recQuiet [ ]
+        &&
+          lib.attrNames recActions == [
+            "disk-reclaim-apply"
+            "disk-reclaim-dry-run"
+          ]
+        && recActions.disk-reclaim-dry-run.agent == "allowed"
+        && recActions.disk-reclaim-apply.agent == "human_only"
+        && builtins.length recBase.phillipgreenii.programs.pg-attention-actions.rules == 1;
+    }
+    {
+      name = "the shipped rule lists exactly the two host disk uids with no severity floor";
+      ok =
+        let
+          r = builtins.head recBase.phillipgreenii.programs.pg-attention-actions.rendered.rules;
+        in
+        r == {
+          source = "pg-connector-alert-alertmanager";
+          type = "alert";
+          match_keys = [
+            "host-disk-low"
+            "host-disk-early-warning"
+          ];
+          action_ids = [
+            "disk-reclaim-dry-run"
+            "disk-reclaim-apply"
+          ];
+        };
+    }
+    {
+      name = "the dry run is a bare reclaim with explicit ids and the apply adds only --apply";
+      ok =
+        let
+          dry = recActions.disk-reclaim-dry-run.argv;
+          apply = recActions.disk-reclaim-apply.argv;
+        in
+        builtins.elemAt dry 1 == "reclaim"
+        && !(lib.elem "--apply" dry)
+        && lib.elem "--apply" apply
+        && lib.remove "--apply" apply == dry;
+    }
+    {
+      name = "a level 2 apply entry confirms and is not interactive";
+      ok =
+        recActions.disk-reclaim-apply.confirm
+        && !recActions.disk-reclaim-apply.requires_interactive
+        && recActions.disk-reclaim-apply.timeout_seconds == 1800;
+    }
+    {
+      name = "a level 4 selection makes the apply entry interactive without confirm";
+      ok =
+        let
+          a = (evalRec deepSelect).phillipgreenii.programs.pg-attention-actions.actions.disk-reclaim-apply;
+        in
+        recAccepted deepSelect && a.requires_interactive && !a.confirm;
+    }
+    {
+      name = "an apply entry at level 4 reaching a level 4 variant without requires_interactive fails";
+      ok = recRejected (
+        deepSelect
+        ++ [
+          (recAct "disk-reclaim-apply" {
+            requires_interactive = force false;
+            confirm = force true;
+          })
+        ]
+      );
+    }
+    {
+      name = "a level 2 apply entry without confirm fails";
+      ok = recRejected [ (recAct "disk-reclaim-apply" { confirm = force false; }) ];
+    }
+    {
+      name = "an apply entry marked allowed fails";
+      ok = recRejected [ (recAct "disk-reclaim-apply" { agent = force "allowed"; }) ];
+    }
+    {
+      name = "an item id absent from the reclaimer registry fails";
+      ok = recRejected [
+        { phillipgreenii.programs.pg-disk-reclaimer.attentionActions.itemIds = [ "no-such-item" ]; }
+      ];
+    }
+    {
+      name = "a reclaim entry without the config pin fails";
+      ok = recRejected [
+        (recAct "disk-reclaim-dry-run" { env = force { }; })
+      ];
+    }
+    {
+      name = "a reclaim entry pinned to a user-writable directory fails";
+      ok = recRejected [
+        (recAct "disk-reclaim-apply" { env.XDG_CONFIG_HOME = force "/home/x/.config"; })
+      ];
+    }
+    {
+      name = "a third-party reclaim entry without the pin fails";
+      ok = recRejected [
+        (recAct "my-reclaim" {
+          label = "Mine";
+          argv = [
+            reclaimerBin
+            "reclaim"
+            "--aggressiveness"
+            "1"
+            "library-caches"
+          ];
+          agent = "allowed";
+        })
+      ];
+    }
+    {
+      name = "a third-party reclaim entry carrying the pin is accepted";
+      ok = recAccepted [
+        (recAct "my-reclaim" {
+          label = "Mine";
+          argv = [
+            reclaimerBin
+            "reclaim"
+            "--aggressiveness"
+            "1"
+            "library-caches"
+          ];
+          agent = "allowed";
+          env.XDG_CONFIG_HOME = pinOf;
+        })
+      ];
+    }
+    {
+      name = "the pin is a store directory holding pg-disk-reclaimer/registry.json";
+      ok = lib.hasPrefix "${builtins.storeDir}/" pinOf;
+    }
+    {
+      name = "the reclaimer defines no actions when attentionActions is disabled";
+      ok =
+        (evalRec [
+          { phillipgreenii.programs.pg-disk-reclaimer.attentionActions.enable = false; }
+        ]).phillipgreenii.programs.pg-attention-actions.actions == { };
+    }
+    {
+      name = "the reclaimer module evaluates without the registry module";
+      ok =
+        let
+          c =
+            (lib.evalModules {
+              specialArgs = {
+                inherit pkgs;
+                osConfig = null;
+              };
+              modules = [
+                stubs
+                reclaimerStubs
+                programsStub
+                reclaimerPath
+                { phillipgreenii.programs.pg-disk-reclaimer.enable = true; }
+              ];
+            }).config;
+        in
+        failedAssertions c == [ ];
+    }
   ];
 
   # The artifacts the shell half inspects: a rich enabled configuration.
@@ -459,5 +710,11 @@ in
   artifacts = {
     inherit (richCfg) package;
     xdgFile = rich.xdg.configFile."pg-attention-actions/actions.json".source;
+  };
+  # The reclaimer's evaluated argv, for the CETA grant check in the shell half.
+  reclaimArgv = {
+    dryRun = recActions.disk-reclaim-dry-run.argv;
+    apply = recActions.disk-reclaim-apply.argv;
+    applyAgent = recActions.disk-reclaim-apply.agent;
   };
 }
