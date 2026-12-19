@@ -63,7 +63,7 @@ See the [glossary](glossary.md), [actors](actors.md), [interfaces](interfaces.md
   at the commit I reviewed even though the PR has since moved on, so the comments sit on the lines I
   actually read and a later review of the new head is still seen as needed, and be told plainly
   when the commit I name is not one the PR has. _(→ `USECASE-TARGETED-CALL`; `INV-REVHEAD-1`,
-  `INV-REVHEAD-2`, `INV-REVHEAD-3`, `INV-REVIEW-1`, `INV-ATTR-1`.)_
+  `INV-REVHEAD-2`, `INV-REVHEAD-3`, `INV-REVIEW-1`, `INV-REVIEW-3`, `INV-ATTR-1`.)_
 - **`STORY-CONNECTOR-OP-12`** <!-- uuid: eced1e3e-d6a9-4ff5-9081-24442d63e4e4 --> — poll what changed for a
   query from a backend that decides for itself what changed, receiving every change at least once
   and acknowledging only what I have actually received, and — when that backend's daemon is down —

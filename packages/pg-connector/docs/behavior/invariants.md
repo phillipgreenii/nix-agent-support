@@ -930,6 +930,15 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   attribution mark: a human-visible marker distinguishing it as agent-generated, plus a
   machine-detectable invisible marker used to recognize the backend's own prior posts (dedup and
   identity).
+- **`INV-REVIEW-3`** <!-- uuid: 1a763847-8b40-4500-ba7d-e982207b3503 --> — **A re-review adds to
+  the one pending review.** A review write on a PR where the acting identity already holds a
+  pending review MUST add to that review rather than create a second one, and MUST NOT delete,
+  replace or submit it (submitting stays the separate act `INV-REVIEW-1` describes). Whether a
+  pending review exists MUST be resolved by a fail-closed read: a failed or undetermined read MUST
+  fail the write and MUST NEVER be taken as "no pending review". More than one pending review (a
+  concurrent create, or a person starting one in the code host's web UI) MUST be detected and
+  reported (`extra_pending_reviews`), never repaired by deleting one; the write MUST use the
+  lowest-numbered review.
 
 ## Review head handling
 

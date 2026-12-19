@@ -231,7 +231,7 @@ below skips it as `not matched`. A hidden PR runs no rule, except that `all.clos
 ### `review.head-advanced`
 
 A PR qualifies for review items when it is `mine` or `co-owned` (draft included), or `team` and not a
-draft, and it has a head. Any other PR is skipped as `not matched`. Every review item carries `repo`,
+draft, and it has a head (`INV-REVIEW-2` states the draft half). Any other PR is skipped as `not matched`. Every review item carries `repo`,
 `pr_number`, `head_sha` and `branch` metadata and a title `review-pr: <repo>#<n> @ <short head>`, so
 all of a PR's review items, in any state, are found with one tracker query and no link between them:
 
@@ -555,6 +555,10 @@ and the number held. `thread_activity_mode: "apply"` (the operator's call) lets 
   `head_sha` is not the current head as superseded once an item exists at the current head, MUST
   leave a claimed, deferred or blocked item alone, and MUST NOT reopen a closed review item. A
   refresh or a superseded close MUST NOT rewrite an item that was claimed since the view was read.
+- **INV-REVIEW-2.** <!-- uuid: c8e0f2dd-e254-4c50-a1d0-a493c14ca57e --> A draft PR MUST get a `review-pr` item only when it is `mine` or
+  `co-owned`; a draft PR of any other relationship MUST NOT get one until it leaves draft. The
+  determination MUST read the PR's draft state from the view and MUST NOT read the `wip`
+  annotation: `wip` never changes what is created.
 - **INV-DECIDER-30.** <!-- uuid: 9e18d7d6-f9f2-40cb-9e17-a46c52fda384 --> A work item that matches neither by `node_id` nor by title shape is
   unadoptable, and its disposition MUST be ADOPT or CLOSE; it MUST NOT be left alone.
 - **INV-DECIDER-31.** <!-- uuid: 212b3917-157b-4c58-bbb7-54fd4b0fc34d --> A merged or closed PR MUST have every open `review-pr` item of it closed, a
