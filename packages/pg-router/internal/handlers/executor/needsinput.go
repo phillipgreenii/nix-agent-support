@@ -88,7 +88,12 @@ type needsInputStalled struct {
 	released bool
 	// escalated: the release also added human (the second consecutive strike).
 	escalated bool
+	// request is the id of the support-request the stop filed, reused or handed
+	// up ("" when none).
+	request string
 }
+
+func (e *needsInputStalled) stopRequest() string { return e.request }
 
 func (e *needsInputStalled) Error() string {
 	switch {
@@ -279,7 +284,38 @@ func (r *ccpoolRun) stallClear(ctx context.Context, d DispatchContext, name stri
 		// A role with on_failure = escalate hands the bead to the escalation-triager
 		// (escalated label, findings comment, release): only the triager adds human.
 		esc := cc.OnFailure == roles.Escalate
-		if iss.HasLabel(drainStallLabel) {
+		if iss.HasLabel(drainStallLabel) && filesRequests(cc) {
+			// Second consecutive stall under support-request: ONE request (cause
+			// needs-input-stall), then the release of the role's own claim after the
+			// read-back. The park note is the request's evidence, so the filing stop
+			// writes none; a labeled work bead, a tracker without the type and a
+			// failed filing keep today's park note and the human-and-release update.
+			out, _ := r.fileStop(ctx, d, name, stopSpec{
+				cause: beads.CauseNeedsInputStall,
+				content: r.stopContent(ctx, d, name, fmt.Sprintf(
+					"- the session sat in needs_input for %s without a person (the bound is %s); the handler sent Escape, then closed the session\n"+
+						"- the previous session on this bead stalled the same way (the bead carried %s)\n"+
+						"- the pending tool call, the permission mode and the role's tool grants are not recorded by the handler\n",
+					quiet.Round(time.Second), st.bound, drainStallLabel)),
+				record: fmt.Sprintf("session %s stalled in needs_input for %s without a person, the second stall in a row; the handler sent Escape, then closed the session (bound %s)",
+					name, quiet.Round(time.Second), st.bound),
+				labelWrite: func(ctx context.Context) error {
+					note := r.parkNote(ctx, d, name,
+						fmt.Sprintf("needs_input stall bound hit twice in a row (bound %s)", st.bound),
+						[]string{
+							fmt.Sprintf("the session sat in needs_input for %s without a person (a permission dialog nobody can answer in an unattended session)", quiet.Round(time.Second)),
+							"the handler sent Escape, then closed the session; the bead already carried " + drainStallLabel + " from the previous stall",
+						}, false)
+					return beads.AddHumanAndUnclaim(ctx, r.deps.BD, beadID, note)
+				},
+				claimStep: func(ctx context.Context, _ beads.Verified) error {
+					return beads.Unclaim(ctx, r.deps.BD, beadID)
+				},
+			})
+			err = claimErrOf(out)
+			res.escalated = reportedEscalation(out)
+			res.request = out.Request
+		} else if iss.HasLabel(drainStallLabel) {
 			// Second consecutive stall of this bead: human and the release in ONE call,
 			// preceded by the park note (bead pg2-78mxs): nothing here is a question
 			// for a person, and the note names the drain worktree the session left.
@@ -303,7 +339,7 @@ func (r *ccpoolRun) stallClear(ctx context.Context, d DispatchContext, name stri
 				"session", name, "bead", beadID, "err", err)
 		}
 		res.released = err == nil
-		if res.released && !res.escalated {
+		if res.released && !res.escalated && !iss.HasLabel(drainStallLabel) {
 			_ = beads.Comment(ctx, r.deps.BD, beadID, fmt.Sprintf(
 				"released: session %s sat in needs_input for %s without a person (a permission dialog nobody can answer in an unattended session); the handler sent Escape, then closed the session (needs_input stall bound %s)",
 				name, quiet.Round(time.Second), st.bound,

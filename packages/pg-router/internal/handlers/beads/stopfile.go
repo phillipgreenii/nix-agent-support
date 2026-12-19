@@ -203,13 +203,15 @@ func FileStop(ctx context.Context, r Runner, in StopInput) (StopOutcome, error) 
 	if iss.Status == "closed" {
 		return StopOutcome{Result: StopClosedBead}, nil
 	}
-	if iss.Type == RequestType {
-		return handUpOutcome(ctx, r, in, iss)
-	}
+	// An unclaimed end on a bead that is no longer open and unassigned writes
+	// nothing, a dispatched support-request included.
 	if in.RequireOpenUnassigned && (iss.Status != "open" || strings.TrimSpace(iss.Assignee) != "") {
 		in.emit("info", EventSkipped, "support request skipped: bead is not open and unassigned",
 			map[string]any{"reason": string(SkipNotOpenUnassigned)})
 		return StopOutcome{Result: StopSkipped, Skip: SkipNotOpenUnassigned}, nil
+	}
+	if iss.Type == RequestType {
+		return handUpOutcome(ctx, r, in, iss)
 	}
 	if hasStopLabel(iss) {
 		out := StopOutcome{Result: StopSkipped, Skip: SkipLabeledWorkBead}

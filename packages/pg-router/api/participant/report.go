@@ -16,7 +16,7 @@ const (
 	Closed        Verb = "closed"
 	HandedBack    Verb = "handed-back"
 	Unclaimed     Verb = "unclaimed"
-	Escalated     Verb = "escalated"     // add-human
+	Escalated     Verb = "escalated"     // a support-request was filed or handed up for the bead (a stop label on the bead in degraded mode)
 	Indeterminate Verb = "indeterminate" // a snapshot read failed
 	// Skipped is a moot precheck outcome accepted and completed without work.
 	Skipped Verb = "skipped"

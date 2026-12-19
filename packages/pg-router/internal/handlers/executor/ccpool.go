@@ -702,6 +702,11 @@ func (r *ccpoolRun) reclaimAbandonedWorktree(ctx context.Context, cc *roles.CCPo
 // peer-held bead (ErrPeerHeld) no verb at all; any other failure went through fail →
 // complete.OnFailure(OnFailure). nil/ctx errors → no verb. (pg2-kj7j, INV-CCH-7)
 func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err error) participant.Report {
+	return withRequestRef(r.waitFailureReport(cc, beadID, err), err)
+}
+
+// waitFailureReport is waitFailureResult before the request reference is added.
+func (r *ccpoolRun) waitFailureReport(cc *roles.CCPoolConfig, beadID string, err error) participant.Report {
 	if err == nil {
 		return participant.Report{}
 	}
@@ -758,6 +763,12 @@ func (r *ccpoolRun) waitFailureResult(cc *roles.CCPoolConfig, beadID string, err
 			return participant.Report{}
 		}
 		res := failureAction(participant.Unclaimed, beadID)
+		if sd != nil && sd.filing {
+			if sd.escalated {
+				res.Actions = append([]participant.Action{{Verb: participant.Escalated, Refs: res.Actions[0].Refs}}, res.Actions...)
+			}
+			return res
+		}
 		if (cc.OnFailure.Action() == roles.AddHuman || cc.OnFailure == roles.Escalate) && (sd == nil || (!sd.exempt && !sd.noStrike)) {
 			res.Actions = append([]participant.Action{{Verb: participant.Escalated, Refs: res.Actions[0].Refs}}, res.Actions...)
 		}
@@ -1941,6 +1952,9 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 				// applies on_failure below.
 				reason := r.closeReason(ctx, name)
 				if externalCloseReasons[reason] {
+					if filesRequests(d.Role.CCPool) {
+						return r.evictedFiling(ctx, d, name, reason)
+					}
 					_ = beads.Comment(ctx, r.deps.BD, d.Item.ID,
 						fmt.Sprintf("released: ccpool closed the session (%s) before the bead completed; retrying", reason))
 					// The claim is the closed session's, usually under another actor's
@@ -2039,8 +2053,32 @@ func beadsDirFor(repoRoot string, cc *roles.CCPoolConfig) string {
 }
 
 func (r *ccpoolRun) fail(ctx context.Context, d DispatchContext, reason string) error {
+	ferr := fmt.Errorf("%s: %s", d.Item.ID, reason)
+	if filesRequests(d.Role.CCPool) {
+		return r.failTimeout(ctx, d, ferr)
+	}
 	_ = complete.OnFailure(ctx, r.deps.BD, d.Role.CCPool.OnFailure, d.Item.ID)
-	return fmt.Errorf("%s: %s", d.Item.ID, reason)
+	return ferr
+}
+
+// failTimeout is case 3 of INV-CCH-46: the wait bound passed with the session
+// possibly alive, so the handler files a support-request (cause session-timeout)
+// and keeps the claim. A dispatched support-request is handed up one rung with
+// the claim kept; a work bead that already carries a stop label, a tracker
+// without the type and a failed filing get the label of before.
+func (r *ccpoolRun) failTimeout(ctx context.Context, d DispatchContext, ferr error) error {
+	name := r.deps.ExternalID
+	maxWait := effectiveMaxWait(r.deps.Cfg, d.Role.CCPool)
+	out, _ := r.fileStop(ctx, d, name, stopSpec{
+		cause:     beads.CauseSessionTimeout,
+		content:   r.waitBoundContent(ctx, d, name, maxWait),
+		record:    fmt.Sprintf("session %s did not complete within %s and may still be running; the claim is kept", name, maxWait),
+		keepClaim: true,
+		labelWrite: func(ctx context.Context) error {
+			return complete.OnFailure(ctx, r.deps.BD, d.Role.CCPool.OnFailure, d.Item.ID)
+		},
+	})
+	return stopErr(ferr, out)
 }
 
 // failDead is fail for a session that is GONE (it exited before completing and
@@ -2072,6 +2110,9 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 	if exempt || gitAuth {
 		action = roles.Unclaim
 	}
+	if filesRequests(d.Role.CCPool) && action == roles.AddHuman {
+		return r.failDeadFiling(ctx, d, name, reason, sig)
+	}
 	note := ""
 	if action == roles.AddHuman || action == roles.Escalate {
 		note = r.parkNote(ctx, d, name, "session died before completing ("+reason+")", r.deathDetail(), action == roles.Escalate)
@@ -2081,6 +2122,36 @@ func (r *ccpoolRun) failDead(ctx context.Context, d DispatchContext, name, reaso
 		r.deathReleaseFailed(d, name, derr)
 	}
 	return &sessionDied{beadID: d.Item.ID, reason: reason, releaseErr: derr, exempt: exempt, noStrike: gitAuth, signature: sig.Signature, cause: r.exitCause(sig.Signature)}
+}
+
+// failDeadFiling is case 2 of INV-CCH-46: a death under the failure action
+// support-request files ONE request (cause session-died) that blocks the bead and
+// releases the claim, guarded, only after the read-back. The park note is the
+// request's evidence, so the filing stop writes none; a labeled work bead, a
+// tracker without the type and a failed filing keep today's park note and the
+// one-update label and release. A failed release keeps death_release_failed and
+// leaves the bead claimed and blocked.
+func (r *ccpoolRun) failDeadFiling(ctx context.Context, d DispatchContext, name, reason string, sig failsig.Result) error {
+	out, _ := r.fileStop(ctx, d, name, stopSpec{
+		cause:   beads.CauseSessionDied,
+		content: r.stopContent(ctx, d, name, leaseNote(d)),
+		record:  fmt.Sprintf("session %s died before completing (%s)", name, reason),
+		labelWrite: func(ctx context.Context) error {
+			note := r.parkNote(ctx, d, name, "session died before completing ("+reason+")", r.deathDetail(), false)
+			return complete.OnDeath(ctx, r.deps.BD, roles.AddHuman, d.Item.ID, note)
+		},
+		claimStep: func(ctx context.Context, _ beads.Verified) error {
+			return beads.UnclaimHeld(ctx, r.deps.BD, d.Item.ID)
+		},
+	})
+	derr := claimErrOf(out)
+	if derr != nil {
+		r.deathReleaseFailed(d, name, derr)
+	}
+	return &sessionDied{
+		beadID: d.Item.ID, reason: reason, releaseErr: derr, signature: sig.Signature,
+		cause: r.exitCause(sig.Signature), filing: true, escalated: reportedEscalation(out), request: out.Request,
+	}
 }
 
 // exitCause renders the exit facts the handler observed as one short string for
@@ -2161,7 +2232,15 @@ type sessionDied struct {
 	// cause is the exit facts (exitCause), appended to the failure text of a
 	// non-exempt death; the text keeps its "<bead>: <reason>" prefix.
 	cause string
+	// filing: the role's failure action is support-request, so escalated (a
+	// request was filed or handed up, or a label was written) and request (its
+	// id, "" when none) say what the stop wrote.
+	filing    bool
+	escalated bool
+	request   string
 }
+
+func (e *sessionDied) stopRequest() string { return e.request }
 
 func (e *sessionDied) Error() string {
 	if e.exempt {
@@ -2199,6 +2278,59 @@ type externallyClosed struct {
 	// then the claim changed hands and nothing was written), nil when it landed.
 	// waitFailureResult reports no unclaim verb for a release that did not land.
 	releaseErr error
+	// request is the id of the support-request the stop filed, reused or handed
+	// up ("" when none).
+	request string
+}
+
+func (e *externallyClosed) stopRequest() string { return e.request }
+
+// evictedFiling is case 6 of INV-CCH-46 for a role whose failure action is
+// support-request. The strike is decided BEFORE the release: the first external
+// close writes the pool-evicted label, then the retry comment and the guarded
+// release (as before, in that order); the second files ONE request (cause
+// pool-eviction) and releases the claim only after the read-back, without the
+// retry comment (the request carries the record). Degraded mode adds human and
+// releases in ONE guarded update, so the label is never written after the
+// release.
+func (r *ccpoolRun) evictedFiling(ctx context.Context, d DispatchContext, name, reason string) error {
+	beadID := d.Item.ID
+	retry := fmt.Sprintf("released: ccpool closed the session (%s) before the bead completed; retrying", reason)
+	already, err := beads.HasLabel(ctx, r.deps.BD, beadID, "pool-evicted")
+	if err != nil || !already {
+		// A first close, or a bd read hiccup (nothing to count against the bead):
+		// the strike label, then the retry comment, then the guarded release.
+		if err == nil {
+			_ = beads.AddLabel(ctx, r.deps.BD, beadID, "pool-evicted")
+		}
+		_ = beads.Comment(ctx, r.deps.BD, beadID, retry)
+		rerr := beads.UnclaimHeld(ctx, r.deps.BD, beadID)
+		if rerr != nil {
+			r.externalReleaseFailed(d, name, reason, rerr)
+		}
+		return fmt.Errorf("%s: %w", beadID, &externallyClosed{reason: reason, releaseErr: rerr})
+	}
+	extra := fmt.Sprintf("- this is the second consecutive external close of the bead's session; this close: %s\n", reason)
+	out, _ := r.fileStop(ctx, d, name, stopSpec{
+		cause:   beads.CausePoolEviction,
+		content: r.stopContent(ctx, d, name, extra),
+		record:  fmt.Sprintf("session %s was closed by ccpool (%s) for the second time in a row before the bead completed", name, reason),
+		labelWrite: func(ctx context.Context) error {
+			// Today's second-close write in one guarded update: the retry comment
+			// is the note, human and the release go together.
+			return beads.AddHumanAndUnclaimHeld(ctx, r.deps.BD, beadID, retry)
+		},
+		claimStep: func(ctx context.Context, _ beads.Verified) error {
+			return beads.UnclaimHeld(ctx, r.deps.BD, beadID)
+		},
+	})
+	rerr := claimErrOf(out)
+	if rerr != nil {
+		r.externalReleaseFailed(d, name, reason, rerr)
+	}
+	return fmt.Errorf("%s: %w", beadID, &externallyClosed{
+		reason: reason, escalated: reportedEscalation(out), releaseErr: rerr, request: out.Request,
+	})
 }
 
 // externalReleaseKind is the eventlog kind of an external close's claim release
@@ -2285,7 +2417,12 @@ type unclaimedEnd struct {
 	escalated bool
 	exempt    bool
 	signature failsig.Signature
+	// request is the id of the support-request the stop filed, reused or handed
+	// up ("" when none).
+	request string
 }
+
+func (e *unclaimedEnd) stopRequest() string { return e.request }
 
 func (e *unclaimedEnd) Error() string {
 	if e.exempt {
@@ -2325,8 +2462,13 @@ func (r *ccpoolRun) unclaimedEndResult(ctx context.Context, d DispatchContext, n
 	sig := r.captureSignature()
 	exempt := unclaimedEndExempt(sig.Signature)
 	escalated := false
+	request := ""
 	if !exempt {
-		escalated = r.escalateUnclaimedEnd(ctx, d.Item.ID)
+		if filesRequests(d.Role.CCPool) {
+			escalated, request = r.unclaimedEndFiling(ctx, d, name)
+		} else {
+			escalated = r.escalateUnclaimedEnd(ctx, d.Item.ID)
+		}
 	}
 	slog.Info("session ended without claiming its bead", "session", name, "bead", d.Item.ID, "escalated", escalated,
 		"exempt", exempt, "failure_signature", string(sig.Signature), "signature_evidence", sig.Evidence)
@@ -2337,7 +2479,34 @@ func (r *ccpoolRun) unclaimedEndResult(ctx context.Context, d DispatchContext, n
 				"failure_signature": string(sig.Signature), "signature_evidence": sig.Evidence,
 			})
 	}
-	return fmt.Errorf("%s: %w", d.Item.ID, &unclaimedEnd{escalated: escalated, exempt: exempt, signature: sig.Signature})
+	return fmt.Errorf("%s: %w", d.Item.ID, &unclaimedEnd{escalated: escalated, exempt: exempt, signature: sig.Signature, request: request})
+}
+
+// unclaimedEndFiling is case 5 of INV-CCH-46 for a role whose failure action is
+// support-request: the first unclaimed end adds drain-unclaimed-end only; the
+// second files ONE request (cause unclaimed-end) when the re-read shows the bead
+// still open and unassigned, and has no claim to release. It reports whether the
+// stop escalated and the request's id ("" when none).
+func (r *ccpoolRun) unclaimedEndFiling(ctx context.Context, d DispatchContext, name string) (escalated bool, request string) {
+	already, err := beads.HasLabel(ctx, r.deps.BD, d.Item.ID, unclaimedEndLabel)
+	if err != nil {
+		return false, "" // can't tell => do nothing this pass; the next unclaimed end retries
+	}
+	if !already {
+		_ = beads.AddLabel(ctx, r.deps.BD, d.Item.ID, unclaimedEndLabel)
+		return false, ""
+	}
+	extra := "- this is the second consecutive end of a session on this bead without it being claimed (the bead carried " + unclaimedEndLabel + " from the first)\n"
+	out, _ := r.fileStop(ctx, d, name, stopSpec{
+		cause:                 beads.CauseUnclaimedEnd,
+		content:               r.stopContent(ctx, d, name, extra),
+		record:                fmt.Sprintf("session %s ended without claiming the bead, for the second time in a row", name),
+		requireOpenUnassigned: true,
+		labelWrite: func(ctx context.Context) error {
+			return beads.AddHuman(ctx, r.deps.BD, d.Item.ID)
+		},
+	})
+	return reportedEscalation(out), out.Request
 }
 
 // unclaimedEndExempt reports whether an unclaimed end with this signature is

@@ -477,4 +477,10 @@ func TestTracker_closeOrReleaseCountsOpenBlockerAsOwnRelease(t *testing.T) {
 	if tr.Done(roles.CloseOrRelease, obs, true, false) {
 		t.Error("the release needs the session to have ended")
 	}
+	// The release a support-request filing leaves behind (the handler's own
+	// stop, filed before the claim is released) is this same bead: open,
+	// unassigned, unlabeled and blocked. It is done, and never an unclaimed end.
+	if got := tr.EndKind(roles.CloseOrRelease, obs, true, relActor); got == EndUnclaimed {
+		t.Errorf("an open, unassigned, unlabeled, blocked bead must never be an unclaimed end, got %v", got)
+	}
 }
