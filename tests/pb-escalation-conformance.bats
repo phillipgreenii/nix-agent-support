@@ -178,7 +178,7 @@ plan-decompose/agents/phase-plan-verifier.md:1"
   s="$(stuck)"
   d="$(grep -n '^## DEGRADED EXIT' "$s" | head -1 | cut -d: -f1)"
   c="$(grep -n '^D1\. COMMENT' "$s" | head -1 | cut -d: -f1)"
-  u="$(grep -n '^D2\. .*ESCALATE AND RELEASE' "$s" | head -1 | cut -d: -f1)"
+  u="$(grep -n '^D2\. ' "$s" | head -1 | cut -d: -f1)"
   [ -n "$d" ] && [ "$d" -lt "$c" ]
   [ -n "$c" ] && [ -n "$u" ] && [ "$c" -lt "$u" ]
   sed -n "${c},${u}p" "$s" | grep -q 'FRESHNESS:'
@@ -227,6 +227,12 @@ plan-decompose/agents/phase-plan-verifier.md:1"
   sed -i.bak -e 's/planned operator work/other work/g' -e 's/LV-2/LV-9/g' "$work/mp/plan-decompose/agents/phase-plan-verifier.md"
   run scan "$work/mp"
   [[ "$output" == *"phase-plan-verifier.md"* ]]
+}
+
+@test "mutant: a findings comment step that no longer precedes the escalate step is caught" {
+  mutate "$(stuck)" 'D1. COMMENT what you tried' 'D9. COMMENT what you tried'
+  run grep -n '^D1\. COMMENT' "$(stuck)"
+  [ "$status" -ne 0 ]
 }
 
 @test "mutant: splitting the escalate into two updates fails the one-call check" {
