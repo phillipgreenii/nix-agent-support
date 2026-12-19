@@ -94,7 +94,7 @@ func TestCheckNoDuplicateKeysRefusesWhatIsNotOneJSONValue(t *testing.T) {
 // A document nested far deeper than the stack of a recursive walk could hold
 // is checked in constant stack and without building a pointer per level.
 func TestCheckNoDuplicateKeysDeepNesting(t *testing.T) {
-	const depth = 200000
+	const depth = 9000
 	doc := strings.Repeat("[", depth) + strings.Repeat("]", depth)
 	if err := jsonstrict.CheckNoDuplicateKeys([]byte(doc)); err != nil {
 		t.Fatalf("deeply nested arrays: %v", err)
@@ -252,4 +252,14 @@ func TestCheckNoDuplicateKeysProperty(t *testing.T) {
 			t.Fatalf("duplicate = key %q at %q, want key %q at %q\n%s", dup.Key, dup.Pointer, key, holder.pointer, broken.String())
 		}
 	})
+}
+
+// A document past encoding/json's nesting cap (10000 levels from Go 1.27) is
+// reported as an error and never as a clean pass that misses a duplicate key.
+func TestCheckNoDuplicateKeysBeyondDecoderDepthCap(t *testing.T) {
+	const depth = 10001
+	doc := strings.Repeat(`{"a":`, depth) + `{"k":1,"k":2}` + strings.Repeat("}", depth)
+	if err := jsonstrict.CheckNoDuplicateKeys([]byte(doc)); err == nil {
+		t.Fatal("CheckNoDuplicateKeys(too deep, with a duplicate key) = nil, want an error")
+	}
 }

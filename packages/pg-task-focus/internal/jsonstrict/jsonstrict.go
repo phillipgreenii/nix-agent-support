@@ -54,7 +54,10 @@ type frame struct {
 // never clashes with the same key at another. It returns a *DuplicateKeyError
 // for such a key. data MUST be exactly one JSON value: anything else is
 // reported as the syntax error it is. The walk is iterative, so the nesting
-// depth of data is not limited by the stack.
+// depth of data is not limited by the stack; it is limited only by
+// encoding/json itself, which from Go 1.27 refuses a document nested deeper
+// than 10000 levels with a syntax error, as the decode that follows the check
+// would.
 func CheckNoDuplicateKeys(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var stack []frame
