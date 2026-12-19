@@ -582,20 +582,16 @@ func reviewScenarios(l *laneRun) {
 		if got.head != sha('a') || !strings.HasSuffix(got.title, " @ "+workitem.ShortHead(sha('a'))) || got.key != item.key {
 			t.Errorf("the claimed item was rewritten under its reviewer: %+v, was %+v", got, item)
 		}
-		if n := len(w.reviews()); n != 1 {
-			t.Errorf("the abandoned refresh left %d review items", n)
-		}
 		for _, l := range w.writes(start) {
 			if strings.HasPrefix(l, "issue update "+item.id) {
 				t.Errorf("the run wrote to the claimed item: %s", l)
 			}
 		}
-		// The next run sees the claimed item at an older head and starts the next
-		// reviewer on the new one.
-		w.apply(id)
+		// The abandoned refresh is decided again inside the same run: the claimed
+		// item stays at its older head and one item is created for the new head.
 		rs := w.reviews()
 		if len(rs) != 2 {
-			t.Fatalf("review items after the next run: %+v, want the claimed one and one for the new head", rs)
+			t.Fatalf("review items after the run: %+v, want the claimed one and one for the new head", rs)
 		}
 		for _, r := range rs {
 			if r.id == item.id {
@@ -605,6 +601,12 @@ func reviewScenarios(l *laneRun) {
 			} else {
 				w.wantReviewAt(r, sha('b'))
 			}
+		}
+		// A further run has nothing left to do.
+		again := w.callCount()
+		w.apply(id)
+		if n := w.creates(again); n != 0 || len(w.reviews()) != 2 {
+			t.Errorf("a further run made %d creates (%d review items)", n, len(w.reviews()))
 		}
 	})
 
