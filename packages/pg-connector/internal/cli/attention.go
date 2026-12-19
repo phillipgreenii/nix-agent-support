@@ -23,11 +23,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/internal/registry"
 
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/attentionactions"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/schema"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-connector/pkg/scriptout"
 	"github.com/spf13/cobra"
@@ -178,6 +182,9 @@ type attentionGroup struct {
 	// winRank caches rankOrMedium(item.Severity) so the comparison loop
 	// below never re-derives it.
 	winRank int
+	// offerIDs accumulates every contributor's resolved action ids in
+	// attention.sources order (de-duplicated when the group is emitted).
+	offerIDs []string
 }
 
 // mergeAttentionItems implements the attention capability's own merge/sort
@@ -208,6 +215,123 @@ type attentionGroup struct {
 // list" is a caller-facing concern, not part of the merge algorithm
 // itself.
 func mergeAttentionItems(perSource map[string][]schema.AttentionItem, sourceOrder []string) []MergedAttentionItem {
+	return mergeAttentionItemsWithActions(perSource, sourceOrder, nil, nil)
+}
+
+// attentionActionsPath is where the aggregator reads the actions registry:
+// ${XDG_CONFIG_HOME:-$HOME/.config}/pg-attention-actions/actions.json.
+func attentionActionsPath(getenv func(string) string) string {
+	base := getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		base = filepath.Join(getenv("HOME"), ".config")
+	}
+	return filepath.Join(base, "pg-attention-actions", "actions.json")
+}
+
+// loadAttentionRegistry reads the registry for the aggregator; a missing,
+// malformed or newer-version file yields nil (no offers) and one stderr line.
+func loadAttentionRegistry(path string, diag io.Writer) *attentionactions.Registry {
+	var logger *slog.Logger
+	if diag != nil {
+		logger = slog.New(slog.NewTextHandler(diag, nil))
+	}
+	res := attentionactions.Load(path, logger)
+	if res.Missing() {
+		return nil
+	}
+	return res.Registry
+}
+
+// ruleMatches reports whether rule applies to item reported by source.
+func ruleMatches(rule attentionactions.Rule, source string, item schema.AttentionItem) bool {
+	if rule.Source != "" && rule.Source != source {
+		return false
+	}
+	if rule.Type != "" && rule.Type != item.Type {
+		return false
+	}
+	if item.MatchKey == "" {
+		return false
+	}
+	found := false
+	for _, k := range rule.MatchKeys {
+		if k == item.MatchKey {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return false
+	}
+	if rule.MinSeverity != "" {
+		floor := schema.Severity(rule.MinSeverity)
+		if !floor.IsValid() || !item.Severity.IsValid() || item.Severity.Rank() < floor.Rank() {
+			return false
+		}
+	}
+	return true
+}
+
+// resolveItemActionIDs returns the ids for one contributor's item: every
+// matching rule's ids in rule-list order, then the item's own action_ids.
+func resolveItemActionIDs(reg *attentionactions.Registry, source string, item schema.AttentionItem) []string {
+	var ids []string
+	if reg != nil {
+		for _, rule := range reg.Rules {
+			if ruleMatches(rule, source, item) {
+				ids = append(ids, rule.ActionIDs...)
+			}
+		}
+	}
+	return append(ids, item.ActionIDs...)
+}
+
+// buildOffers turns ids into offers: unknown ids and entries with an unknown
+// agent value are dropped with a diagnostic, duplicates keep the first
+// occurrence, and every destructive offer follows every non-destructive one.
+func buildOffers(reg *attentionactions.Registry, ids []string, item schema.AttentionItem, diag io.Writer) []schema.AttentionActionOffer {
+	var safe, destructive []schema.AttentionActionOffer
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		a, ok := reg.Action(id)
+		if !ok {
+			if diag != nil {
+				fmt.Fprintf(diag, "pg-connector: attention item %s/%s: action id %q is not in the registry; dropped\n", item.Type, item.ID, id)
+			}
+			continue
+		}
+		if a.Agent != attentionactions.AgentAllowed && a.Agent != attentionactions.AgentHumanOnly {
+			if diag != nil {
+				fmt.Fprintf(diag, "pg-connector: attention item %s/%s: action %q has unknown agent value %q; dropped\n", item.Type, item.ID, id, a.Agent)
+			}
+			continue
+		}
+		offer := schema.AttentionActionOffer{
+			ID: a.ID, Label: a.Label, Agent: schema.AttentionAgent(a.Agent),
+			Confirm: a.Confirm, Destructive: a.Destructive, RequiresInteractive: a.RequiresInteractive,
+		}
+		if a.Destructive {
+			destructive = append(destructive, offer)
+		} else {
+			safe = append(safe, offer)
+		}
+	}
+	out := append(safe, destructive...)
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// mergeAttentionItemsWithActions is mergeAttentionItems plus action
+// resolution: per contributor, before the merge, match rules and producer
+// action_ids become ids; the merged item carries the resulting offers. reg may
+// be nil (no registry: items flow with no offers). diag may be nil.
+func mergeAttentionItemsWithActions(perSource map[string][]schema.AttentionItem, sourceOrder []string, reg *attentionactions.Registry, diag io.Writer) []MergedAttentionItem {
 	order := make(map[string]int, len(sourceOrder))
 	for i, s := range sourceOrder {
 		order[s] = i
@@ -225,6 +349,7 @@ func mergeAttentionItems(perSource map[string][]schema.AttentionItem, sourceOrde
 		for idx, item := range items {
 			key := attentionMergeKey{Type: item.Type, ID: item.ID}
 			rank := rankOrMedium(item.Severity)
+			ids := resolveItemActionIDs(reg, source, item)
 			g, exists := groups[key]
 			if !exists {
 				groups[key] = &attentionGroup{
@@ -233,11 +358,13 @@ func mergeAttentionItems(perSource map[string][]schema.AttentionItem, sourceOrde
 					winSourceIdx: srcIdx,
 					winIndex:     idx,
 					winRank:      rank,
+					offerIDs:     ids,
 				}
 				keys = append(keys, key)
 				continue
 			}
 			g.via = append(g.via, source)
+			g.offerIDs = append(g.offerIDs, ids...)
 			if rank > g.winRank || (rank == g.winRank && srcIdx < g.winSourceIdx) {
 				g.item = item
 				g.winSourceIdx = srcIdx
@@ -276,7 +403,13 @@ func mergeAttentionItems(perSource map[string][]schema.AttentionItem, sourceOrde
 	out := make([]MergedAttentionItem, 0, len(keys))
 	for _, k := range keys {
 		g := groups[k]
-		out = append(out, MergedAttentionItem{AttentionItem: g.item, Via: g.via})
+		item := g.item
+		item.ActionIDs = nil
+		out = append(out, MergedAttentionItem{
+			AttentionItem: item,
+			Via:           g.via,
+			Actions:       buildOffers(reg, g.offerIDs, item, diag),
+		})
 	}
 	return out
 }
@@ -308,7 +441,8 @@ func newAttentionListCmd() *cobra.Command {
 			perSource, fanOut := fanOutAttentionList(cmd.Context(), reg, backends, cmd.ErrOrStderr())
 			outcome := AttentionOutcome{
 				FanOutOutcome: fanOut,
-				Items:         mergeAttentionItems(perSource, backends),
+				Items: mergeAttentionItemsWithActions(perSource, backends,
+					loadAttentionRegistry(attentionActionsPath(os.Getenv), cmd.ErrOrStderr()), cmd.ErrOrStderr()),
 			}
 			if cmd.Flags().Changed(attentionCapFlagName) {
 				// Named capN, not cap, to avoid shadowing the builtin
