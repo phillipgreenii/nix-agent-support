@@ -14495,6 +14495,53 @@
                     touch $out
                   '';
 
+              # test-pg-attention-actions-registry: the registry module's evaluation-time
+              # validation (negative fixtures in tests/pg-attention-actions-registry.nix)
+              # and its rendered artifacts: the configured package holds actions.json at
+              # share/pg-attention-actions/actions.json beside bin/pg-attention-actions,
+              # carries every registry field with its default, and is the same file the
+              # xdg.configFile entry points at.
+              test-pg-attention-actions-registry =
+                let
+                  r = import ./tests/pg-attention-actions-registry.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-pg-attention-actions-registry"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.jq
+                      pkgs.coreutils
+                    ];
+                    configuredPkg = r.artifacts.package;
+                    xdgFile = r.artifacts.xdgFile;
+                  }
+                  ''
+                    ${lib.optionalString (r.failures != [ ]) ''
+                      echo "pg-attention-actions registry eval cases failed: ${lib.concatStringsSep "; " r.failures}" >&2
+                      exit 1
+                    ''}
+                    echo "ok: ${toString r.caseCount} eval cases"
+                    f="$configuredPkg/share/pg-attention-actions/actions.json"
+                    [ -x "$configuredPkg/bin/pg-attention-actions" ] || { echo "no binary beside the registry: $configuredPkg" >&2; exit 1; }
+                    [ ! -L "$configuredPkg/bin/pg-attention-actions" ] || { echo "binary is a symlink" >&2; exit 1; }
+                    cmp "$f" "$xdgFile" || { echo "baked file differs from the xdg source" >&2; exit 1; }
+                    jq -e '.schema_version == 1 and .notifier == "pg-osx-notify" and (.rules | length) == 1
+                      and .rules[0] == {source: "backend", type: "alert", match_keys: ["k1"], min_severity: "high", action_ids: ["dry-run", "apply"]}
+                      and (.actions | map(.id)) == ["apply", "dry-run"]' "$f" >/dev/null \
+                      || { cat "$f" >&2; echo "top-level shape wrong" >&2; exit 1; }
+                    # the allowed entry carries every 4.1 field with defaults filled in
+                    jq -e '.actions[] | select(.id == "dry-run")
+                      | (keys | sort) == (["agent","argv","confirm","description","destructive","env","id","label","passEnv","requires_interactive","timeout_seconds"])
+                      and .confirm == false and .destructive == false and .requires_interactive == false
+                      and .timeout_seconds == 300 and .passEnv == [] and (.env | has("XDG_CONFIG_HOME"))' "$f" >/dev/null \
+                      || { cat "$f" >&2; echo "dry-run entry shape wrong" >&2; exit 1; }
+                    # an interactive entry has no timeout and no description
+                    jq -e '.actions[] | select(.id == "apply")
+                      | (keys | sort) == (["agent","argv","confirm","destructive","env","id","label","passEnv","requires_interactive"])
+                      and .env == {} and .requires_interactive == true' "$f" >/dev/null \
+                      || { cat "$f" >&2; echo "apply entry shape wrong" >&2; exit 1; }
+                    touch $out
+                  '';
+
               # test-code-review: lib/code-review, the common (agent-, repo- and tool-agnostic)
               # code-review principles and their composer, exposed as flake `lib.codeReview`
               # (docs/guides/code-review-principles.md). tests/code-review.nix runs the eval cases

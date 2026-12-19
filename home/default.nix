@@ -65,6 +65,7 @@
     ./programs/perles
     ./programs/rtk
     ./programs/pg-disk-reclaimer
+    ./programs/pg-attention-actions
     ./programs/build-tmp
     ./programs/go-env
     ./programs/claude-code-tmp
