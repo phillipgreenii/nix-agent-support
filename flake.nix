@@ -13748,7 +13748,8 @@
                   janitorAgent.serviceConfig.EnvironmentVariables.OTEL_EXPORTER_OTLP_ENDPOINT
                   == "http://127.0.0.1:4317";
                 assert janitorAgent.serviceConfig.EnvironmentVariables.OTEL_SERVICE_NAME == "ccpool";
-                assert janitorAgent.serviceConfig.EnvironmentVariables.OTEL_EXPORTER_OTLP_PROTOCOL == "grpc";
+                assert
+                  janitorAgent.serviceConfig.EnvironmentVariables.OTEL_EXPORTER_OTLP_PROTOCOL == "http/protobuf";
                 assert lib.hasInfix (builtins.unsafeDiscardStringContext "${
                   janitorScriptFixture
                 }") janitorAgent.script;
