@@ -53,13 +53,23 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
 - **`INV-CCH-7`** — when a session ends before its bead completes, the handler MUST read
   ccpool's recorded close reason. An external close (`idle_ttl`, `cap_eviction`, `operator`)
   MUST release the bead (status open, assignee cleared) with a comment naming the reason,
-  regardless of the role's `on_failure`, and MUST escalate to `human` on the second
-  consecutive external close of the same bead. Only an unexplained death, or a close the
+  regardless of the role's `on_failure`. The second consecutive external close of the same bead is a
+  code-written stop with the cause `pool-eviction` (`INV-CCH-46`): the handler MUST file a
+  support-request on the `escalated` rung and block the bead on it instead of adding `human`, and the
+  strike (the `pool-evicted` label) MUST be decided BEFORE the release: it is written before the
+  request is created and stays whatever the filing outcome. The release follows the verified edge,
+  and on the stop that files, the release comment is not written (the request carries it); the first
+  close still writes it. Only an unexplained death, or a close the
   handler itself requested (`handler`), applies `on_failure`. That death also MUST release the
   claim (status open, assignee cleared) whichever `on_failure` the role has, in the SAME single
   update that applies it (so `add-human` adds `human` and releases in one write), and the dispatch
   MUST report the unclaim verb (alongside the escalation verb for `add-human`): a bead is never
-  left `in_progress` under a session that no longer exists. The `human` label policy is unchanged.
+  left `in_progress` under a session that no longer exists. That death is a code-written stop with the
+  cause `session-died` (`INV-CCH-46`) when the role's `on_failure` is `support-request`: the handler files the
+  request on the `escalated` rung, verifies the blocking edge and only then releases the claim with the
+  guarded update below, writing neither `escalated`, `human` nor `attention` on the bead. Under the other
+  `on_failure` values, and in degraded mode, the labels are written as before and the `human` label policy
+  is unchanged.
   Bead `pg2-0fsuu`. Every write that parks a bead as `human` this way (this death under `add-human`,
   and the second consecutive stall of `INV-CCH-29`) MUST first write one park comment on the bead
   through the same bd runner: the trigger (with the close reason and exit facts the handler holds,
@@ -67,7 +77,10 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   has commits ahead of the primary branch (discovery is best effort and bounded; it MUST NOT block
   or fail the park), and a statement that no person-question was identified, so the bead is
   resume-or-land work and not a decision. A failed comment write MUST NOT stop the label-and-release
-  update. Bead `pg2-78mxs`. The death release MUST be guarded by the claim it observed
+  update. When the stop files a support-request, that content is the evidence requirement of
+  `INV-CCH-46` and goes into the request's body (the session's facts and the work's facts, with the
+  commit subjects and changed files), so the park comment is not written on the filing stop; it is still
+  written in degraded mode. Bead `pg2-78mxs`. The death release MUST be guarded by the claim it observed
   (`--if-assignee <observed holder> --if-status in_progress`), because the dead session usually held
   the claim under another actor and bd's claim guard refuses an unguarded cross-actor release; it
   MUST NOT be a bare `bd reclaim` (a lapsed lease does not prove the session is gone). A release that
@@ -237,39 +250,45 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   `budget stop <n> of <threshold> (session <id>)` and the `hard_stop` event-log record gains
   `budget_stops=<n>`. The record is cleared only when the bead is CLOSED; a reopened bead keeps
   its history. The threshold is the role setting `budget_stop_escalate_after` (default 3, `0`
-  disables all of the above). This invariant only counts; acting on the count is `INV-CCH-12`.
+  disables all of the above). This invariant only counts; acting on the count is `INV-CCH-12`. The labels and the count stay on the work bead
+  as counters when a support-request is filed for the stop (`INV-CCH-46`); filing neither clears nor
+  rewrites them.
   The handler has no metrics emitter, so it emits no metric for this. A hard stop MUST NOT reset or
   clean a worktree that `pg-gwm` manages (`INV-CCH-15`): only `pg-gwm` cleans up a leased worktree,
   because it preserves unsaved work. A hard stop MAY reset and clean a worktree with no lease.
 - **`INV-CCH-12`** — when a hard stop (any budget limit: time, tokens or cost) brings a bead's
-  recorded stop count (`INV-CCH-11`) to the threshold or above, the handler MUST, BEFORE the
-  unclaim, put the bead on the escalated path (operator ruling, Phillip, 2026-10-14, bead
-  `pg2-cty80`: "a session which fails due to time should immediatly go to escalated", read as the
-  existing `*-escalated-work` path): (a) a bead dispatched to a triage role (role name containing
-  `triage`) is the one exception and MUST go to a human — in ONE update add `human` and
-  `attention` and remove `escalated` (the strict operator pair, bead `pg2-ikkpk`; vocabulary in
-  nix-agent-support `docs/guides/bead-label-vocabulary.md`), remove `needs-split-review`
-  (bead `pg2-47rsh`) and comment `budget stops reached threshold <t>; escalated to human (triage
-role; not escalated again). stop sessions: <ids>. last stop: session=<id> limit=<kind> used=<n>
-cap=<n>`, because a triager MUST NOT escalate its own bead back to itself; (b) every other bead,
-  whatever its role (implementation, `review`, already `was-split` or a `split-from:*` child),
-  MUST get the label `escalated` (the same constant the escalation triager's completion reads) and
-  the comment `budget stops reached threshold <t>; labelled escalated for the escalation triager
-[(<reason>; not eligible for split review)]. stop sessions: <ids>. last stop: session=<id>
-limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `review`, `was-split`
-  and `split-from:*` beads and tells the triager the bead MUST NOT be sent to split review. The
-  handler no longer writes `needs-split-review` itself: sending an escalated bead to split review is
-  the escalation triager's decision. The claim is still released (status open, assignee cleared) —
-  the label, not the claim, keeps the bead out of the pool, so the deployment's discovery queries
-  for roles that can hit a budget stop MUST exclude `escalated` as well as `human` (the drain, worker,
-  feedback and review queries do; the handler additionally force-excludes `needs-split-review` from
-  every beads-ready discovery it runs, whatever the query config says). The hard-stop event-log
-  record gains `escalation=<escalated|human>` and a `budget_escalation` record carries role, pool,
-  outcome, reason, `budget_stops`, `threshold`. The count is never reset, so an operator or the
-  triager removing `escalated` or `human` makes the NEXT stop re-evaluate and re-escalate; a
-  reopened bead likewise keeps its history. A bead found closed at escalation time gets no
-  escalation write and is NOT unclaimed (that would reopen it). A failed escalation write is
-  logged and falls back to the plain unclaim. Threshold `0` disables escalation (and counting).
+  recorded stop count (`INV-CCH-11`) to the threshold or above, the handler MUST file a
+  support-request for the stop (`INV-CCH-46`, cause `budget-stop`, kind `fault`) and block the work
+  bead on it, and MUST verify that blocking edge BEFORE the unclaim (operator ruling, Phillip,
+  2026-10-14: "a session which fails due to time should immediatly go to escalated", which the
+  request's starting rung keeps): (a) a bead dispatched to a triage role (role name containing
+  `triage`) is the one case whose request starts on the operator rung, carrying `human` and
+  `attention` (the strict operator pair; vocabulary in nix-agent-support
+  `docs/guides/bead-label-vocabulary.md`), because a triager MUST NOT escalate its own bead back to
+  itself; when the bead carries `needs-split-review`, that label is removed LAST, after the verified
+  edge. (b) Every other bead, whatever its role (implementation, `review`, already `was-split` or a
+  `split-from:*` child), gets a request on the `escalated` rung, and its body carries the
+  split-eligibility note for `review`, `was-split` and `split-from:*` beads: the bead MUST NOT be
+  sent to split review. The exceptions of `INV-CCH-46` hold: a dispatched support-request is handed up one
+  rung and nothing is filed, and a work bead that already carries `escalated` or a human label takes
+  the label write it took before and files nothing. The handler no longer writes `needs-split-review`
+  itself: sending an escalated bead to split review is the escalation triager's decision. The claim is
+  still released (status open, assignee cleared) once the edge is verified: the blocking edge, not a
+  label, keeps the bead out of the pool, because a ready query lists no bead with an open blocker. The
+  deployment's discovery queries for roles that can hit a budget stop still exclude `escalated` as well
+  as `human` (the drain, worker, feedback and review queries do), now to cover a bead in degraded mode and
+  one not yet converted, and the handler still force-excludes `needs-split-review` from every
+  beads-ready discovery it runs, whatever the query config says. The threshold comment rules: below the
+  threshold the stop comments are written as before; on the stop that files they are not (the request
+  carries them), and the `budget-stop:<session>` label is written on every stop. The hard-stop
+  event-log record gains `escalation=<escalated|human>`, which now names the request's rung, and a
+  `budget_escalation` record carries role, pool, outcome, reason, `budget_stops`, `threshold`, and the
+  request's id and rung when one was filed or handed up. The count is never reset, so the next stop
+  after a response finds a counted earlier response and files a request on the operator rung
+  (`INV-CCH-46`, repeats); a reopened bead likewise keeps its history. A bead found closed at
+  escalation time gets no write and is NOT unclaimed (that would reopen it). A failed filing takes
+  degraded mode (`INV-CCH-46`): the label write of the previous behavior, then the plain unclaim. Threshold
+  `0` disables escalation (and counting).
   Budgets are never changed. The handler has no metrics emitter, so
   `pg_router_budget_escalations_total` is NOT emitted; the event log and bead comments are the
   record until a metric transport exists.
@@ -285,12 +304,15 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
   `blocks` type) and verifies the edges with `bd dep list <parent>`, adds `was-split`, comments the
   decomposition, releases a held claim (status open + assignee cleared in one update), and removes
   `needs-split-review` LAST. It refuses a closed, `was-split` or `split-from:*` parent, writing
-  nothing. (b) `split unsplittable <id>` (reason on stdin or `--file`) hands the bead to the operator (one update adds `human`
-  and `attention` and removes `escalated`, bead `pg2-ikkpk`), comments the reason plus
-  the stop history, releases a held claim, and removes `needs-split-review` last. If a split fails
-  after children exist, the parent fails safe to `human` + `attention` (label removed, claim released) rather than
-  being retried. A triage session that hits its own budget is the one stop routed to `human` by `INV-CCH-12`
-  and, additionally, has `needs-split-review` removed; it never re-enters the split path. The one
+  nothing. (b) `split unsplittable <id>` (reason on stdin or `--file`) hands the bead to the operator: it files a support-request of the cause `split-unsplittable` (kind `question`, operator
+  rung, `INV-CCH-46`) whose body carries the reason, which MUST be self-contained, and the stop history, blocks the bead on it, verifies
+  the edge, releases a held claim, and removes `needs-split-review` last (after the read-back; with no claim held the release is
+  skipped and the removal still comes last). The outcome comment is not written on the stop that files. In degraded mode
+  one update adds `human` and `attention` and removes `escalated`, with the comment as before. If a split fails
+  after children exist, the parent fails safe rather than being retried: a support-request of the cause `split-failed` (kind `fault`, operator rung)
+  naming the error and each created child, with the same ordering (claim released, `needs-split-review` removed last), and in degraded
+  mode `human` + `attention` with the label removed and the claim released. The label is still removed last. A triage session that hits its own budget is the one stop whose request starts on the operator rung by `INV-CCH-12`
+  and, additionally, has `needs-split-review` removed (last); it never re-enters the split path. The one
   exception to "only the `split` subcommand" (operator ruling, Phillip, 2026-11-03) is a docket-wide
   SCOPE pattern: the reference prompt has the role file ONE reconcile bead per docket with `bd create`
   (a bead telling a drain agent to run `plan-decompose` mode `reconcile`), comment its id on the
@@ -687,12 +709,15 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     as `skipped-bead-closed`; a `deferred` or `blocked` status gets
     `skipped-bead-deferred` or `skipped-bead-blocked` instead); (b) an actor other than the role's
     own actor holds or is assigned the bead (`skipped-bead-claimed`); (c) the bead now carries
-    `human`, `human-focus-required`, `needs-split-review` or `escalated` (`skipped-bead-human`);
+    `human`, `human-focus-required`, `needs-split-review` or `escalated` (`skipped-bead-human`; after a
+    code-written stop these labels mark only a bead in degraded mode or not yet converted, `INV-CCH-46`,
+    and the discovery query keeps excluding them for that reason);
     (d) the bead no longer carries `has-acceptance-criteria` (`skipped-bead-not-groomed`); (e) the
     bead's deferral date is in the future (`skipped-bead-deferred`; a worker that parks a bead
     until an event leaves exactly `open` plus a future deferral date); (f) the bead has an open
     `blocks` dependency (`skipped-bead-blocked`; a worker that converts a bead into a prerequisite
-    leaves exactly `open` plus a blocker edge). A bead that is `in_progress` and assigned to the
+    leaves exactly `open` plus a blocker edge, and so does a code-written stop that filed a
+    support-request, which is the normal path of `INV-CCH-46`). A bead that is `in_progress` and assigned to the
     role's own actor MUST NOT be declined, whatever else it carries: it is the live session of an
     earlier dispatch, and the dispatch that follows a daemon restart absorbs it while its turn is
     still in progress (`INV-CCH-2`, `INV-CCH-14`, `INV-CCH-30`). An unreadable bead (no bead came
@@ -948,12 +973,18 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     | any other status                                                                                            | failure: the role's `on_failure`                                                 |
 
     A deferral date or an open blocker is read from the single-bead read only, and an unreadable
-    bead (twice in a row) is a failure.
+    bead (twice in a row) is a failure. The `escalated` and `human` label rows of the table are the
+    degraded and unconverted path (`INV-CCH-46`): a bead a code-written stop gave back normally
+    carries neither, and reads as handed back through its open `blocks` edge to a support-request.
 
   - **Unclaimed end.** A session that ended without ever claiming its bead (it refused on a
     check, or lost a race, or died first) earns two strikes: the first leaves the bead `open` and
-    does NOT add `human`; the second adds `human` (the role's drain query excludes it from then
-    on). The strike is carried by a plain label `drain-unclaimed-end` (never the `budget-stop:`
+    does NOT add `human`; the second is a code-written stop with the cause `unclaimed-end`
+    (`INV-CCH-46`): it files a support-request on the `escalated` rung and blocks the bead on it (the
+    blocking edge keeps the bead out of the role's drain query from then on), instead of adding `human`.
+    There is no claim to release, so the request is filed only if the re-read shows the bead still
+    `open` and unassigned; otherwise nothing is written but one `support_request_skipped` record. In
+    degraded mode the second strike adds `human` as before. The strike is carried by a plain label `drain-unclaimed-end` (never the `budget-stop:`
     prefix, which `INV-CCH-11` owns), added on the first strike and read on the second, removed on
     any end where the session did claim its bead and on close. The first strike reports the
     dispatch as unclaimed, the second as escalated; neither is a session failure, so neither
@@ -977,7 +1008,7 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     `INV-CCH-9` alone: `api-rate-limit` (a usage or spend limit, a 429), `api-transient` (a 5xx,
     `529 Overloaded`, a dropped socket, an unreachable API) and `api-auth` (a 401, `Please run
 /login`: the login expired, which no bead caused and which a second session cannot fix). Such
-    an end MUST NOT add `drain-unclaimed-end`, MUST NOT add `human`, and MUST leave an existing
+    an end MUST NOT add `drain-unclaimed-end`, MUST NOT add `human`, MUST NOT file a support-request, and MUST leave an existing
     `drain-unclaimed-end` exactly as it was (neither added to nor cleared, so the count of
     consecutive ends for other causes is preserved); it writes nothing to the bead and reports no
     verb. The decision MUST NOT depend on the capacity usage-limit reading that `INV-CCH-26` logs
@@ -998,7 +1029,8 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     that hit a spend limit left its bead `human`). A death whose failure signature (`INV-CCH-9`) is
     `api-rate-limit` or `api-transient` MUST be handled as `on_failure = unclaim` whatever the role
     declares: the dead session's claim is released with the same guarded update, and the bead MUST
-    NOT get `human`, MUST NOT get a park note, and the result MUST NOT report an `escalated` verb.
+    NOT get `human`, MUST NOT get a park note, MUST NOT get a support-request (neither exemption files
+    one), and the result MUST NOT report an `escalated` verb. An exempt death still releases the claim.
     The decision keys on the signature alone, never on the capacity usage-limit reading of
     `INV-CCH-26`. The dispatch is still a failure: it writes its `dispatch_result` with the
     signature, and the error it returns contains the same stable substring, so the router counts it
@@ -1042,7 +1074,11 @@ limit=<kind> used=<n> cap=<n>`, where the bracketed note appears only for `revie
     is closed, held by anyone else, or already open and unassigned is never written to (the session
     is still closed, and a peer-held bead ends the dispatch with no verb, as in `INV-CCH-28`).
   - **Two strikes.** The first stall of a bead adds the label `drain-needs-input-stall` and a
-    comment; the second consecutive one adds `human` in the same call as the release; a completed
+    comment; the second consecutive one is a code-written stop with the cause `needs-input-stall` (`INV-CCH-46`): the
+    session is closed first, then a support-request is filed on the `escalated` rung and the bead blocked
+    on it, and only after the verified edge is the claim released (the request's body carries the
+    pending tool call, the permission mode and the role's grants, so no park comment is written on the
+    filing stop); in degraded mode it adds `human` in the same call as the release, as before; a completed
     dispatch removes the label. The dispatch reports unclaimed on the first strike and escalated on
     the second, and writes no `dispatch_result` failure record: the event below is its record.
   - **Surfacing.** The event log records `needs_input_escape` and `needs_input_cleared`, one each per
@@ -1726,3 +1762,136 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
   - **Configuration.** The role's `waitFallback`, `minWait`, `maxWaits`, `sendRetryDefer` and `maxRetries` are optional keys of its
     configuration with these defaults; a role of this completion MUST NOT set a finite tokens, cost or time budget, so the budget watchdog cannot stop a
     triager outside this path (the pool-wide thresholds every ccpool role carries are not a budget).
+- **`INV-CCH-46`** <!-- uuid: 9b1fc70b-e3a0-4625-bcca-731054c212a5 --> — when handler code decides, with no agent involved, to stop
+  work on a bead (a code-written stop), the handler MUST file ONE support-request that blocks that work
+  bead, verify the blocking edge, and only then release the claim; in normal operation it MUST NOT write
+  `escalated`, `human` or `attention` on a work bead. This invariant is the one definition of that contract;
+  `INV-CCH-7`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-28` and `INV-CCH-29` name the stops and
+  hold only what is particular to each. Operator ruling (Phillip, 2026-12-08): the stops router code writes
+  with no agent involved MUST move to the same model as the stops an agent writes.
+  - **The eight causes.** Each stop carries exactly one cause (the request's `stop_cause`), a kind and a
+    starting rung:
+
+    | Cause                | Kind       | Starting rung | Claim step, after the edge is verified                                                                                                                                                       |
+    | -------------------- | ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `budget-stop`        | `fault`    | `escalated`   | Guarded release. A bead found closed gets no write and no release                                                                                                                            |
+    | `session-died`       | `fault`    | `escalated`   | Guarded release. A failed release keeps the `death_release_failed` record of `INV-CCH-7`; the bead stays claimed and blocked                                                                 |
+    | `session-timeout`    | `fault`    | `escalated`   | None: the claim is kept, as before                                                                                                                                                           |
+    | `needs-input-stall`  | `fault`    | `escalated`   | The session is closed first (`INV-CCH-29`); then the release of the role's own claim                                                                                                         |
+    | `unclaimed-end`      | `fault`    | `escalated`   | None: there is no claim. File only if the re-read shows the bead still `open` and unassigned; otherwise write nothing but one `support_request_skipped` record, reason `not-open-unassigned` |
+    | `pool-eviction`      | `fault`    | `escalated`   | Guarded release. The strike is decided BEFORE the release: its label is written before the request is created and stays whatever the filing outcome                                          |
+    | `split-unsplittable` | `question` | operator      | Guarded release of a held claim, then `needs-split-review` removed LAST (the completion signal)                                                                                              |
+    | `split-failed`       | `fault`    | operator      | As `split-unsplittable`                                                                                                                                                                      |
+
+    The starting rung depends on the cause and on whether the role is a triage role (a role whose name
+    contains `triage`). Every stop of a triage role starts on the operator rung, so a stop never routes back
+    to the triager that stopped. The rung is one table keyed by cause and by that role test, so a later
+    ruling changes one entry. Operator ruling (Phillip, 2026-12-08, verbatim, answering whether the stops
+    other than the budget stop should start with the triager, as the budget stop does, instead of going
+    straight to the operator as before): "escalted is fine". A request on the `escalated` rung carries the
+    label `escalated` and no other rung label; a request on the operator rung carries `human` and `attention`.
+    A triage role's own budget stop on a work bead that carries neither `escalated` nor a human label (the
+    split triager's bead, which carries `needs-split-review`) is the `budget-stop` cause on the operator rung,
+    and the label only decides whether `needs-split-review` is removed last.
+
+  - **The sequence.** A stop re-reads the bead with a single-bead read, then:
+    1. A closed bead gets no write.
+    2. A bead that is itself a support-request is handed up, not filed against: a request carrying neither
+       `escalated` nor `human` gets `escalated` added (and a held claim released in the same update); one
+       carrying `escalated` gets `human` and `attention` added and `escalated` removed; one already carrying
+       `human` changes no label. The stop is ONE comment on the request and its body is not rewritten. A
+       hand-up that fails is an ordinary failed label write: it is logged, changes no claim and the next
+       dispatch repeats the stop.
+    3. A work bead that already carries `escalated` or a human label (an unconverted bead, or one written in
+       degraded mode) gets the label write the case made before support-requests existed and nothing is
+       filed; one `support_request_skipped` record, reason `labeled-work-bead`, is written. This keeps a
+       closed request from returning the bead to the triager's queue at its stop count.
+    4. A tracker that has not registered the type `support-request` takes degraded mode (below).
+    5. Otherwise the handler lists the bead's blockers (every blocker, open and closed, with type and status)
+       and keeps the support-requests with this stop's cause (the request's `stop_cause`). An open one is
+       reused and nothing is created. A closed one that was not withdrawn is an earlier response (repeats,
+       below). With none, or only withdrawn ones, a new request is filed on the starting rung.
+    6. The new request and its blocking edge (the work bead is blocked by the request) are created in ONE bd
+       call. After a reuse or a failed create the handler reads the work bead's dependencies and adds the edge
+       with a separate call only when it is missing. It then reads the work bead and the request back.
+    7. Only when the read-back shows an open `blocks` dependency of the work bead on the request does the
+       case's claim step run (table above). The release leaves the work bead `open`, unassigned and without
+       `escalated`, `human` or `attention`, and MUST NOT set its status to `blocked`. A guarded release is the
+       update that requires the holder it observed and the status `in_progress`.
+    8. One event-log record and the dispatch's report (below).
+  - **The request.** The edge is the only link between the work bead and the request: no metadata names the
+    blocked bead. Its metadata is `kind`, `filed_by` (always `pg-router-handler`), `stop_cause` (one of the
+    eight causes) and `stop_session` (the pool session's external id). Its priority is the work bead's and
+    its title is one line that is the ask. It carries exactly the labels of its rung plus the plain label
+    tokens of the role's `request_labels` setting, and no label copied from the work bead (operator ruling,
+    Phillip, 2026-12-09, verbatim, on how a support-request gets its labels: "i think we are over complicating
+    this. don't copy anything, but let the agent specify which additional labels to add to it."). The handler
+    has no agent to name labels, so a role's configuration does; a token that is not a plain label, or that is
+    `escalated`, `human` or `attention`, is a load error of the role. The handler never attaches a stopped
+    bead to another bead's request, never folds, never declines a request and never sends one back; only the
+    operator refuses. A request MAY be filed against a bead that has open children, which then wait while it
+    is open. All bead-derived text reaches `bd` as discrete arguments or on standard input, never through a
+    shell.
+  - **Repeats.** Among the work bead's support-request blockers with the same cause, a closed one counts as
+    an earlier response only when its resolution is not `withdrawn` (a withdrawn request comes from a filing
+    failure, a work bead that closed or a review bead that was reopened, and answered nothing). When a counted
+    one exists the new request starts on the operator rung, a closed request the operator declined counting
+    like any other response, and no limit applies to how many are filed. Nothing links the two requests but
+    the body, which says what the earlier request asked, what the response was (its close reason, bounded) and
+    that the same stop happened again with the new evidence; the earlier request's id is a reference only.
+  - **The body.** The ask comes first. A fault carries its evidence, including a freshness line that is
+    mechanical because code runs no probe: not probed, filed by router code, and the bead's status, assignee
+    and labels as read at filing. The responder MUST be able to understand the fault and respond without
+    opening the work bead, a transcript, the event log or a checkout: the relevant part is copied in, never
+    only a path or an id. The body names the work bead (id and title) as a reference and MUST NOT copy its
+    description, acceptance criteria or comments. It states in one fixed sentence what closing the request
+    leads to: the work bead returns to the work queue and a new session starts on it. Per cause the evidence is
+    the stopped session's facts (id and role, start and last transcript write, close reason and exit facts,
+    failure signature with its evidence, last assistant message, last tool call and whether it returned) and
+    the work's facts (worktree, branch, commits ahead with their subjects, dirty state, changed files), plus
+    what is particular to the cause: the limit hit, used and cap and whether progress was made
+    (`budget-stop`); the wait bound and the session's last observed state, with a warning that releasing a
+    live session's claim lets two sessions work the bead (`session-timeout`); the pending tool call, the
+    permission mode and the role's grants (`needs-input-stall`); the status, assignee and labels at each end
+    (`unclaimed-end`); both close reasons and the pool's limits (`pool-eviction`); the split triager's
+    self-contained reason and the options with a pro and a con each, with no recommendation
+    (`split-unsplittable`); the error text and each created child's id, title and edges (`split-failed`).
+    Every copied text part is cut at 2000 bytes and ends with `[truncated]` when cut, at most 20 commit
+    subjects and 50 changed file names are copied, and a cut list ends with one line saying how many more. A
+    part of the evidence that cannot be read becomes one line saying so and never blocks the release.
+  - **Comments on the stop that files.** The stop's record is in the request, so on a stop that files (or
+    reuses a request) the handler MUST NOT write the comments it wrote before: the budget stop's
+    interruption, count and threshold comments (the stop is counted first), the park note of a death and of a
+    stall, the release comment of a pool eviction, and the split outcome comment. A reused request gets the
+    stop's record as ONE comment on it. The same comments are still written on an earlier retry below the
+    threshold or strike count, and in degraded mode. The `budget-stop:<session>` label and every strike label
+    are still written on every stop, and they stay on the work bead as counters.
+  - **Degraded mode** is the fallback to the previous behavior, with one ordering fix. Its reason is
+    `type-unregistered` (the tracker's registered types, read through the role's bd runner before the create,
+    do not name the type) or `file-failed` (the create, the edge or the read-back failed, or that read itself
+    failed or could not be understood). The handler writes the labels the case wrote before, with that case's
+    comments; for a pool eviction it adds `human` and releases in ONE guarded update, so the label is never
+    written after the release, and a stale guard writes neither. On a failure it first tries, best effort, to
+    close each stray request it created with the resolution `withdrawn`, and it MUST NOT count a withdrawn
+    request as asked on a later stop; when one cannot be withdrawn it writes ONE comment on the work bead
+    naming it. Each use is one `support_request_degraded` record. The label writes of the previous behavior
+    remain in the handler for this path and for a work bead that already carries those labels.
+  - **A failed or interrupted sequence is safe to re-run.** A stop that dies after the create but before the
+    verified edge leaves a request that blocks nothing: the next stop of the same cause finds no blocking
+    request and files a new one, and a sweep withdraws the stray. A stop that dies after the edge but before
+    the claim step leaves the bead blocked and claimed: the next dispatch reuses the open request and then
+    performs the claim step. The claim step failing keeps the behavior of its case and never undoes the
+    request. The release is never earlier than the verified edge.
+  - **Resolution.** The handler records a request's `resolution` (with `responder` set to `agent`) before it
+    closes it, and does not close a request whose metadata write failed.
+  - **Observability.** `support_request_filed` is one record per filing or reuse (role, bead, session, cause,
+    rung, request id, `reused`, `repeat`); `support_request_degraded` one per use of degraded mode (role,
+    bead, session, cause, reason, and `unwithdrawn` when a stray could not be withdrawn);
+    `support_request_skipped` one per stop that files nothing (reason `labeled-work-bead`, or
+    `not-open-unassigned`). A hand-up writes no `support_request_filed` record. The dispatch report keeps its
+    boolean `escalated` ("the bead was put on the escalation path", also true in degraded mode) and gains the
+    request id in `support_request` when one was filed or handed up.
+  - **Queries are unchanged.** The open blocking edge keeps the stopped bead out of any ready query, so the
+    work roles' discovery queries keep excluding both label sets (they now catch only degraded mode and
+    unconverted beads), and each MUST remain a ready query, since a list query ignores blockers. A request
+    that closes returns the work bead to the queue.

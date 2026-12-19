@@ -70,6 +70,21 @@ and to the deployment. Each is fully defined by the invariant cited; none is dec
   other end, success included (`role`, `item_id`, `item_type`, `outcome`, and `session` for a
   ccpool-backed role); and why a dispatch declined (`role`, `item_id`, `reason`, `decline_kind`,
   `session_env`, `evidence`, `failure_signature`) (`INV-CCH-35`).
+- **The failure action and the request labels** — settings of a ccpool-backed role's `[role.config]`
+  table. The failure action `on_failure` (`onFailure`) takes the values `unclaim`, `add-human`
+  and `support-request`; the last files a support-request for the stop and blocks the bead on it
+  (`INV-CCH-7`, `INV-CCH-46`). The optional `request_labels` (`requestLabels`, default empty) is a list
+  of plain label tokens, matching `^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$` and never `escalated`, `human`
+  or `attention`; the handler adds exactly those, plus the labels of the request's rung, to every
+  request it files and nothing copied from the work bead. A token that breaks the rule is a load
+  error that names the role and the token, so `validate` fails (`INV-CCH-36`).
+- **The support-request records** — the event-log records `support_request_filed` (`role`, `bead`,
+  `session`, `cause`, `rung`, `support_request`, `reused`, `repeat`), `support_request_degraded`
+  (`role`, `bead`, `session`, `cause`, `reason`, and `unwithdrawn` when not empty) and
+  `support_request_skipped` (`role`, `bead`, `session`, `cause`, `reason`), the `support_request` field
+  of a dispatch's end record, and the request's metadata keys `kind`, `filed_by` (`pg-router-handler`),
+  `stop_cause` (`budget-stop`, `session-died`, `session-timeout`, `needs-input-stall`, `unclaimed-end`,
+  `pool-eviction`, `split-unsplittable`, `split-failed`) and `stop_session` (`INV-CCH-46`).
 - **The environment of a payload** — the three item-context variables `PG_ROUTER_ROLE`,
   `PG_ROUTER_ITEM_ID` and `PG_ROUTER_ITEM_TYPE` the handler sets for every payload, and, for a
   command-backed role, the keep-list of the base environment (`INV-CCH-32`).
@@ -129,6 +144,11 @@ treatment of its own named boundaries (its `INTF-BRIDGE` — example only, not a
   beads-backed source querying `bd` for events, and a handler session's completion policy writing
   a result back to `bd`. **Counterparty:** `bd` (boundary). **Initiator:** this module.
   **Multiplicity:** one query surface plus one write path per handler session that closes a bead.
+  A code-written stop (`INV-CCH-46`) adds to the write path: the write path then creates a bead (a
+  support-request, with its metadata and labels) and a blocking edge from the stopped bead to it, in one
+  call, reads both back, and only then releases the claim. It also reads the tracker's registered types
+  and the stopped bead's blockers. A bead is never labeled `escalated`, `human` or `attention` by this
+  path in normal operation.
 
 None of these two crossings is declared to pg-router's core in any form — per the boundary
 principle pg-router's own README states, a `command`-backed handler session's argv is a

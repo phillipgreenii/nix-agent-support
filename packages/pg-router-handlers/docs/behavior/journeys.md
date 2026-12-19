@@ -28,7 +28,7 @@ Realization gaps; these are the stories Task 5.2 onward realizes.
 **Level:** user-goal.
 **Preconditions:** this module is registered with a reachable core (`phillipgreenii-nix-agent-support`
 ADR 0036 — this module never starts a core).
-_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`, `INV-CCH-43`, `INV-CCH-45`.
+_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`, `INV-CCH-43`, `INV-CCH-45`, `INV-CCH-46`.
 _Includes:_ `INTF-CCH-CCPOOL` or a configured command, per the role's own backing kind; `USECASE-CCH-RELEASE-END` for a role whose completion is `close-or-release`; `USECASE-CCH-SPLIT-TRIAGE` for a role whose completion is `close-or-split-triage`; `USECASE-CCH-LAUNCH-DECLINED` for a dispatch whose session failed before it was ready.
 
 1. The core dispatches one event under one tracking id to a bound role.
@@ -110,12 +110,19 @@ Extensions:
 - 2i. A session dies unexplained before its bead completes (`INV-CCH-7`): this module also logs
   the pool's usage-limit reading once (`INV-CCH-26`), as evidence only; the failure is unchanged,
   except that a death on a usage or spend limit or an API outage never adds `human` to the bead,
-  whatever the role's `on_failure` (`INV-CCH-28`, "Limit and outage death of any role").
+  whatever the role's `on_failure` (`INV-CCH-28`, "Limit and outage death of any role"). Any other
+  unexplained death is a code-written stop: the handler files one support-request (cause
+  `session-died`) that blocks the bead, carries the session's and the work's evidence, and only
+  after reading the blocking edge back releases the claim, so the bead is left `open`, unassigned
+  and with no `escalated`, `human` or `attention` (`INV-CCH-46`). When the request cannot be filed
+  the labels of the previous behavior are written (degraded mode), and the dispatch's failure
+  outcome is unchanged.
 - 2j. A drain session (completion `close-or-release`) raises a permission dialog nobody can answer
   and sits in `needs_input` (`INV-CCH-29`). After 15 minutes without a write to its transcript, its
   own dispatch sends Escape; if it is still silent one quiet window later, the dispatch closes it
   (not purged) and releases the claim in one call, only when the bead is still held by the role's
-  own actor. A bead that stalls twice in a row also gets `human`. Two events record it. A session
+  own actor. A bead that stalls twice in a row also gets a support-request (cause
+  `needs-input-stall`, `INV-CCH-46`) blocking it, filed before the release, instead of `human`. Two events record it. A session
   that left `needs_input` in between, or kept writing, is not touched, and a session of any other
   role is never cleared this way. Meanwhile the budget watchdog holds its reminder back, because
   the Enter after a paste would accept the dialog.
@@ -216,7 +223,7 @@ Extensions:
 **Primary actor:** `ACTOR-CCH-CORE`.
 **Level:** subfunction (the settle step of `USECASE-CCH-DISPATCH`, for a role whose completion is `close-or-release`).
 **Preconditions:** a dispatch has started a session for a bead and is waiting for it.
-_Requires:_ `INV-CCH-28`, `INV-CCH-7`, `INV-CCH-15`, `INV-CCH-17`, `INV-CCH-23`, `INV-CCH-30`.
+_Requires:_ `INV-CCH-28`, `INV-CCH-7`, `INV-CCH-15`, `INV-CCH-17`, `INV-CCH-23`, `INV-CCH-30`, `INV-CCH-46`.
 _Includes:_ `INTF-CCH-CCPOOL`, `INTF-CCH-BEADS`.
 
 1. The handler keeps reading the bead while the session runs, and remembers the first time it
@@ -238,13 +245,19 @@ Extensions:
 - 4b. The session ended and the bead is still `open`, unassigned, not `human`, not deferred and
   without blocker, and the latch was never set (the worker never claimed it): the handler counts
   a strike through the label `drain-unclaimed-end`. The first strike leaves the bead as it is and
-  reports the dispatch as unclaimed; the second adds `human` and reports it as escalated. Neither
-  is recorded as a session failure.
+  reports the dispatch as unclaimed; the second files a support-request (cause `unclaimed-end`,
+  `escalated` rung, `INV-CCH-46`) that blocks the bead instead of adding `human`, and reports it as
+  escalated; with no claim to release, it files only if the bead is still `open` and unassigned, and
+  otherwise writes nothing. An end on a usage limit, an API outage or an expired login is no strike
+  and files nothing. Neither strike is recorded as a session failure.
 - 4c. The bead is still held by the role's own actor, or in a status the mode does not
   recognise: the session died holding its claim, so the role's `on_failure` applies, as for
   every other mode (`INV-CCH-7`'s unexplained death, or its external close).
 - 4d. The session was closed by ccpool before the bead was handed back, and the bead is not held
-  by a peer: `INV-CCH-7` applies (release, comment, strike on `pool-evicted`), ahead of 4b.
+  by a peer: `INV-CCH-7` applies (release, comment, strike on `pool-evicted`), ahead of 4b. The
+  strike is written before the release; on the second consecutive close the stop files a
+  support-request (cause `pool-eviction`, `INV-CCH-46`) that blocks the bead, and the claim is
+  released only after the blocking edge is verified.
 - 4e. The handler restarts while the session runs: the latch is lost with it. A bead that the
   worker escalated, parked, deferred or converted still reads as handed back (step 4); one it handed back
   inside a single poll interval, with none of those marks, reads as 4b and earns a strike.
@@ -254,7 +267,7 @@ Extensions:
 **Primary actor:** `ACTOR-CCH-CORE`.
 **Level:** subfunction (the work and settle steps of `USECASE-CCH-DISPATCH`, for a role whose completion is `close-or-split-triage`).
 **Preconditions:** a dispatch has started a session of the split-triage role for a bead labelled `needs-split-review`, the label the escalation triager gives a budget-stopped bead (labelled `escalated` by `INV-CCH-12`) that it judges splittable, or that an operator adds. The deployment wires the role, its discovery query and its tool grant for the `split` subcommand; this module's own beads-backed source never discovers a bead that carries the label (`INV-CCH-12`).
-_Requires:_ `INV-CCH-13`, `INV-CCH-11`, `INV-CCH-12`.
+_Requires:_ `INV-CCH-13`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-46`.
 _Includes:_ `INTF-CCH-CCPOOL`, `INTF-CCH-BEADS`.
 
 1. The session reads the bead and its stop history (the stopped sessions recorded on it,
@@ -269,9 +282,12 @@ _Includes:_ `INTF-CCH-CCPOOL`, `INTF-CCH-BEADS`.
    inherits a stop count. It then makes the parent blocked by each child and checks that those
    edges exist, marks the parent `was-split`, comments the decomposition, releases a claim the
    parent still holds (open and unassigned, in one update), and removes `needs-split-review` last.
-4. Not splittable (`split unsplittable`): the session supplies the reason. This module adds
-   `human`, comments the reason together with the stop history, releases a claim the bead still
-   holds, and removes `needs-split-review` last.
+4. Not splittable (`split unsplittable`): the session supplies the reason, which MUST be
+   self-contained (what the work is, briefly, and why it cannot be divided). This module files a
+   support-request (cause `split-unsplittable`, kind `question`, operator rung, `INV-CCH-46`)
+   whose body carries the reason and the stop history, blocks the bead on it, verifies the edge,
+   releases a claim the bead still holds, and removes `needs-split-review` last. The outcome
+   comment is not written on the filing stop. In degraded mode it adds `human` and comments as before.
 5. The dispatch is done when the bead is closed or `needs-split-review` is gone. The label's
    removal is the completion signal, so both outcomes write it last.
 
@@ -280,12 +296,15 @@ Extensions:
 - 3a. The parent is closed, already `was-split`, or itself a split child (it carries a
   `split-from:` label): `split apply` refuses and writes nothing, so a bead is split at most once
   and a child never starts a second round.
-- 3b. A split fails after its children exist: the parent fails safe to `human` (`needs-split-review`
-  removed, any held claim released, a comment naming the children created) and is not retried.
+- 3b. A split fails after its children exist: the parent fails safe and is not retried. This module
+  files a support-request (cause `split-failed`, kind `fault`, operator rung, `INV-CCH-46`) naming
+  the error, each child created and which blocking edges exist, releases any held claim and removes
+  `needs-split-review` last; in degraded mode the parent gets `human` with the comment, as before.
 - 5a. The session hands the bead back or only comments: neither is an outcome, so the dispatch is
   not done; only a close or the removal of `needs-split-review` completes it.
-- 5b. The split-triage session itself hits its budget: the bead is routed to `human` by the budget
-  stop's escalation (`INV-CCH-12`) and also has `needs-split-review` removed, and the role never
+- 5b. The split-triage session itself hits its budget: the budget stop files a support-request on
+  the operator rung (`INV-CCH-12`, `INV-CCH-46`) and the bead also has `needs-split-review` removed
+  (last), and the role never
   re-enters the split path. No part of this role changes a budget.
 
 ### `USECASE-CCH-LAUNCH-DECLINED` — decline a dispatch whose session failed before it was ready <!-- uuid: 35635711-082f-43b9-881d-658c87fc660d -->

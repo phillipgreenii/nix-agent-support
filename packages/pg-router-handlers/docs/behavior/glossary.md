@@ -74,6 +74,28 @@ Realization gaps for the build's one remaining residual.
 - **`validate`** — the handler's one validation entry point, the optional generic subcommand of the
   wire decision, which runs no payload (`INV-CCH-36`).
 
+- **Work bead** — a bead that carries work for a role to do, as against a support-request. A work
+  bead is not itself a request for a decision or a response, so the handler never labels it
+  `escalated`, `human` or `attention` in normal operation (`INV-CCH-46`).
+- **Support-request** — a bead of the type `support-request`, filed to ask a responder (a triager
+  or the operator) for a response about one stopped work bead, and blocking that bead while it is
+  open. It has a **kind** and a **rung**, and closing it is the response ("closed means
+  responded"); a request closed with the resolution `withdrawn` answered nothing (`INV-CCH-46`).
+- **Kind** — what a support-request asks: a `fault` (something went wrong, the body carries the
+  evidence) or a `question` (a decision only a person can make) (`INV-CCH-46`).
+- **Rung** — which responder a support-request is addressed to. The `escalated` rung is the
+  escalation triager's; the operator rung is a person's, and a request on it carries `human` and
+  `attention`. A request starts on the rung its cause and role give, and a repeat starts on the
+  operator rung (`INV-CCH-46`).
+- **Code-written stop** — a stop of work on a bead that handler code decides with no agent
+  involved: a budget stop at the threshold, a session death, a wait bound, a needs-input stall, an
+  unclaimed end, a pool eviction, and a split triager's outcome that the bead cannot be split or that
+  a split failed. It is distinct from a stop an agent writes (`INV-CCH-46`).
+- **Degraded mode** — the fallback when a support-request cannot be filed (the type is not
+  registered in the tracker, or the create, the edge or the read-back failed): the handler writes
+  the labels the case wrote before support-requests existed, with the claim and the comments of
+  that case, and records why (`INV-CCH-46`).
+
 ## Source-side vocabulary
 
 - **Beads-backed source** — this module's realization of `INTF-SOURCE`'s one opaque source
