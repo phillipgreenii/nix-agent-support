@@ -2,14 +2,11 @@ package telemetry
 
 import (
 	"context"
-	"net"
-	"sync"
 	"testing"
 	"time"
 
-	colmetrics "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
+	"github.com/phillipgreenii/x/otelsetup/exporttest"
 	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
-	"google.golang.org/grpc"
 
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -60,35 +57,14 @@ func TestRecordCounterTo_rejectsInvalidInput(t *testing.T) {
 	}
 }
 
-type metricsReceiver struct {
-	colmetrics.UnimplementedMetricsServiceServer
-	mu   sync.Mutex
-	reqs []*colmetrics.ExportMetricsServiceRequest
-}
-
-func (r *metricsReceiver) Export(_ context.Context, req *colmetrics.ExportMetricsServiceRequest) (*colmetrics.ExportMetricsServiceResponse, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.reqs = append(r.reqs, req)
-	return &colmetrics.ExportMetricsServiceResponse{}, nil
-}
-
 // TestRecordCounter_realExporterExportsMonotonicDeltaSum drives the real
-// Init exporter against an in-process OTLP gRPC receiver: two points of one
+// Init exporter against an in-process OTLP/HTTP receiver: two points of one
 // name and label set leave the process as ONE monotonic delta sum data point.
 func TestRecordCounter_realExporterExportsMonotonicDeltaSum(t *testing.T) {
-	lis, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rcv := &metricsReceiver{}
-	srv := grpc.NewServer()
-	colmetrics.RegisterMetricsServiceServer(srv, rcv)
-	go func() { _ = srv.Serve(lis) }()
-	t.Cleanup(srv.Stop)
+	rcv := exporttest.NewLoopbackReceiver()
+	t.Cleanup(rcv.Close)
 
-	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://"+lis.Addr().String())
-	t.Setenv("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc")
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://"+rcv.Addr())
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	shutdown := Init(ctx)
@@ -101,10 +77,9 @@ func TestRecordCounter_realExporterExportsMonotonicDeltaSum(t *testing.T) {
 		t.Fatalf("shutdown: %v", err)
 	}
 
-	rcv.mu.Lock()
-	defer rcv.mu.Unlock()
+	reqs := rcv.Metrics()
 	var found *metricspb.Sum
-	for _, req := range rcv.reqs {
+	for _, req := range reqs {
 		for _, rm := range req.ResourceMetrics {
 			for _, sm := range rm.ScopeMetrics {
 				for _, m := range sm.Metrics {
@@ -116,7 +91,7 @@ func TestRecordCounter_realExporterExportsMonotonicDeltaSum(t *testing.T) {
 		}
 	}
 	if found == nil {
-		t.Fatalf("no sum metric received; requests=%d", len(rcv.reqs))
+		t.Fatalf("no sum metric received; requests=%d", len(reqs))
 	}
 	if !found.IsMonotonic || found.AggregationTemporality != metricspb.AggregationTemporality_AGGREGATION_TEMPORALITY_DELTA {
 		t.Errorf("sum = %+v, want monotonic delta", found)

@@ -48,5 +48,5 @@ func RecordCounterTo(ctx context.Context, meter metric.Meter, name string, value
 
 // RecordCounter records against the provider telemetry.Init installed.
 func RecordCounter(name string, value int64, labels map[string]string) error {
-	return RecordCounterTo(context.Background(), MeterProvider().Meter(scopeName), name, value, labels)
+	return RecordCounterTo(context.Background(), Meter(), name, value, labels)
 }

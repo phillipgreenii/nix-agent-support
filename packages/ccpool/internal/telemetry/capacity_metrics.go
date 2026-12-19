@@ -60,5 +60,5 @@ func RecordPoolCapacityTo(ctx context.Context, meter metric.Meter, poolRoot stri
 
 // RecordPoolCapacity records against the provider telemetry.Init installed.
 func RecordPoolCapacity(poolRoot string, c PoolCapacity) error {
-	return RecordPoolCapacityTo(context.Background(), MeterProvider().Meter(scopeName), poolRoot, c)
+	return RecordPoolCapacityTo(context.Background(), Meter(), poolRoot, c)
 }

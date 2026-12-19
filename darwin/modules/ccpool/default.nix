@@ -49,7 +49,7 @@ let
     if obs ? mkEmitterEnv then
       obs.mkEmitterEnv {
         serviceName = "ccpool";
-        protocol = "grpc";
+        protocol = "http/protobuf";
       }
     else
       { };

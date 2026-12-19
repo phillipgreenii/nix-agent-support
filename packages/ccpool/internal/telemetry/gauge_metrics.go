@@ -49,5 +49,5 @@ func RecordGaugeTo(ctx context.Context, meter metric.Meter, name string, value f
 
 // RecordGauge records against the provider telemetry.Init installed.
 func RecordGauge(name string, value float64, labels map[string]string) error {
-	return RecordGaugeTo(context.Background(), MeterProvider().Meter(scopeName), name, value, labels)
+	return RecordGaugeTo(context.Background(), Meter(), name, value, labels)
 }

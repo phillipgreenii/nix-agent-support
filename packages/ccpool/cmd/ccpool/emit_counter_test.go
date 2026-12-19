@@ -148,8 +148,8 @@ func TestRunEmitCounter_noEndpointIsSilentNoop(t *testing.T) {
 	// Init with no endpoint leaves the package's no-op provider installed
 	// (its default), so no later test inherits a real provider from here.
 	t.Cleanup(func() { _ = shutdown(context.Background()) })
-	if _, ok := telemetry.MeterProvider().(metricnoop.MeterProvider); !ok {
-		t.Fatalf("provider = %T, want the no-op provider", telemetry.MeterProvider())
+	if _, ok := telemetry.Meter().(metricnoop.Meter); !ok {
+		t.Fatalf("meter = %T, want the no-op meter", telemetry.Meter())
 	}
 	if code := runEmitCounter([]string{"--name", "ccpool_test_counter", "--label", "k=v", "--value", "3"}); code != 0 {
 		t.Fatalf("exit = %d, want 0", code)

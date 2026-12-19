@@ -9,6 +9,7 @@ import (
 
 	"github.com/phillipgreenii/ccpool/internal/config"
 	"github.com/phillipgreenii/ccpool/internal/telemetry"
+	"github.com/phillipgreenii/x/jsonllogger"
 )
 
 var version = "dev"
@@ -66,7 +67,7 @@ func run() int {
 		defer cancel()
 		_ = shutdown(ctx)
 	}()
-	slog.SetDefault(slog.New(telemetry.Fanout(
+	slog.SetDefault(slog.New(jsonllogger.Fanout(
 		slog.NewTextHandler(os.Stderr, nil),
 		telemetry.NewSlogHandler(),
 	)))

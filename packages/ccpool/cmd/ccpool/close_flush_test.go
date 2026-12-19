@@ -2,17 +2,14 @@ package main
 
 import (
 	"context"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	colmetrics "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
-	"google.golang.org/grpc"
+	"github.com/phillipgreenii/x/otelsetup/exporttest"
 
 	"github.com/phillipgreenii/ccpool/internal/clock"
 	"github.com/phillipgreenii/ccpool/internal/config"
@@ -31,31 +28,21 @@ func init() {
 	}
 }
 
-// fakeCollector is a local OTLP/gRPC metrics sink recording the metric names it
-// receives.
-type fakeCollector struct {
-	colmetrics.UnimplementedMetricsServiceServer
-	mu    sync.Mutex
-	names map[string]bool
-}
-
-func (c *fakeCollector) Export(_ context.Context, req *colmetrics.ExportMetricsServiceRequest) (*colmetrics.ExportMetricsServiceResponse, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	for _, rm := range req.GetResourceMetrics() {
-		for _, sm := range rm.GetScopeMetrics() {
-			for _, m := range sm.GetMetrics() {
-				c.names[m.GetName()] = true
+// sawMetric reports whether the loopback OTLP/HTTP receiver has received a
+// metric with the given name.
+func sawMetric(rcv *exporttest.LoopbackReceiver, name string) bool {
+	for _, req := range rcv.Metrics() {
+		for _, rm := range req.GetResourceMetrics() {
+			for _, sm := range rm.GetScopeMetrics() {
+				for _, m := range sm.GetMetrics() {
+					if m.GetName() == name {
+						return true
+					}
+				}
 			}
 		}
 	}
-	return &colmetrics.ExportMetricsServiceResponse{}, nil
-}
-
-func (c *fakeCollector) saw(name string) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.names[name]
+	return false
 }
 
 // TestClose_flushesRunLifecycleMetricsThroughRun proves the close path exits
@@ -66,15 +53,8 @@ func (c *fakeCollector) saw(name string) bool {
 // It also shows a ccpool close subprocess exports to the OTLP endpoint in its
 // environment (the environment is inherited like any exec'd child's).
 func TestClose_flushesRunLifecycleMetricsThroughRun(t *testing.T) {
-	col := &fakeCollector{names: map[string]bool{}}
-	lis, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Skipf("cannot listen on loopback: %v", err)
-	}
-	srv := grpc.NewServer()
-	colmetrics.RegisterMetricsServiceServer(srv, col)
-	go func() { _ = srv.Serve(lis) }()
-	t.Cleanup(srv.Stop)
+	col := exporttest.NewLoopbackReceiver()
+	t.Cleanup(col.Close)
 
 	base, err := shortTempDir("ccpool-flush")
 	if err != nil {
@@ -88,15 +68,7 @@ func TestClose_flushesRunLifecycleMetricsThroughRun(t *testing.T) {
 		"XDG_STATE_HOME="+filepath.Join(base, "state"),
 		"XDG_RUNTIME_DIR="+filepath.Join(base, "run"),
 		"CCPOOL_POOL=",
-		"OTEL_EXPORTER_OTLP_ENDPOINT=http://"+lis.Addr().String(),
-		"OTEL_EXPORTER_OTLP_PROTOCOL=grpc",
-		// Load-proofing (pg2-pv7ai): the child's export/shutdown deadline defaults to
-		// 10s, which a starved host (a shared builder running many nix builds at
-		// once) can blow, dropping the flush and failing this test for reasons
-		// unrelated to the close path. Raise it so only a genuine failure to
-		// flush through run() can fail the test; a healthy run still returns at
-		// once, since the export completes as soon as the collector answers.
-		"OTEL_EXPORTER_OTLP_TIMEOUT=60000",
+		"OTEL_EXPORTER_OTLP_ENDPOINT=http://"+col.Addr(),
 		flushChildEnv+"=1",
 	)
 	// Resolve the DB path the binary will use, under the same environment.
@@ -141,11 +113,11 @@ func TestClose_flushesRunLifecycleMetricsThroughRun(t *testing.T) {
 	// this point; this wait only absorbs the collector goroutine recording the
 	// last request. Generous so load cannot turn it into a flake.
 	deadline := time.Now().Add(30 * time.Second)
-	for time.Now().Before(deadline) && (!col.saw("ccpool_sessions_closed_total") || !col.saw("ccpool_session_duration_seconds")) {
+	for time.Now().Before(deadline) && (!sawMetric(col, "ccpool_sessions_closed_total") || !sawMetric(col, "ccpool_session_duration_seconds")) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	for _, name := range []string{"ccpool_sessions_closed_total", "ccpool_session_duration_seconds"} {
-		if !col.saw(name) {
+		if !sawMetric(col, name) {
 			t.Errorf("collector never received %s (close did not flush through run())", name)
 		}
 	}

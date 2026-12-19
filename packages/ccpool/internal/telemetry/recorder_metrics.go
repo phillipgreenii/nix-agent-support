@@ -46,11 +46,11 @@ func RecordRecorderReadFailureTo(ctx context.Context, meter metric.Meter, op str
 // RecordRecorderRetry records one retry against the installed provider. A
 // registration failure is dropped: a metric never fails a read.
 func RecordRecorderRetry(op string) {
-	_ = RecordRecorderRetryTo(context.Background(), MeterProvider().Meter(scopeName), op)
+	_ = RecordRecorderRetryTo(context.Background(), Meter(), op)
 }
 
 // RecordRecorderReadFailure records one final failure against the installed
 // provider (see RecordRecorderRetry).
 func RecordRecorderReadFailure(op string) {
-	_ = RecordRecorderReadFailureTo(context.Background(), MeterProvider().Meter(scopeName), op)
+	_ = RecordRecorderReadFailureTo(context.Background(), Meter(), op)
 }

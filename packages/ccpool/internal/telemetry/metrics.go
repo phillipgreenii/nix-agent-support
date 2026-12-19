@@ -171,7 +171,7 @@ var SessionDurationBuckets = []float64{30, 60, 120, 300, 600, 900, 1800, 3600, 7
 const ResultAttrKey = "result"
 
 // instrumentsOnce/liveInstruments back the lazy singleton ensureInstruments
-// registers exactly once, on first use, against MeterProvider().Meter(...) —
+// registers exactly once, on first use, against Meter() —
 // see this file's package doc for why lazy-on-first-use (not package init())
 // is required for correctness.
 var (
@@ -180,13 +180,13 @@ var (
 )
 
 // ensureInstruments registers the package's metrics instruments against
-// MeterProvider() exactly once and returns the (possibly all-nil, on
+// Meter() exactly once and returns the (possibly all-nil, on
 // failure) handles. Safe to call from any Record* function at any time,
-// including before telemetry.Init has run — MeterProvider() itself is
-// nil-safe and returns a usable no-op provider in that case.
+// including before telemetry.Init has run — Meter() itself is
+// nil-safe and returns a usable no-op Meter in that case.
 func ensureInstruments() metricsInstruments {
 	instrumentsOnce.Do(func() {
-		m, err := newMetricsInstruments(MeterProvider().Meter(scopeName))
+		m, err := newMetricsInstruments(Meter())
 		if err != nil {
 			// Mirrors Init's own "log one stderr warning, degrade to no-op"
 			// style. Unreachable in practice with these static, valid,
