@@ -71,9 +71,10 @@ and to the deployment. Each is fully defined by the invariant cited; none is dec
   ccpool-backed role); and why a dispatch declined (`role`, `item_id`, `reason`, `decline_kind`,
   `session_env`, `evidence`, `failure_signature`) (`INV-CCH-35`).
 - **The failure action and the request labels** — settings of a ccpool-backed role's `[role.config]`
-  table. The failure action `on_failure` (`onFailure`) takes the values `unclaim`, `add-human`
+  table. The failure action `on_failure` (`onFailure`) takes the values `unclaim`, `escalate`
   and `support-request`; the last files a support-request for the stop and blocks the bead on it
-  (`INV-CCH-7`, `INV-CCH-46`). The optional `request_labels` (`requestLabels`, default empty) is a list
+  (`INV-CCH-7`, `INV-CCH-46`). The former value `add-human` is rejected at load with a message
+  naming `support-request`, and has no alias. The optional `request_labels` (`requestLabels`, default empty) is a list
   of plain label tokens, matching `^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$` and never `escalated`, `human`
   or `attention`; the handler adds exactly those, plus the labels of the request's rung, to every
   request it files and nothing copied from the work bead. A token that breaks the rule is a load

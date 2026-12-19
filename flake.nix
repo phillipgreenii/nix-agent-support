@@ -2629,6 +2629,8 @@
                   ''
                     export PBE_MARKETPLACE="${escalationSrc}"
                     export PBE_SPLIT_PROMPT="${./packages/pg-router-handlers/docs/roles/split-triager-prompt.txt}"
+                    export PBE_RUNBOOK="${./docs/runbooks/dispatched-session-failure-signatures.md}"
+                    export PBE_ADR="${./docs/adr/0141-code-written-stops-file-support-requests-and-add-human-is-removed.md}"
                     bats --verbose-run ${./tests/pb-escalation-conformance.bats}
                     touch $out
                   '';
@@ -12252,8 +12254,8 @@
                         ccpool = {
                           actor = "drain-actor";
                           completion = "close-or-release";
-                          # support-request is a synonym of add-human; requestLabels
-                          # (plain generic placeholders) render into this role's JSON only.
+                          # requestLabels (plain generic placeholders) render into this
+                          # role's JSON only.
                           onFailure = "support-request";
                           requestLabels = [
                             "example-label"
@@ -12292,7 +12294,7 @@
                         ccpool = {
                           actor = "triage-actor";
                           completion = "close-or-triage";
-                          onFailure = "add-human";
+                          onFailure = "support-request";
                           onDispatchFail = "unclaim";
                           promptBody = "triage prompt";
                           precheck = "triage";
@@ -12309,7 +12311,7 @@
                         ccpool = {
                           actor = "splittriage-actor";
                           completion = "close-or-split-triage";
-                          onFailure = "add-human";
+                          onFailure = "support-request";
                           onDispatchFail = "unclaim";
                           promptBody = "split triage prompt";
                           precheck = "split-triage";
@@ -12322,7 +12324,7 @@
                         ccpool = {
                           actor = "healthreview-actor";
                           completion = "close-or-release";
-                          onFailure = "add-human";
+                          onFailure = "support-request";
                           onDispatchFail = "unclaim";
                           promptBody = "health review prompt";
                           toolSets = [ "health-snapshot" ];

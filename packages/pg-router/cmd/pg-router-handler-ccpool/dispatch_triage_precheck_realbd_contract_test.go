@@ -181,7 +181,7 @@ func TestTriage_RealBD_Dispatch(t *testing.T) {
 	allowlistProcessEnv(t, binDir, t.TempDir())
 
 	roleJSON := `{"ccpool":{"actor":"triage-actor","completion":"close-or-triage","precheck":"triage","beadsDir":` +
-		mustJSON(t, r.Dir) + `,"onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`
+		mustJSON(t, r.Dir) + `,"onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`
 	triager := roleUnderTest{"triager", configFrom(t, roleJSON)}
 
 	const unreadable = "sx-nosuchbead"
@@ -362,7 +362,7 @@ func TestTriage_RealBD_ReviewClosedBeadRedeliverySkipped(t *testing.T) {
 	allowlistProcessEnv(t, binDir, t.TempDir())
 
 	roleJSON := `{"ccpool":{"actor":"review-actor","completion":"close-or-handback","precheck":"review","beadsDir":` +
-		mustJSON(t, r.Dir) + `,"onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`
+		mustJSON(t, r.Dir) + `,"onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`
 	review := roleUnderTest{"review", configFrom(t, roleJSON)}
 	event := func(id string) string {
 		return `{"id":"review.ready:` + id + `","type":"dispatch","payload":{"id":"` + id + `","type":"review-pr","metadata":{"repo":"o/r","pr_number":120058,"head_sha":"abc"}}}`

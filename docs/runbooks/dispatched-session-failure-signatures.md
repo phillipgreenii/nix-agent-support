@@ -83,7 +83,7 @@ Fixture output for the first recipe is `2026-09-23T14:01:00.000000000Z` / `worke
   ```
 
 - A session that DIES (the `dispatch_result` path, not an unclaimed end) with signature
-  `api-rate-limit` or `api-transient` is exempt from the role's `add-human` policy too, for every
+  `api-rate-limit` or `api-transient` is exempt from the role's failure action too, for every
   role including the escalation triager: the claim is released, the bead gets no `human` and no park
   note, and the handler's error carries the same `session ended on a usage limit or API outage`
   text. The `dispatch_result` is still written. To list them:
@@ -112,6 +112,17 @@ Fixture output for the first recipe is `2026-09-23T14:01:00.000000000Z` / `worke
 - An `unknown` signature means the session was still alive and working when the failure was
   recorded (for example, `not complete within MAX_WAIT`), or no session row was ever observed. It
   is not evidence of success or of a specific cause; read its evidence.
+- A stop the handler's own code decides (a budget stop, a session death, a wait bound, a stall, an
+  unclaimed end, a pool eviction, an unsplittable or failed split) on a work bead that carries none
+  of `escalated`, `human` or `attention` files ONE open `support-request` that blocks the work bead
+  (metadata `filed_by=pg-router-handler` and `stop_cause`, the cause, kind and rung from the case
+  table of ADR 0141), and the claim is released only after the blocking edge is read back. The work
+  bead itself carries none of `escalated`, `human` or `attention`. The event log records the filing
+  as `support_request_filed` (`cause`, `rung`, `support_request`, `reused`, `repeat`), a degraded
+  filing (tracker without the type, or a failed filing) as `support_request_degraded`, and a stop
+  that files nothing because the bead is already labeled as `support_request_skipped`. A role whose
+  `on_failure` names the removed value `add-human` fails `pg-router doctor` and the deployment
+  build; it names `support-request` now.
 - Records written before this change do not exist; "first seen" is the first record in the log,
   not the first failure ever.
 - If a metric is wanted later, file a separate bead deciding the wire transport; the handler has

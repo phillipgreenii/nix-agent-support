@@ -90,7 +90,7 @@ const budgetRoleTemplate = `{
 		"ccpool": {
 		"actor": "pgii-pool__worker",
 		"completion": "close-or-handback",
-		"onFailure": "add-human",
+		"onFailure": "support-request",
 		"onDispatchFail": "leave",
 		"promptBody": "do the work",
 		"budget": {"tokens": 5000, "cost": 250, "time": "25m"}
@@ -232,7 +232,7 @@ func TestDecodeRole_ccpoolBudgetInvalidTimeErrors(t *testing.T) {
 				"ccpool": {
 			"actor": "a",
 			"completion": "close-or-handback",
-			"onFailure": "add-human",
+			"onFailure": "support-request",
 			"onDispatchFail": "leave",
 			"promptBody": "do work",
 			"budget": {"time": "not-a-duration"}
@@ -287,7 +287,7 @@ func TestDecodeRole_decodesBeadsDir(t *testing.T) {
 				"ccpool": {
 			"actor": "pgii-pool__pg2-escalation-triager",
 			"completion": "close-or-triage",
-			"onFailure": "add-human",
+			"onFailure": "support-request",
 			"onDispatchFail": "leave",
 			"promptBody": "triage",
 			"beadsDir": "/Users/x/pg2"
@@ -355,7 +355,7 @@ func TestDecodeRole_rejectsEmptyCCPoolActor(t *testing.T) {
 // carries no json tags), exactly what the nix module renders.
 func prefetchRoleBody(iso string) string {
 	return `{"name":"review","ccpool":{"actor":"a","completion":"close-or-handback",` +
-		`"onFailure":"add-human","onDispatchFail":"leave","promptBody":"x","isolation":` + iso + `}}`
+		`"onFailure":"support-request","onDispatchFail":"leave","promptBody":"x","isolation":` + iso + `}}`
 }
 
 func TestDecodeRole_decodesIsolationPrefetch(t *testing.T) {
@@ -480,7 +480,7 @@ func TestDecodeRole_worktreeQuietWindow(t *testing.T) {
 // kill switch, so a role cannot spell "off" with a zero.
 func TestDecodeRole_needsInputStall(t *testing.T) {
 	mk := func(extra string) string {
-		return `{"name":"drain","ccpool":{"actor":"a","completion":"close-or-release","onFailure":"add-human","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
+		return `{"name":"drain","ccpool":{"actor":"a","completion":"close-or-release","onFailure":"support-request","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
 	}
 	for _, tc := range []struct {
 		name, extra string
@@ -700,7 +700,7 @@ func TestDecodeRole_extraAllowedTools(t *testing.T) {
 // close-or-release completion loads.
 func TestDecodeRole_precheckAndCloseOrRelease(t *testing.T) {
 	mk := func(completion, extra string) string {
-		return `{"name":"zr-drain","ccpool":{"actor":"a","completion":"` + completion + `","onFailure":"add-human","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
+		return `{"name":"zr-drain","ccpool":{"actor":"a","completion":"` + completion + `","onFailure":"support-request","onDispatchFail":"leave","promptBody":"p"` + extra + `}}`
 	}
 	for _, tc := range []struct {
 		name, completion, extra string
@@ -987,13 +987,17 @@ func TestDecodeRole_leaseTimeout(t *testing.T) {
 	}
 }
 
-// TestDecodeRole_onFailureEnum: escalate loads next to unclaim and add-human; an
-// unknown value is rejected with the message listing the whole enum.
+// TestDecodeRole_onFailureEnum: escalate loads next to unclaim and
+// support-request; an unknown value is rejected with the message listing the
+// whole enum, and add-human is rejected with a message naming support-request.
 func TestDecodeRole_onFailureEnum(t *testing.T) {
 	mk := func(v string) string {
 		return `{"name":"zr-drain","ccpool":{"actor":"a","completion":"close-or-release","onFailure":"` + v + `","onDispatchFail":"leave","promptBody":"p"}}`
 	}
-	for _, v := range []roles.FailureAction{roles.Unclaim, roles.AddHuman, roles.Escalate} {
+	if _, err := loadRoleFile(mustWriteRoleFile(t, mk("add-human"))); err == nil || !strings.Contains(err.Error(), "support-request") {
+		t.Fatalf("add-human: err = %v, want a rejection naming support-request", err)
+	}
+	for _, v := range []roles.FailureAction{roles.Unclaim, roles.SupportRequest, roles.Escalate} {
 		role, err := loadRoleFile(mustWriteRoleFile(t, mk(string(v))))
 		if err != nil {
 			t.Fatalf("%s: %v", v, err)
@@ -1003,19 +1007,19 @@ func TestDecodeRole_onFailureEnum(t *testing.T) {
 		}
 	}
 	_, err := loadRoleFile(mustWriteRoleFile(t, mk("bogus")))
-	if err == nil || !strings.Contains(err.Error(), "invalid on_failure") || !strings.Contains(err.Error(), "valid: unclaim, add-human, escalate") {
+	if err == nil || !strings.Contains(err.Error(), "invalid on_failure") || !strings.Contains(err.Error(), "valid: unclaim, escalate, support-request") {
 		t.Fatalf("err = %v, want the enum message", err)
 	}
 }
 
-// INV-CCH-46: onFailure accepts support-request (a synonym of add-human) beside
-// unclaim, add-human and escalate, and requestLabels is optional (default
-// empty) and takes plain label tokens only.
+// INV-CCH-46: onFailure accepts support-request beside unclaim and escalate,
+// and requestLabels is optional (default empty) and takes plain label tokens
+// only.
 func TestDecodeRole_onFailureAndRequestLabels(t *testing.T) {
 	mk := func(onFailure, extra string) string {
 		return `{"name":"worker","ccpool":{"actor":"a","completion":"close-only","onFailure":"` + onFailure + `","onDispatchFail":"unclaim","promptBody":"p"` + extra + `}}`
 	}
-	for _, a := range []roles.FailureAction{roles.Unclaim, roles.AddHuman, roles.Escalate, roles.SupportRequest} {
+	for _, a := range []roles.FailureAction{roles.Unclaim, roles.Escalate, roles.SupportRequest} {
 		role, err := loadRoleFile(mustWriteRoleFile(t, mk(string(a), "")))
 		if err != nil {
 			t.Fatalf("onFailure %q: %v", a, err)

@@ -62,15 +62,15 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   close still writes it. Only an unexplained death, or a close the
   handler itself requested (`handler`), applies `on_failure`. That death also MUST release the
   claim (status open, assignee cleared) whichever `on_failure` the role has, in the SAME single
-  update that applies it (so `add-human` adds `human` and releases in one write), and the dispatch
-  MUST report the unclaim verb (alongside the escalation verb for `add-human`): a bead is never
+  update that applies it (so the degraded-mode `human` write releases in one write), and the dispatch
+  MUST report the unclaim verb (alongside the escalation verb for that write): a bead is never
   left `in_progress` under a session that no longer exists. That death is a code-written stop with the
   cause `session-died` (`INV-CCH-46`) when the role's `on_failure` is `support-request`: the handler files the
   request on the `escalated` rung, verifies the blocking edge and only then releases the claim with the
   guarded update below, writing neither `escalated`, `human` nor `attention` on the bead. Under the other
   `on_failure` values, and in degraded mode, the labels are written as before and the `human` label policy
   is unchanged.
-  Bead `pg2-0fsuu`. Every write that parks a bead as `human` this way (this death under `add-human`,
+  Bead `pg2-0fsuu`. Every write that parks a bead as `human` this way (this death in degraded mode,
   and the second consecutive stall of `INV-CCH-29`) MUST first write one park comment on the bead
   through the same bd runner: the trigger (with the close reason and exit facts the handler holds,
   or the stall bound), the session and role, the bead's drain worktree and branch with whether it

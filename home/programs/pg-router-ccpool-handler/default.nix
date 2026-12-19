@@ -1351,14 +1351,14 @@ let
               onFailure = lib.mkOption {
                 type = lib.types.enum [
                   "unclaim"
-                  "add-human"
                   "escalate"
                   "support-request"
                 ];
                 description = ''
                   What to do to the bead on a flagged dispatch (`roleFile.CCPool.OnFailure` /
-                  `roles.FailureAction`). `support-request` is a synonym of `add-human` until
-                  `add-human` is removed.
+                  `roles.FailureAction`). `support-request` files a support-request that
+                  blocks the bead for a stop the handler's code decides. The former value
+                  `add-human` was removed and has no alias.
                 '';
               };
               requestLabels = lib.mkOption {

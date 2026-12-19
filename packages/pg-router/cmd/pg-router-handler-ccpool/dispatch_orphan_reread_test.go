@@ -55,7 +55,7 @@ func TestDispatch_triageOrphanSettledDeferralIsSeenByThePrecheck(t *testing.T) {
 	f.On(cmdruntest.MatchName("bd")).Return(cmdruntest.Out(""))
 	useRunner(t, f.Runner())
 
-	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
+	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
 	event := `{"id":"e-1","type":"dispatch","payload":{"id":"esc-orph","type":"escalated.pg2"}}`
 	code, reply := runDispatchReply(t, triager, event)
 

@@ -81,35 +81,43 @@ func (p *Precheck) UnmarshalText(b []byte) error {
 type FailureAction string
 
 const (
-	Unclaim  FailureAction = "unclaim"
+	Unclaim FailureAction = "unclaim"
+	// AddHuman is the label-writing form of a stop (the `human` label plus the
+	// release): the internal form code switches on and the write a degraded-mode
+	// stop falls back to. It is NOT a role setting: the loader rejects the text
+	// "add-human", so no role file or nix option can name it.
 	AddHuman FailureAction = "add-human"
 	// Escalate hands the bead to the escalation path instead of a person: it adds
 	// the `escalated` label (never `human`) and, for a session that is gone,
 	// writes a findings comment and releases the claim in the same update.
 	Escalate FailureAction = "escalate"
-	// SupportRequest is accepted as a synonym of AddHuman until add-human is
-	// removed: a code-written stop of a role with this action files a
-	// support-request that blocks the bead (INV-CCH-46). Code that handles the
-	// failure action asks Action() for the form it switches on.
+	// SupportRequest: a code-written stop of a role with this action files a
+	// support-request that blocks the bead (INV-CCH-46). Only in degraded mode
+	// (tracker without the type, failed filing) does it fall back to the
+	// `human` label write. Code that handles the failure action asks Action()
+	// for the form it switches on.
 	SupportRequest FailureAction = "support-request"
 )
 
-func (a *FailureAction) UnmarshalText(b []byte) error {
-	switch FailureAction(b) {
-	case Unclaim, AddHuman, Escalate, SupportRequest:
-		*a = FailureAction(b)
-		return nil
-	}
-	return fmt.Errorf("invalid on_failure %q (valid: unclaim, add-human, escalate, support-request)", b)
-}
-
-// Action is the action to switch on: SupportRequest reads as AddHuman (its
-// synonym), every other value as itself.
+// Action is the form code switches on: SupportRequest reads as AddHuman (the
+// label-writing form its degraded mode falls back to), every other value as
+// itself.
 func (a FailureAction) Action() FailureAction {
 	if a == SupportRequest {
 		return AddHuman
 	}
 	return a
+}
+
+func (a *FailureAction) UnmarshalText(b []byte) error {
+	switch FailureAction(b) {
+	case Unclaim, Escalate, SupportRequest:
+		*a = FailureAction(b)
+		return nil
+	case "add-human":
+		return fmt.Errorf("invalid on_failure %q: add-human was removed, use support-request (valid: unclaim, escalate, support-request)", b)
+	}
+	return fmt.Errorf("invalid on_failure %q (valid: unclaim, escalate, support-request)", b)
 }
 
 // DispatchFailAction is what to do when the nudge could not be SENT.

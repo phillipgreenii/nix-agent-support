@@ -115,10 +115,10 @@ stop looks like. Both shapes are live and the lifecycle above applies to each:
   filer judges the rung: no routing label (an agent picks it up), `escalated` (the triager), or
   `human` (a person is required). The triager or operator answers once, in the close reason, and
   the work bead returns to the work queue for an agent to fold the response.
-- **A labeled work bead.** The degraded exit (the `support-request` helper is unavailable) and
-  router code that has not moved yet still label the work bead `escalated` with a comment, as ADR
-  0107 describes. These beads keep following the lifecycle above until the follow-up for
-  code-written stops lands.
+- **A labeled work bead.** The degraded exit (the `support-request` helper is unavailable, or the
+  router's tracker lacks the type or a filing failed) still labels the work bead `escalated` with
+  a comment, as ADR 0107 describes. Router code files a request for a role whose failure action is
+  `support-request` (ADR 0141). A labeled work bead keeps following the lifecycle above.
 
 ### Ordering is load-bearing
 
@@ -163,18 +163,25 @@ An exemption exists only for a producer the operator names.
 | pg-wi-flow resolver (`claude-marketplace/pg-wi-flow/agents/resolver.md`, `pg-wi-flow escalate`)                         | Rerouted, NOT through the command. The bump is the package's own single update call, and it now adds `attention` beside `human` and removes `escalated` in that call. The command is not used because the package takes its label names from the workflow configuration (`labels.human`, `labels.attention`, `labels.escalated`), which the command's fixed canonical names cannot honor.           |
 
 With ADR 0139, a producer that stops a work bead files a `support-request` (rung `escalated` for
-router code, the filer's judgment for an agent) instead of labeling the work bead. Router code
-that has not moved yet, and an agent whose helper is unavailable, still write the labeled work
-bead; the table above describes those writes.
+router code, the filer's judgment for an agent) instead of labeling the work bead. Router code of a
+`support-request` role does the same (ADR 0141). Degraded mode and an agent whose helper is
+unavailable still write the labeled work bead; the table above describes those writes.
 
-### Other writers of `human` found while routing (not in the original list)
+### Other writers of `human` (closed)
 
-The handler's failure and park paths (`on_failure = add-human`, the needs-input park, the
-completion park: `beads.AddHuman` and `beads.AddHumanAndUnclaim` callers in `internal/executor` and
-`internal/complete`) also write `human` without `attention`. They are a different class (a session
-died or stalled; the park note says "resume-or-land work, not a decision"), so they were NOT
-changed here and whether they are operator escalations needs a ruling. Until that is settled,
-`human` MUST stay in the attention list's read set.
+The handler's failure and park paths (the removed `on_failure = add-human`, the needs-input park,
+the completion park: `beads.AddHuman` and `beads.AddHumanAndUnclaim` callers in
+`internal/executor` and `internal/complete`) used to write `human` without `attention`. ADR
+[0141](../adr/0141-code-written-stops-file-support-requests-and-add-human-is-removed.md) closes
+this item: for a role whose failure action is `support-request`, a stop the handler's code decides
+files a support-request that blocks the work bead and writes none of `escalated`, `human` or
+`attention` on it. The request is on the `escalated` rung, or, for a triage role, on the operator
+rung with `human` and `attention` together. The value `add-human` is rejected at load.
+
+A follow-up that removes the old paths MAY remove only the paths that router code alone reaches.
+The handling of an `escalated` work bead stays, and degraded mode (a tracker without the type, or
+a failed filing) and a work bead that already carries a label still write `human` and `attention`
+on a work bead, so the attention list keeps reading both sets.
 
 ## Stuck beads and agent-filed operator work
 

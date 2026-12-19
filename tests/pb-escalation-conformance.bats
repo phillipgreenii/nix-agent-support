@@ -924,3 +924,47 @@ convert_ok() {
   run convert_ok "$work/mp"
   [ "$status" -ne 0 ]
 }
+
+# --- code-written stops (router code): one request blocks the bead, the claim is released only
+# after the edge read-back, and the work bead carries none of escalated, human, attention ---
+
+# stop_docs_ok RUNBOOK ADR: the runbook states the three outcomes of a stop on an unlabeled work
+# bead, and the ADR names the enum without add-human and the loader's rejection of it.
+stop_docs_ok() {
+  local runbook="$1" adr="$2"
+  grep -qF 'files ONE open `support-request` that blocks the work bead' "$runbook" || return 1
+  grep -qF 'released only after the blocking edge is read back' "$runbook" || return 1
+  grep -qF 'carries none of `escalated`, `human` or `attention`' "$runbook" || return 1
+  grep -qF '`unclaim|escalate|support-request`' "$adr" || return 1
+  grep -qF '`add-human` is a hard' "$adr" || return 1
+  grep -qF 'rejects it with a message naming `support-request`' "$adr" || return 1
+}
+
+@test "code-written stops: the runbook and the ADR state the one-request, release-after-read-back and no-label outcomes" {
+  : "${PBE_RUNBOOK:?}" "${PBE_ADR:?}"
+  stop_docs_ok "$PBE_RUNBOOK" "$PBE_ADR"
+}
+
+@test "mutant: a runbook that drops the read-back ordering is flagged" {
+  : "${PBE_RUNBOOK:?}" "${PBE_ADR:?}"
+  cp "$PBE_RUNBOOK" "$work/runbook.md"
+  mutate "$work/runbook.md" 'released only after the blocking edge is read back' 'released at once'
+  run stop_docs_ok "$work/runbook.md" "$PBE_ADR"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: a runbook that lets the work bead carry a label is flagged" {
+  : "${PBE_RUNBOOK:?}" "${PBE_ADR:?}"
+  cp "$PBE_RUNBOOK" "$work/runbook.md"
+  mutate "$work/runbook.md" 'carries none of `escalated`, `human` or `attention`' 'carries `human`'
+  run stop_docs_ok "$work/runbook.md" "$PBE_ADR"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an ADR that keeps add-human in the enum is flagged" {
+  : "${PBE_RUNBOOK:?}" "${PBE_ADR:?}"
+  cp "$PBE_ADR" "$work/adr.md"
+  mutate "$work/adr.md" '`unclaim|escalate|support-request`' '`unclaim|add-human|escalate|support-request`'
+  run stop_docs_ok "$PBE_RUNBOOK" "$work/adr.md"
+  [ "$status" -ne 0 ]
+}

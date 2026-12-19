@@ -31,8 +31,12 @@ and the next session folds the response into it. `pb drain show --probe` prints 
 count of responses waiting to be folded.
 
 A person supervising a drain still meets the older shape: a work bead labeled `escalated` with a
-comment, left by the degraded exit (the `support-request` helper unavailable) and by router code
-that has not moved yet. Both shapes are handled as described in
+comment, left by the degraded exit (the `support-request` helper unavailable, or a router tracker
+without the type). A stop the router's own code decides files a support-request for a role whose
+failure action is `support-request` (ADR
+[0141](../adr/0141-code-written-stops-file-support-requests-and-add-human-is-removed.md)): the work
+bead is blocked by one open request and carries none of `escalated`, `human` or `attention`, and
+the value `add-human` no longer exists. Both shapes are handled as described in
 [bead-label-vocabulary.md](bead-label-vocabulary.md).
 
 ## Known limitations (accepted trade-offs)

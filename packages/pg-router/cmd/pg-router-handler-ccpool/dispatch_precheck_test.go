@@ -94,7 +94,7 @@ esac
 		write(connBody, connScript)
 		write(connLog, "")
 	}
-	return roleUnderTest{"review", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-handback","onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`)}, connLog, set
+	return roleUnderTest{"review", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-handback","onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`)}, connLog, set
 }
 
 // emitInline is the one-line form of the reply-file reader, for a case arm.
@@ -250,7 +250,7 @@ func readyPrecheckEnv(t *testing.T) (role roleUnderTest, setBead func(beadJSON s
 			t.Fatal(err)
 		}
 	}
-	return roleUnderTest{"drain", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-release","precheck":"ready","onFailure":"add-human","onDispatchFail":"leave","promptBody":"hello"}}`)}, setBead
+	return roleUnderTest{"drain", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-release","precheck":"ready","onFailure":"support-request","onDispatchFail":"leave","promptBody":"hello"}}`)}, setBead
 }
 
 // The precheck's decline reaches the wire through the real dispatch wiring: the
@@ -311,7 +311,7 @@ case "$*" in
 esac
 `}))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
-	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
+	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
 	event := func(id string) string {
 		return `{"id":"e-` + id + `","type":"dispatch","payload":{"id":"` + id + `","type":"escalated.pg2"}}`
 	}
@@ -342,7 +342,7 @@ func TestDispatch_triageHumanHandedOffHeadOfQueueSettlesOnItsFirstOffer(t *testi
 esac
 `}))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
-	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"add-human","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
+	triager := roleUnderTest{"triager", configFrom(t, `{"ccpool":{"actor":"test-actor","completion":"close-or-triage","precheck":"triage","onFailure":"support-request","onDispatchFail":"unclaim","promptBody":"hello"}}`)}
 	event := func(id string) string {
 		return `{"id":"e-` + id + `","type":"dispatch","payload":{"id":"` + id + `","type":"escalated.pg2"}}`
 	}
