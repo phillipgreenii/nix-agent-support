@@ -289,8 +289,10 @@ pkgs.runCommand "pg-review-module"
       and (.query[] | select(.name == "agent-workflow-workspace-daily") | .metadata == {schedule_id: "agent-workflow-workspace-daily", lens: "agent-workflow", scope: "workspace", window: "24h"} and .trigger.kind == "calendar" and .trigger.on_missed == "next-slot")
       and ([.role[].binds[]] - [.query[].emits[]] == [])
     ' router.json >/dev/null || { echo "unexpected router stanzas:" >&2; cat router.json >&2; exit 1; }
-    grep -qF '{{index .Item.Metadata \"schedule_id\"}}' ${sampleOpts.routerConfigFile} \
-      || { echo "FAIL: argv template for schedule_id missing" >&2; cat ${sampleOpts.routerConfigFile} >&2; exit 1; }
+    # assert on the parsed argv value, so the check does not depend on TOML quoting style
+    jq -e --arg t '{{index .Item.Metadata "schedule_id"}}' \
+      '[.role[].config.command.argv[]] | index($t) != null' router.json >/dev/null \
+      || { echo "FAIL: argv template for schedule_id missing" >&2; cat router.json >&2; exit 1; }
 
     touch $out
   ''
