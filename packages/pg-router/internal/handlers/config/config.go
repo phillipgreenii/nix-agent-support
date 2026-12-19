@@ -88,18 +88,10 @@ type Config struct {
 	// for its own dispatches (roles.CCPoolConfig.NeedsInputStall). Every other role
 	// keeps ADR 0037's rule: a needs_input session is spared for a human.
 	NeedsInputStall time.Duration
-	// WorktreeKeepRecheck is how long the worktree-keyed sweep (INV-CCH-19) trusts
-	// its earlier decision to keep a dirty or unpushed worktree before examining
-	// it again; the cache is also invalidated at once when the worktree's HEAD,
-	// index or branch tip changes. <= 0 disables the cache. Default 5m.
-	WorktreeKeepRecheck time.Duration
-	// SweepDeadline bounds the whole worktree-keyed sweep (INV-CCH-19); on expiry
-	// the pass returns what it had done. <= 0 means no deadline. Default 60s.
-	SweepDeadline time.Duration
 	// WorktreeRemoveTimeout is the deadline of one `git worktree remove` in every
 	// removal path (the dispatch cleanup, the closed-bead teardown, the orphan
 	// reconcile, the worktree sweep). It is independent of, and much longer than,
-	// the deadlines of the passes around it (SweepDeadline, a purge-close): a very
+	// the deadlines of the passes around it (a purge-close): a very
 	// large checkout needs minutes to delete, and a removal killed half-way is the
 	// expensive failure. The parent's cancellation still stops it; its deadline does
 	// not. 0 means the default; negative is rejected. Default 10 minutes.
@@ -469,8 +461,6 @@ func Default() Config {
 		NeedsInputStall:             DefaultNeedsInputStall,
 		WorktreeQuietWindow:         2 * time.Minute,
 		WorktreeQuietMax:            10 * time.Minute,
-		WorktreeKeepRecheck:         5 * time.Minute,
-		SweepDeadline:               60 * time.Second,
 		WorktreeRemoveTimeout:       10 * time.Minute,
 		MinFreeBytes:                DefaultMinFreeBytes,
 		Effort:                      "medium",

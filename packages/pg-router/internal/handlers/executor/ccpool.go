@@ -667,8 +667,8 @@ func (r *ccpoolRun) closeFailedDispatchSession(ctx context.Context, beadID strin
 // Fails soft like cleanupWorktree.
 //
 // A SIGKILLed handler runs none of this; that window is covered by the
-// worktree-keyed sweep (cmd/pg-router-handler-ccpool/worktreesweep.go,
-// pg2-ganjb, INV-CCH-19), which keys on the worktree rather than a session row.
+// worktree-keyed sweep (cmd/pg-router-handler-ccpool/worktreesweep.go),
+// which keys on the worktree rather than a session row.
 func (r *ccpoolRun) reclaimAbandonedWorktree(ctx context.Context, cc *roles.CCPoolConfig, beadID, wt string, createdHere bool) {
 	if wt == "" || !createdHere || !usesWorktreeIsolation(cc.Isolation) {
 		return

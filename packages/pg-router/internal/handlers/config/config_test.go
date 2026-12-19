@@ -454,9 +454,6 @@ func TestDefault_modelAndEffort(t *testing.T) {
 
 func TestWorktreeRemoveTimeout_defaultOutlastsTheSurroundingPassesAndRejectsNegative(t *testing.T) {
 	c := Default()
-	if c.WorktreeRemoveTimeout <= c.SweepDeadline {
-		t.Errorf("WorktreeRemoveTimeout %v must exceed SweepDeadline %v", c.WorktreeRemoveTimeout, c.SweepDeadline)
-	}
 	if err := c.Validate(); err != nil {
 		t.Fatalf("default config: %v", err)
 	}

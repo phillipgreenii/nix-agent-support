@@ -58,7 +58,7 @@ func path(dir, externalID string) string {
 // WorktreeKey is the lock key for the per-bead worktree of beadID. It is the
 // same flock mechanism as a session lock but a different key space (an
 // external_id never starts with "worktree--"), used to serialize the
-// worktree-keyed sweep against live dispatches (bead pg2-ganjb, INV-CCH-19): a
+// worktree-keyed sweep against live dispatches: a
 // dispatch holds it SHARED from before it creates the worktree until it
 // returns, and the sweep takes it EXCLUSIVE.
 func WorktreeKey(beadID string) string { return "worktree--" + beadID }
