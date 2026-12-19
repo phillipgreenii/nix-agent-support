@@ -3,6 +3,7 @@ package effectgraph
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
@@ -724,6 +725,17 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 		}
 		base := path.Base(leaf.Executable)
 		schema, ok := reg.Lookup(base)
+		if !ok && slices.Contains(ctx.ApprovedCommands, base) {
+			// Trusted exec identity (D5): the identity was vetted above (an
+			// absolute argv0 passed P4); the arguments are judged generically.
+			approved, why := cmddesc.ApprovedProgramEffects(leaf)
+			effects = append(effects, approved...)
+			if why != "" {
+				effects = append(effects, cmddesc.Effect{Kind: cmddesc.EffectOpaque, Detail: why})
+				insufficient(why)
+			}
+			break
+		}
 		if !ok {
 			effects = append(effects, cmddesc.Effect{Kind: cmddesc.EffectOpaque, Detail: "no schema for " + base})
 			insufficient("no schema for " + base)

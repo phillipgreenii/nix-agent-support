@@ -27,6 +27,11 @@ type Context struct {
 	// replaced by a value. nil means none are known. It is data injected by the
 	// caller; nothing here reads the process environment.
 	KnownEnv map[string]string
+	// ApprovedCommands is the user-layer approvedCommands list (executable
+	// basenames). A program on it that has no schema is a trusted identity
+	// whose arguments are still judged (see ApprovedProgramEffects). nil means
+	// none.
+	ApprovedCommands []string
 }
 
 // ChildInvocation is a nested command an interpreter found inside an operand
