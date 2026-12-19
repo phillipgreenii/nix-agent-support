@@ -12,6 +12,7 @@
 # No import from derivation: the argv[0] check reads only the string.
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -166,6 +167,8 @@ let
     mkdir -p $out/bin $out/share/pg-attention-actions
     cp ${pkgs.pg-attention-actions}/bin/pg-attention-actions $out/bin/pg-attention-actions
     cp ${actionsFile} $out/share/pg-attention-actions/actions.json
+    mkdir -p $out/share/tldr/pages.common
+    cp ${./share/tldr/pages.common/pg-attention-actions.md} $out/share/tldr/pages.common/pg-attention-actions.md
   '';
 
   # Assertions per action. Only strings are inspected; nothing is built.
@@ -272,10 +275,18 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    assertions = actionAssertions ++ ruleAssertions;
-    warnings = actionWarnings;
-    home.packages = [ cfg.package ];
-    xdg.configFile."pg-attention-actions/actions.json".source = actionsFile;
-  };
+  config = lib.mkIf cfg.enable (
+    {
+      assertions = actionAssertions ++ ruleAssertions;
+      warnings = actionWarnings;
+      home.packages = [ cfg.package ];
+      xdg.configFile."pg-attention-actions/actions.json".source = actionsFile;
+    }
+    // lib.optionalAttrs (options ? programs && options.programs ? tldr) {
+      programs.tldr.customPages.pg-attention-actions = lib.mkIf config.programs.tldr.enable {
+        platform = "common";
+        source = "${cfg.package}/share/tldr/pages.common/pg-attention-actions.md";
+      };
+    }
+  );
 }
