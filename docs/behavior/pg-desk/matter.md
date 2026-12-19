@@ -155,7 +155,7 @@ Extensions:
 
 **Primary actor:** the operator. **Other actors:** an agent. _Requires:_ `INV-MATTER-10`,
 `INV-MATTER-13`, `INV-MATTER-14`, `INV-MATTER-16`, `INV-MATTER-32`, `INV-MATTER-37`,
-`INV-MATTER-38`, `INV-MATTER-39`. _Includes:_ none.
+`INV-MATTER-38`, `INV-MATTER-39`, `INV-MATTER-71`. _Includes:_ none.
 
 1. The agent creates matter 21 with `--parent 17`. Matter 17's read lists 21 among its children,
    with id, title, status and tags, and does not list 21's members (`INV-MATTER-13`,
