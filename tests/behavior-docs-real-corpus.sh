@@ -168,6 +168,58 @@ for set in "${SETS[@]}"; do
   }
 done
 
+# THE pg-router / pg-router-handlers SPLIT. The handler binaries and their code live
+# INSIDE the packages/pg-router Go module (Pattern B layout), while the handlers
+# behavior-docs set lives beside the `pg-router-handlers` package, which holds only
+# docs and default.nix. packages/pg-router/members.json is the single source of that
+# boundary (the Go boundary test and the pg-router-handlers build fileset read it too),
+# so this runner derives from it, for impl-traces.sh's generic --extra-root / --exclude
+# options: the handlers set's extra implementation roots, and the same paths excluded
+# from the pg-router set's root. The evaluator itself knows no repo layout.
+ROUTER_PKG="packages/pg-router"
+ROUTER_MEMBERS="$ROUTER_PKG/members.json"
+HANDLERS_SET="packages/pg-router-handlers/docs/behavior"
+ROUTER_SET="packages/pg-router/docs/behavior"
+
+# handlers_member_paths — the repo-relative paths of the `handlers` member, one per
+# line: its cmd/ and internal/ entries and its `extra` entries, under the router module.
+handlers_member_paths() {
+  [ -f "$ROUTER_MEMBERS" ] || {
+    echo "missing real corpus path: $ROOT/$ROUTER_MEMBERS" >&2
+    return 2
+  }
+  jq -r --arg pkg "$ROUTER_PKG" '
+    .members.handlers as $h
+    | ((($h.cmd // []) | map("cmd/" + .))
+       + (($h.internal // []) | map("internal/" + .))
+       + ($h.extra // []))
+    | .[] | $pkg + "/" + .
+  ' "$ROUTER_MEMBERS"
+}
+
+# impl_split_args <set> — extra impl-traces.sh arguments for <set>, one per line.
+impl_split_args() {
+  local flag
+  case "$1" in
+  "$HANDLERS_SET") flag="--extra-root" ;;
+  "$ROUTER_SET") flag="--exclude" ;;
+  *) return 0 ;;
+  esac
+  local paths p
+  paths=$(handlers_member_paths) || return 2
+  [ -n "$paths" ] || {
+    echo "no handlers member paths in $ROOT/$ROUTER_MEMBERS" >&2
+    return 2
+  }
+  while IFS= read -r p; do
+    [ -e "$p" ] || {
+      echo "missing real corpus path: $ROOT/$p (named by $ROUTER_MEMBERS)" >&2
+      return 2
+    }
+    printf '%s\n%s\n' "$flag" "$p"
+  done <<<"$paths"
+}
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 findings="$tmp/findings"
@@ -403,7 +455,16 @@ for set in "${SETS[@]}"; do
   echo
   echo "--- impl: impl-traces.sh ($d code <-> $set) ---"
   out="$tmp/impl.$(printf '%s' "$set" | tr / _)"
-  bash "$IMPL_TRACES" "$set" "$d" >"$out" 2>&1 || true
+  split_args=()
+  while IFS= read -r a; do
+    split_args+=("$a")
+  done < <(impl_split_args "$set" || echo "__SPLIT_FAILED__")
+  if [ "${split_args[0]:-}" = "__SPLIT_FAILED__" ]; then
+    echo "REAL-CORPUS FAIL [$set] could not derive the handlers split from $ROUTER_MEMBERS" >&2
+    hard_fail=1
+    continue
+  fi
+  bash "$IMPL_TRACES" ${split_args[@]+"${split_args[@]}"} "$set" "$d" >"$out" 2>&1 || true
   record "impl/impl-traces $set" "$out"
   grep -E '^[[:space:]]*(FAIL|NOTICE)' "$out" | sed 's/^/  /' || true
 done

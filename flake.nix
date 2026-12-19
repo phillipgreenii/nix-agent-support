@@ -16922,6 +16922,7 @@
                       pkgs.gnused
                       pkgs.coreutils
                       pkgs.findutils
+                      pkgs.jq
                     ];
                   }
                   ''

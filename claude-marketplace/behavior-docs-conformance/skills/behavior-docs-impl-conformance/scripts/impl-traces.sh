@@ -26,13 +26,19 @@
 # retrofit is), so an uncited invariant is a gap to work through, not a
 # regression to block on.
 #
-# Usage: impl-traces.sh [--strict] <behavior-docs-set-dir> <impl-root>
+# Usage: impl-traces.sh [--strict] [--extra-root PATH]... [--exclude PATH]...
+#                       <behavior-docs-set-dir> <impl-root>
 # Exit: 0 when no FAIL, 1 on any FAIL, 2 on a usage error.
 #
 # The set directory is EXCLUDED from the implementation scan even when it sits
 # inside <impl-root> (it usually does: `<impl-root>/docs/behavior`). Without that
 # every definition would read as its own implementation citation and the coverage
 # report would always be 100%.
+#
+# --extra-root and --exclude are GENERIC: a caller whose implementation of one set is
+# not one directory subtree (code shared with another set's package, say) names the
+# extra directories or files to scan and the paths to skip. This script knows no repo
+# layout; the caller derives both lists from whatever it treats as the boundary.
 set -euo pipefail
 
 # The typed-id family list has ONE definition, in this plugin's
@@ -61,6 +67,8 @@ sort_locs() { sort -t: -k1,1 -k2,2n -u; }
 STRICT=0
 SET=""
 IMPL=""
+EXTRA_ROOTS=()
+EXCLUDES=()
 
 show_help() {
   cat <<'HELP'
@@ -72,6 +80,11 @@ Options:
   -h, --help    Show this help message
       --strict  Also fail when a set element is cited nowhere in the
                 implementation (coverage), not only on a dangling citation
+      --extra-root PATH
+                Also scan PATH (a directory or file) as implementation; repeatable
+      --exclude PATH
+                Do not scan PATH (a directory or file), even when it lies inside
+                <impl-root> or an --extra-root; repeatable
 
 Classifies every behavior-docs ID the implementation cites as ok / external /
 historical / FAIL, and reports which set elements the implementation never cites.
@@ -85,6 +98,22 @@ while [ $# -gt 0 ]; do
     exit 0
     ;;
   --strict) STRICT=1 ;;
+  --extra-root)
+    [ $# -ge 2 ] || {
+      echo "--extra-root needs a path" >&2
+      exit 2
+    }
+    EXTRA_ROOTS+=("$2")
+    shift
+    ;;
+  --exclude)
+    [ $# -ge 2 ] || {
+      echo "--exclude needs a path" >&2
+      exit 2
+    }
+    EXCLUDES+=("$2")
+    shift
+    ;;
   --)
     shift
     break
@@ -131,18 +160,58 @@ imported=$(
       /^\|/ { if (match($2, idpat) > 0) print substr($2, RSTART, RLENGTH) }' | sort -u
 )
 
+# abs_path <path> — absolute form of an existing directory or file, no symlink games.
+abs_path() {
+  if [ -d "$1" ]; then
+    (cd "$1" && pwd)
+  else
+    printf '%s/%s\n' "$(cd "$(dirname "$1")" && pwd)" "$(basename "$1")"
+  fi
+}
+
 # Resolve the set dir to an absolute path so the -prune below matches regardless
 # of how either argument was spelled on the command line.
 set_abs=$(cd "$SET" && pwd)
 impl_abs=$(cd "$IMPL" && pwd)
+cwd_abs=$(pwd)
+
+# Prune expression: the set directory, every --exclude, and the usual noise.
+prune_args=(-path "$set_abs")
+for x in ${EXCLUDES[@]+"${EXCLUDES[@]}"}; do
+  [ -e "$x" ] || {
+    echo "--exclude path does not exist: $x" >&2
+    exit 2
+  }
+  prune_args+=(-o -path "$(abs_path "$x")")
+done
+prune_args+=(-o -name .git -o -name node_modules -o -name vendor -o -name result)
+
+# Scan roots as `<abs-root><TAB><display-prefix>`: the impl root reports paths
+# relative to itself (as it always has), an extra root relative to the working
+# directory when under it, else absolute.
+scan_roots=("$impl_abs	$impl_abs/")
+for r in ${EXTRA_ROOTS[@]+"${EXTRA_ROOTS[@]}"}; do
+  [ -e "$r" ] || {
+    echo "--extra-root path does not exist: $r" >&2
+    exit 2
+  }
+  r_abs=$(abs_path "$r")
+  case "$r_abs" in
+  "$cwd_abs"/*) prefix="$cwd_abs/" ;;
+  *) prefix="/" ;;
+  esac
+  # An extra root that is a single file is displayed by its own path.
+  scan_roots+=("$r_abs	$prefix")
+done
 
 # Citations, one per occurrence: `<ID><TAB><path>:<line><TAB><historical?>`.
 # A citation is HISTORICAL when its own line frames the ID as gone. The framing
 # words are matched on the LINE, not the file, because one file routinely carries
 # both live and historical citations.
-citations=$(
-  find "$impl_abs" \
-    \( -path "$set_abs" -o -name .git -o -name node_modules -o -name vendor -o -name result \) -prune -o \
+scan_citations() {
+  # $1 abs root, $2 display prefix to strip
+  find "$1" \
+    \( "${prune_args[@]}" \) -prune -o \
     -type f \( -name '*.go' -o -name '*.rs' -o -name '*.ts' -o -name '*.py' -o -name '*.sh' \
     -o -name '*.bash' -o -name '*.bats' -o -name '*.nix' -o -name '*.md' -o -name '*.proto' \
     -o -name '*.sql' -o -name '*.yaml' -o -name '*.yml' -o -name '*.toml' \) -print0 2>/dev/null |
@@ -150,7 +219,7 @@ citations=$(
     # SC2016 (info) fires on the awk program below: its `$0` and `$3` are awk
     # FIELDS and MUST NOT be expanded by the shell, so the single quotes are
     # deliberate. Values that do come from the shell are passed with `-v`.
-    xargs -0 -r awk -v idpat="$IDPAT" -v root="$impl_abs/" '
+    xargs -0 -r awk -v idpat="$IDPAT" -v root="$2" '
       {
         low = tolower($0)
         hist = (low ~ /former|formerly|removed|deleted|resolved|superseded|no longer/) ? "historical" : "live"
@@ -162,6 +231,11 @@ citations=$(
           s = substr(s, RSTART + RLENGTH)
         }
       }'
+}
+citations=$(
+  for entry in "${scan_roots[@]}"; do
+    scan_citations "${entry%%$'\t'*}" "${entry#*$'\t'}"
+  done
 )
 
 # Entries the product's OWN sibling decision area defines. `GOAL-5` makes these

@@ -301,3 +301,62 @@ canon_impl() {
   diff "$a" "$b"
   diff "$a" "$c"
 }
+
+@test "--extra-root scans a directory outside the impl root" {
+  mkdir -p "$BATS_TEST_TMPDIR/shared/inner"
+  cat >"$BATS_TEST_TMPDIR/shared/inner/extra.go" <<'GO'
+// Lives outside the impl root but implements INV-2.
+GO
+  run impl-traces "$SET" "$IMPL"
+  run ! grep -E '^  ok +INV-2' <<<"$output"
+  run impl-traces --extra-root "$BATS_TEST_TMPDIR/shared" "$SET" "$IMPL"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qE '^  ok +INV-2'
+}
+
+@test "--extra-root makes a dangling citation outside the impl root a FAIL" {
+  mkdir -p "$BATS_TEST_TMPDIR/shared"
+  cat >"$BATS_TEST_TMPDIR/shared/dangling.go" <<'GO'
+// Cites INV-55, which this set neither defines nor imports.
+GO
+  run impl-traces "$SET" "$IMPL"
+  [ "$status" -eq 0 ]
+  run impl-traces --extra-root "$BATS_TEST_TMPDIR/shared" "$SET" "$IMPL"
+  [ "$status" -eq 1 ]
+  echo "$output" | grep -qE '^  FAIL +INV-55'
+}
+
+@test "--exclude skips a directory inside the impl root" {
+  mkdir -p "$IMPL/handlers" "$IMPL/core"
+  cat >"$IMPL/handlers/h.go" <<'GO'
+// Another set's handler cites INV-55.
+GO
+  cat >"$IMPL/core/c.go" <<'GO'
+// Core code satisfies INV-1.
+GO
+  run impl-traces "$SET" "$IMPL"
+  [ "$status" -eq 1 ]
+  echo "$output" | grep -qE '^  FAIL +INV-55'
+  run impl-traces --exclude "$IMPL/handlers" "$SET" "$IMPL"
+  [ "$status" -eq 0 ]
+  excluded_out="$output"
+  echo "$excluded_out" | grep -qE '^  ok +INV-1'
+  run ! grep -E 'INV-55' <<<"$excluded_out"
+}
+
+@test "--exclude also skips a single file" {
+  cat >"$IMPL/one.go" <<'GO'
+// Cites INV-55.
+GO
+  run impl-traces --exclude "$IMPL/one.go" "$SET" "$IMPL"
+  [ "$status" -eq 0 ]
+}
+
+@test "--extra-root and --exclude reject a missing path and a missing value" {
+  run impl-traces --extra-root "$BATS_TEST_TMPDIR/nope" "$SET" "$IMPL"
+  [ "$status" -eq 2 ]
+  run impl-traces --exclude "$BATS_TEST_TMPDIR/nope" "$SET" "$IMPL"
+  [ "$status" -eq 2 ]
+  run impl-traces "$SET" "$IMPL" --exclude
+  [ "$status" -eq 2 ]
+}
