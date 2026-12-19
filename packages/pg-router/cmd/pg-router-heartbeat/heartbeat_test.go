@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -89,11 +90,11 @@ func TestBackwardsClockAddsNothing(t *testing.T) {
 func TestRunOncePagesAndRecovers(t *testing.T) {
 	dir := t.TempDir()
 	now := t0
-	samples := false
+	failed := failNoSample
 	var msgs []string
 	d := deps{
 		now:      func() time.Time { return now },
-		probe:    func() bool { return samples },
+		probe:    func() string { return failed },
 		notify:   func(m string) error { msgs = append(msgs, m); return nil },
 		stateDir: dir,
 	}
@@ -109,7 +110,7 @@ func TestRunOncePagesAndRecovers(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "alert")); err != nil {
 		t.Fatal("alert file missing")
 	}
-	samples = true
+	failed = ""
 	now = now.Add(time.Minute)
 	if err := runOnce(d, p); err != nil {
 		t.Fatal(err)
@@ -124,7 +125,7 @@ func TestRunOnceQuietAcrossSleep(t *testing.T) {
 	now := t0
 	paged := 0
 	d := deps{
-		now: func() time.Time { return now }, probe: func() bool { return false },
+		now: func() time.Time { return now }, probe: func() string { return failNoSample },
 		notify: func(string) error { paged++; return nil }, stateDir: dir,
 	}
 	tick := func(n int, step time.Duration) {
@@ -172,5 +173,72 @@ func TestProbe(t *testing.T) {
 	}
 	if promHasSamples("http://127.0.0.1:1", time.Second) {
 		t.Error("refused connection must read as no samples")
+	}
+}
+
+func TestPageNamesFailedCheck(t *testing.T) {
+	for _, check := range []string{failNoSample, failStaleRules} {
+		now := t0
+		var msgs []string
+		d := deps{
+			now: func() time.Time { return now }, probe: func() string { return check },
+			notify: func(m string) error { msgs = append(msgs, m); return nil }, stateDir: t.TempDir(),
+		}
+		for i := 0; i < 35; i++ {
+			now = now.Add(time.Minute)
+			if err := runOnce(d, p); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(msgs) != 1 || !strings.Contains(msgs[0], check) {
+			t.Errorf("%s: msgs = %q", check, msgs)
+		}
+	}
+}
+
+func TestRulesFresh(t *testing.T) {
+	cases := []struct {
+		name   string
+		status int
+		body   string
+		want   bool
+	}{
+		{"fresh", 200, `{"data":{"result":[{"value":[1,"12.5"]}]}}`, true},
+		{"at bound", 200, `{"data":{"result":[{"value":[1,"90"]}]}}`, true},
+		{"stale", 200, `{"data":{"result":[{"value":[1,"400"]}]}}`, false},
+		{"absent metric", 200, `{"data":{"result":[]}}`, false},
+		{"500", 500, `{}`, false},
+		{"garbage", 200, `nope`, false},
+	}
+	for _, c := range cases {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(c.status)
+			_, _ = w.Write([]byte(c.body))
+		}))
+		if got := promRulesFresh(srv.URL, 90*time.Second, time.Second); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+		srv.Close()
+	}
+	if promRulesFresh("http://127.0.0.1:1", 90*time.Second, time.Second) {
+		t.Error("refused connection must read as stale")
+	}
+}
+
+// The up probe passes while rule evaluation is stale: only the freshness probe fails.
+func TestStaleRulesWithUpProbePassing(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := "2"
+		if r.URL.Query().Get("query") == freshnessQuery {
+			v = "500"
+		}
+		_, _ = w.Write([]byte(`{"data":{"result":[{"value":[1,"` + v + `"]}]}}`))
+	}))
+	defer srv.Close()
+	if !promHasSamples(srv.URL, time.Second) {
+		t.Fatal("up probe should pass")
+	}
+	if promRulesFresh(srv.URL, 90*time.Second, time.Second) {
+		t.Fatal("rules should read stale")
 	}
 }

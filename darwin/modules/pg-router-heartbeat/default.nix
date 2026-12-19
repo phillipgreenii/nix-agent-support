@@ -7,11 +7,15 @@
 let
   cfg = config.phillipgreenii.programs.pg-router-heartbeat;
 
-  # Default page: a banner in the console user's session, delivered when a
-  # session exists. With no console session (the observed outage was a boot
-  # with no login) nothing on this machine can reach the operator in real time;
-  # an off-machine channel is an open operator decision and goes in
-  # `notifyCommand` without a code change.
+  # Default page: a banner in the console user's session. With no console
+  # session (the observed outage was a boot with no login) the script exits 0
+  # and drops the banner, so the page is recorded as sent and the first visible
+  # banner can wait for the renotify interval. That is accepted: banner only, no
+  # off-machine paging channel (Phillip, 2026-12-17: "banner only, no
+  # off-machine paging channel"), and a login-gated start of Prometheus is
+  # expected (Phillip, 2026-11-04: "pg-router should start as a user daemon
+  # when the user logins in."). `notifyCommand` still lets a deployment swap the
+  # transport.
   consoleBanner = pkgs.writeShellScript "pg-router-heartbeat-banner" ''
     uid=$(/usr/bin/stat -f %u /dev/console 2>/dev/null || echo 0)
     [ "$uid" -gt 0 ] || exit 0
@@ -34,6 +38,11 @@ in
       type = lib.types.str;
       default = "http://127.0.0.1:9090";
       description = "Prometheus base URL probed each tick.";
+    };
+    freshnessBound = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 90;
+      description = "Seconds of rule-evaluation age (newest rule group evaluation) above which a tick counts as failed even when Prometheus answers.";
     };
     notifyCommand = lib.mkOption {
       type = lib.types.str;
@@ -63,6 +72,8 @@ in
             "${cfg.package}/bin/pg-router-heartbeat"
             "--prometheus-url"
             cfg.prometheusUrl
+            "--freshness-bound"
+            "${toString cfg.freshnessBound}s"
             "--state-dir"
             cfg.stateDir
             "--notify-command"

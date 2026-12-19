@@ -94,8 +94,10 @@ func saveState(path string, s state) error {
 
 // deps are the injected effects.
 type deps struct {
-	now      func() time.Time
-	probe    func() bool // true when any sample is present; failure is false
+	now func() time.Time
+	// probe returns "" when the stack is healthy, else the name of the failed
+	// check (failNoSample or failStaleRules).
+	probe    func() string
 	notify   func(msg string) error
 	stateDir string
 }
@@ -105,11 +107,12 @@ func runOnce(d deps, p params) error {
 	statePath := filepath.Join(d.stateDir, "state.json")
 	alertPath := filepath.Join(d.stateDir, "alert")
 	prev := loadState(statePath)
-	next, act := step(prev, d.now(), d.probe(), p)
+	failed := d.probe()
+	next, act := step(prev, d.now(), failed == "", p)
 	var notifyErr error
 	switch act {
 	case actPage:
-		msg := fmt.Sprintf("observability stack silent: no Prometheus sample for %s of awake time", next.Silence.Round(time.Minute))
+		msg := fmt.Sprintf("observability stack silent: %s for %s of awake time", failed, next.Silence.Round(time.Minute))
 		_ = os.MkdirAll(d.stateDir, 0o755)
 		_ = os.WriteFile(alertPath, []byte(msg+"\n"), 0o644)
 		if err := d.notify(msg); err != nil {

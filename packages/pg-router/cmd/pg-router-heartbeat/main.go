@@ -1,6 +1,6 @@
 // pg-router-heartbeat is an out-of-stack dead-man's switch: run once a minute
 // by a boot-time launchd daemon, it pages when no Prometheus sample for any job
-// has arrived for 30 minutes of awake time. It depends on none of the stack it
+// has arrived, or rule evaluation has stalled, for 30 minutes of awake time. It depends on none of the stack it
 // watches. Tick gaps longer than --max-gap count as sleep and add nothing.
 package main
 
@@ -16,6 +16,12 @@ import (
 	"time"
 )
 
+// Names of the failed check, used in the page message.
+const (
+	failNoSample   = "no Prometheus sample"
+	failStaleRules = "stale rule evaluation"
+)
+
 // Version is injected at build time by mkGoApp.
 var Version = "dev"
 
@@ -28,6 +34,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	stateDir := fs.String("state-dir", "/var/db/pg-router-heartbeat", "state directory")
 	threshold := fs.Duration("threshold", 30*time.Minute, "awake silence that pages")
 	maxGap := fs.Duration("max-gap", 3*time.Minute, "tick gap above this counts as sleep")
+	freshness := fs.Duration("freshness-bound", 90*time.Second, "rule evaluation older than this fails the tick")
 	renotify := fs.Duration("renotify", time.Hour, "re-page interval during an outage")
 	notifyCmd := fs.String("notify-command", "", "command run on a page; {message} is replaced (split on spaces, no shell)")
 	notifyTimeout := fs.Duration("notify-timeout", 5*time.Second, "bound on the notify command; it gets SIGTERM at this point (keep well under the 60 s interval)")
@@ -41,8 +48,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	d := deps{
-		now:      time.Now,
-		probe:    func() bool { return promHasSamples(*prom, 10*time.Second) },
+		now: time.Now,
+		probe: func() string {
+			if !promHasSamples(*prom, 10*time.Second) {
+				return failNoSample
+			}
+			if !promRulesFresh(*prom, *freshness, 10*time.Second) {
+				return failStaleRules
+			}
+			return ""
+		},
 		stateDir: *stateDir,
 		notify: func(msg string) error {
 			if *notifyCmd == "" {

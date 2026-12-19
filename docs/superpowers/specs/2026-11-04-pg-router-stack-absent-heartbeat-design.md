@@ -75,11 +75,23 @@ message to `<state-dir>/alert` for anyone looking on the machine. Nothing is sen
 or the `grafana-notifier` banner path, which is part of the dead stack.
 
 The module's default command posts a macOS notification into the console user's session
-(`launchctl asuser` with `osascript`), which is delivered at the next login. With no console session
-at all (the observed outage), no on-machine channel can reach the operator in real time. An
-off-machine channel (a push or webhook the operator holds a credential for) is an **open operator
-decision**; the `--notify-command` seam takes one without a code change, and the module exposes it as
-an option. This change does not choose one and makes no outbound connection.
+(`launchctl asuser` with `osascript`). With no console session at all (the observed outage) the
+banner script exits 0 and drops the banner: it is not queued for the next login, and the page is
+recorded as sent, so the first visible banner after login can wait up to the renotify interval. No
+on-machine channel can reach the operator in real time then. The operator ruled out an off-machine
+channel (Phillip, 2026-12-17: "banner only, no off-machine paging channel") and accepted a
+login-gated start of Prometheus (Phillip, 2026-11-04: "pg-router should start as a user daemon when
+the user logins in."). The `--notify-command` seam and its module option remain, so a deployment can
+still swap the transport without a code change. This change makes no outbound connection.
+
+A second check, added 2026-12-19, catches a wedged rule engine that still answers the up probe: the
+tick also fails when the newest rule-group evaluation is older than `--freshness-bound` (default
+90 s, module option `freshnessBound`), measured as `time() - max(prometheus_rule_group_last_evaluation_timestamp_seconds)`.
+The `max` is deliberate because some groups evaluate every minute. Either failed check feeds the one
+silence counter and the same 30 awake minutes, and the page message names which check failed. The
+alternative probe `count(last_over_time(host:awake_heartbeat[2m]))` was not used. `/-/ready` is not
+probed: a not-ready Prometheus already fails the up probe, and the freshness check covers a slow start
+by the same 30 minute threshold.
 
 ### 3.4 Where it runs
 
