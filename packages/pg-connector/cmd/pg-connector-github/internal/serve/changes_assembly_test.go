@@ -184,7 +184,9 @@ func TestChangesAssembly_ASummaryChangeWaitsForItsDependentsThenIsDeliveredOnceA
 	if !slices.Contains(rep.Changes.PendingRows[0].Awaited, "runs") {
 		t.Errorf("status pending row awaits %v, want runs", rep.Changes.PendingRows[0].Awaited)
 	}
-	until(t, 10*time.Second, "change.settle_pending to report the pending row", func() bool {
+	// The gauge serves the last background poll of the store, which runs at most
+	// once per changemetrics.DefaultInterval (15 s); the wait must outlast it.
+	until(t, 30*time.Second, "change.settle_pending to report the pending row", func() bool {
 		return gaugeValue(t, reader, telemetry.MetricChangeSettlePending) == 1
 	})
 
@@ -246,7 +248,8 @@ func TestChangesAssembly_ASummaryChangeWaitsForItsDependentsThenIsDeliveredOnceA
 		telemetry.MetricChangeSettle, telemetry.MetricChangeSettlePending, telemetry.MetricChangeDetectionDelay,
 		telemetry.MetricConsumerLagRows, telemetry.MetricConsumerRedeliveries, telemetry.MetricQueryLastSuccessAge,
 	}
-	until(t, 10*time.Second, "the change metrics to be reported", func() bool {
+	// The polled gauges refresh at most once per 15 s, so wait longer than that.
+	until(t, 30*time.Second, "the change metrics to be reported", func() bool {
 		got := metricNames(t, reader)
 		for _, name := range want {
 			if !got[name] {
