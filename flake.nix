@@ -20684,6 +20684,35 @@
                     rc=0
                     wait "$pid" || rc=$?
                     [ "$rc" = 0 ] || { echo "FAIL: SIGTERM exit = $rc, want 0:" >&2; cat "$w/term.out" >&2; exit 1; }
+
+                    # ---- SIGTERM when the daemon stops at once. A stub that exits 0 the
+                    # moment it gets TERM can already be gone when the wrapper's trap returns;
+                    # the wrapper must still report the daemon's own status (0), not the
+                    # interrupted wait's 143. Repeated, because the window is a race.
+                    {
+                      printf '#!%s\n' ${pkgs.bash}/bin/bash
+                      printf "trap 'exit 0' TERM\n"
+                      printf ': > %s\nwhile :; do :; done\n' "$w/ready.fast"
+                    } > "$w/stub-fast"
+                    chmod +x "$w/stub-fast"
+                    sed "s#${bin}#$w/stub-fast#" entry.sh > entry.fast.sh
+                    grep -q "^$w/stub-fast serve " entry.fast.sh \
+                      || { echo "the fake binary was not substituted: $(cat entry.fast.sh)" >&2; exit 1; }
+                    for i in $(seq 1 30); do
+                      rm -f "$w/ready.fast"
+                      ( cd / && exec env -i "''${envs[@]}" ${pkgs.bash}/bin/bash "$TMPDIR/entry.fast.sh" ) >"$w/fast.out" 2>&1 &
+                      pid=$!
+                      for _ in $(seq 1 100); do
+                        [ -e "$w/ready.fast" ] && break
+                        sleep 0.1
+                      done
+                      [ -e "$w/ready.fast" ] || { echo "FAIL: the fast fake daemon never became ready:" >&2; cat "$w/fast.out" >&2; kill -KILL "$pid" 2>/dev/null || true; exit 1; }
+                      sleep 0.2
+                      kill -TERM "$pid"
+                      rc=0
+                      wait "$pid" || rc=$?
+                      [ "$rc" = 0 ] || { echo "FAIL: run $i: SIGTERM with an immediately exiting daemon: the wrapper exited $rc, want 0:" >&2; cat "$w/fast.out" >&2; exit 1; }
+                    done
                     touch $out
                   '';
 
