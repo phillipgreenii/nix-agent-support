@@ -79,6 +79,46 @@ plugins' hooks run a bare `claude-extended-tool-approver`, and the unwrapped bin
 named-prefix, unattended-only or denied roots at all (bead `pg2-1peo5k`; guarded by
 `checks.<system>.test-claude-baseline-ceta-wrapper`).
 
+## Does a hook Reject override a matching allow rule? (V1)
+
+Question (design verification item V1 of the Attention Item actions design): when this hook returns a
+Reject (a PreToolUse `permissionDecision` of `deny`, or exit 2), does a matching Claude Code allow
+rule, either a settings `permissions.allow` entry or a session's `--allowed-tools`, still let the call
+run?
+
+**Answer: no. The Reject wins. Settled by documentation citation, not by a live test** (a live test
+would need paid model calls, and the documentation states the precedence directly). Documentation read
+on 2026-12-19 from `https://code.claude.com/docs/en/permissions` and
+`https://code.claude.com/docs/en/hooks`; those pages reference Claude Code v2.1.345 as a current
+version, so the answer holds for v2.1.345 and later. The installed `claude` binary's version could not
+be read in the session that wrote this (the shell tool refused `claude --version`), so a reader on an
+older build SHOULD re-check against `claude --version` before relying on it. Quoted evidence:
+
+- Permissions, "Precedence among rules, hooks, and mods": "PreToolUse hook decisions don't bypass
+  permission rules. Claude Code evaluates deny and ask rules regardless of what a PreToolUse hook
+  returns". An allow rule only skips the prompt, it is not consulted after a block.
+- Permissions, same section: "A call that a `PreToolUse` hook blocked stays blocked, whichever settings
+  file the hook comes from."
+- Permissions, "Manage permissions": "If a tool is denied at any level, no other level can allow it.
+  For example, a managed settings deny can't be overridden by `--allowedTools`".
+- Hooks, PreToolUse exit code 2: "a `PreToolUse` call stays blocked even if you return `"allow"`", and
+  when several PreToolUse hooks disagree "precedence is `deny` > `defer` > `ask` > `allow`".
+
+**Limits of the answer.** The documentation states "hook blocked stays blocked" and "denied at any level
+... no other level can allow it"; it has no single sentence naming "hook deny versus settings allow rule
+versus `--allowed-tools`", so the answer is a reading of those sentences. Two cases are NOT covered by
+the Reject: a hook that times out or crashes does not block ("a timed-out `command` ... hook doesn't
+block the tool call ... The call continues through the normal permission flow"), and an `--allowed-tools`
+or settings allow rule then lets the call run. In an auto-mode session a hook's `allow` is ignored, but
+a `deny` still applies.
+
+**Consequence for `pg-attention-actions`.** No allow list (a settings `permissions.allow` entry, a
+session `--allowed-tools`, or an assistant's `allowedReads`/allowed-tools rendering) MAY name
+`pg-attention-actions`. The Reject rule is the only gate that lets `run <id>` through in one exact form
+and refuses `--human`, so an allow rule would add nothing when the hook works and would open the
+`human_only` guard when the hook fails open. The Reject-wins answer is what lets the CETA rule be
+relied on; it does not relax this prohibition.
+
 ## Decision Database
 
 Stored at `~/.local/share/claude-extended-tool-approver/asks.db` (or `$XDG_DATA_HOME/claude-extended-tool-approver/asks.db`).
@@ -320,9 +360,7 @@ or empty block leaves its rule at the safe base default (the command-aware
   // early security band, git-directory's hard deny included. See below + ADR 0040.
   "approvedCommands": ["..."],
   "blockedCommands": ["..."], // flat basename block (Reject)
-  "kubectl": {
-    /* aliases, plugin verbs, dev-workspace scope */
-  },
+  "kubectl": {/* aliases, plugin verbs, dev-workspace scope */},
   "buildtools": {
     "approvedTools": [],
     "approvedScripts": [],
