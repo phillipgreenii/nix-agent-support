@@ -35,22 +35,22 @@ These bind every dispatch; "the lander" below means you.
    re-rebase and re-invoke per the handler's OWN retry bound (FF-3 / PR-1: stop at the second
    consecutive failure; do NOT substitute a larger count of your own), then report `stopped:` with
    the reason.
-5. **FF-1b hard gate.** The FF-1b pre-land hooks are a HARD GATE on `ff-merge-to-main`: the
-   lander MUST run them, MUST check their exit code, and MUST NOT run `merge --ff-only` (or
-   otherwise advance main) unless that exit code was 0 (or `pg-hooks`'s no-bundle / not-installed
-   notice, exit 13 / 127, per the handler's FF-1b table). Exit 10 (a hook failed) or any other
-   non-zero exit means report `stopped:precommit-branch-diff-failed` with the failing hook and land
-   NOTHING. It MUST NOT chain rebase + hooks + merge into one unguarded script: each step is its
-   OWN bare call, and its exit code is read before the next call. FF-1b can take several minutes
-   on a loaded host, so a lost ff race is expected; the handler's own retry bound above applies
-   (do not widen it).
-6. **FF-1c hard gate.** The FF-1c eval-only check (`pre-land-eval`, enablement-gated per clone,
-   operator ruling 2026-10-23) is a SECOND hard gate on `ff-merge-to-main`, run through
-   `bgrun`/`bgwait` (about one to three minutes): the lander MUST NOT run `merge --ff-only` after
-   an exit 20 (`eval-failed`) or any other non-zero exit except 127 (`pre-land-eval` not
-   installed: record the handler's notice and continue, like FF-1b's 127). Report
-   `stopped:eval-failed` with the failing output and the reproduce command and land NOTHING. The
-   lander does NOT fix it.
+5. **FF-1b runs inside the tool.** The FF-1b pre-land hook run is a `pre-merge-verify` hook the
+   repository declares in its own `.pg-git-lander.toml`, run by `pg-git-lander land` itself on the
+   rebased branch before it moves the target. The lander MUST NOT run `pg-hooks run pre-land` (or
+   any hook) by hand and MUST NOT gate a `merge --ff-only` itself: `pg-git-lander` performs the
+   fast-forward. The lander reads the tool's outcome: `stopped` with reason `hook-failed` at
+   `pre-merge-verify` for the pre-land hooks means report `stopped:precommit-branch-diff-failed`
+   with the failing hook and land NOTHING; a retryable reason (`transient`, `timeout`, ...) follows
+   the handler's own retry bound above (do not widen it). Each `bgrun`, `bgwait` and `git -C` call
+   is its OWN bare call, and its exit code is read before the next call. The hook run can take
+   several minutes on a loaded host, so a lost ff race is expected.
+6. **FF-1c runs inside the tool.** The FF-1c eval-only check (`pre-land-eval`) is likewise a
+   `pre-merge-verify` hook declared in the repository's `.pg-git-lander.toml`, run by
+   `pg-git-lander land` (about one to three minutes), enabled by the hook's presence and not gated
+   per clone. The lander MUST NOT run it by hand. When the tool reports `hook-failed` for the
+   evaluation check, report `stopped:eval-failed` with the failing output and the reproduce command
+   and land NOTHING. The lander does NOT fix it.
 7. **Bare commands.** Issue every `bgrun`, `bgwait`, `git -C` and `pg-git-lander` command as ONE
    bare command with literal absolute paths, branch and job name substituted: no `VAR=` prefix, no
    `;`/`&&` chain, no `$VAR` expansion, no `$(...)` substitution. A `dontAsk` session rejects the
@@ -108,7 +108,7 @@ treated as a stop.
 OUTCOME: landed | pr-opened | pr-updated | stopped:<reason>
 SHA: <repo>=<tip of work-branch>   (one per repo)
 PR: none | #<n> <url>
-GATES: FF-1b exit <n> [notice verbatim]; FF-1c exit <n> [notice verbatim]   (ff-merge-to-main only)
+GATES: pg-git-lander outcome <landed|stopped:<reason>> [hook outcomes verbatim]   (ff-merge-to-main only)
 FAILURE: none | <failing hook/check>; reproduce: <cmd>; output tail (<=10 lines)
 ANOMALY: none | <e.g. PR-0 canonical clone off-primary/dirty, verbatim>
 STOPPED-OP: none | continue: <exact pg-git-lander land ... --continue --repo ...>; abort: <exact ... --abort ...>

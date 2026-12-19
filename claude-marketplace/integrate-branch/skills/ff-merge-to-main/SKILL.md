@@ -346,8 +346,7 @@ literal):
 It prints exactly one `FF-4: bundle refresh ...` line and **always exits 0**: a
 refresh that is skipped, not needed, cannot start or later fails is **reported in
 the outcome report, never a failed land**. The handler MUST NOT wait for it, retry
-it, run its recorded command in the foreground, or fail the land over it. A
-repository may instead configure that refresh as an `after` hook.
+it, run its recorded command in the foreground, or fail the land over it.
 
 ### The branch and worktree
 
