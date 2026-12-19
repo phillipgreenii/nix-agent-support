@@ -239,6 +239,15 @@ const (
 	// startup, so the series set changes only on a restart. Registered ONLY when New
 	// is given WithBindings.
 	MetricBindingInfo = "pg_router_binding_info"
+	// MetricRolePoolInfo is an info metric: one constant series of value 1 per
+	// configured ccpool-backed role, labelled role and pool (pool = the basename of
+	// the role's ccpool pool directory, the value ccpool_pool_capacity carries as
+	// its pool label). An alert rule joins a role-labelled series to the pool the
+	// role dispatches into with `* on(role) group_left(pool) pg_router_role_pool_info`,
+	// instead of listing role names or a role-to-pool naming scheme in rule text. A
+	// role with no ccpool pool has no series. Registered ONLY when New is given
+	// WithRolePools.
+	MetricRolePoolInfo = "pg_router_role_pool_info"
 	// MetricDispatchLatency is the catalog's original Histogram: the time from an
 	// event's enqueue to a settling dispatch outcome, in milliseconds. See
 	// RecordDispatchLatency's doc for why this task builds and exposes it
@@ -705,6 +714,7 @@ type options struct {
 	buildVersion    string
 	buildInfo       bool
 	bindings        []Binding
+	rolePools       []RolePool
 	now             func() time.Time
 	pullSources     map[string]time.Duration
 	sourceStatePath string
@@ -864,6 +874,17 @@ type Binding struct{ Role, Type string }
 // with no bindings, the metric is not registered.
 func WithBindings(bs []Binding) Option {
 	return func(o *options) { o.bindings = bs }
+}
+
+// RolePool is one (role, pool) pair of the router config, the label set of one
+// MetricRolePoolInfo series.
+type RolePool struct{ Role, Pool string }
+
+// WithRolePools registers MetricRolePoolInfo, an ObservableGauge that reports 1
+// for each pair in ps (duplicates collapse to one series). Without the option,
+// or with no pairs, the metric is not registered.
+func WithRolePools(ps []RolePool) Option {
+	return func(o *options) { o.rolePools = ps }
 }
 
 // New registers the instruments above on a meter from mp and returns an Emitter.
@@ -1325,6 +1346,30 @@ func New(ctx context.Context, mp metric.MeterProvider, depthFn func() map[string
 		if _, err := m.Int64ObservableGauge(
 			MetricBindingInfo,
 			metric.WithDescription("constant 1 per configured (role, event type) binding of any configured role, labelled role and type; join key between type-labelled and role-labelled series"),
+			metric.WithInt64Callback(func(_ context.Context, o metric.Int64Observer) error {
+				for _, a := range attrs {
+					o.Observe(1, metric.WithAttributeSet(a))
+				}
+				return nil
+			}),
+		); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(cfg.rolePools) > 0 {
+		seen := map[RolePool]struct{}{}
+		var attrs []attribute.Set
+		for _, p := range cfg.rolePools {
+			if _, dup := seen[p]; dup {
+				continue
+			}
+			seen[p] = struct{}{}
+			attrs = append(attrs, attribute.NewSet(attribute.String("role", p.Role), attribute.String("pool", p.Pool)))
+		}
+		if _, err := m.Int64ObservableGauge(
+			MetricRolePoolInfo,
+			metric.WithDescription("constant 1 per configured ccpool-backed role, labelled role and pool (the ccpool pool directory basename); join key between role-labelled series and ccpool_pool_capacity"),
 			metric.WithInt64Callback(func(_ context.Context, o metric.Int64Observer) error {
 				for _, a := range attrs {
 					o.Observe(1, metric.WithAttributeSet(a))

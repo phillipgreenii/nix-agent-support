@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -179,6 +180,7 @@ func BootCore(ctx context.Context, cfg config.Config, o *orchestrator.Orchestrat
 	}
 	metricsOpts = append(metricsOpts, metrics.WithRoleProgress(enabledRoles...))
 	metricsOpts = append(metricsOpts, metrics.WithBindings(BindingInfo(cfg.Roles)))
+	metricsOpts = append(metricsOpts, metrics.WithRolePools(RolePoolInfo(cfg.Roles, os.Getenv("CCPOOL_POOL"))))
 	// The level gauges read the projection built further down (levelProjRef is
 	// stored as soon as it exists; a collect before then reports no level
 	// series), and role_paused starts at 0 for every enabled role.
@@ -1340,6 +1342,56 @@ func BindingInfo(rs roles.RoleSet) []metrics.Binding {
 		}
 	}
 	return out
+}
+
+// RolePoolInfo lists the (role, pool) pair of every role that dispatches into a
+// ccpool pool, the series of pg_router_role_pool_info. A role names a pool through
+// its [role.config.ccpool] table: its own poolDir, else defaultPool (the router's
+// own CCPOOL_POOL, the pool every ccpool handler process inherits). The pool label
+// is the pool directory's basename after symlink resolution, the value ccpool
+// puts in ccpool_pool_capacity's pool label. A role with no ccpool table (a command
+// role) has no pair, and core reads no other key of the table.
+func RolePoolInfo(rs roles.RoleSet, defaultPool string) []metrics.RolePool {
+	var out []metrics.RolePool
+	for _, r := range rs {
+		dir, ok := ccpoolPoolDir(r.Config)
+		if !ok {
+			continue
+		}
+		if dir == "" {
+			dir = defaultPool
+		}
+		if dir == "" {
+			continue
+		}
+		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = resolved
+		}
+		out = append(out, metrics.RolePool{Role: r.Name, Pool: filepath.Base(filepath.Clean(dir))})
+	}
+	return out
+}
+
+// ccpoolPoolDir reports whether cfg carries a ccpool table and that table's
+// poolDir ("" when unset). Keys match case-insensitively, as the handler's own
+// decode does.
+func ccpoolPoolDir(cfg map[string]any) (dir string, ok bool) {
+	for k, v := range cfg {
+		if !strings.EqualFold(k, "ccpool") {
+			continue
+		}
+		cc, isMap := v.(map[string]any)
+		if !isMap {
+			continue
+		}
+		ok = true
+		for ck, cv := range cc {
+			if d, isStr := cv.(string); isStr && strings.EqualFold(ck, "poolDir") {
+				dir = d
+			}
+		}
+	}
+	return dir, ok
 }
 
 // countEnabledRoles counts roles active this run (Role.Enabled — selectors.go
