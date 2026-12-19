@@ -10,7 +10,7 @@
         "source": "impl-traces.sh --help: \"impl-traces.sh — the mechanical core of the IMPL evaluator (bead pg2-wr6lm.4):\""
       },
       "stdin": {
-        "source": "impl-traces.sh --help: \"Usage: impl-traces.sh [--strict] <behavior-docs-set-dir> <impl-root>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
+        "source": "impl-traces.sh --help: \"Usage: impl-traces.sh [--strict] [--extra-root PATH]... [--exclude PATH]... <behavior-docs-set-dir> <impl-root>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
       },
       "stdout": {
         "source": "impl-traces.sh --help: \"Usage: impl-traces.sh [--strict] <behavior-docs-set-dir> <impl-root>\" (no explicit stdout wording in the reviewed text; classified \"content\" from the documented operand/argument shape in this same synopsis)"
@@ -20,6 +20,30 @@
       }
     },
     "flags": {
+      "--exclude": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "impl-traces.sh --help: \"--exclude PATH Do not scan PATH (a directory or file), even when it lies inside <impl-root> or an --extra-root; repeatable\""
+        }
+      },
+      "--extra-root": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "impl-traces.sh --help: \"--extra-root PATH Also scan PATH (a directory or file) as implementation; repeatable\""
+        }
+      },
       "--help": {
         "arity": "none",
         "operand": {

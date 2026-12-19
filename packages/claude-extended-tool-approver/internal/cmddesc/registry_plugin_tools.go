@@ -833,6 +833,13 @@ func scriptSchema(name, summary string, hasHelp bool, flags map[string]FlagSpec,
 func pluginScriptSchemas() []CommandSchema {
 	setDirs := PositionalSpec{Rest: PathRead, MinRest: 1}
 	strict := map[string]FlagSpec{"--strict": inert}
+	// impl-traces.sh also scans repeatable --extra-root paths and skips
+	// repeatable --exclude paths; both only name read-only scan targets.
+	implTracesFlags := map[string]FlagSpec{
+		"--strict":     inert,
+		"--extra-root": {Arity: ArityOne, Operand: PathRead},
+		"--exclude":    {Arity: ArityOne, Operand: PathRead},
+	}
 	return []CommandSchema{
 		scriptSchema("create-packet.sh", "creates one plan-decompose work-packet bead via bd create + bd defer", true,
 			map[string]FlagSpec{
@@ -873,7 +880,7 @@ func pluginScriptSchemas() []CommandSchema {
 			map[string]FlagSpec{"-j": inert, "--json": inert},
 			PositionalSpec{Rest: Unmodeled}, []ImplicitEffect{readsBeads}, StdoutContent),
 		scriptSchema("impl-traces.sh", "behavior-docs IMPL evaluator: read-only doc<->code ID reconciliation", true,
-			strict, PositionalSpec{Leading: []OperandRole{PathRead, PathRead}, Rest: Unmodeled}, nil, StdoutContent),
+			implTracesFlags, PositionalSpec{Leading: []OperandRole{PathRead, PathRead}, Rest: Unmodeled}, nil, StdoutContent),
 		scriptSchema("resolve-imports.sh", "behavior-docs INTER evaluator: resolves an imports table by UUID, read-only", false,
 			nil, PositionalSpec{Leading: []OperandRole{PathRead, PathRead}, Rest: Unmodeled}, nil, StdoutContent),
 		scriptSchema("name-collisions.sh", "behavior-docs INTER evaluator: cross-set name collisions, read-only", true,
