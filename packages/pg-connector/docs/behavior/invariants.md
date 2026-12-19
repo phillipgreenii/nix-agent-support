@@ -915,6 +915,22 @@ status`, `config validate`) MUST report that backend's row as `disabled` with a 
   same fact again. The `alert` backend's own `list_attention` (`INV-ALERT-7`) is the one path by
   which an alert reaches attention.
 
+## Review write surface
+
+> What a backend that implements the optional review-writing ops (`review_submit`, `reply`) MUST
+> hold about anything it posts to a code host.
+
+- **`INV-REVIEW-1`** <!-- uuid: ea7a8bd0-e947-43db-9d98-e76c511cfa6e --> — **Never auto-submit.**
+  A backend's review-writing write surface MUST create a pending review — review content held in
+  the code host's own **pending** state; submitting it with a verdict is a separate, explicit act
+  the backend MUST NOT perform on its own. On a code host with no concept of a pending review,
+  review content MUST be held for the operator to post rather than published live.
+- **`INV-ATTR-1`** <!-- uuid: 50c826f0-4852-4c4e-945e-573c39d51c7b --> — **Bot attribution.**
+  Anything a backend posts to the code host under a shared or human account MUST carry an
+  attribution mark: a human-visible marker distinguishing it as agent-generated, plus a
+  machine-detectable invisible marker used to recognize the backend's own prior posts (dedup and
+  identity).
+
 ## Review head handling
 
 > `review_submit` puts a finished review into the acting identity's pending review. A review is
