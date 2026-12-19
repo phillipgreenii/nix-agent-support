@@ -28,7 +28,7 @@ Realization gaps; these are the stories Task 5.2 onward realizes.
 **Level:** user-goal.
 **Preconditions:** this module is registered with a reachable core (`phillipgreenii-nix-agent-support`
 ADR 0036 — this module never starts a core).
-_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`, `INV-CCH-43`, `INV-CCH-45`, `INV-CCH-46`.
+_Requires:_ `INTF-HANDLER`, `INV-CCH-2`, `INV-CCH-3`, `INV-CCH-6`, `INV-CCH-8`, `INV-CCH-11`, `INV-CCH-12`, `INV-CCH-13`, `INV-CCH-14`, `INV-CCH-15`, `INV-CCH-16`, `INV-CCH-17`, `INV-CCH-18`, `INV-CCH-20`, `INV-CCH-21`, `INV-CCH-22`, `INV-CCH-23`, `INV-CCH-24`, `INV-CCH-25`, `INV-CCH-26`, `INV-CCH-27`, `INV-CCH-28`, `INV-CCH-29`, `INV-CCH-30`, `INV-CCH-31`, `INV-CCH-32`, `INV-CCH-33`, `INV-CCH-34`, `INV-CCH-35`, `INV-CCH-36`, `INV-CCH-37`, `INV-CCH-38`, `INV-CCH-39`, `INV-CCH-40`, `INV-CCH-41`, `INV-CCH-42`, `INV-CCH-43`, `INV-CCH-44`, `INV-CCH-45`, `INV-CCH-46`.
 _Includes:_ `INTF-CCH-CCPOOL` or a configured command, per the role's own backing kind; `USECASE-CCH-RELEASE-END` for a role whose completion is `close-or-release`; `USECASE-CCH-SPLIT-TRIAGE` for a role whose completion is `close-or-split-triage`; `USECASE-CCH-LAUNCH-DECLINED` for a dispatch whose session failed before it was ready.
 
 1. The core dispatches one event under one tracking id to a bound role.
@@ -206,6 +206,8 @@ Extensions:
   bead's work branch beyond the first escalates the bead (`escalated`, never `human`) and releases it. A hand-back whose reason is
   git-auth counts no strike and instead holds the origin, so dispatches into it decline `origin-unavailable` until the hold
   expires or an operator clears it (`INV-CCH-10`).
+- 3j. A session-backed role's dispatch completes without error: this module reports exactly one result verb, with a `bead` ref
+  to the dispatched bead, derived from the bead's observed end state, and a failed dispatch reports none (`INV-CCH-44`).
 - 3e. The role's completion is `close-or-split-triage` (`INV-CCH-13`): its session works a bead
   parked for split review, and this module settles the dispatch as described in
   `USECASE-CCH-SPLIT-TRIAGE`.

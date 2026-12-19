@@ -1329,7 +1329,8 @@ changes a core gate or `INV-LIFE-2`.
     entry's flox layer MUST print a line starting `pg-wrap[flox]:` to stderr and MUST exit with a
     dedicated code that is not `9` (a prefix tool that exits `9` reads as busy, `INV-CMA-9`); the
     core matches the same text in a handler error (`metrics.FloxUnavailableMarker`), and a test pins
-    the two copies together. The reason is counted, not routine: `pg-router-flox-unavailable` pages
+    the two copies together.
+  - **The reason is counted, not routine.** `pg-router-flox-unavailable` pages
     it (critical), the role's progress counts it as unsuccessful, and `pg-router-failure-rate`
     excludes it so it pages once. A role that declares the flox requirement is held, not re-offered
     on every poll, while the `flox_*` resource reads `UNAVAILABLE`, and resumes when the resource
