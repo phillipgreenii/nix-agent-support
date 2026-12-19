@@ -44,6 +44,15 @@ func TestSurface(t *testing.T) {
 		{"support-request cancel-work --bead b1 --responder agent --reason-file /r --actor a1", true},
 		{"support-request amend --request r1 --append --by agent --heading findings --text-file /t --actor a1", true},
 		{"support-request amend --request r1 --replace --ask-file /a --steps-file /s --actor a1", true},
+		// a lone "-" for a --*-file flag reads standard input; the rule approves it on
+		// purpose (the spec's stdin fact stays never), on every verb whose help documents it
+		{"support-request add-bead --request r1 --bead b2 --context-file - --actor a1", true},
+		{"support-request cancel-work --bead b1 --responder agent --reason-file - --actor a1", true},
+		{"support-request hand-up --request r1 --from triager --findings-file - --actor a1", true},
+		{"support-request respond --request r1 --responder triager --resolution answered --response-file - --actor a1", true},
+		{"support-request withdraw --request r1 --responder agent --reason-file - --actor a1", true},
+		// but "-" on a flag that is not a --*-file flag stays refused
+		{"support-request respond --request r1 --responder - --resolution answered --response-file /r --actor a1", false},
 		{"support-request release --help", true},
 		{"support-request --help", true},
 		{"support-request --version", true},

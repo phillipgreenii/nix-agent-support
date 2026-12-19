@@ -95,7 +95,7 @@
             "source": "`support-request add-bead --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request add-bead --help`: stdin is documented only for an explicit '-' file operand (\"--context-file string       file holding extra context (optional; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request add-bead --help`: stdin is documented only for an explicit '-' file operand (\"--context-file string       file holding extra context (optional; - for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request add-bead --help`: add-bead runs bd dep add <bead> <request> (skipped when the edge exists), reads the"
@@ -264,7 +264,7 @@
             "source": "`support-request amend --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request amend --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (replace; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request amend --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (replace; - for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request amend --help`: amend --append adds one dated section (--by, --heading, --text-file) and changes"
@@ -577,7 +577,7 @@
             "source": "`support-request ask-context --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request ask-context --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string       file holding the question (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request ask-context --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string       file holding the question (- for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request ask-context --help`: ask-context files a question that blocks the request with the same single create as"
@@ -867,7 +867,7 @@
             "source": "`support-request cancel-work --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request cancel-work --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request cancel-work --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (- for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request cancel-work --help`: cancel-work lists the bead's open support-request blockers, withdraws each that"
@@ -1012,7 +1012,7 @@
             "source": "`support-request file --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request file --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request file --help`: stdin is documented only for an explicit '-' file operand (\"--ask-file string              file holding the ask section (- for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request file --help`: file reads the blocked bead, runs ONE bd create that joins the new request to it"
@@ -1470,7 +1470,7 @@
             "source": "`support-request hand-up --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request hand-up --help`: stdin is documented only for an explicit '-' file operand (\"--findings-file string      file holding the findings (triager; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request hand-up --help`: stdin is documented only for an explicit '-' file operand (\"--findings-file string      file holding the findings (triager; - for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request hand-up --help`: hand-up --from agent runs ONE bd update that adds escalated and releases the"
@@ -2256,7 +2256,7 @@
             "source": "`support-request respond --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request respond --help`: stdin is documented only for an explicit '-' file operand (\"--response-file string   file holding the response (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request respond --help`: stdin is documented only for an explicit '-' file operand (\"--response-file string   file holding the response (- for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request respond --help`: respond writes resolution and responder with ONE bd update, reads them back and only"
@@ -2558,7 +2558,7 @@
             "source": "`support-request send-back --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request send-back --help`: stdin is documented only for an explicit '-' file operand (\"--note-file string   file holding the note (- for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request send-back --help`: stdin is documented only for an explicit '-' file operand (\"--note-file string   file holding the note (- for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request send-back --help`: send-back appends the note and removes escalated, human and attention in ONE bd"
@@ -2703,7 +2703,7 @@
             "source": "`support-request withdraw --help`, support-request 0.0.0-5ec8a5db, captured on this host 2026-12-19"
           },
           "stdin": {
-            "source": "`support-request withdraw --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (optional; - for stdin)\"); no implicit stdin read is documented (support-request 0.0.0-5ec8a5db)"
+            "source": "`support-request withdraw --help`: stdin is documented only for an explicit '-' file operand (\"--reason-file string   file holding the close reason (optional; - for stdin)\"); no implicit stdin read is documented, so the stdin fact stays never: the support-request rule (internal/rules/supportrequest) decides these verbs and deliberately approves a lone - value for a --*-file flag without modeling a stdin effect (support-request 0.0.0-5ec8a5db)"
           },
           "stdout": {
             "source": "`support-request withdraw --help`: withdraw first withdraws, deepest first, the request's own open context requests"
