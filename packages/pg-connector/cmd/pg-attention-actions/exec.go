@@ -39,6 +39,10 @@ func toOffer(a attentionactions.Action) offer {
 // execute runs one invocation. regPath/regErr come from the trust-anchor
 // lookup; a failed lookup refuses every verb with exit 2.
 func execute(args []string, regPath string, regErr error, stdout, stderr io.Writer) int {
+	return executeWith(args, regPath, regErr, stdout, stderr, defaultRunDeps())
+}
+
+func executeWith(args []string, regPath string, regErr error, stdout, stderr io.Writer, deps runDeps) int {
 	cmd, err := parseArgs(args)
 	if err != nil {
 		fmt.Fprintf(stderr, "pg-attention-actions: %v\n", err)
@@ -85,8 +89,14 @@ func execute(args []string, regPath string, regErr error, stdout, stderr io.Writ
 		}
 		return writeJSON(stdout, stderr, out)
 	case verbRun:
-		fmt.Fprintln(stderr, "pg-attention-actions: run is not available in this build")
-		return exitUsage
+		a, ok := reg.Action(cmd.ids[0])
+		if !ok {
+			fmt.Fprintf(stderr, "pg-attention-actions: unknown action id %q\n", cmd.ids[0])
+			return exitUsage
+		}
+		out := runAction(a, cmd.human, deps, stdout, stderr)
+		fmt.Fprintf(stderr, "pg-attention-actions: %s\n", out.describe(a.Label))
+		return out.Status
 	}
 	return exitOK
 }

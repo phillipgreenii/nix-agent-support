@@ -199,13 +199,6 @@ func TestRegistryErrorRefusesEveryVerb(t *testing.T) {
 	}
 }
 
-func TestRunParsedNotExecuted(t *testing.T) {
-	code, out, _ := exec(t, writeReg(t, registry), "run", "a1", "--human", "--client", "menubar", "--notify")
-	if code != 2 || out != "" {
-		t.Errorf("exit %d out %q", code, out)
-	}
-}
-
 // makeStore builds <store>/<hash>-pkg/{bin/tool,share/pg-attention-actions/actions.json}.
 func makeStore(t *testing.T) (store, exe string) {
 	t.Helper()
