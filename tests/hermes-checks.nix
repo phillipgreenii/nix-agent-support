@@ -649,6 +649,10 @@ in
   matrixDeny =
     runHermesIn matrixHermes.managedDir "test-hermes-matrix-deny" ./hermes/matrix_deny_test.py
       "/example/store/matrix-conduit-init/bin/matrix-conduit-init";
+  # The baseline deny of pg-attention-actions holds with Matrix disabled (the plain module).
+  attentionActionsDeny =
+    runHermes "test-hermes-attention-actions-deny" ./hermes/attention_actions_deny_test.py
+      "";
 
   # The live plugin-catalog fetch makes no network call (package.nix's patch), judged by calling
   # the built package's own functions with every network path refused. The unpatched package is

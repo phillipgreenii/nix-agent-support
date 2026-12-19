@@ -14783,6 +14783,7 @@
               # both init scripts as whole commands.
               test-hermes-matrix = hermesChecks.matrixManaged;
               test-hermes-matrix-deny = hermesChecks.matrixDeny;
+              test-hermes-attention-actions-deny = hermesChecks.attentionActionsDeny;
               test-hermes-no-live-catalog = hermesChecks.noLiveCatalog;
               # Observability (design 7.10): the system-scope companion's gates and registrations,
               # the tool-call hook / decision-record writer / usage export against the real Hermes

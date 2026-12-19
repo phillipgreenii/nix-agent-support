@@ -330,7 +330,12 @@ rec {
     ++ ghApiWriteVerbs;
   };
 
-  baselineDeny = expandDeny baselineDenyEntries;
+  # pg-attention-actions runs an operator-registered action; Hermes may display offers and MUST
+  # NOT run one. A whole-command pair would miss a launcher in front (`caffeinate pg-attention-
+  # actions ...`) or an absolute path, so the glob matches the name anywhere in the command.
+  baselineDenyGlobs = [ "*pg-attention-actions*" ];
+
+  baselineDeny = expandDeny baselineDenyEntries ++ baselineDenyGlobs;
 
   # ---- the managed-scope documents -----------------------------------------------
   # telemetry.shared_metrics.endpoint: port 9 (discard) on loopback. Hermes accepts plain http
