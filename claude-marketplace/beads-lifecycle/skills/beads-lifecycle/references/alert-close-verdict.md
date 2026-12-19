@@ -83,10 +83,15 @@ label the bead `human` directly.
 
 - NEVER remove the last label of the union set (`escalated` plus the human labels) from an OPEN
   probe bead without closing it: `escalated-all` would lose it and the probe would refile it.
-- MUST NOT defer a probe bead to wait out the quiet window (D-10; operator, 2026-10-27: an
-  automated defer is one day, and the 2026-12-04 ruling grants no exception). Leave the bead as
-  it is, with its labels, and close it as `quiet-window` once the probe's resolved comment and
-  marker are at least 7 days old and no recurrence followed.
+- A probe bead MAY wait out the quiet window, and MUST NOT wait comment-only (operator, Phillip,
+  2026-12-16, verbatim: "we need to change things so they can't get stuck. if the triager wants to
+  wait, then it should do something which ensure the bead comes back. ie, it could defer it or add
+  a blocking bead."). Waiting is a defer to an ABSOLUTE UTC time equal to
+  `pg_router_escalation_resolved_at` plus 7 days (the measured wait, D-10, at most 30 days), or a
+  blocking edge on an existing bead. Keep the bead's labels and priority. This supersedes the
+  earlier no-defer rule (operator, 2026-10-27, and the 2026-12-04 ruling). Close it as
+  `quiet-window` once the probe's resolved comment and marker are at least 7 days old and no
+  recurrence followed.
 - The probe never closes a bead (operator, 2026-12-04: "leave probe doing what it does today,
   except it should be the comment if it is not longer firing. it would add a comment if it
   starts alerting again. it will not close it.").

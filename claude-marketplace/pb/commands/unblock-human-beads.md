@@ -1252,9 +1252,10 @@ LEAVE is "do nothing for now"; DEFER is used very sparingly (see its two routes 
        verdict first, in its OWN update (AV-3):
        `bd update <id> --set-metadata alert_close_verdict=<verdict> --set-metadata <required field> --actor "ID"`.
        An alert's current state is never the probe (AV-2). AV-5: never remove the last
-       `escalated`/human label from an open probe bead without closing it, and never defer one to
-       wait out the quiet window; close it as `quiet-window` once the probe's resolved marker is 7
-       days old.
+       `escalated`/human label from an open probe bead without closing it. Waiting out the quiet
+       window is a defer to an absolute UTC time (`pg_router_escalation_resolved_at` plus 7 days,
+       at most 30) or a blocking edge on an existing bead, never comment-only (operator,
+       2026-12-16); close it as `quiet-window` once the probe's resolved marker is 7 days old.
 
        ```bash
        bd comment <id> "FRESHNESS: <ISO date> — <probe>=<decisive output verbatim> ⇒ premise MOOT. Superseded by <what>. Extracted: <extracted-id> (or: nothing extractable)." --actor "ID"
