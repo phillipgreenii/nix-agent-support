@@ -54,6 +54,22 @@ func bdRepo(t *testing.T) (context.Context, *CLIRunner) {
 	return ctx, r
 }
 
+// bdRepoWithRequestType is bdRepo with the support-request issue type
+// registered in the throwaway store's own config (never the shared tracker's),
+// and with an actor so the store accepts claims. The context has its own, longer
+// budget: a stop test makes dozens of bd calls.
+func bdRepoWithRequestType(t *testing.T) (context.Context, *CLIRunner) {
+	t.Helper()
+	_, r := bdRepo(t)
+	r.Actor = "worker-actor"
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
+	t.Cleanup(cancel)
+	if out, err := r.Run(ctx, "config", "set", "types.custom", RequestType); err != nil {
+		t.Fatalf("register the %s type: %v\n%s", RequestType, err, out)
+	}
+	return ctx, r
+}
+
 // quickCreate creates a bead via `bd q` (prints only the id) and returns its id.
 func quickCreate(ctx context.Context, t *testing.T, r *CLIRunner, title string) string {
 	t.Helper()

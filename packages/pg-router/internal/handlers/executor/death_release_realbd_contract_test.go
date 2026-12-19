@@ -52,7 +52,7 @@ func otherActorRunner(r *beads.CLIRunner, actor string) *beads.CLIRunner {
 func crossActorBead(t *testing.T) (ctx context.Context, handler *beads.CLIRunner, id string) {
 	t.Helper()
 	ctx, worker := dtest.NewRealBD(t, deadWorkerActor)
-	id = claimed(ctx, t, worker)
+	id = claimedRealBD(ctx, t, worker)
 	iss, err := beads.ShowObj(ctx, worker, id)
 	if err != nil || iss.Status != "in_progress" || iss.Assignee != deadWorkerActor {
 		t.Fatalf("precondition: bead must be in_progress under %s; got status=%q assignee=%q err=%v", deadWorkerActor, iss.Status, iss.Assignee, err)

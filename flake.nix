@@ -22540,6 +22540,10 @@
                   pkgs.coreutils
                   pkgs.jq
                   pkgs.lsof
+                  # support-request: TestSupportRequest_RealBD_HelperEquivalence files
+                  # the same structured input through the helper and through the
+                  # handler's Go code and compares the two.
+                  pkgs.support-request
                   # ps: TestSampleProcessTree_realPsSeesAChildOfThisProcess runs the
                   # real `ps`, which the sandbox PATH does not otherwise carry.
                   pkgs.procps

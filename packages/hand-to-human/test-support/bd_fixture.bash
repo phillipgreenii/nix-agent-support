@@ -52,6 +52,14 @@ bd_fixture_setup_file() {
     echo "bd init failed" >&2
     return 1
   }
+  bd_fixture_register_support_request_type
+}
+
+# bd_fixture_register_support_request_type: register the support-request issue
+# type in the throwaway store's own config (the shared tracker is never touched),
+# so a test can file the requests a code-written stop files.
+bd_fixture_register_support_request_type() {
+  bd -C "$TDIR" config set types.custom support-request >/dev/null
 }
 
 bd_fixture_setup() {

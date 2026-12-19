@@ -393,3 +393,25 @@ SHIM
   [[ $output == *"handed-off $recur"* ]]
   [ "$(labels_of "$waiting")" = "escalated" ]
 }
+
+@test "a stale escalated support-request is handed up and the work bead it blocks is untouched" {
+  work="$(new_bead keep-me)"
+  req="$(bd create --type support-request --title "needs a decision" --silent \
+    -l escalated --metadata '{"kind":"decision","filed_by":"pg-router-handler","stop_cause":"budget-stop"}' \
+    --deps "blocks:$work" 2>/dev/null)"
+  [ -n "$req" ]
+  [ "$(bd_fixture_show_json "$req" | jq -r .issue_type)" = "support-request" ]
+  work_before="$(bd_fixture_show_json "$work")"
+  t0="$(escalated_at "$req")"
+  run_wd $((t0 + 13 * 3600)) --stale-after 12h --quiet-for 0s
+  [ "$status" -eq 0 ]
+  [[ $output == *"handed-off $req"* ]]
+  [[ $output != *"handed-off $work"* ]]
+  [ "$(labels_of "$req")" = $'attention\nhuman\nstale-escalation' ]
+  # The work bead keeps its labels, notes, status and its open blocker.
+  [ "$(labels_of "$work")" = "keep-me" ]
+  [ "$(notes_of "$work")" = "" ]
+  [ "$(bd_fixture_show_json "$work" | jq -r .status)" = "open" ]
+  [ "$(bd_fixture_show_json "$work" | jq -r '[.dependencies[]? | select(.id == "'"$req"'")] | length')" -eq 1 ]
+  [ "$(bd_fixture_show_json "$work" | jq -r .updated_at)" = "$(jq -r .updated_at <<<"$work_before")" ]
+}

@@ -113,9 +113,9 @@ func drainRepo(t *testing.T, id string) (repo, wt string) {
 	return repo, wt
 }
 
-// claimed creates a bead, claims it as the runner's actor and optionally adds a
+// claimedRealBD creates a bead, claims it as the runner's actor and optionally adds a
 // label, as a dispatch (and a prior stall) leave it.
-func claimed(ctx context.Context, t *testing.T, r *beads.CLIRunner, labels ...string) string {
+func claimedRealBD(ctx context.Context, t *testing.T, r *beads.CLIRunner, labels ...string) string {
 	t.Helper()
 	out, err := r.Run(ctx, "q", "park note subject")
 	if err != nil {
@@ -212,7 +212,7 @@ func deathRun(t *testing.T, failVerb string) (ctx context.Context, r *beads.CLIR
 	t.Helper()
 	const actor = "pgii-pool__worker"
 	ctx, r = dtest.NewRealBD(t, actor)
-	id = claimed(ctx, t, r)
+	id = claimedRealBD(ctx, t, r)
 	var repo string
 	repo, wt = drainRepo(t, id)
 
@@ -255,8 +255,11 @@ func TestPark_RealBD_DeathCommentFailureStillParksAndReleases(t *testing.T) {
 	if notes := parkNotes(commentTexts(ctx, t, r, id)); len(notes) != 0 {
 		t.Errorf("the comment write was failed, so no note may exist: %q", notes)
 	}
-	if w := rec.writes(); !slices.Equal(w, []string{"comment", "update"}) {
-		t.Errorf("writes = %v, want the failed comment then the update", w)
+	// The tracker registers no support-request type here, so the death takes
+	// degraded mode: the park note is tried first, the label and release land in
+	// one update, and the note is tried once more after the park (both fail).
+	if w := rec.writes(); !slices.Equal(w, []string{"comment", "update", "comment"}) {
+		t.Errorf("writes = %v, want the failed comment, the update, then the failed retry of the comment", w)
 	}
 }
 
@@ -265,7 +268,7 @@ func TestPark_RealBD_DeathCommentFailureStillParksAndReleases(t *testing.T) {
 func stallRun(t *testing.T, failVerb string) (ctx context.Context, r *beads.CLIRunner, id, wt string, rec *recordingBD, werr error) {
 	t.Helper()
 	ctx, r = dtest.NewRealBD(t, relActor)
-	id = claimed(ctx, t, r, drainStallLabel)
+	id = claimedRealBD(ctx, t, r, drainStallLabel)
 	var repo string
 	repo, wt = drainRepo(t, id)
 

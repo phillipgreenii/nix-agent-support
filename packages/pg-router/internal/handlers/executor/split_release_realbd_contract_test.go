@@ -46,7 +46,7 @@ const splitTriagerActor = "pgii-pool__split-triager"
 func splitParent(t *testing.T) (context.Context, *beads.CLIRunner, string) {
 	t.Helper()
 	ctx, worker := dtest.NewRealBD(t, deadWorkerActor)
-	id := claimed(ctx, t, worker, beads.LabelNeedsSplitReview)
+	id := claimedRealBD(ctx, t, worker, beads.LabelNeedsSplitReview)
 	iss, err := beads.ShowObj(ctx, worker, id)
 	if err != nil || iss.Status != "in_progress" || iss.Assignee != deadWorkerActor {
 		t.Fatalf("precondition: parent must be in_progress under %s; got status=%q assignee=%q err=%v", deadWorkerActor, iss.Status, iss.Assignee, err)
