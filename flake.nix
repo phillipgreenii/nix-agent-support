@@ -2485,6 +2485,29 @@
                     touch $out
                   '';
 
+              # The otellog log bridge in pg-router and pg-desk-serve speaks OTLP over HTTP
+              # only; the emitter helper maps protocol "grpc" to the collector's gRPC port,
+              # which silently drops every log line. Fail when either daemon module asks
+              # the helper for grpc.
+              check-http-only-bridge-emitter =
+                pkgs.runCommand "check-http-only-bridge-emitter"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    for f in ${./darwin/modules/pg-router/default.nix} ${./darwin/modules/pg-desk-serve/default.nix}; do
+                      grep -q 'protocol = "http/protobuf";' "$f" \
+                        || { echo "$f: mkEmitterEnv must pass protocol = \"http/protobuf\" (HTTP-only otellog bridge)"; exit 1; }
+                      if grep -Eq 'protocol = "grpc"' "$f"; then
+                        echo "$f: HTTP-only otellog bridge must not be given the gRPC endpoint"; exit 1
+                      fi
+                    done
+                    touch $out
+                  '';
+
               # The pg-gwm and nix-out-link exception markers are spelled identically in the
               # always-on rules text and in the tool approver's pggwmworktree and nixoutlink rules
               # (tests/check-pg-gwm-marker-parity.bats, real script, real files).

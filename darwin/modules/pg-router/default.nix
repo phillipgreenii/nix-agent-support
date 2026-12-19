@@ -45,7 +45,7 @@ let
     if obs ? mkEmitterEnv then
       obs.mkEmitterEnv {
         serviceName = "pg-router";
-        protocol = "grpc";
+        protocol = "http/protobuf";
       }
     else
       { };
