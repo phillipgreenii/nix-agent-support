@@ -314,7 +314,13 @@ Checks: `test-hermes-enforce-policy` (each pin above, with a negative fixture th
 deletes it), `test-hermes-managed-scope` (the real config loader and dotenv layering keep every pin
 over a user config and user `.env` that turn them on), `test-hermes-no-live-catalog` (calls the built
 package's catalog functions with every network path refused and asserts no attempt; the unpatched
-package is the negative control and must fail) and `test-hermes-policy-eval` (the policy eval cases).
+package is the negative control and must fail), `test-hermes-left-core-migration` (since 1.0.3 the
+left-core migrator installs plugins that left core from the plugin catalog at agent and gateway
+start and on `hermes send`; every one of those paths checks `security.allow_lazy_installs`, which
+the managed scope pins off, before it installs or touches the network, and the check asserts that
+with the value off and fails the same script with it on) and `test-hermes-policy-eval` (the policy
+eval cases). The one migrator path that does not check it, `migrate_all_homes`, runs only from
+`hermes update` of a source checkout, which a store package never does.
 
 ## Gateway cron jobs (`cron.*`)
 

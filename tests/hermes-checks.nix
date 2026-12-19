@@ -680,6 +680,27 @@ in
       touch $out
     '';
 
+  # The left-core migrator (hermes_cli.left_core_migration) installs plugins that left core from the
+  # plugin catalog at agent/gateway start and on `hermes send`. With security.allow_lazy_installs
+  # off, as the managed scope pins it, neither entry point may install or touch the network. The
+  # same script with the value on is the negative control: it MUST fail, or the check is vacuous.
+  leftCoreMigration = pkgs.runCommand "test-hermes-left-core-migration" { } ''
+    run() { # <allow_lazy_installs>
+      rm -rf "$TMPDIR/home" "$TMPDIR/hermes-home"
+      mkdir -p "$TMPDIR/home" "$TMPDIR/hermes-home"
+      HOME="$TMPDIR/home" HERMES_HOME="$TMPDIR/hermes-home" HERMES_SITE=${site} \
+        PYTHONDONTWRITEBYTECODE=1 ${python} -I ${./hermes/left_core_migration_test.py} "$1"
+    }
+    run false || { echo "FAIL: the migrator installs or reaches the network with lazy installs off" >&2; exit 1; }
+    if run true 2>"$TMPDIR/neg.err"; then
+      echo "FAIL: negative control passed: the migrator made no install attempt with lazy installs on" >&2
+      exit 1
+    fi
+    grep -q 'attempted the network or an install' "$TMPDIR/neg.err" \
+      || { echo "FAIL: negative control failed for another reason:" >&2; cat "$TMPDIR/neg.err" >&2; exit 1; }
+    touch $out
+  '';
+
   # The 7.4 enforcement check, with a negative fixture of each kind.
   enforce =
     pkgs.runCommand "test-hermes-enforce-policy"
