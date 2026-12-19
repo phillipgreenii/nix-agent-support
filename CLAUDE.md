@@ -652,12 +652,14 @@ When adding any AI agent, LLM tool, or coding assistant, use this lookup order:
   path `$XDG_CONFIG_HOME/pg-pr/config.yaml` (env override `$PG_PR_CONFIG`); that name is a
   deployed contract owned by the pg-connector module, not a sign that pg-pr is present.
 - **Behavior docs are the source of truth** (working principle, user 2026-07-09): changes to the
-  pg-router system MUST flow through the living docs at `docs/behavior/` first, then derive
-  throwaway spec → design → plan → code. The docs are product-level and timeless (stories,
-  journeys, invariants in RFC 2119 language); code paths and tool internals stay out of the
-  narrative. When review/workflow behavior changes, the relevant `docs/behavior/` doc MUST be
-  edited in the SAME change. The old `docs/pr-review-flow.md` is a downstream implementation
-  reference — the behavior doc wins on disagreement.
+  pg-router system MUST flow through its living docs first (`packages/pg-router/docs/behavior`,
+  `packages/pg-router-handlers/docs/behavior`, and the source adapters' sets under
+  `packages/pg-router-source-*/docs/behavior`), then derive throwaway spec → design → plan →
+  code. The docs are product-level and timeless (stories, journeys, invariants in RFC 2119
+  language); code paths and tool internals stay out of the narrative. When review/workflow
+  behavior changes, the relevant behavior doc in those sets MUST be edited in the SAME change.
+  `docs/pr-review-flow.md` is a historical implementation reference (it describes the retired
+  `pg-pr` code) — the behavior doc wins on disagreement.
 - **Enrichment is compute-only** (user directive, 2026-06-24): PR enrichment
   (kind/languages/size/urgency) MUST be computed deterministically with NO LLMs; libraries are
   fine, perfection is not required. Any sub-signal genuinely requiring an LLM MUST be deferred to
