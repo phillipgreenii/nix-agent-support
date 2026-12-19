@@ -301,7 +301,9 @@ func (b *Backend) ListAttention(ctx context.Context) ([]schema.AttentionItem, er
 		if l.suppressed {
 			continue
 		}
-		items = append(items, toAttentionItem(l.alert))
+		item := toAttentionItem(l.alert)
+		item.MatchKey = ruleUIDOf(l.labels)
+		items = append(items, item)
 	}
 	return items, nil
 }

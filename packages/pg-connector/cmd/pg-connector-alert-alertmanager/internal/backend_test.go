@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -239,7 +240,7 @@ func TestListAttention_DropsSuppressedAndAppliesQuery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []schema.AttentionItem{{Type: "alert", ID: "alertmanager:f1", Summary: "Crit", Severity: schema.SeverityCritical, URL: "http://prom.invalid/graph?f1"}}
+	want := []schema.AttentionItem{{Type: "alert", ID: "alertmanager:f1", Summary: "Crit", Severity: schema.SeverityCritical, URL: "http://prom.invalid/graph?f1", MatchKey: "u1"}}
 	if !reflect.DeepEqual(items, want) {
 		t.Fatalf("items = %+v, want %+v", items, want)
 	}
@@ -276,5 +277,45 @@ func TestSeverityAndAcknowledgedLowering(t *testing.T) {
 		if it.Severity != want || it.Summary != "T (acknowledged)" {
 			t.Errorf("ack %q -> %+v", sev, it)
 		}
+	}
+}
+
+func TestListAttention_MatchKeyFromRuleUID(t *testing.T) {
+	fallback := mkAlert("f2", "", "Fallback", "warning", "active")
+	delete(fallback.Labels, "rule_uid")
+	fallback.Labels["__alert_rule_uid__"] = "uid-fallback"
+	none := mkAlert("f3", "", "None", "warning", "active")
+	delete(none.Labels, "rule_uid")
+	st := &stubTransport{alerts: []apiAlert{
+		mkAlert("f1", "uid-label", "Label", "warning", "active"),
+		fallback,
+		none,
+	}}
+	items, err := newBackend(st).ListAttention(cfgCtx(t, nil))
+	if err != nil || len(items) != 3 {
+		t.Fatalf("items = %+v err = %v", items, err)
+	}
+	for i, want := range []string{"uid-label", "uid-fallback", ""} {
+		if items[i].MatchKey != want {
+			t.Errorf("item %d MatchKey = %q, want %q", i, items[i].MatchKey, want)
+		}
+		if len(items[i].ActionIDs) != 0 {
+			t.Errorf("item %d ActionIDs = %v, want none", i, items[i].ActionIDs)
+		}
+	}
+	raw, err := json.Marshal(items[2])
+	if err != nil || strings.Contains(string(raw), "match_key") || strings.Contains(string(raw), "action") {
+		t.Fatalf("no-uid item json = %s err = %v", raw, err)
+	}
+}
+
+func TestListAttention_EarlyWarningWinsOverSuppressedLow(t *testing.T) {
+	st := &stubTransport{alerts: []apiAlert{
+		mkAlert("fw", "disk-early-warning", "Disk early warning", "warning", "active"),
+		mkAlert("fl", "disk-low", "Disk low", "critical", "suppressed", "fw"),
+	}}
+	items, err := newBackend(st).ListAttention(cfgCtx(t, nil))
+	if err != nil || len(items) != 1 || items[0].MatchKey != "disk-early-warning" {
+		t.Fatalf("items = %+v err = %v", items, err)
 	}
 }
