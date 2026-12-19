@@ -241,6 +241,12 @@
           pg-connector-scm-git = final.callPackage ./packages/pg-connector/pg-connector-scm-git.nix {
             inherit (goBuilders) mkGoApp;
           };
+          # pg-attention-actions: the base CLI for attention-item actions — one
+          # more mkGoApp call over the SAME packages/pg-connector module, from
+          # packages/pg-connector/pg-attention-actions.nix.
+          pg-attention-actions = final.callPackage ./packages/pg-connector/pg-attention-actions.nix {
+            inherit (goBuilders) mkGoApp;
+          };
           # pg-connector-activity-git: the activity capability's git commit
           # Tier-2 backend (docket pg2-vfmp7.9) — a capability-only backend
           # (list_activity only, registered under activity.sources, never a
@@ -24280,6 +24286,7 @@
               pg-connector-issue-beads
               pg-connector-issue-jira
               pg-connector-scm-git
+              pg-attention-actions
               pg-connector-activity-git
               pg-connector-thread-slack
               pg-connector-calendar-osx-bridge
