@@ -1411,7 +1411,7 @@ func (r *ccpoolRun) waitingOnBackgroundAgent(transcriptPath string) bool {
 
 // idleOnMonitor reports whether the poll shows the session live and idle (not
 // errored, not closed or being torn down) with a started Monitor that has not
-// yet reached its timeout: a worker waiting on its watcher, still at work
+// yet reached its timeout, or an unsettled background subagent: a worker waiting on its watcher, still at work
 // although ccpool reads it as idle. The Monitor's own timeout bounds the wait.
 func (r *ccpoolRun) idleOnMonitor(p sessionPoll, externalID string) bool {
 	if p.err != nil {
@@ -1424,12 +1424,26 @@ func (r *ccpoolRun) idleOnMonitor(p sessionPoll, externalID string) bool {
 		if !s.Live || s.State != ccpool.StateIdle || tornDown(s) || s.TranscriptPath == "" {
 			return false
 		}
-		if r.deps.Monitors != nil {
-			return r.deps.Monitors(s.TranscriptPath)
-		}
-		return ct.PendingMonitors(s.TranscriptPath, r.deps.clock())
+		return r.pendingMonitor(s.TranscriptPath) || r.pendingSubagent(s.TranscriptPath)
 	}
 	return false
+}
+
+func (r *ccpoolRun) pendingMonitor(path string) bool {
+	if r.deps.Monitors != nil {
+		return r.deps.Monitors(path)
+	}
+	return ct.PendingMonitors(path, r.deps.clock())
+}
+
+// pendingSubagent reports a background subagent launched ("Async agent launched
+// successfully") and not yet settled by a task-notification or handback, within
+// the default 2h bound.
+func (r *ccpoolRun) pendingSubagent(path string) bool {
+	if r.deps.Subagents != nil {
+		return r.deps.Subagents(path)
+	}
+	return ct.PendingBackgroundSubagents(path, r.deps.clock(), 0)
 }
 
 // idleWaitingAbsorbable reports whether s is an orchestrator that ended its

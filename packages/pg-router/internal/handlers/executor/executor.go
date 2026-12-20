@@ -110,6 +110,11 @@ type Deps struct {
 	// close-or-release END test does not read an idle live session waiting on
 	// one as ended.
 	Monitors func(transcriptPath string) bool
+	// Subagents reports whether the session behind a transcript launched a
+	// background subagent that has not yet reported (nil => claude-transcript
+	// PendingBackgroundSubagents, 2h bound). Treated like a pending Monitor by
+	// the close-or-release END test.
+	Subagents func(transcriptPath string) bool
 	// LockDir is the directory holding the per-session flocks that serialize an
 	// absorbing dispatch against the orphan reconcile (sessionlock, bead
 	// pg2-g2u9m, INV-CCH-18): <handler state dir>/locks. Empty disables the lock
