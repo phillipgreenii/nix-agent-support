@@ -44,6 +44,7 @@ setup() {
   gfh_restore_env
   # no test depends on a pg-origin-guard installed on the machine running it
   export PG_REPO_RUNNER_ORIGIN_GUARD_BIN=/usr/bin/true
+  export PG_REPO_RUNNER_MIN_FREE_GIB=0
   bd_fixture_setup
   bd_fixture_assert_isolated
   # the database is shared by every test of the file: only beads created by THIS test count

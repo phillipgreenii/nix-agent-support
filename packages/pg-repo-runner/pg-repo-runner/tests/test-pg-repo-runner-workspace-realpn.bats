@@ -28,6 +28,7 @@ setup() {
   gfh_restore_env
   # no test depends on a pg-origin-guard installed on the machine running it
   export PG_REPO_RUNNER_ORIGIN_GUARD_BIN=/usr/bin/true
+  export PG_REPO_RUNNER_MIN_FREE_GIB=0
 
   if [[ -n ${SCRIPT_UNDER_TEST:-} ]]; then
     RUNNER=("$SCRIPT_UNDER_TEST")

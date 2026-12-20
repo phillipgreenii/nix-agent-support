@@ -106,6 +106,7 @@ EOF
   export XDG_STATE_HOME="$TEST_DIR/state"
   export PG_REPO_RUNNER_CONFIG="$TEST_DIR/config.toml"
   export PG_REPO_RUNNER_LOADAVG=0.50
+  export PG_REPO_RUNNER_MIN_FREE_GIB=0
   export PG_REPO_RUNNER_CHECK_INTERVAL=0
   STATE="$XDG_STATE_HOME/pg-repo-runner"
   SLEEPER=""
@@ -378,6 +379,32 @@ write_verdict() { # REPO SHA KIND RESULT
 @test "the environment threshold overrides the config" {
   PG_REPO_RUNNER_MAX_LOAD=0.25 role sync
   [ "$status" -eq 9 ]
+}
+
+@test "verify declines (exit 9) while free disk is below the threshold" {
+  PG_REPO_RUNNER_MIN_FREE_GIB=40 PG_REPO_RUNNER_FREE_GIB=39 role verify
+  [ "$status" -eq 9 ]
+  [[ $output == *"free disk 39 GiB is below 40 GiB"* ]]
+  assert_no_lease
+}
+
+@test "the default free-disk threshold is 40 GiB and the config key replaces it" {
+  unset PG_REPO_RUNNER_MIN_FREE_GIB
+  PG_REPO_RUNNER_FREE_GIB=39 role verify
+  [ "$status" -eq 9 ]
+  write_config "$WS"
+  sed -i.bak 's/^max_load = 11.0/max_load = 11.0\nmin_free_gib = 10/' "$TEST_DIR/config.toml"
+  PG_REPO_RUNNER_FREE_GIB=39 role verify
+  [[ $output != *"free disk"* ]]
+}
+
+@test "free disk at the threshold is admitted, 0 turns the guard off, sync is exempt" {
+  PG_REPO_RUNNER_MIN_FREE_GIB=40 PG_REPO_RUNNER_FREE_GIB=40 role verify
+  [[ $output != *"free disk"* ]]
+  PG_REPO_RUNNER_MIN_FREE_GIB=0 PG_REPO_RUNNER_FREE_GIB=1 role verify
+  [[ $output != *"free disk"* ]]
+  PG_REPO_RUNNER_MIN_FREE_GIB=40 PG_REPO_RUNNER_FREE_GIB=1 role sync
+  assert_admitted
 }
 
 @test "an unreadable load average is a malfunction, exit 1" {

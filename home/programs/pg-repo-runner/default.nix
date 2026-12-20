@@ -115,6 +115,9 @@ let
       quiet_window = cfg.thresholds.quietWindow;
       check_timeout = cfg.thresholds.checkTimeout;
     }
+    // {
+      min_free_gib = cfg.thresholds.minFreeGib;
+    }
     // lib.optionalAttrs (cfg.thresholds.maxLoad != null) { max_load = cfg.thresholds.maxLoad; };
     repos = lib.mapAttrs (
       _: r:
@@ -192,6 +195,16 @@ in
           below this value. null (the default) means the machine's core count.
           Renders as `thresholds.max_load`. A tunable, to be calibrated from the
           load sampled while a check runs (see the package README).
+        '';
+      };
+      minFreeGib = lib.mkOption {
+        type = lib.types.ints.unsigned;
+        default = 40;
+        description = ''
+          The verify and build roles decline (exit 9) while the disk holding
+          the nix store has fewer than this many GiB free, so a check that
+          realizes a whole toolchain closure cannot fill the disk. 0 turns the
+          guard off. Renders as `thresholds.min_free_gib`.
         '';
       };
       checkTimeout = lib.mkOption {

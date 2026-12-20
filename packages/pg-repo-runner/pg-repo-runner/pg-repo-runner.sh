@@ -116,6 +116,9 @@ The roles run the kernel steps in this order, and stop at the first that fails:
                config key kill_switch, exists: exit 9.
   5. load      The 1-minute load average MUST be strictly below the threshold
                (thresholds.max_load, else the core count): otherwise exit 9.
+  5b. disk     verify and build only: the free space of the nix store's disk
+               MUST be at least thresholds.min_free_gib (default 40 GiB, 0 =
+               off): otherwise exit 9.
   6. lease     One lease file in the state dir (lease), shared by verify and
                build; sync has its own (lease-sync), so a long verify cannot
                starve it. Taken without waiting. Held by a live process: exit
@@ -226,6 +229,8 @@ Files and environment:
   PG_REPO_RUNNER_LOADAVG_FILE  file whose first line replaces the load reading (test seam; wins over LOADAVG)
   PG_REPO_RUNNER_LOAD_SAMPLE_INTERVAL  seconds between load samples during a check (default 30)
   PG_REPO_RUNNER_MAX_LOAD  replaces the load threshold
+  PG_REPO_RUNNER_MIN_FREE_GIB  replaces the free-disk threshold (thresholds.min_free_gib, default 40; 0 = off)
+  PG_REPO_RUNNER_FREE_GIB  replaces the free-disk reading (test seam)
   PG_REPO_RUNNER_NCPU      replaces the core count used as the default threshold
   PG_REPO_RUNNER_NIX_BIN   replaces the nix binary (test seam)
   PG_REPO_RUNNER_GIT_BIN   replaces the git binary (test seam)
@@ -840,6 +845,14 @@ run_role() {
     # shellcheck disable=SC2034  # read by rr_m_run_emit in pg-repo-runner.bash
     RR_BUSY_LOAD="$load"
     decline "1-minute load $load is not below $max"
+  fi
+  # 5b. free disk: a check or build can realize a whole toolchain closure (tens
+  # of GiB), so verify and build decline while the store's disk is nearly full
+  if [[ $role != sync ]]; then
+    min_free="$(rr_min_free_gib)" || die "cannot determine the free-disk threshold" 1
+    if ((min_free > 0)) && free="$(rr_free_gib)" && ((free < min_free)); then
+      decline "free disk $free GiB is below $min_free GiB"
+    fi
   fi
   # 6. lease
   # sync has its own single-flight lease, so a long verify holding the shared one

@@ -226,6 +226,31 @@ rr_max_load() {
   printf '%s' "$v"
 }
 
+# Prints the free space, in whole GiB, of the filesystem holding the nix store
+# (PG_REPO_RUNNER_FREE_GIB replaces the real reading: the test seam). Returns 1
+# when no reading can be had.
+rr_free_gib() {
+  local v="${PG_REPO_RUNNER_FREE_GIB:-}" kib
+  if [[ -z $v ]]; then
+    kib="$(df -Pk "${PG_REPO_RUNNER_STORE_DIR:-/nix/store}" 2>/dev/null | tail -n 1 | tr -s ' ' | cut -d' ' -f4)" || return 1
+    [[ $kib =~ ^[0-9]+$ ]] || return 1
+    v="$((kib / 1048576))"
+  fi
+  [[ $v =~ ^[0-9]+$ ]] || return 1
+  printf '%s' "$v"
+}
+
+# Prints the minimum free GiB a nix-running role (verify, build) needs:
+# PG_REPO_RUNNER_MIN_FREE_GIB, else the config's thresholds.min_free_gib, else 40.
+# 0 turns the guard off.
+rr_min_free_gib() {
+  local v="${PG_REPO_RUNNER_MIN_FREE_GIB:-}"
+  [[ -n $v ]] || v="$(rr_cfg '.thresholds.min_free_gib // empty')"
+  [[ -n $v ]] || v=40
+  [[ $v =~ ^[0-9]+$ ]] || return 1
+  printf '%s' "$v"
+}
+
 # rr_to_centi DECIMAL: hundredths as an integer ("1.5" is 150, "11" is 1100), so
 # the comparison needs no floating point and no awk.
 rr_to_centi() {
