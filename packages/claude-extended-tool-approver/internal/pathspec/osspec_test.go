@@ -49,8 +49,8 @@ func homeScratch(t *testing.T) string {
 // declares (osAsksDBKind, Phase 2h(1), is the sixth).
 func TestOSKinds(t *testing.T) {
 	got := OSKinds()
-	if len(got) != 6 {
-		t.Fatalf("OSKinds() returned %d kinds, want 6", len(got))
+	if len(got) != 7 {
+		t.Fatalf("OSKinds() returned %d kinds, want 7", len(got))
 	}
 }
 
@@ -200,4 +200,16 @@ func TestOSXDGDataKindDefaultFallback(t *testing.T) {
 	mkdirs(t, home, ".local/share/claude-extended-tool-approver")
 	t.Setenv("HOME", home)
 	wantFacets(t, []Kind{osXDGDataKind}, filepath.Join(home, ".local", "share", "claude-extended-tool-approver"), Permitted, Permitted, Unknown)
+}
+
+func TestOSFilesystemRootKind(t *testing.T) {
+	kinds := EffectiveKinds(nil)
+	wantFacets(t, kinds, "/", Unknown, Unknown, Forbidden)
+	// Only the root itself: /tmp and /etc keep their own verdicts.
+	if got := ResolveAccess(kinds, "/tmp/x").Delete.Result; got != Permitted {
+		t.Errorf("/tmp/x Delete = %s, want permitted", got)
+	}
+	if got := ResolveAccess(kinds, "/etc").Delete.Result; got != Unknown {
+		t.Errorf("/etc Delete = %s, want unknown", got)
+	}
 }

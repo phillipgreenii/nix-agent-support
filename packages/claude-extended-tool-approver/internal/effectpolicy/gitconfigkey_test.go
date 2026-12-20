@@ -70,7 +70,7 @@ var gitConfigKeyRows = []gitConfigRow{
 	{"git config --local core.fsmonitor true", evalcontract.Approve, "local scope is the default"},
 
 	// alias.*: with ! classified by the shell it hides.
-	{"git config alias.nuke '!rm -rf /'", evalcontract.Abstain, "classified by the hidden shell's own effects (rm -rf / is path:delete /, which the engine abstains on), not by the key"},
+	{"git config alias.nuke '!rm -rf /'", evalcontract.Reject, "classified by the hidden shell's own effects (rm -rf / deletes the filesystem root, which is forbidden), not by the key"},
 	{"git config alias.show1 '!echo hi'", evalcontract.Approve, "the hidden shell is inert"},
 	{"git config alias.lg log", evalcontract.Abstain, "an alias without ! can hide a forbidden verb"},
 	{"git config --global alias.show1 '!echo hi'", evalcontract.Abstain, "global scope"},

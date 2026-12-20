@@ -115,6 +115,27 @@ var osNixKind = Kind{
 	},
 }
 
+// osFilesystemRootKind: deleting the filesystem root itself is never
+// acceptable ("rm would be rejected for paths which aren't at least
+// writable", Phillip, 2026-09-07). The opinion is declared through Under so
+// it applies to the path "/" exactly (after symlink-safe resolution) and to
+// nothing beneath it: a root-wide Delete: Forbidden would win outright over
+// every inner opinion (ADR 0068) and forbid deleting under /tmp too.
+var osFilesystemRootKind = Kind{
+	Name: "os-filesystem-root",
+	Roots: func() []RootDecl {
+		return []RootDecl{{
+			Delete: Forbidden,
+			Under: func(abs string) string {
+				if filepath.Clean(abs) == string(filepath.Separator) {
+					return string(filepath.Separator)
+				}
+				return ""
+			},
+		}}
+	},
+}
+
 // osHomeKind covers the three $HOME-relative zones that need PATH-VARYING
 // (rel-based) logic rather than a single opinion for the whole root — the
 // plans/projects carve-out under ~/.claude, the separate ~/.claude.json
@@ -277,5 +298,5 @@ var osAsksDBKind = Kind{
 // OSKinds() for every production caller (judgeWrite et al.), so it needs no
 // separate DefaultKinds() wiring of its own.
 func OSKinds() []Kind {
-	return []Kind{osTmpKind, osNixKind, osHomeKind, osGradleCacheKind, osXDGDataKind, osAsksDBKind}
+	return []Kind{osTmpKind, osNixKind, osHomeKind, osGradleCacheKind, osXDGDataKind, osAsksDBKind, osFilesystemRootKind}
 }
