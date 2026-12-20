@@ -330,6 +330,8 @@ var goldenKubeContexts = func() map[string]map[string]evalcontract.KubeContextRu
 	m := map[string]map[string]evalcontract.KubeContextRule{}
 	for _, name := range []string{
 		"kubectl_dev_get", "kubectl_prod_get",
+		"kubectl_prod_rollout_status", "kubectl_prod_rollout_history",
+		"kubectl_prod_rollout_restart_reject", "kubectl_prod_rollout_undo_reject",
 		"kubectl_dev_apply", "kubectl_prod_apply_reject",
 		"kubectl_prod_delete_reject", "kubectl_dev_delete",
 		"kubectl_no_context_get", "kubectl_unlisted_context_get",
@@ -1519,6 +1521,10 @@ var goldenCases = []goldenCase{
 	//     against a non-shadowed HOME.
 	{"kubectl_dev_get", "kubectl --context dev get pods", evalcontract.Approve, nil},
 	{"kubectl_prod_get", "kubectl --context prod get pods", evalcontract.Approve, nil},
+	{"kubectl_prod_rollout_status", "kubectl --context prod rollout status deploy/x", evalcontract.Approve, nil},
+	{"kubectl_prod_rollout_history", "kubectl --context prod rollout history deploy/x", evalcontract.Approve, nil},
+	{"kubectl_prod_rollout_restart_reject", "kubectl --context prod rollout restart deploy/x", evalcontract.Reject, nil},
+	{"kubectl_prod_rollout_undo_reject", "kubectl --context prod rollout undo deploy/x", evalcontract.Reject, nil},
 	{"kubectl_dev_apply", "kubectl --context dev apply -f deploy.yaml", evalcontract.Approve, nil},
 	{"kubectl_prod_apply_reject", "kubectl --context prod apply -f deploy.yaml", evalcontract.Reject, nil},
 	{"kubectl_prod_delete_reject", "kubectl --context prod delete pod x", evalcontract.Reject, nil},
