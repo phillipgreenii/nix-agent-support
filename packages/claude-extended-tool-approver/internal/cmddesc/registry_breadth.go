@@ -1372,10 +1372,10 @@ var goGetSchema = CommandSchema{
 // invocation produces depends on BOTH the kube CONTEXT (`--context NAME`,
 // captured by kubectlInterpreter — see interpreter_kubectl.go) and an
 // Operation CLASS this schema assigns per subcommand: "read" (get/describe/
-// logs/top/explain/version/api-resources/api-versions/cluster-info/diff/
+// logs/top/rollout status|history/explain/version/api-resources/api-versions/cluster-info/diff/
 // `config view|get-contexts|get-clusters|get-users|current-context`),
-// "mutation" (apply/create/delete/patch/edit/replace/scale/rollout's every
-// sub-verb/label/annotate/set/expose/run/cordon/uncordon/drain/taint/`config
+// "mutation" (apply/create/delete/patch/edit/replace/scale/rollout
+// pause|resume|restart|undo/label/annotate/set/expose/run/cordon/uncordon/drain/taint/`config
 // use-context|set-context|set-cluster|set-credentials|set|unset|delete-
 // context|delete-cluster|delete-user|rename-context`), or "exec" (exec/
 // port-forward/attach/debug/proxy/cp — see kubectlExecClassVerb and
@@ -1567,18 +1567,18 @@ func kubectlManifestVerb(name, operation string, dryRunCapable bool) CommandSche
 }
 
 // kubectlRolloutSchema: `kubectl rollout SUBVERB` is itself a nested
-// subcommand table (status/history/undo/pause/resume/restart). The brief
-// classifies "rollout (all verbs)" as mutation UNIFORMLY, including
-// status/history (which are, in isolation, reads) — a deliberate
-// simplification (documented, not a mistake): splitting rollout's own
-// sub-verbs by read/mutation would need a THIRD level of per-verb data this
-// slice's scope does not ask for, and folding status/history into "mutation"
-// is the SAFE direction (a context that allows only "read" would then
-// Forbid/Unknown a rollout status it could otherwise have Permitted — never
-// the reverse).
+// subcommand table. Per `kubectl rollout status --help` ("Show the status of
+// the rollout") and `kubectl rollout history --help` ("View previous rollout
+// revisions and configurations") those two sub-verbs only read, so they are
+// the "read" class; pause/resume/restart/undo change the workload and stay
+// "mutation". Any other rollout sub-verb is unmodeled and abstains through
+// interpretSubcommand's own fallback.
 func kubectlRolloutSchema() CommandSchema {
 	sub := map[string]CommandSchema{}
-	for _, v := range []string{"status", "history", "undo", "pause", "resume", "restart"} {
+	for _, v := range []string{"status", "history"} {
+		sub[v] = kubectlRemoteVerb(v, "read")
+	}
+	for _, v := range []string{"undo", "pause", "resume", "restart"} {
 		sub[v] = kubectlRemoteVerb(v, "mutation")
 	}
 	return CommandSchema{

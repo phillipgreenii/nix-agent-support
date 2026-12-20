@@ -2847,11 +2847,11 @@
               {
                 "role": {
                   "kind": "remote",
-                  "operation": "mutation"
+                  "operation": "read"
                 },
                 "remoteFamily": "kubectl",
                 "citation": {
-                  "source": "kubectl rollout history --help: \"kubectl rollout history (TYPE NAME | TYPE/NAME) [flags] [options]\" -- documents the optional/omittable operand shape this implicit default (target \"kubectl\", role \"remote\") is derived from"
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
                 }
               }
             ],
@@ -3035,11 +3035,11 @@
               {
                 "role": {
                   "kind": "remote",
-                  "operation": "mutation"
+                  "operation": "read"
                 },
                 "remoteFamily": "kubectl",
                 "citation": {
-                  "source": "kubectl rollout status --help: \"kubectl rollout status (TYPE NAME | TYPE/NAME) [flags] [options]\" -- documents the optional/omittable operand shape this implicit default (target \"kubectl\", role \"remote\") is derived from"
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
                 }
               }
             ],
