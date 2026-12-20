@@ -15428,6 +15428,112 @@
                     touch $out
                   '';
 
+              # test-rtk-ceta-wiring: proves the rtk home-manager module's
+              # contribution to ceta's ordered inputProcessors list by
+              # evaluation (same bare-evalModules technique and stubs as
+              # test-pg-wi-flow-module, importing the REAL rtk, ceta and
+              # pg-wi-flow modules). rtk + ceta enabled: "rtk rewrite" is in
+              # the list, and with pg-wi-flow also enabled it sorts BEFORE
+              # "pg-wi-flow-identity" (which is mkAfter). rtk enabled with ceta
+              # disabled, or rtk disabled: "rtk rewrite" is absent. The
+              # runtime half (the real rtk rewriting through the compiled
+              # ceta binary) is covered by the integration test
+              # TestIntegration_InputProcessor_RtkRewriteDroppedInLinkedWorktree.
+              # home.packages is never forced (pkgs.llm-agentsPkgs.rtk is not
+              # needed to read inputProcessors).
+              test-rtk-ceta-wiring =
+                let
+                  evalHM =
+                    {
+                      rtk,
+                      ceta,
+                      wiFlow,
+                    }:
+                    (lib.evalModules {
+                      specialArgs = { inherit pkgs lib; };
+                      modules = [
+                        ./home/programs/rtk/default.nix
+                        ./home/programs/pg-wi-flow/default.nix
+                        ./home/programs/claude-extended-tool-approver/default.nix
+                        (
+                          { lib, ... }:
+                          {
+                            options = {
+                              home.homeDirectory = lib.mkOption {
+                                type = lib.types.str;
+                                default = "/home/test";
+                              };
+                              home.packages = lib.mkOption {
+                                type = lib.types.listOf lib.types.package;
+                                default = [ ];
+                              };
+                              xdg.configFile = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.anything;
+                                default = { };
+                              };
+                              programs.tldr.enable = lib.mkEnableOption "tldr (stub)";
+                              programs.tldr.customPages = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.anything;
+                                default = { };
+                              };
+                              phillipgreenii.programs.claude-code.enable = lib.mkEnableOption "claude (stub)";
+                              phillipgreenii.programs.claude-code.marketplaces.overrides = lib.mkOption {
+                                type = lib.types.attrsOf lib.types.bool;
+                                default = { };
+                              };
+                              assertions = lib.mkOption {
+                                type = lib.types.listOf lib.types.unspecified;
+                                default = [ ];
+                              };
+                              warnings = lib.mkOption {
+                                type = lib.types.listOf lib.types.str;
+                                default = [ ];
+                              };
+                            };
+                          }
+                        )
+                        {
+                          phillipgreenii.programs = {
+                            rtk.enable = rtk;
+                            claude-extended-tool-approver.enable = ceta;
+                            pg-wi-flow.enable = wiFlow;
+                          };
+                        }
+                      ];
+                    }).config.phillipgreenii.programs.claude-extended-tool-approver.inputProcessors;
+
+                  both = evalHM {
+                    rtk = true;
+                    ceta = true;
+                    wiFlow = true;
+                  };
+                  rtkCeta = evalHM {
+                    rtk = true;
+                    ceta = true;
+                    wiFlow = false;
+                  };
+                  rtkNoCeta = evalHM {
+                    rtk = true;
+                    ceta = false;
+                    wiFlow = false;
+                  };
+                  rtkOff = evalHM {
+                    rtk = false;
+                    ceta = true;
+                    wiFlow = true;
+                  };
+                in
+                assert lib.elem "rtk rewrite" rtkCeta;
+                assert lib.elem "rtk rewrite" both;
+                assert lib.elem "pg-wi-flow-identity" both;
+                # Order: rtk rewrite strictly before pg-wi-flow-identity.
+                assert
+                  (lib.lists.findFirstIndex (x: x == "rtk rewrite") null both)
+                  < (lib.lists.findFirstIndex (x: x == "pg-wi-flow-identity") null both);
+                assert !(lib.elem "rtk rewrite" rtkNoCeta);
+                assert !(lib.elem "rtk rewrite" rtkOff);
+                pkgs.runCommand "test-rtk-ceta-wiring-ok" { } "touch $out";
+
               # test-pg-rescue-module (bead pg2-04jgw, design section 14.4's
               # "Home-manager config" bullet): evaluates the pg-rescue
               # home-manager module standalone, builds the config.toml it
