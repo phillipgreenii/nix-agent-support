@@ -413,11 +413,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797712600,
-        "narHash": "sha256-aO/y2B1oopGn2tkQxi1INbmgOlCZY7vKBQL9tcG3KtA=",
+        "lastModified": 1797752379,
+        "narHash": "sha256-DPWy6mRXIsDJNTrxJPVn9ZbQx1vuOrCmCS+i8g28zGU=",
         "owner": "phillipgreenii",
         "repo": "nix-repo-base",
-        "rev": "0395ad13888fd94072e028c1d427f1afecf44dba",
+        "rev": "88dd4faf2ea5314463b49cc4db2e53ad29f408b8",
         "type": "github"
       },
       "original": {
@@ -441,11 +441,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797712712,
-        "narHash": "sha256-ouYdxndjvDLqXdr/HprK/iC04bBdbh1WRDzLjtLo58w=",
+        "lastModified": 1797881924,
+        "narHash": "sha256-IJOLEfTsy8gh7360LNqqZfRlQKn4XdI1QSFQKKVvpi8=",
         "owner": "phillipgreenii",
         "repo": "nix-overlay",
-        "rev": "339f7c3a5dc028454739e3c81c30f45a2b38980a",
+        "rev": "e23c59efb3f6b6e692add20d4b0fa7e77da8e4b6",
         "type": "github"
       },
       "original": {
