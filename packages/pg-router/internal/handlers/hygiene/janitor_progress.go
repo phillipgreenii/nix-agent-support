@@ -136,6 +136,13 @@ func (c *passCounts) examined() {
 	}
 }
 
+// cachedOne counts a candidate skipped on a remembered keep verdict.
+func (c *passCounts) cachedOne() {
+	if c != nil {
+		c.Cached++
+	}
+}
+
 // finish fixes the derived numbers once the pass has returned how many things
 // it removed.
 func (c *passCounts) finish(removed int) {

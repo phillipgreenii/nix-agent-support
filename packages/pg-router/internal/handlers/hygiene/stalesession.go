@@ -119,70 +119,80 @@ func sessionIdleAge(s ccpool.Session, now time.Time, latest func(string) (time.T
 // (the same notion of "work not lost" as the worktree-keyed sweep,
 // worktreesweep.go). Anything it cannot read preserves.
 func worktreeSafeToClose(ctx context.Context, open worktree.Opener, repoRoot, dir string) (bool, string) {
+	ok, reason, _ := worktreeSafeToCloseVerdict(ctx, open, repoRoot, dir)
+	return ok, reason
+}
+
+// worktreeSafeToCloseVerdict is worktreeSafeToClose plus whether a keep is
+// definitive: the worktree was read and holds uncommitted entries or commits
+// beyond its upstream (or the canonical clone's HEAD). Only that answer is a
+// fact about the worktree's state, so only it may be remembered (keepcache.go);
+// a keep that came from something unreadable may clear on the next look.
+func worktreeSafeToCloseVerdict(ctx context.Context, open worktree.Opener, repoRoot, dir string) (ok bool, reason string, definitive bool) {
 	if dir == "" {
-		return true, ""
+		return true, "", false
 	}
 	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
-		return true, ""
+		return true, "", false
 	} else if err != nil {
-		return false, "working directory unreadable: " + err.Error()
+		return false, "working directory unreadable: " + err.Error(), false
 	}
 	if samePath(dir, repoRoot) {
-		return true, ""
+		return true, "", false
 	}
 	wm, err := open(ctx, dir)
 	if errors.Is(err, gitclient.ErrNotARepository) {
-		return true, ""
+		return true, "", false
 	}
 	if err != nil {
-		return false, "cannot open the worktree: " + err.Error()
+		return false, "cannot open the worktree: " + err.Error(), false
 	}
 	st, okSt := wm.(gitclient.StatusReader)
 	refs, okRef := wm.(gitclient.RefReader)
 	loc, okLoc := wm.(gitclient.Locator)
 	if !okSt || !okRef || !okLoc {
-		return false, "git client cannot read status/refs/branch"
+		return false, "git client cannot read status/refs/branch", false
 	}
 	dirty, err := st.Status(ctx)
 	if err != nil {
-		return false, "worktree status unreadable: " + err.Error()
+		return false, "worktree status unreadable: " + err.Error(), false
 	}
 	if len(dirty) > 0 {
-		return false, fmt.Sprintf("worktree has %d uncommitted entries", len(dirty))
+		return false, fmt.Sprintf("worktree has %d uncommitted entries", len(dirty)), true
 	}
 	hasUp, err := refs.HasUpstream(ctx)
 	if err != nil {
-		return false, "upstream unreadable: " + err.Error()
+		return false, "upstream unreadable: " + err.Error(), false
 	}
 	if hasUp {
 		ahead, err := refs.CommitsAhead(ctx, "@{u}", "HEAD")
 		if err != nil {
-			return false, "unpushed-commit count unreadable: " + err.Error()
+			return false, "unpushed-commit count unreadable: " + err.Error(), false
 		}
 		if ahead > 0 {
-			return false, fmt.Sprintf("worktree has %d commits not on its upstream", ahead)
+			return false, fmt.Sprintf("worktree has %d commits not on its upstream", ahead), true
 		}
-		return true, ""
+		return true, "", false
 	}
 	branch, err := loc.CurrentBranch(ctx)
 	if err != nil {
-		return false, "current branch unreadable (detached?): " + err.Error()
+		return false, "current branch unreadable (detached?): " + err.Error(), false
 	}
 	root, err := open(ctx, repoRoot)
 	if err != nil {
-		return false, "cannot open the canonical clone: " + err.Error()
+		return false, "cannot open the canonical clone: " + err.Error(), false
 	}
 	rootRefs, ok := root.(gitclient.RefReader)
 	if !ok {
-		return false, "git client cannot count commits"
+		return false, "git client cannot count commits", false
 	}
 	ahead, err := rootRefs.CommitsAhead(ctx, "HEAD", branch)
 	if err != nil {
 		slog.Debug("stale session guard: commit count unreadable", "branch", branch, "err", err)
-		return false, "commit count unreadable: " + err.Error()
+		return false, "commit count unreadable: " + err.Error(), false
 	}
 	if ahead > 0 {
-		return false, fmt.Sprintf("branch %s has %d commits the canonical clone's HEAD lacks (no upstream)", branch, ahead)
+		return false, fmt.Sprintf("branch %s has %d commits the canonical clone's HEAD lacks (no upstream)", branch, ahead), true
 	}
-	return true, ""
+	return true, "", false
 }

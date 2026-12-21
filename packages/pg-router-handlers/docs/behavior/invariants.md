@@ -1549,7 +1549,15 @@ changes a core gate or `INV-LIFE-2`.
   - **A closed-bead session that holds work is kept.** The closed-bead reconcile, in every pool,
     MUST NOT tear down a session whose worktree is dirty, or holds a commit beyond its upstream
     (or, with no upstream, beyond the canonical clone's HEAD), or whose state it cannot read. It
-    keeps the session and examines it again on the next run. A role pool takes only this
+    keeps the session and examines it again on the next run, except that a keep for work the
+    reconcile actually read (uncommitted entries or commits beyond the upstream, never an
+    unreadable worktree) is remembered per pool: while the worktree's git state is unchanged (its
+    HEAD, index, branch and remote-tracking refs, repository config and top directory, read from
+    file stats with no git process) and the record is under 6 hours old, the janitor's walk skips
+    the candidate without a git or bead call and counts it as `cached`, so a pool of many kept
+    sessions is walked within a role's share instead of being cut on most runs. A change to that
+    state, or an older record, brings the candidate back to a full examination; a dispatch's
+    capacity-pressure reconcile and the default pool never use the record. A role pool takes only this
     clean-and-pushed check; the 7 day idle wait stays specific to the default pool, whose rows may
     belong to a person. The pool-level passes
     run once per distinct pool however many roles share it, including a role on the default pool

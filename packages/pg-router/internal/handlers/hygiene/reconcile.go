@@ -86,6 +86,9 @@ import (
 // window is skipped this sweep (idle-with-running-subagents, pg2-9fwft) and
 // retried by the next one. nil disables the guard.
 func (tp teardownPorts) reconcileClosedBeadSessions(ctx context.Context, cc ccpool.Runner, open worktree.Opener, br beads.Runner, prefix, repoRoot string, quiet quietCheck) (closed int) {
+	// A janitor run (the context carries a resume spec) also remembers kept
+	// candidates (keepcache.go) so an unchanged one is not re-examined every walk.
+	ctx = withKeepCache(ctx, prefix)
 	return tp.reconcileClosedBeadSessionsGuarded(ctx, cc, open, br, prefix, repoRoot, quiet, newWorkPreservingGuard(open, repoRoot), "reconcile: list failed")
 }
 
@@ -96,7 +99,17 @@ func (tp teardownPorts) reconcileClosedBeadSessions(ctx context.Context, cc ccpo
 // next run instead of having its worktree force-removed.
 func newWorkPreservingGuard(open worktree.Opener, repoRoot string) sessionGuard {
 	return func(ctx context.Context, s ccpool.Session) (bool, string) {
-		return worktreeSafeToClose(ctx, open, repoRoot, s.CWD)
+		ok, reason, definitive := worktreeSafeToCloseVerdict(ctx, open, repoRoot, s.CWD)
+		if kc := keepCacheFrom(ctx); kc != nil {
+			// The fingerprint is taken after the check: git status may refresh the
+			// index, and a fingerprint from before would never match again.
+			if fp, fpOK := worktreeFingerprint(s.CWD); !ok && definitive && fpOK {
+				kc.put(s.ExternalID, fp)
+			} else {
+				kc.forget(s.ExternalID)
+			}
+		}
+		return ok, reason
 	}
 }
 
@@ -165,10 +178,29 @@ func (tp teardownPorts) reconcileClosedBeadSessionsGuarded(ctx context.Context, 
 	if resumable {
 		cands = rotateAfter(cands, cursor.load())
 	}
+	kc := keepCacheFrom(ctx)
+	if kc != nil {
+		ids := make(map[string]bool, len(sessions))
+		for _, s := range sessions {
+			ids[s.ExternalID] = true
+		}
+		kc.retain(ids)
+		defer kc.flush()
+	}
 	finishedAny := false
 	for _, s := range cands {
 		if ctx.Err() != nil {
 			return closed // cut: the cursor stays on the last finished candidate
+		}
+		if kc != nil && kc.hit(sessionRef{id: s.ExternalID, cwd: s.CWD}) {
+			// A kept candidate whose worktree has not changed since: skipped at no
+			// git or bd cost, and the walk moves past it like any finished one.
+			counts.cachedOne()
+			if resumable {
+				cursor.save(s.ExternalID)
+				finishedAny = true
+			}
+			continue
 		}
 		counts.examined()
 		closed += tp.reconcileOneClosedBead(ctx, cc, open, br, repoRoot, quiet, guard, s)
