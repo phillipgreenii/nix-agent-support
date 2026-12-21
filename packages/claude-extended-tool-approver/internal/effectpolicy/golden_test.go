@@ -471,7 +471,32 @@ var goldenCases = []goldenCase{
 	{"sed_w_nix_store", "sed 'w /nix/store/out' README.md", evalcontract.Reject, nil},
 	{"sed_subst_w_nix_store", "sed 's/a/b/w /nix/store/out' README.md", evalcontract.Reject, nil},
 	{"sed_e_exec", "sed 'e ls' README.md", evalcontract.Abstain, nil},
-	{"sed_f_script", "sed -f script.sed README.md", evalcontract.Approve, nil},
+	{"sed_f_script", "sed -f script.sed README.md", evalcontract.Abstain, nil},
+	// sed spellings (GNU sed 4.10, each checked against the real binary): the
+	// /nix/store operand is a forbidden write target, so a Reject proves the
+	// form is judged a modify of its operand, never a read-only Approve.
+	{"sed_in_place_clustered_ni", "sed -ni p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_suffix_n", "sed -in p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_Ei", "sed -Ei p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_s_i", "sed -s -i p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_i_e_prog", "sed -i -e p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_long", "sed --in-place p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_long_suffix", "sed --in-place=.bak p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_after_operand", "sed p /nix/store/x -i", evalcontract.Reject, nil},
+	{"sed_in_place_abbrev", "sed --in-pl p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_in_place_abbrev_suffix", "sed --in-pl=.b p /nix/store/x", evalcontract.Reject, nil},
+	{"sed_file_named_i_after_dashdash", "sed -n -- p -i", evalcontract.Approve, nil},
+	{"sed_quiet_abbrev", "sed --qui p README.md", evalcontract.Approve, nil},
+	{"sed_ambiguous_abbrev", "sed --s p README.md", evalcontract.Abstain, nil},
+	{"sed_file_abbrev", "sed --fi=script.sed README.md", evalcontract.Abstain, nil},
+	{"sed_big_w_nix_store", "sed 'W /nix/store/out' README.md", evalcontract.Reject, nil},
+	{"sed_r_readme", "sed 'r README.md' README.md", evalcontract.Approve, nil},
+	{"sed_big_r_readme", "sed 'R README.md' README.md", evalcontract.Approve, nil},
+	{"sed_subst_e", "sed 's/a/b/e' README.md", evalcontract.Abstain, nil},
+	{"sandbox_w_nix_store", "sed --sandbox 'w /nix/store/out' README.md", evalcontract.Reject, nil},
+	{"sandbox_e_exec", "sed --sandbox 'e ls' README.md", evalcontract.Abstain, nil},
+	{"sandbox_subst_e", "sed --sandbox 's/a/b/e' README.md", evalcontract.Abstain, nil},
+	{"sandbox_subst_w_nix_store", "sed --sandbox 's/a/b/w /nix/store/out' README.md", evalcontract.Reject, nil},
 
 	// rm: delete is judged by DeleteAccess (tc-z806.1, operator ruling on
 	// tc-z806): not writable => Reject; writable but not deletable =>

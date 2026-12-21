@@ -9,6 +9,9 @@
       "dangerFlagInert:-r": {
         "source": "sed --help: \"-E, -r, --regexp-extended use extended regular expressions in the script\" — a regex-dialect toggle (alias of -E), not a recursive/force effect (tc-6v2dm)."
       },
+      "longOptionPrefix": {
+        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"sed\"]"
+      },
       "provenance": {
         "source": "sed --help: \"Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...\""
       },
@@ -46,18 +49,6 @@
         },
         "citation": {
           "source": "sed --help: \"-e script, --expression=script add the script to the commands to be executed\""
-        }
-      },
-      "--file": {
-        "arity": "one",
-        "operand": {
-          "kind": "path-read"
-        },
-        "transform": {
-          "kind": "none"
-        },
-        "citation": {
-          "source": "sed --help: \"-f script-file, --file=script-file add the contents of script-file to the commands to be executed\""
         }
       },
       "--follow-symlinks": {
@@ -217,18 +208,6 @@
           "source": "sed --help: \"-e script, --expression=script add the script to the commands to be executed\""
         }
       },
-      "-f": {
-        "arity": "one",
-        "operand": {
-          "kind": "path-read"
-        },
-        "transform": {
-          "kind": "none"
-        },
-        "citation": {
-          "source": "sed --help: \"-f script-file, --file=script-file add the contents of script-file to the commands to be executed\""
-        }
-      },
       "-i": {
         "arity": "optional-glued",
         "operand": {
@@ -337,6 +316,8 @@
     "stdin": "when-no-path-operands",
     "stdout": "content",
     "unknownFlag": "insufficient",
-    "endOfOptions": true
+    "endOfOptions": true,
+    "longOptionPrefix": true,
+    "unmodeledLongFlags": ["--help", "--version", "--file"]
   }
 }

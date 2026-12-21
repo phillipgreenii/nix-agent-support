@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: sed p /nix/store/x -i<br/>- program:sed #quot;p#quot;<br/>- path:modify /nix/store/x [arg 1]<br/>- stdio:stdout content<br/>mark=forbidden: path:modify /nix/store/x [arg 1]: path-access (forbidden by os-nix workspace at /nix)"]
+    n1[/"file: /nix/store/x"/]
+    n0 -->|"writes: modify"| n1

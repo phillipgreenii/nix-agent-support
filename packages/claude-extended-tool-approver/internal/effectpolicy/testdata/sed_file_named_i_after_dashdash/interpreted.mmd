@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: sed -n -- p -i<br/>- program:sed #quot;p#quot;<br/>- path:read -i [arg 3]<br/>- stdio:stdout content<br/>mark=permitted"]
+    n1[/"file: -i"/]
+    n0 -->|"reads: read"| n1

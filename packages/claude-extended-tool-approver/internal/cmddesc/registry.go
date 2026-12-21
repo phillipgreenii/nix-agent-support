@@ -165,6 +165,17 @@ var headSchema = CommandSchema{
 // the rest are input files, which -i upgrades from read to modify. sed has no
 // `-` stdin token (a file named `-` is a file), so stdin is the
 // no-path-operands rule alone.
+//
+// Abbreviated long options: GNU sed parses with getopt_long, which accepts a
+// unique prefix (`--qui` is --quiet, `--in-pl=.b` is --in-place and edits the
+// file; `--s` is ambiguous among --silent, --separate and --sandbox). The
+// decision is to ENABLE LongOptionPrefix so an abbreviated read-only form is
+// judged like its full spelling and an abbreviated in-place form is still a
+// modify, never a read. UnmodeledLongFlags carries the long options sed has
+// that this schema does not model (--help, --version, --file) so an ambiguity or a
+// resolution to them stays unknown, as in sed. Short options cluster as in
+// getopt: `-ni` is -n then -i, `-in` is -i with the glued suffix "n", `-Ei`
+// is -E then -i.
 var sedSchema = CommandSchema{
 	Name:       "sed",
 	Provenance: "sed (GNU sed) 4.10, sed --help",
@@ -177,7 +188,6 @@ var sedSchema = CommandSchema{
 		"--posix": inert, "--debug": inert, "--sandbox": inert,
 		"--follow-symlinks": inert,
 		"-e":                {Arity: ArityOne, Operand: Program("sed")}, "--expression": {Arity: ArityOne, Operand: Program("sed")},
-		"-f": {Arity: ArityOne, Operand: PathRead}, "--file": {Arity: ArityOne, Operand: PathRead},
 		"-i":         {Arity: ArityOptionalGlued, Operand: Literal, Transform: EffectTransform{Kind: TransformInPlace}},
 		"--in-place": {Arity: ArityOptionalGlued, Operand: Literal, Transform: EffectTransform{Kind: TransformInPlace}},
 		"-l":         literal1, "--line-length": literal1,
@@ -187,10 +197,12 @@ var sedSchema = CommandSchema{
 		LeadingSkippedByFlags: []string{"-e", "--expression", "-f", "--file"},
 		Rest:                  PathRead,
 	},
-	Stdin:        StdinWhenNoPathOperands,
-	Stdout:       StdoutContent,
-	UnknownFlag:  UnknownFlagInsufficient,
-	EndOfOptions: true,
+	Stdin:              StdinWhenNoPathOperands,
+	Stdout:             StdoutContent,
+	UnknownFlag:        UnknownFlagInsufficient,
+	EndOfOptions:       true,
+	LongOptionPrefix:   true,
+	UnmodeledLongFlags: []string{"--help", "--version", "--file"},
 }
 
 // rmSchema: every positional is deleted. `--preserve-root[=all]` is

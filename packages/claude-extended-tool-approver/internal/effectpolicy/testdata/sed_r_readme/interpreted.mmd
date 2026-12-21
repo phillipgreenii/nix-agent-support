@@ -1,0 +1,5 @@
+flowchart LR
+    n0["command: sed 'r README.md' README.md<br/>- program:sed #quot;r README.md#quot;<br/>- path:read README.md [sed r]<br/>- path:read README.md [arg 1]<br/>- stdio:stdout content<br/>mark=permitted"]
+    n1[/"file: README.md"/]
+    n0 -->|"reads: read"| n1
+    n0 -->|"reads: read"| n1

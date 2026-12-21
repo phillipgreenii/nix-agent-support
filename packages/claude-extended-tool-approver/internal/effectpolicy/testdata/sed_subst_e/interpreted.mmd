@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: sed 's/a/b/e' README.md<br/>- program:sed #quot;s/a/b/e#quot;<br/>- program:shell #quot;#lt;pattern space#gt;#quot;<br/>- path:read README.md [arg 1]<br/>- stdio:stdout content<br/>mark=insufficient: sed program at arg 0: `s///e` executes the pattern space as a shell command (not recursed in this slice)"]
+    n1[/"file: README.md"/]
+    n0 -->|"reads: read"| n1
