@@ -923,6 +923,10 @@ func (NetworkAccess) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 //     3n) — Permitted. Reading is not a mutation; the resource's content
 //     flowing somewhere dangerous is the flow policies' concern.
 //
+//   - "remote-read": a read of a git remote by NAME (`git ls-remote`, `git
+//     remote show|get-url`) — Permitted for a plain configured remote name
+//     only; a URL or path is Unknown.
+//
 //   - "push", "push-lease": an ordinary `git push [--force-with-lease]` —
 //     Permitted (ADR 0075 R6) for a configured remote NAME or the default
 //     remote; a URL/path remote is Unknown. "push-bulk" (--all, --branches,
@@ -1110,6 +1114,15 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 	switch e.Operation {
 	case "read":
 		return Finding{Verdict: Permitted, Reason: "read of a named remote resource"}, true
+	case "remote-read":
+		// `git ls-remote <name>`, `git remote show <name>`, `git remote
+		// get-url <name>`: a read, but only of a configured remote NAME; a
+		// URL or path is not a configured name (P3; D8, operator ruling
+		// 2026-09-26: "only approve to configured remote names").
+		if isPlainRemoteName(e.Resource) {
+			return Finding{Verdict: Permitted, Reason: "read of a configured git remote name"}, true
+		}
+		return Finding{Verdict: Unknown, Reason: "remote read target is not a plain configured remote name"}, true
 	case "push", "push-lease", "push-multiref":
 		if e.DryRun {
 			return Finding{Verdict: Permitted, Reason: "dry run of an ordinary push mutates nothing"}, true

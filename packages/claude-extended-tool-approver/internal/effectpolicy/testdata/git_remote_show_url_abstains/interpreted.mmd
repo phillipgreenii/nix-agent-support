@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: git remote show https://example.invalid/x<br/>- remote:remote-read https://example.invalid/x [arg 0]<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=insufficient: remote:remote-read https://example.invalid/x [arg 0]: remote-mutation (remote read target is not a plain configured remote name)"]
+    n1[/"file: .git"/]
+    n0 -->|"reads: read"| n1

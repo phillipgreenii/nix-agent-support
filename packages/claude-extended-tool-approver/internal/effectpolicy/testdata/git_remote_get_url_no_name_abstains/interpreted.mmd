@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: git remote get-url<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=insufficient: too few positionals: 0 given, need at least 1"]
+    n1[/"file: .git"/]
+    n0 -->|"reads: read"| n1

@@ -109,6 +109,10 @@ var interpreters = map[string]Interpreter{
 	"scp": scpInterpreter{},
 	// P16 (tc-o14i5.3.9): `git config` write forms - see interpreter_gitconfig.go.
 	"git-config": gitConfigInterpreter{},
+	// git remote / git reflog verb dispatch - see interpreter_gitremote.go.
+	"git-remote":           gitRemoteInterpreter{},
+	"git-remote-url-write": gitRemoteURLWriteInterpreter{},
+	"git-reflog":           gitReflogInterpreter{},
 }
 
 // LookupInterpreter resolves a schema's Interpreter name. The empty name
@@ -203,7 +207,9 @@ type interpState struct {
 	// (see attachRefspecs).
 	refspecs    []string
 	delRefspecs []string
-	refspecOp   string
+	// forceRefspec is set by a `+src[:dst]` refspec: the push is a force push.
+	forceRefspec bool
+	refspecOp    string
 }
 
 // scan is the flag pass: it walks the argv, records every modeled flag and
@@ -1109,6 +1115,14 @@ func (st *interpState) gitRefspec(role OperandRole, tok string, live bool, sourc
 	switch {
 	case live:
 		st.fail("refspec at %s is a runtime expansion", source)
+	case len(tok) > 1 && tok[0] == '+' && tok[1] != ':' && tok[1] != '-' && tok[1] != '+' && !strings.Contains(tok, "*"):
+		// `+<src>[:<dst>]` is a force push of that ref (git push(1): "The + is
+		// optional and does the same thing as --force"; ADR 0075 R6 rejects a
+		// plain force push), so it takes the same Forbidden "force-push"
+		// operation `--force` does, applied in attachRefspecs.
+		st.refspecOp = role.Operation
+		st.forceRefspec = true
+		st.refspecs = append(st.refspecs, tok[1:])
 	case tok == "" || strings.HasPrefix(tok, "+") || strings.HasPrefix(tok, "-") || strings.Contains(tok, "*"):
 		st.fail("operand %q at %s is not accepted by the closed literal set git-plain-refspec", tok, source)
 	case strings.HasPrefix(tok, ":"):
@@ -1144,6 +1158,10 @@ func (st *interpState) attachRefspecs(effects []Effect) []Effect {
 		e.DelRefs = strings.Join(st.delRefspecs, "\n")
 		if len(st.delRefspecs) > 0 {
 			e.Operation = "delete-ref"
+		}
+		if st.forceRefspec {
+			// A forced ref dominates, as TransformForce does over a delete.
+			e.Operation = "force-push"
 		}
 		out[i] = e
 	}

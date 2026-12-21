@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: git reflog delete HEAD@{1}<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=insufficient: git reflog delete is not modeled"]
+    n1[/"file: .git"/]
+    n0 -->|"reads: read"| n1

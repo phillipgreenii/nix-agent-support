@@ -144,7 +144,7 @@ func TestGitPushSchema(t *testing.T) {
 
 	t.Run("force, glob and matching-branches refspecs stay insufficient", func(t *testing.T) {
 		for _, command := range []string{
-			"git push origin +main",
+			"git push origin +refs/heads/*:refs/heads/*",
 			"git push origin refs/heads/*:refs/heads/*",
 			"git push origin :",
 			`git push origin "$REF"`,
@@ -181,6 +181,35 @@ func TestGitPushLongOptionPrefix(t *testing.T) {
 	} {
 		if in := interpretDefault(t, command); in.Sufficient {
 			t.Errorf("%q: sufficient, want an unknown flag", command)
+		}
+	}
+}
+
+// TestGitPushPlusRefspecIsForcePush: a +refspec is a force push of that ref
+// (git push(1): "The + is optional and does the same thing as --force"), so
+// it interprets as the Forbidden "force-push" remote operation, never as an
+// ordinary push; --force-with-lease and --delete on the same line do not
+// weaken it.
+func TestGitPushPlusRefspecIsForcePush(t *testing.T) {
+	for _, command := range []string{
+		"git push origin +main",
+		"git push origin +HEAD:feature",
+		"git push --force-with-lease origin +main",
+		"git push --delete origin +main",
+	} {
+		in := interpretDefault(t, command)
+		if !in.Sufficient {
+			t.Errorf("%q: insufficient (%s), want sufficient", command, in.Insufficiency)
+			continue
+		}
+		var ops []string
+		for _, e := range in.Effects {
+			if e.Kind == EffectRemote {
+				ops = append(ops, e.Operation)
+			}
+		}
+		if len(ops) != 1 || ops[0] != "force-push" {
+			t.Errorf("%q: remote operations = %v, want [force-push]", command, ops)
 		}
 	}
 }

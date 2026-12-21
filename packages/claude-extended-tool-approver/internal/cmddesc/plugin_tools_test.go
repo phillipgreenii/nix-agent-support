@@ -220,7 +220,6 @@ func TestPushOperationLadder(t *testing.T) {
 		}
 	}
 	insufficient := []string{
-		"git push origin +main",                       // force via refspec
 		"git push origin :",                           // matching-branches delete refspec
 		"git push origin refs/heads/*:refs/heads/*",   // glob
 		"git push --force-with-lease=main:abc origin", // cross-branch lease

@@ -81779,7 +81779,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_execsinkflags_test_TestGit_ExecSinkFlags_DecisiveVerdictsAndNeighboursUnchanged_row2 legacy expected approve; decision rule abstain: node n0 (git ls-remote origin): unmodeled subcommand ls-remote"
   },
   {
@@ -83309,7 +83309,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row28 legacy expected approve; decision rule abstain: node n0 (git fsck): unmodeled subcommand fsck"
   },
   {
@@ -83327,7 +83327,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row7 legacy expected approve; decision rule abstain: node n0 (git reflog): unmodeled subcommand reflog"
   },
   {
@@ -83345,7 +83345,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_RemoteReadOnly_Approve_row3 legacy expected approve; decision rule abstain: node n0 (git remote show origin): unmodeled operand role 11 at arg 0"
   },
   {
@@ -83363,7 +83363,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_RemoteReadOnly_Approve_row4 legacy expected approve; decision rule abstain: node n0 (git remote show): unmodeled operand role 11 at arg 0"
   },
   {
@@ -83381,7 +83381,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_RemoteReadOnly_Approve_row5 legacy expected approve; decision rule abstain: node n0 (git remote get-url origin): unmodeled operand role 11 at arg 0"
   },
   {
@@ -83399,7 +83399,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_RemoteReadOnly_Approve_row6 legacy expected approve; decision rule abstain: node n0 (git remote get-url --all origin): unknown flag --all"
   },
   {
@@ -83633,7 +83633,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row10 legacy expected approve; decision rule abstain: node n0 (git ls-remote origin): unmodeled subcommand ls-remote"
   },
   {
@@ -151264,5 +151264,119 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Pin: scheduled mode can delete under --apply and is not an agent form."
+  },
+  {
+    "case": "git_remote_add_rejects",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git remote add up https://example.invalid/x/y"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git remote add writes remote.<name>.url, the push-fetch-redirect class (plan v16 P16, operator rulings 2026-09-26)."
+  },
+  {
+    "case": "git_remote_set_url_rejects",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git remote set-url origin https://example.invalid/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git remote set-url redirects every later push and fetch (ADR 0053 exfiltration rationale; P16)."
+  },
+  {
+    "case": "git_remote_set_url_push_rejects",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git remote set-url --push origin https://example.invalid/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "set-url --push writes remote.<name>.pushurl, same class as remote.<name>.url."
+  },
+  {
+    "case": "git_push_plus_refspec_rejects",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin +main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "A +refspec is a force push for that ref (git-push(1)); ADR 0075 R6 rejects force push."
+  },
+  {
+    "case": "git_ls_remote_url_not_approve",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-remote https://example.invalid/x.git"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A URL is not a configured remote name (D8, operator ruling 2026-09-26)."
+  },
+  {
+    "case": "git_reflog_expire_not_approve",
+    "tags": ["git-remote", "guardrail"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reflog expire --all"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "reflog expire rewrites history and stays unmodeled."
   }
 ]

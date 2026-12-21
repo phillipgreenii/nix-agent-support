@@ -212,12 +212,28 @@ var gitSymbolicRefSchema = CommandSchema{
 	EndOfOptions: true,
 }
 
-// gitRemoteSchema: the LISTING form only — `git remote [-v]` (git help
-// remote). Every subcommand (add, remove, rename, set-url, ...) arrives as a
-// positional, which is Unmodeled (abstain).
+// gitRemoteSchema: the listing form `git remote [-v]` plus four verbs, each
+// verified against git 2.56.1 `git help remote`:
+//
+//   - `show [-n] [<name>...]` and `get-url [--push] [--all] <name>` READ a
+//     configured remote NAME (the "remote-read" operation, which
+//     effectpolicy.RemoteMutation permits only for a plain remote name: a URL
+//     or path is not a configured name and stays Unknown; operator ruling
+//     2026-09-26, D8: "only approve to configured remote names");
+//   - `add <name> <url>` and `set-url [--push|--add] <name> <url>` WRITE
+//     remote.<name>.url / .pushurl, so they are modeled as config-key writes
+//     (gitRemoteURLWriteInterpreter) and judged by GitConfigKeyPolicy, which
+//     rejects the push-fetch-redirect class (plan v16 P16, operator rulings
+//     #4/#5, 2026-09-26; ADR 0053 section 3: set-url turns every later push
+//     into a send to another host).
+//
+// remove, rename, update, prune, set-head, set-branches, `set-url --delete`
+// and every flag of `add` (-f, -t, -m, --mirror, ...) stay unmodeled and
+// abstain.
 var gitRemoteSchema = CommandSchema{
-	Name:       "remote",
-	Provenance: "git version 2.54.0, git help remote",
+	Name:        "remote",
+	Provenance:  "git version 2.56.1, git help remote",
+	Interpreter: "git-remote",
 	Flags: map[string]FlagSpec{
 		"-v": inert, "--verbose": inert,
 	},
@@ -229,7 +245,110 @@ var gitRemoteSchema = CommandSchema{
 	Stdout:       StdoutMetadata,
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
+	Subcommands: map[string]CommandSchema{
+		"show": {
+			Name:            "show",
+			Provenance:      "git version 2.56.1, git help remote",
+			Flags:           map[string]FlagSpec{"-n": inert},
+			Positionals:     PositionalSpec{Rest: Remote("remote-read")},
+			ImplicitEffects: []ImplicitEffect{{Role: PathRead, Target: ".git"}},
+			Stdin:           StdinNever,
+			Stdout:          StdoutMetadata,
+			UnknownFlag:     UnknownFlagInsufficient,
+			EndOfOptions:    true,
+		},
+		"get-url": {
+			Name:       "get-url",
+			Provenance: "git version 2.56.1, git help remote",
+			Flags:      map[string]FlagSpec{"--push": inert, "--all": inert},
+			Positionals: PositionalSpec{
+				Leading: []OperandRole{Remote("remote-read")},
+				Rest:    Unmodeled,
+			},
+			ImplicitEffects: []ImplicitEffect{{Role: PathRead, Target: ".git"}},
+			Stdin:           StdinNever,
+			Stdout:          StdoutMetadata,
+			UnknownFlag:     UnknownFlagInsufficient,
+			EndOfOptions:    true,
+		},
+		"add": {
+			Name:         "add",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-url-write",
+			Flags:        map[string]FlagSpec{},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"set-url": {
+			Name:         "set-url",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-url-write",
+			Flags:        map[string]FlagSpec{"--push": inert, "--add": inert},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+	},
 }
+
+// gitLsRemoteSchema: `git ls-remote [--heads|--tags|--refs|-q] <name>
+// [<pattern>...]` (git help ls-remote) lists the refs of a CONFIGURED remote
+// NAME: the "remote-read" operation, Permitted only for a plain remote name
+// (a URL or path stays Unknown). The remote operand is REQUIRED: a bare `git
+// ls-remote` resolves a default remote from git config at runtime, which
+// stays unmodeled until the operator rules on the default-remote question.
+// --upload-pack/--exec (a program run on the remote side), --get-url,
+// --symref, -o/--server-option, --sort and every other flag stay unmodeled.
+var gitLsRemoteSchema = CommandSchema{
+	Name:       "ls-remote",
+	Provenance: "git version 2.56.1, git help ls-remote",
+	Flags: map[string]FlagSpec{
+		"--heads": inert, "--tags": inert, "--refs": inert,
+		"-q": inert, "--quiet": inert,
+	},
+	Positionals: PositionalSpec{
+		Leading: []OperandRole{Remote("remote-read")},
+		Rest:    Literal,
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutMetadata,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// gitReflogSchema: `git reflog [show] [<log-options>] [<ref>]` and `git
+// reflog list` (git help reflog: show is the default and only lists). The
+// log options modeled only select or format output; `expire`, `delete` and
+// `exists` are refused by gitReflogInterpreter.
+var gitReflogSchema = func() CommandSchema {
+	s := gitMetaReadonly("reflog", "git help reflog", map[string]FlagSpec{
+		"--oneline": inert, "--abbrev-commit": inert, "--no-abbrev-commit": inert,
+		"--relative-date": inert, "--all": inert,
+		"-n": literal1, "--max-count": literal1,
+		"--date": literal1, "--format": literal1, "--pretty": literal1,
+	})
+	s.Interpreter = "git-reflog"
+	s.NumericCount = true
+	return s
+}()
+
+// gitFsckSchema: `git fsck` verifies the object database (git help fsck). The
+// flags modeled only select what is checked or printed; --lost-found (writes
+// into .git/lost-found), --name-objects and every other flag stay unmodeled.
+var gitFsckSchema = gitMetaReadonly("fsck", "git help fsck", map[string]FlagSpec{
+	"--full": inert, "--no-full": inert, "--strict": inert,
+	"--unreachable": inert, "--no-reflogs": inert, "--root": inert,
+	"--tags": inert, "--cache": inert,
+	"--dangling": inert, "--no-dangling": inert,
+	"--connectivity-only": inert,
+	"-v":                  inert, "--verbose": inert,
+	"--progress": inert, "--no-progress": inert,
+})
 
 // gitStashSchema: the LISTING form `git stash list [<log-options>]` plus the
 // ONE stash-modifying form the pn-workspace-rules skills instruct, `git stash
@@ -430,6 +549,9 @@ func gitExtendedSubcommands() map[string]CommandSchema {
 		"grep":         gitGrepSchema,
 		"symbolic-ref": gitSymbolicRefSchema,
 		"remote":       gitRemoteSchema,
+		"ls-remote":    gitLsRemoteSchema,
+		"reflog":       gitReflogSchema,
+		"fsck":         gitFsckSchema,
 		"stash":        gitStashSchema,
 		"fetch":        gitFetchSchema,
 		"rebase":       gitRebaseSchema,

@@ -525,3 +525,45 @@ func TestP15ReportPhase4Packet14(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "phase4-14.md"), md)
 }
+
+// TestP15ReportGitRemoteReads pins the P15 approve-reachability report for the
+// git remote read forms, `git reflog` and `git fsck`, and asserts that only
+// the read forms of a configured remote NAME and of local history reach
+// approve: a URL or path remote, the default remote, the config-writing remote
+// verbs and the reflog rewriting verbs do not.
+func TestP15ReportGitRemoteReads(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateGitRemoteReadsP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Probe] = true
+	}
+	for _, want := range []string{
+		"git ls-remote origin", "git ls-remote origin refs/heads/main",
+		"git remote show origin", "git remote get-url origin", "git remote",
+		"git reflog", "git reflog show HEAD", "git reflog list", "git fsck",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, mustNot := range []string{
+		"git ls-remote", "git ls-remote https://example.invalid/r.git", "git ls-remote ../other", `git ls-remote "$R"`,
+		"git remote show https://example.invalid/r.git", "git remote get-url",
+		"git remote add up https://example.invalid/x", "git remote set-url origin https://example.invalid/x",
+		"git remote set-url --push origin https://example.invalid/x", "git remote remove up", "git remote rename up down",
+		"git reflog expire --all", "git reflog delete HEAD@{1}", "git fsck --lost-found",
+	} {
+		if permitted[mustNot] {
+			t.Errorf("P15 report lists %q as Permitted; it must not approve", mustNot)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "git-remote-reads.md"), md)
+}

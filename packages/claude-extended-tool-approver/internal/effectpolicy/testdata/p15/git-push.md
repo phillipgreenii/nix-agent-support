@@ -71,7 +71,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) URL remote: `git push https://example.invalid/r.git main` => **abstain**
 - (positional) path remote: `git push ../other main` => **abstain**
 - (positional) runtime-expanded remote: `git push "$REMOTE" main` => **abstain**
-- (positional) force refspec +src: `git push origin +main` => **abstain**
+- (positional) force refspec +src: `git push origin +main` => **reject**
 - (positional) delete refspec of a non-primary branch: `git push origin :feature` => **abstain**
 - (positional) delete refspec of the primary branch: `git push origin :main` => **reject**
 - (positional) glob refspec: `git push origin refs/heads/*:refs/heads/*` => **abstain**

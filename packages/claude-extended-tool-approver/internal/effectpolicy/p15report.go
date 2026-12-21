@@ -1446,3 +1446,67 @@ func GeneratePhase4Packet14P15(root string) (*P15Report, error) {
 	}
 	return rep, nil
 }
+
+// GenerateGitRemoteReadsP15 builds the P15 report for the git forms that read
+// a configured remote NAME or the local history and object store: `git
+// ls-remote`, `git remote show|get-url`, `git reflog` and `git fsck`. Every
+// flag of each schema is probed through the real engine, then the positional
+// shapes, including the ones that must NOT approve (a URL or path remote, no
+// remote at all, the write verbs). root is a project root the probes run in.
+func GenerateGitRemoteReadsP15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	git, ok := reg.Lookup("git")
+	if !ok {
+		return nil, fmt.Errorf("p15: no git schema registered")
+	}
+	rep := &P15Report{Subject: "git remote reads, reflog and fsck", Generator: "GenerateGitRemoteReadsP15", Test: "TestP15ReportGitRemoteReads"}
+	flagProbe := func(name, prefix, suffix string, schema cmddesc.CommandSchema) {
+		rep.probeFlags(root, reg, schema, prefix, suffix)
+	}
+	for _, name := range []string{"ls-remote", "reflog", "fsck"} {
+		sub, ok := git.Subcommands[name]
+		if !ok {
+			return nil, fmt.Errorf("p15: no git %s schema registered", name)
+		}
+		suffix := ""
+		if name == "ls-remote" {
+			suffix = " origin"
+		}
+		flagProbe(name, "git "+name, suffix, sub)
+	}
+	remote, ok := git.Subcommands["remote"]
+	if !ok {
+		return nil, fmt.Errorf("p15: no git remote schema registered")
+	}
+	for _, v := range []struct{ verb, suffix string }{{"show", " origin"}, {"get-url", " origin"}, {"add", " up https://example.invalid/x"}, {"set-url", " origin https://example.invalid/x"}} {
+		flagProbe(v.verb, "git remote "+v.verb, v.suffix, remote.Subcommands[v.verb])
+	}
+	for _, p := range []struct{ fact, probe string }{
+		{"(positional) ls-remote of a configured remote NAME", "git ls-remote origin"},
+		{"(positional) ls-remote with a ref pattern", "git ls-remote origin refs/heads/main"},
+		{"(positional) ls-remote with no remote (default remote)", "git ls-remote"},
+		{"(positional) ls-remote of a URL", "git ls-remote https://example.invalid/r.git"},
+		{"(positional) ls-remote of a path", "git ls-remote ../other"},
+		{"(positional) ls-remote of a runtime-expanded remote", `git ls-remote "$R"`},
+		{"(positional) remote show of a configured remote NAME", "git remote show origin"},
+		{"(positional) remote show of a URL", "git remote show https://example.invalid/r.git"},
+		{"(positional) remote get-url of a configured remote NAME", "git remote get-url origin"},
+		{"(positional) remote get-url with no name", "git remote get-url"},
+		{"(positional) remote listing", "git remote"},
+		{"(positional) remote add", "git remote add up https://example.invalid/x"},
+		{"(positional) remote set-url", "git remote set-url origin https://example.invalid/x"},
+		{"(positional) remote set-url --push", "git remote set-url --push origin https://example.invalid/x"},
+		{"(positional) remote remove", "git remote remove up"},
+		{"(positional) remote rename", "git remote rename up down"},
+		{"(positional) reflog (default show)", "git reflog"},
+		{"(positional) reflog show of a ref", "git reflog show HEAD"},
+		{"(positional) reflog list", "git reflog list"},
+		{"(positional) reflog expire", "git reflog expire --all"},
+		{"(positional) reflog delete", "git reflog delete HEAD@{1}"},
+		{"(positional) fsck", "git fsck"},
+		{"(positional) fsck --lost-found", "git fsck --lost-found"},
+	} {
+		rep.probe(root, reg, p.fact, p.probe)
+	}
+	return rep, nil
+}
