@@ -52,6 +52,11 @@ For the item ID the tool, in order:
      reason; a rejected push lease closes the item as stale (exit 0);
   5. on pg-rescue exit 21 (the chain gave up; its give-up handler set the
      marker) pushes nothing and releases the claim;
+  5a. a pg-gwm lease refusal with exit 9 (busy: a held index.lock, creation
+     slots all in use) or 20 (pool full) is a "not now", not a failure: it
+     adds one to script_lease_busy (not script_failures), releases the claim
+     and exits 9 (a busy decline to pg-router); after SCRIPT_MAX_LEASE_BUSY
+     such refusals the item goes to the give-up chain as step 1 does;
   6. on any other pg-rescue exit counts a failure (script_failures on the
      item), releases the claim and exits 1;
   7. on every path ends the lease and releases or closes the claim. Ending the
@@ -90,15 +95,23 @@ Environment (each overrides the default of the same name in the script):
                          gave-up)
   SCRIPT_MAX_FAILURES    Failed runs after which an item goes straight to the
                          give-up chain (default 3)
+  SCRIPT_MAX_LEASE_BUSY  Busy pg-gwm lease refusals (exit 9 or 20, counted in
+                         the item's script_lease_busy metadata, apart from
+                         script_failures) after which an item goes straight
+                         to the give-up chain (default 30: about half an hour
+                         at one dispatch a minute)
   WORKTREE_LEASE_WAIT    Seconds the lease may queue for a free pg-gwm slot
                          (default 600, passed as --wait)
   WORKTREE_LEASE_TIMEOUT Seconds allowed for the whole `pg-gwm lease` call, the
                          queue wait plus the creation of a worktree (default
                          900). A first checkout of a large monorepo takes
                          about 90 s on a loaded host. A refused lease or an
-                         expired wait fails the run (counted by the failure
-                         cap); pg-gwm's own refusal text and the exit status
-                         (124: timed out) are in the run log.
+                         expired wait with pg-gwm exit 9 or 20 is a busy
+                         decline (exit 9, not counted by the failure cap, see
+                         SCRIPT_MAX_LEASE_BUSY); a timeout (124) or any other
+                         refusal fails the run (counted by the failure cap).
+                         pg-gwm's own refusal text and the exit status are in
+                         the run log.
   WORKTREE_LEASE_TTL     Seconds the lease lasts (default 10800, three hours:
                          longer than the sum of the step timeouts of one run
                          and than SWEEP_AGE)
@@ -114,6 +127,8 @@ Exit codes:
   0  the item was resolved; or the chain gave up (marker set); or the item was
      closed as stale (its head moved, or the push lease was rejected); or a peer
      holds the item or it is already closed
+  9  pg-gwm refused the lease as busy or full (its exit 9 or 20): nothing was
+     attempted, the claim is released and the failure cap is not spent
   1  any other failure (a pg-rescue exit 9 is remapped to 1)
   77 activating the leased worktree's flox environment failed: a
      "pg-wrap[flox]: flox activate -d <dir> failed (exit N): <stderr tail>"
@@ -123,7 +138,7 @@ Exit codes:
 
 Each run writes "<run-id> <outcome> <item id>" to
 ${XDG_STATE_HOME:-$HOME/.local/state}/pg-rescue-resolve-conflict/<run-id>.outcome
-(outcome: resolved, gave-up, stale, gone, peer-held or failed), passes
+(outcome: resolved, gave-up, stale, gone, peer-held, lease-busy or failed), passes
 --result-file <run-id>.result.json in the same directory to pg-rescue, and
 appends its own stderr to <run-id>.log there (a role executor discards both
 streams, so the log is the record of a failed run).
@@ -149,6 +164,9 @@ FLOX_FAIL_EXIT=77
 # handler resolved and sends an agent-resolved one to the give-up chain.
 PUSH_AGENT_RESOLVED=${PUSH_AGENT_RESOLVED:-true}
 SCRIPT_MAX_FAILURES=${SCRIPT_MAX_FAILURES:-3}
+# Busy pg-gwm lease refusals (exit 9 or 20) are counted apart, with their own
+# larger cap, so a pg-gwm that stays busy still ends in the give-up chain.
+SCRIPT_MAX_LEASE_BUSY=${SCRIPT_MAX_LEASE_BUSY:-30}
 SWEEP_AGE=${SWEEP_AGE:-7200}
 # The pg-gwm lease: the queue wait, the bound on the whole call (the wait plus a
 # monorepo create of about 90 s on a loaded host) and the TTL (longer than the
@@ -253,6 +271,7 @@ repo_dir=${repo_dirs[$repo_name]}
 [[ $PUSH_AGENT_RESOLVED == true || $PUSH_AGENT_RESOLVED == false ]] ||
   usage_error "PUSH_AGENT_RESOLVED must be true or false, got: $PUSH_AGENT_RESOLVED"
 [[ $SCRIPT_MAX_FAILURES =~ ^[0-9]+$ ]] || usage_error "SCRIPT_MAX_FAILURES must be a whole number, got: $SCRIPT_MAX_FAILURES"
+[[ $SCRIPT_MAX_LEASE_BUSY =~ ^[0-9]+$ ]] || usage_error "SCRIPT_MAX_LEASE_BUSY must be a whole number, got: $SCRIPT_MAX_LEASE_BUSY"
 [[ $SWEEP_AGE =~ ^[0-9]+$ ]] || usage_error "SWEEP_AGE must be a whole number of seconds, got: $SWEEP_AGE"
 for v in WORKTREE_LEASE_WAIT WORKTREE_LEASE_TIMEOUT WORKTREE_LEASE_TTL; do
   [[ ${!v} =~ ^[1-9][0-9]*$ ]] || usage_error "$v must be a positive whole number of seconds, got: ${!v}"
@@ -290,7 +309,7 @@ export PG_ROUTER_ITEM_ID="$item_id"
 # The verify command is a fixed string; the base branch reaches it by variable.
 export PG_RESCUE_RESOLVE_BASE="$base"
 
-claimed=0 closed=0 outcome="" wt="" child_pid="" failures_before=0
+claimed=0 closed=0 outcome="" wt="" child_pid="" failures_before=0 busy_before=0
 lease_name="" lease_held=0
 
 # warn MSG: one diagnostic line on stderr (the run log); never fails the run.
@@ -326,6 +345,8 @@ release_claim() {
   local -a counter=()
   if [[ $outcome == failed ]]; then
     counter=(--set-metadata "script_failures=$((failures_before + 1))")
+  elif [[ $outcome == lease-busy ]]; then
+    counter=(--set-metadata "script_lease_busy=$((busy_before + 1))")
   fi
   timeout "$BD_TIMEOUT" bd update "$item_id" --status open --assignee "" --actor "$actor" "${counter[@]}" >/dev/null
 }
@@ -336,7 +357,7 @@ release_claim() {
 cleanup() {
   local rc=$?
   trap - EXIT INT TERM
-  if [[ $rc -ne 0 && $outcome != failed ]]; then
+  if [[ $rc -ne 0 && $outcome != failed && $outcome != lease-busy ]]; then
     outcome=failed
   fi
   if [[ $lease_held -eq 1 ]]; then
@@ -350,6 +371,9 @@ cleanup() {
       rc=1
       outcome=failed
     fi
+  fi
+  if [[ $outcome == lease-busy && $rc -ne 9 ]]; then
+    outcome=failed
   fi
   printf '%s %s %s\n' "$run_id" "${outcome:-failed}" "$item_id" >"$state_dir/$run_id.outcome" ||
     echo "pg-rescue-resolve-conflict: could not write $state_dir/$run_id.outcome" >&2
@@ -522,6 +546,17 @@ if ((failures_before >= SCRIPT_MAX_FAILURES)); then
   exit 0
 fi
 
+# Busy cap: the same shortcut for an item whose lease was refused as busy or
+# full SCRIPT_MAX_LEASE_BUSY times.
+busy_raw=$(item_json "$item_id" | jq -r '.metadata.script_lease_busy // 0 | tostring' 2>/dev/null) || busy_raw=0
+[[ $busy_raw =~ ^[0-9]+$ ]] || busy_raw=0
+busy_before=$((10#$busy_raw))
+if ((busy_before >= SCRIPT_MAX_LEASE_BUSY)); then
+  warn "$item_id was refused a pg-gwm lease as busy $busy_before times (cap $SCRIPT_MAX_LEASE_BUSY); running the give-up chain only"
+  run_give_up "$result_file" "resolve-conflict repo=$repo branch=$branch item=$item_id lease-busy-cap"
+  exit 0
+fi
+
 # 2. Fetch, then compare origin/BRANCH with the item's head: a differing head
 # means the item describes a head that no longer exists (a new head is a new
 # item), so the item is closed as stale before any worktree or handler.
@@ -560,6 +595,13 @@ if ((lease_rc != 0)); then
   # Only a timeout can leave a lease behind that this run did not see.
   ((lease_rc == 124)) || lease_held=0
   rm -f "$lease_out"
+  if ((lease_rc == 9 || lease_rc == 20)); then
+    # pg-gwm's busy or full answer is "not now": nothing was attempted. Exit 9
+    # reads as a busy decline to pg-router; the failure cap is not spent.
+    warn "pg-gwm refused the lease for origin/$branch as busy or full (exit $lease_rc; pg-gwm's own message is above); counted in script_lease_busy, not as a failure"
+    outcome=lease-busy
+    exit 9
+  fi
   fail "cannot lease a worktree for origin/$branch from pg-gwm (exit $lease_rc; 124 means timed out after ${WORKTREE_LEASE_TIMEOUT}s; pg-gwm's own message is above)"
 fi
 wt=$(<"$lease_out")

@@ -1133,20 +1133,110 @@ HOOK
   fi
 }
 
-@test "a refused lease (no free slot within WORKTREE_LEASE_WAIT) fails the run: exit 1, claim released, failure counted, pg-gwm's refusal in the log" {
+# fake_gwm_lease RC: a pg-gwm in front of the real one whose `lease` prints a
+# refusal and exits RC (every other verb runs the real tool).
+fake_gwm_lease() {
+  real_gwm=$(command -v pg-gwm)
+  mkdir -p "$GFH_WORK/gwm-bin"
+  cat >"$GFH_WORK/gwm-bin/pg-gwm" <<EOF
+#!$BASH
+if [ "\$1" = lease ]; then echo "pg-gwm: refused (fake)" >&2; exit $1; fi
+exec "$real_gwm" "\$@"
+EOF
+  chmod +x "$GFH_WORK/gwm-bin/pg-gwm"
+  PATH="$GFH_WORK/gwm-bin:$PATH"
+  export PATH
+}
+
+@test "a busy lease refusal (pg-gwm exit 9) is not a failure: exit 9, claim released in one call, script_lease_busy counted, outcome lease-busy" {
+  make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
+  fake_gwm_lease 9
+  : >"$BD_CALL_LOG"
+  run_shim
+  calls=$(cat "$BD_CALL_LOG")
+  [ "$status" -eq 9 ]
+  assert_released
+  assert_pushed_nothing
+  assert_no_worktree
+  [ "$(item_field '.metadata.script_failures // "none"')" = "none" ]
+  [ "$(item_field '.metadata.script_lease_busy')" = "1" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "lease-busy" ]
+  [ "$(grep -c -- '--status open' <<<"$calls")" = "1" ]
+  log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
+  grep -q "refused the lease" "$log"
+}
+
+@test "a pool-full lease refusal (pg-gwm exit 20) is likewise not a failure: exit 9, outcome lease-busy" {
+  make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
+  fake_gwm_lease 20
+  run_shim
+  [ "$status" -eq 9 ]
+  assert_released
+  [ "$(item_field '.metadata.script_failures // "none"')" = "none" ]
+  [ "$(item_field '.metadata.script_lease_busy')" = "1" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "lease-busy" ]
+}
+
+@test "a lease refusal with another exit code (28) is still a counted failure: exit 1" {
+  make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
+  fake_gwm_lease 28
+  run_shim
+  [ "$status" -eq 1 ]
+  assert_released
+  [ "$(item_field '.metadata.script_failures')" = "1" ]
+  [ "$(item_field '.metadata.script_lease_busy // "none"')" = "none" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "failed" ]
+}
+
+@test "repeated busy refusals reach SCRIPT_MAX_LEASE_BUSY: the give-up chain runs, exit 0, labelled script-gave-up" {
+  make_pr clean
+  ITEM=$(new_item)
+  write_chain give-up
+  fake_gwm_lease 9
+  SCRIPT_MAX_LEASE_BUSY=2 run_shim
+  [ "$status" -eq 9 ]
+  SCRIPT_MAX_LEASE_BUSY=2 run_shim
+  [ "$status" -eq 9 ]
+  [ "$(item_field '.metadata.script_lease_busy')" = "2" ]
+  [ ! -e "$HLOG/give-up.ran" ]
+  rm -f "${STATE_DIR:?}"/*.outcome
+  SCRIPT_MAX_LEASE_BUSY=2 run_shim
+  [ "$status" -eq 0 ]
+  [ -e "$HLOG/give-up.ran" ]
+  assert_released
+  bd_fixture_show_json "$ITEM" | jq -e '.labels | index("script-gave-up")' >/dev/null
+  [ "$(item_field '.metadata.script_lease_busy')" = "2" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "gave-up" ]
+}
+
+@test "SCRIPT_MAX_LEASE_BUSY must be a whole number: usage error" {
+  make_pr clean
+  ITEM=$(new_item)
+  SCRIPT_MAX_LEASE_BUSY=x run_shim
+  [ "$status" -eq 2 ]
+}
+
+@test "a refused lease from the real pg-gwm (no free slot within WORKTREE_LEASE_WAIT) is a busy decline: exit 9, claim released, not counted as a failure, pg-gwm's refusal in the log" {
   GWM_MAX=1 make_pr clean
   ITEM=$(new_item)
   write_chain give-up
   blocker=$(pg-gwm lease --repo "$REPO" --name blocker --detach --print=path refs/remotes/origin/pr)
   [ -d "$blocker" ]
   WORKTREE_LEASE_WAIT=1 run_shim
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 9 ]
   assert_released
   assert_pushed_nothing
-  [ "$(item_field '.metadata.script_failures')" = "1" ]
-  [ "$(awk '{print $2}' "$(outcome_file)")" = "failed" ]
+  [ "$(item_field '.metadata.script_failures // "none"')" = "none" ]
+  [ "$(item_field '.metadata.script_lease_busy')" = "1" ]
+  [ "$(awk '{print $2}' "$(outcome_file)")" = "lease-busy" ]
   log=$(printf '%s\n' "$STATE_DIR"/*.log | head -1)
-  grep -q "cannot lease a worktree for origin/pr from pg-gwm" "$log"
+  grep -q "refused the lease for origin/pr" "$log"
   # pg-gwm's own text precedes the shim's line.
   [ "$(wc -l <"$log")" -ge 2 ]
   # The blocker's lease is untouched.
