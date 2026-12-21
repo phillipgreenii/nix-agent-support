@@ -151378,5 +151378,202 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "reflog expire rewrites history and stays unmodeled."
+  },
+  {
+    "case": "ssh_eval_journalctl_cut_pipeline",
+    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'journalctl -u x | cut -c1-200'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"],
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/log",
+            "category": "read-only"
+          }
+        ]
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Expected-failing: journalctl has no command spec, so the engine abstains for lack of a spec. Closes when the remote-executable specs land (follow-up: write specs for the homelab remote executables)."
+  },
+  {
+    "case": "ssh_eval_ha_logs_rg_pipeline",
+    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps logs foo | rg -v token'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Expected-failing: ha has no command spec, so the engine abstains for lack of a spec. Closes when the remote-executable specs land."
+  },
+  {
+    "case": "ssh_eval_sort_output_flag_separate",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'sort -o /x y'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "sort -o writes its output file. Passes today because every remote leaf abstains, not because the spec flag parse caught it; guards the day remote leaves are judged from specs."
+  },
+  {
+    "case": "ssh_eval_sort_output_flag_combined",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'sort -uo /x y'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Combined short-flag form of sort -o. Passes today because every remote leaf abstains; guards the spec flag parse once remote leaves are judged."
+  },
+  {
+    "case": "ssh_eval_dmesg_clear",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'dmesg -C'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "dmesg -C clears the kernel ring buffer. Passes today only because dmesg has no spec."
+  },
+  {
+    "case": "ssh_eval_dmesg_clear_combined",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'dmesg -Tc'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Combined form of dmesg -c (read and clear). Passes today only because dmesg has no spec; the future dmesg spec MUST parse the combined flag."
+  },
+  {
+    "case": "ssh_eval_remote_write_redirect",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'cat x > /etc/y'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A remote write redirect. Passes today because the remote path guard abstains on every remote path effect."
+  },
+  {
+    "case": "ssh_eval_remote_secret_read",
+    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "Expected-failing: the remote path guard turns the Forbidden secret finding into Unknown, so the engine abstains. The evaluation proposes reject; follow-up: remote secret reads."
+  },
+  {
+    "case": "ssh_eval_remote_sudo_list",
+    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'sudo -n -l'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Expected-failing and an open operator decision: the live ssh rule approves a remote sudo -n -l, the engine rejects it as local privilege escalation because non-path remote effects carry no Remote tag. The row records the live rule's verdict, not a ruling."
   }
 ]

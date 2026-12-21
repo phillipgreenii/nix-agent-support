@@ -1,0 +1,82 @@
+package effectpolicy
+
+import (
+	"testing"
+
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
+)
+
+// sshRemoteEvalCase is one row of the ssh remote-judging evaluation recorded in
+// ADR 0142: a command run through the vetted ssh host "h", the verdict the
+// evaluation proposes (want), and, when the engine does not yet produce it, the
+// gap that blocks it. The same commands are mirrored as corpus rows tagged
+// ssh-remote-eval in internal/goldencorpus/testdata/corpus.json.
+type sshRemoteEvalCase struct {
+	name        string
+	command     string
+	remotePaths map[string][]evalcontract.RemotePathRule
+	// want is "approve", "reject" or "not-approve" (reject or abstain).
+	want string
+	// gap is non-empty for an expected-failing row: the engine does not yet
+	// produce want, and gap describes the follow-up work that unblocks it. A row
+	// with a gap that now passes fails the test, so the marker is removed in the
+	// change that closes the gap.
+	gap string
+}
+
+const (
+	gapNoSpec     = "follow-up: write command specs for the remote executable (journalctl, dmesg, systemctl, ha, qm, ssacli, pvesh, ipmitool); today the engine abstains for lack of a spec"
+	gapRemoteSec  = "follow-up: a remote secret-path read abstains (the remote path guard turns the Forbidden finding into Unknown); propose reject"
+	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
+)
+
+var varLogReadOnly = map[string][]evalcontract.RemotePathRule{
+	evalcontract.RemoteHostWildcard: {{Prefix: "/var/log", Category: "read-only"}},
+}
+
+// not-approve rows with no gap pass today, but largely for the wrong reason:
+// every remote leaf abstains (no spec, or the remote path guard), not because a
+// spec flag parse caught -o, -uo, -C, -Tc or the redirect. They guard against a
+// future change that approves them once remote leaves are judged from specs.
+var sshRemoteEvalCases = []sshRemoteEvalCase{
+	{"journalctl_cut_pipeline", "ssh h 'journalctl -u x | cut -c1-200'", varLogReadOnly, "approve", gapNoSpec},
+	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
+	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
+	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},
+	{"dmesg_clear", "ssh h 'dmesg -C'", nil, "not-approve", ""},
+	{"dmesg_clear_combined", "ssh h 'dmesg -Tc'", nil, "not-approve", ""},
+	{"remote_write_redirect", "ssh h 'cat x > /etc/y'", nil, "not-approve", ""},
+	{"remote_read_categorized", "ssh h cat /var/log/syslog", varLogReadOnly, "approve", ""},
+	{"remote_secret_read", "ssh h cat ~/.ssh/id_rsa", nil, "reject", gapRemoteSec},
+	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "approve", gapRemoteSudo},
+}
+
+func TestSSHRemoteEvaluationRows(t *testing.T) {
+	root, _ := fixture(t)
+	reg := cmddesc.DefaultRegistry()
+	for _, tc := range sshRemoteEvalCases {
+		t.Run(tc.name, func(t *testing.T) {
+			resp := Evaluate(evalcontract.Request{Command: tc.command, CWD: root, ProjectRoot: root, VettedHosts: []string{"h"}, RemotePaths: tc.remotePaths}, reg, DefaultPolicies(), DefaultGraphPolicies())
+			ok := false
+			switch tc.want {
+			case "approve":
+				ok = resp.Decision == evalcontract.Approve
+			case "reject":
+				ok = resp.Decision == evalcontract.Reject
+			case "not-approve":
+				ok = resp.Decision != evalcontract.Approve
+			default:
+				t.Fatalf("bad want %q", tc.want)
+			}
+			switch {
+			case tc.gap != "" && ok:
+				t.Errorf("expected-failing row now yields %s: remove its gap marker (%s)", tc.want, tc.gap)
+			case tc.gap != "":
+				t.Skipf("expected-failing (%s): decision = %s, want %s: %s", tc.gap, resp.Decision, tc.want, resp.Reason)
+			case !ok:
+				t.Errorf("decision = %s, want %s (reason: %s)", resp.Decision, tc.want, resp.Reason)
+			}
+		})
+	}
+}
