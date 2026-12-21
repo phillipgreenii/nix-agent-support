@@ -151,6 +151,16 @@ type PathStateFixture struct {
 	// verdict depends only on the repository existing, for example a write into
 	// .git/. GitTracked, Gitignored and WorktreeState imply it.
 	GitRepo bool `json:"git_repo,omitempty"`
+	// GitBranch, GitDetachedHead and GitLinkedWorktree pin the repository's HEAD
+	// and worktree kind for a row whose verdict depends on them (the D3 commit
+	// policy keys on a commit in the canonical clone on its primary branch).
+	// Each implies a materialised repo. GitBranch names the branch HEAD is on
+	// (empty means main); GitDetachedHead points HEAD at a commit id instead
+	// (exclusive with GitBranch); GitLinkedWorktree makes .git a gitdir file, as
+	// in a linked worktree, instead of a directory.
+	GitBranch         string `json:"git_branch,omitempty"`
+	GitDetachedHead   bool   `json:"git_detached_head,omitempty"`
+	GitLinkedWorktree bool   `json:"git_linked_worktree,omitempty"`
 	// WorkspaceMarkers names marker files (a bare file name such as
 	// "pn-workspace.toml") that PathStateFixture.Materialize creates, empty, in a
 	// throwaway directory above a workforest-set-shaped working directory, and

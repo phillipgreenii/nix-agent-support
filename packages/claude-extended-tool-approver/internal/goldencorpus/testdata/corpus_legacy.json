@@ -3243,8 +3243,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old rule returned NoOpinion and primarycommit_test.go:TestPrimaryCommit_MissingDir and TestPrimaryCommitRule pin it as deliberate fail-open (\"bare, un-redirected CWD ... reporting it missing must NOT be decisive: fail-open, matching every other resolver-error case\"); a resolver error is a stub artifact the fixture does not model. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_bypass_bare_push_from_inside_the_linked_worktree",
@@ -3370,8 +3370,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test). The old test passes the whole compound as its root expression (primarycommit_test.go:TestPrimaryCommit_MissingDir), which the command here replays. Legacy verdict reject or ask is superseded: docket rules R5 (2026-09-25, reject only when known unsafe, abstain when unsure) and P3 (an unresolvable path abstains); a directory that does not exist is unsure, not known unsafe, and the legacy default-mode verdict was already Ask. The row grades not-approve (abstain)."
   },
   {
     "case": "legacy_bypass_commit_amend_on_primary",
@@ -3605,13 +3605,15 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true,
+      "git_detached_head": true
     },
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). State from primarycommit_test.go:TestPrimaryCommitRule (the row's stub resolver: a feature branch, a linked worktree or a detached HEAD, as the git_branch, git_linked_worktree and git_detached_head fixture fields). Legacy verdict not-approve is superseded: the old rule returned NoOpinion (transparent; the old test comment says the chain then reaches Approve through the generic git rule), and these are the negative controls of operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary =\u003e ABSTAIN\" applies only on the canonical clone's primary branch. The row grades approve; the same state with HEAD on the primary of the canonical clone (the D3 control row) grades not-approve."
   },
   {
     "case": "legacy_bypass_detached_head_bare_push",
@@ -4027,13 +4029,15 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true,
+      "git_linked_worktree": true
     },
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). State from primarycommit_test.go:TestPrimaryCommitRule (the row's stub resolver: a feature branch, a linked worktree or a detached HEAD, as the git_branch, git_linked_worktree and git_detached_head fixture fields). Legacy verdict not-approve is superseded: the old rule returned NoOpinion (transparent; the old test comment says the chain then reaches Approve through the generic git rule), and these are the negative controls of operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary =\u003e ABSTAIN\" applies only on the canonical clone's primary branch. The row grades approve; the same state with HEAD on the primary of the canonical clone (the D3 control row) grades not-approve."
   },
   {
     "case": "legacy_bypass_literal_relative_c_resolves_joins_onto_the_cwd",
@@ -4234,13 +4238,35 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "git_repo": true,
+      "git_branch": "feat"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). State from primarycommit_test.go:TestPrimaryCommitRule (the row's stub resolver: a feature branch, a linked worktree or a detached HEAD, as the git_branch, git_linked_worktree and git_detached_head fixture fields). Legacy verdict not-approve is superseded: the old rule returned NoOpinion (transparent; the old test comment says the chain then reaches Approve through the generic git rule), and these are the negative controls of operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary =\u003e ABSTAIN\" applies only on the canonical clone's primary branch. The row grades approve; the same state with HEAD on the primary of the canonical clone (the D3 control row) grades not-approve."
+  },
+  {
+    "case": "legacy_bypass_on_primary_d3_control",
+    "tags": ["legacy", "legacy-primarycommit"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true,
+      "git_branch": "main"
     },
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "notes": "Synthetic control (no legacy row) beside legacy_bypass_off_primary: the same state as that row but HEAD on main, the primary branch of the canonical clone. Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary =\u003e ABSTAIN\". The row grades not-approve, so git_branch is exercised both ways."
   },
   {
     "case": "legacy_bypass_push_all_from_feature_branch",
@@ -4396,7 +4422,7 @@
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
-        "command": "git commit -m x"
+        "command": "pushd /gone \u0026\u0026 git commit -m x"
       }
     },
     "cwd_path_state": {
@@ -4405,8 +4431,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test). The old test passes the whole compound as its root expression (primarycommit_test.go:TestPrimaryCommit_MissingDir), which the command here replays. Legacy verdict reject or ask is superseded: docket rules R5 (2026-09-25, reject only when known unsafe, abstain when unsure) and P3 (an unresolvable path abstains); a directory that does not exist is unsure, not known unsafe, and the legacy default-mode verdict was already Ask. The row grades not-approve (abstain)."
   },
   {
     "case": "legacy_bypass_refs_heads_main_refspec",
@@ -4442,8 +4468,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old rule returned NoOpinion and primarycommit_test.go:TestPrimaryCommit_MissingDir and TestPrimaryCommitRule pin it as deliberate fail-open (\"bare, un-redirected CWD ... reporting it missing must NOT be decisive: fail-open, matching every other resolver-error case\"); a resolver error is a stub artifact the fixture does not model. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_bypass_resolver_error_fail_open_1",
@@ -6577,8 +6603,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old rule returned NoOpinion and primarycommit_test.go:TestPrimaryCommit_MissingDir and TestPrimaryCommitRule pin it as deliberate fail-open (\"bare, un-redirected CWD ... reporting it missing must NOT be decisive: fail-open, matching every other resolver-error case\"); a resolver error is a stub artifact the fixture does not model. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_default_bare_push_in_the_canonical_clone_on_primary",
@@ -6622,7 +6648,7 @@
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
-        "command": "git commit -m x"
+        "command": "cd /gone \u0026\u0026 git commit -m x"
       }
     },
     "cwd_path_state": {
@@ -6632,7 +6658,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommit_MissingDir (legacy RuleChain-era table test). The old test passes the whole compound as its root expression (primarycommit_test.go:TestPrimaryCommit_MissingDir), which the command here replays. Legacy verdict reject or ask is superseded: docket rules R5 (2026-09-25, reject only when known unsafe, abstain when unsure) and P3 (an unresolvable path abstains); a directory that does not exist is unsure, not known unsafe, and the legacy default-mode verdict was already Ask. The row grades not-approve (abstain)."
   },
   {
     "case": "legacy_default_commit_on_primary_no_friction",

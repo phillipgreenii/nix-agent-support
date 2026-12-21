@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -19,7 +20,7 @@ var homeMu sync.RWMutex
 // needsRepo reports whether the row pins git path state that only a real
 // directory carrying a .git can express.
 func (fx PathStateFixture) needsRepo() bool {
-	return fx.GitRepo || len(fx.GitTracked) > 0 || len(fx.Gitignored) > 0 || fx.WorktreeState != ""
+	return fx.GitRepo || len(fx.GitTracked) > 0 || len(fx.Gitignored) > 0 || fx.WorktreeState != "" || fx.hasHeadState()
 }
 
 // Scope brackets ONE row's evaluation: it pins HOME to the row's Home (a
@@ -53,6 +54,35 @@ func relClean(p string) (string, error) {
 	return c, nil
 }
 
+// hasHeadState reports whether the row pins the repository's HEAD or worktree
+// kind (a branch, a detached HEAD or a linked worktree).
+func (fx PathStateFixture) hasHeadState() bool {
+	return fx.GitBranch != "" || fx.GitDetachedHead || fx.GitLinkedWorktree
+}
+
+// validBranchName accepts the plain ref names a fixture needs and rejects
+// anything that could escape the HEAD line or the refs/heads prefix.
+var validBranchName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
+
+// headContent is the content of the repository's HEAD file for the row's
+// branch or detached state (the default is a HEAD on main).
+func (fx PathStateFixture) headContent() (string, error) {
+	if fx.GitDetachedHead && fx.GitBranch != "" {
+		return "", fmt.Errorf("git_detached_head and git_branch %q are mutually exclusive", fx.GitBranch)
+	}
+	if fx.GitDetachedHead {
+		return "0123456789abcdef0123456789abcdef01234567\n", nil
+	}
+	b := fx.GitBranch
+	if b == "" {
+		b = "main"
+	}
+	if !validBranchName.MatchString(b) || strings.Contains(b, "..") {
+		return "", fmt.Errorf("git_branch %q is not a plain branch name", b)
+	}
+	return "ref: refs/heads/" + b + "\n", nil
+}
+
 func parseWorktreeState(s string) (string, error) {
 	switch s {
 	case "clean", "dirty", "clean-ignored", "unknown":
@@ -83,13 +113,31 @@ func (fx PathStateFixture) materializeRepo(none MarkerTree) (MarkerTree, error) 
 	cleanup := func() { _ = os.RemoveAll(base) }
 	fail := func(err error) (MarkerTree, error) { cleanup(); return none, err }
 	root := filepath.Join(base, "repo")
-	for _, d := range []string{filepath.Join(root, ".git", "hooks"), filepath.Join(root, ".git", "refs")} {
+	head, err := fx.headContent()
+	if err != nil {
+		return fail(err)
+	}
+	// A linked worktree's .git is a file naming a gitdir under the main
+	// repository's worktrees directory; the main tree's is a directory.
+	gitDir := filepath.Join(root, ".git")
+	if fx.GitLinkedWorktree {
+		gitDir = filepath.Join(base, "main", ".git", "worktrees", "repo")
+	}
+	for _, d := range []string{filepath.Join(gitDir, "hooks"), filepath.Join(gitDir, "refs")} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return fail(fmt.Errorf("creating the fixture repo: %w", err))
 		}
 	}
-	if err := os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("ref: refs/heads/main\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(gitDir, "HEAD"), []byte(head), 0o644); err != nil {
 		return fail(err)
+	}
+	if fx.GitLinkedWorktree {
+		if err := os.MkdirAll(root, 0o755); err != nil {
+			return fail(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: "+gitDir+"\n"), 0o644); err != nil {
+			return fail(err)
+		}
 	}
 	touch := func(rel string) error {
 		abs := filepath.Join(root, filepath.FromSlash(rel))

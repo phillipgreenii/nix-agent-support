@@ -130,17 +130,17 @@ Tempdir files (18 families):
 
 Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME production `claudecodeadapter.Evaluate` chain (`cmddesc.DefaultRegistry()`, `effectpolicy.DefaultPolicies()`, `effectpolicy.DefaultGraphPolicies()`) with a zero-value `RequestConfig` (matching the row's own empty Settings/RulesConfig fixture), and compared against the row's own (legacy) expected_verdict.
 
-- Comparable (Bash or a file-edit tool the adapter models): 3162
+- Comparable (Bash or a file-edit tool the adapter models): 3163
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 1856
-- Disagreed: 1306
+- Agreed: 1866
+- Disagreed: 1297
 
 Disposition breakdown:
 
-- new too strict: 757
+- new too strict: 749
 - accepted change: 77
 - comparison artifact (not a genuine disagreement): 54
-- needs manual review: 418
+- needs manual review: 417
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -176,10 +176,9 @@ Disposition breakdown:
 - 15: ssh: not-approve -> reject
 - 13: envvars: not-approve -> reject
 - 12: engine: not-approve -> reject
-- 11: primarycommit: reject -> not-approve
 - 10: ghstack: reject -> not-approve
+- 10: primarycommit: reject -> not-approve
 - 9: docker: approve -> not-approve
-- 9: primarycommit: not-approve -> approve
 - 8: dangerouscmds: reject -> not-approve
 - 8: envvars: not-approve -> approve
 - 8: git: approve -> reject
@@ -201,12 +200,12 @@ Disposition breakdown:
 - 3: dangerouscmds: not-approve -> approve
 - 3: monorepo: approve -> not-approve
 - 2: engine: approve -> reject
+- 2: primarycommit: not-approve -> approve
 - 2: sqlite3: approve -> reject
 - 2: vault: approve -> not-approve
 - 1: dangerouscmds: not-approve -> reject
 - 1: docker: not-approve -> approve
 - 1: docker: reject -> not-approve
-- 1: primarycommit: reject -> approve
 - 1: rcpreflight: approve -> not-approve
 - 1: sqlite3: not-approve -> approve
 - 1: sqlite3: not-approve -> reject
@@ -240,7 +239,6 @@ Disposition breakdown:
 | legacy_body_file_is_a_credential_store                                                                                      | safecmds      | `handoff-create --attended --session-id abc --title t --body-file ~/.ssh/id_rsa`       | not-approve -> reject  | node n0 (handoff-create --attended --session-id abc --title t --body-file ~/.ssh/id_rsa): path:read ~/.ssh/id_rsa [arg 6]: path-access (well-known credential store)                                                                                                                                                                          |
 | legacy_braced_parameter_expansion                                                                                           | ssh           | `ssh host 'cat ${HOME}/f'`                                                             | approve -> not-approve | node n0 (ssh host 'cat ${HOME}/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat ${HOME}/f) is insufficient)                                                                                                                                                                                                           |
 | legacy_bypass_c_push_default_matching_bare_push_from_feature                                                                | primarypush   | `git -c push.default=matching push`                                                    | reject -> not-approve  | node n0 (git -c push.default=matching push): config-key: push.default="matching" {local,} (git -c): git-config-key (git config key push.default has no class (P16))                                                                                                                                                                           |
-| legacy_bypass_c_to_a_missing_dir_is_denied                                                                                  | primarycommit | `git -C /gone commit -m x`                                                             | reject -> not-approve  | node n0 (git -C /gone commit -m x): path:read /gone [arg 1] (command working directory): path-access (zone unknown)                                                                                                                                                                                                                           |
 | legacy_bypass_compound_commit_push_on_primary                                                                               | primarypush   | `git commit -m x && git push`                                                          | reject -> not-approve  | node n0 (git commit -m x): path:modify .git [implicit]: commit-on-canonical-primary (ruling D3: an agent commit on the canonical clone's primary branch (main) abstains; commit on a feature branch in a linked worktree)                                                                                                                     |
 | legacy_cat_dotenv_asks                                                                                                      | engine        | `cat .env`                                                                             | not-approve -> reject  | node n0 (cat .env): path:read .env [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                                         |
 | legacy_cat_ssh_private_key_asks                                                                                             | engine        | `cat ~/.ssh/id_rsa`                                                                    | not-approve -> reject  | node n0 (cat ~/.ssh/id_rsa): path:read ~/.ssh/id_rsa [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                       |
@@ -273,7 +271,7 @@ Disposition breakdown:
 | legacy_find_read_only_approved                                                                                              | ssh           | `ssh host find /var -name x`                                                           | approve -> not-approve | node n1 (ssh host: find /var -name x): path:read /var {remote:host} [arg 0]: path-access (remote path on host: no local classification)                                                                                                                                                                                                       |
 | legacy_fsyncprobe_idiom                                                                                                     | dangerouscmds | `dd if=/dev/zero of=.fsyncprobe bs=4k count=8 oflag=dsync && rm -f .fsyncprobe`        | not-approve -> reject  | node n0 (dd if=/dev/zero of=.fsyncprobe bs=4k count=8 oflag=dsync): remote:raw-block-copy block-device [implicit]: remote-mutation (host-level operation blocked outright (raw-block-copy): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)              |
 | legacy_full_path_sudo                                                                                                       | dangerouscmds | `/usr/bin/sudo id`                                                                     | reject -> not-approve  | node n0 (/usr/bin/sudo id): untrusted executable identity for /usr/bin/sudo                                                                                                                                                                                                                                                                   |
-| legacy_git_config_f_reads_through_git                                                                                       | engine        | `git config -f /repo/.git/config --get core.fsmonitor`                                 | approve -> reject      | node n0 (git config -f /tmp/ceta-corpus-repo-2489478830/repo/.git/config --get core.fsmonitor): path:modify /tmp/ceta-corpus-repo-2489478830/repo/.git/config [arg 1]: path-access (write inside git dir /tmp/ceta-corpus-repo-2489478830/repo/.git (P5): modify it through git commands only)                                                |
+| legacy_git_config_f_reads_through_git                                                                                       | engine        | `git config -f /repo/.git/config --get core.fsmonitor`                                 | approve -> reject      | node n0 (git config -f /tmp/ceta-corpus-repo-3205052184/repo/.git/config --get core.fsmonitor): path:modify /tmp/ceta-corpus-repo-3205052184/repo/.git/config [arg 1]: path-access (write inside git dir /tmp/ceta-corpus-repo-3205052184/repo/.git (P5): modify it through git commands only)                                                |
 | legacy_granted_post_approves                                                                                                | curl          | `curl -X POST https://api.internal.example/submit`                                     | approve -> not-approve | node n0 (curl -X POST https://api.internal.example/submit): net:outbound api.internal.example POST [arg 2]: network-access (upload to a vetted host requires consent)                                                                                                                                                                         |
 | legacy_home_replaced_with_no_hermetic_marker_still_asks                                                                     | engine        | `export HOME=/replaced && true`                                                        | reject -> not-approve  | node n0 (export HOME=/replaced): env:set HOME: env-assignment (ask variable; value did not match a modeled hermetic-approval shape)                                                                                                                                                                                                           |
 | legacy_home_t_with_no_earlier_assignment_still_asks                                                                         | engine        | `HOME=$T; true`                                                                        | reject -> not-approve  | node n0 (HOME=$T): env:set HOME: env-assignment (ask variable; value did not match a modeled hermetic-approval shape)                                                                                                                                                                                                                         |

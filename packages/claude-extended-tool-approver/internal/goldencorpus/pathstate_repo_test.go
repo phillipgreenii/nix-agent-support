@@ -104,3 +104,67 @@ func TestMaterializedRepoExpandsLiteralAbsolutePaths(t *testing.T) {
 		}
 	}
 }
+
+func TestPathStateFixtureMaterializesHeadState(t *testing.T) {
+	head := func(t *testing.T, fx PathStateFixture) (root string, gitIsDir bool, headLine string, cleanup func()) {
+		t.Helper()
+		tree, err := fx.MaterializeTree()
+		if err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Lstat(filepath.Join(tree.ProjectRoot, ".git"))
+		if err != nil {
+			tree.Cleanup()
+			t.Fatal(err)
+		}
+		dir := filepath.Join(tree.ProjectRoot, ".git")
+		if !info.IsDir() {
+			raw, err := os.ReadFile(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			dir = strings.TrimSpace(strings.TrimPrefix(string(raw), "gitdir: "))
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, "HEAD"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tree.ProjectRoot, info.IsDir(), strings.TrimSpace(string(raw)), tree.Cleanup
+	}
+	for _, tc := range []struct {
+		name     string
+		fx       PathStateFixture
+		wantDir  bool
+		wantHead string
+	}{
+		{"default is main", PathStateFixture{CWD: "/repo", GitRepo: true}, true, "ref: refs/heads/main"},
+		{"feature branch", PathStateFixture{CWD: "/repo", GitBranch: "feat"}, true, "ref: refs/heads/feat"},
+		{"slashed branch", PathStateFixture{CWD: "/repo", GitBranch: "drain/x"}, true, "ref: refs/heads/drain/x"},
+		{"detached", PathStateFixture{CWD: "/repo", GitDetachedHead: true}, true, "0123456789abcdef0123456789abcdef01234567"},
+		{"linked worktree", PathStateFixture{CWD: "/repo", GitLinkedWorktree: true}, false, "ref: refs/heads/main"},
+		{"linked worktree on a branch", PathStateFixture{CWD: "/repo", GitLinkedWorktree: true, GitBranch: "feat"}, false, "ref: refs/heads/feat"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, isDir, line, cleanup := head(t, tc.fx)
+			defer cleanup()
+			if isDir != tc.wantDir || line != tc.wantHead {
+				t.Errorf(".git dir=%v HEAD=%q, want dir=%v HEAD=%q", isDir, line, tc.wantDir, tc.wantHead)
+			}
+		})
+	}
+}
+
+func TestPathStateFixtureRejectsBadHeadState(t *testing.T) {
+	for _, fx := range []PathStateFixture{
+		{CWD: "/repo", GitBranch: "feat", GitDetachedHead: true},
+		{CWD: "/repo", GitBranch: "a b"},
+		{CWD: "/repo", GitBranch: "a/../b"},
+		{CWD: "/repo", GitBranch: "x\nref: y"},
+		{CWD: "/repo", GitBranch: "-x"},
+	} {
+		if tree, err := fx.MaterializeTree(); err == nil {
+			tree.Cleanup()
+			t.Errorf("%+v: want an error", fx)
+		}
+	}
+}

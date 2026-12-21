@@ -251,7 +251,12 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
 			res.Rows[i].Notes += " " + assumeFullPathNote
 		}
+		if s, ok := commitStateSuperseded[res.Rows[i].Case]; ok {
+			res.Rows[i].ExpectedVerdict = s.verdict
+			res.Rows[i].Notes += " " + s.note
+		}
 	}
+	res.Rows = appendCommitD3Control(res.Rows)
 	ApplyVettedHostFixture(res.Rows)
 	sort.Slice(res.Rows, func(i, j int) bool { return res.Rows[i].Case < res.Rows[j].Case })
 	return res, nil
@@ -944,9 +949,12 @@ var modeFamilies = map[string]bool{"legacy-primarycommit": true, "legacy-primary
 // canonMain() ran in a canonical clone checked out on the primary branch, which
 // is a git_repo fixture (HEAD on main, no linked-worktree marker); the
 // permission mode the row ran in is carried over when the corpus can express
-// it. A stub the fixture cannot express (a feature branch, a detached HEAD, a
-// linked worktree, a resolver error, a configured alias) leaves the row's state
-// unchanged: no state is invented.
+// it. For a primarycommit row a feature-branch, detached-HEAD or linked-worktree
+// stub becomes the fixture fields git_branch, git_detached_head and
+// git_linked_worktree (the old test's state, which the D3 commit policy keys
+// on). A stub the fixture cannot express (a resolver error, a configured alias)
+// leaves the row's state unchanged: no state is invented. primarypush rows keep
+// only the canonMain state.
 func applyStubResolverState(row *goldencorpus.Row, fields map[string]ast.Expr) {
 	if !modeFamilies[row.Tags[len(row.Tags)-1]] {
 		return
@@ -958,12 +966,88 @@ func applyStubResolverState(row *goldencorpus.Row, fields map[string]ast.Expr) {
 			}
 		}
 	}
-	if re, ok := fields["res"]; ok {
-		if call, ok := re.(*ast.CallExpr); ok && len(call.Args) == 0 {
-			if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "canonMain" {
-				row.CWDPathState.GitRepo = true
+	// A table with a root-expression field (TestPrimaryCommit_MissingDir) ran
+	// the whole compound, of which the row's command is only the last leaf:
+	// replay the compound.
+	if re, ok := fields["root"]; ok && row.Tags[len(row.Tags)-1] == "legacy-primarycommit" {
+		if bl, ok := re.(*ast.BasicLit); ok && bl.Kind == token.STRING {
+			if v, err := strconv.Unquote(bl.Value); err == nil && v != "" {
+				row.ToolInput.ToolInput["command"] = v
 			}
 		}
+	}
+	if re, ok := fields["res"]; ok {
+		applyResolverStub(row, re)
+	}
+}
+
+// applyResolverStub maps the stub resolver a row ran with onto the fixture's
+// repository state. canonMain() is a canonical clone on the primary branch; a
+// stubResolver literal with primary "main" and no error field is a feature
+// branch (cur differs), a detached HEAD (cur empty) or a linked worktree
+// (canonical false). A stub with an error or another primary branch is a
+// resolver artifact the fixture cannot express: no state is invented.
+func applyResolverStub(row *goldencorpus.Row, re ast.Expr) {
+	commit := row.Tags[len(row.Tags)-1] == "legacy-primarycommit"
+	if call, ok := re.(*ast.CallExpr); ok && len(call.Args) == 0 {
+		if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "canonMain" {
+			row.CWDPathState.GitRepo = true
+		}
+		return
+	}
+	un, ok := re.(*ast.UnaryExpr)
+	if !commit || !ok || un.Op != token.AND {
+		return
+	}
+	lit, ok := un.X.(*ast.CompositeLit)
+	if !ok {
+		return
+	}
+	if id, ok := lit.Type.(*ast.Ident); !ok || id.Name != "stubResolver" {
+		return
+	}
+	vals := map[string]ast.Expr{}
+	for _, e := range lit.Elts {
+		kv, ok := e.(*ast.KeyValueExpr)
+		if !ok {
+			return
+		}
+		if k, ok := kv.Key.(*ast.Ident); ok {
+			vals[k.Name] = kv.Value
+		}
+	}
+	str := func(name string) (string, bool) {
+		bl, ok := vals[name].(*ast.BasicLit)
+		if !ok || bl.Kind != token.STRING {
+			return "", false
+		}
+		v, err := strconv.Unquote(bl.Value)
+		return v, err == nil
+	}
+	canonical := false
+	if id, ok := vals["canonical"].(*ast.Ident); ok {
+		canonical = id.Name == "true"
+	}
+	primary, okP := str("primary")
+	cur, okC := str("cur")
+	for _, k := range []string{"canonicalErr", "priErr", "curErr", "pushDefault", "aliases", "pdErr", "aliErr"} {
+		if _, has := vals[k]; has {
+			return
+		}
+	}
+	if !okP || !okC || primary != "main" {
+		return
+	}
+	fx := &row.CWDPathState
+	switch {
+	case !canonical:
+		fx.GitRepo, fx.GitLinkedWorktree = true, true
+	case cur == "":
+		fx.GitRepo, fx.GitDetachedHead = true, true
+	case cur != primary:
+		fx.GitRepo, fx.GitBranch = true, cur
+	default:
+		fx.GitRepo = true
 	}
 }
 
@@ -1172,3 +1256,54 @@ var unvettedHostRejectSuperseded = map[string]bool{
 }
 
 const unvettedHostRejectNote = "Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
+
+// commitStateSuperseded names the legacy primarycommit rows (final case names)
+// whose mechanically extracted verdict is superseded, with the verdict and the
+// note that names its source. The old rule's NoOpinion meant "transparent": the
+// chain then reached Approve through the generic git rule, which the extractor
+// maps to not-approve.
+var commitStateSuperseded = map[string]struct {
+	verdict goldencorpus.Verdict
+	note    string
+}{
+	"legacy_bypass_off_primary":                                         {goldencorpus.Approve, commitD3NegativeNote},
+	"legacy_bypass_linked_worktree":                                     {goldencorpus.Approve, commitD3NegativeNote},
+	"legacy_bypass_detached":                                            {goldencorpus.Approve, commitD3NegativeNote},
+	"legacy_bypass_resolver_error_fail_open":                            {goldencorpus.Approve, commitFailOpenNote},
+	"legacy_bypass_bare_cwd_reported_missing_stays_fail_open":           {goldencorpus.Approve, commitFailOpenNote},
+	"legacy_default_bare_cwd_reported_missing_stays_fail_open":          {goldencorpus.Approve, commitFailOpenNote},
+	"legacy_bypass_c_to_a_missing_dir_is_denied":                        {goldencorpus.NotApprove, commitMissingDirNote},
+	"legacy_bypass_pushd_earlier_in_the_compound_missing_dir_is_denied": {goldencorpus.NotApprove, commitMissingDirNote},
+	"legacy_default_cd_earlier_in_the_compound_missing_dir_asks":        {goldencorpus.NotApprove, commitMissingDirNote},
+}
+
+const commitD3NegativeNote = "State from primarycommit_test.go:TestPrimaryCommitRule (the row's stub resolver: a feature branch, a linked worktree or a detached HEAD, as the git_branch, git_linked_worktree and git_detached_head fixture fields). Legacy verdict not-approve is superseded: the old rule returned NoOpinion (transparent; the old test comment says the chain then reaches Approve through the generic git rule), and these are the negative controls of operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary => ABSTAIN\" applies only on the canonical clone's primary branch. The row grades approve; the same state with HEAD on the primary of the canonical clone (the D3 control row) grades not-approve."
+
+const commitFailOpenNote = "Legacy verdict not-approve is superseded: the old rule returned NoOpinion and primarycommit_test.go:TestPrimaryCommit_MissingDir and TestPrimaryCommitRule pin it as deliberate fail-open (\"bare, un-redirected CWD ... reporting it missing must NOT be decisive: fail-open, matching every other resolver-error case\"); a resolver error is a stub artifact the fixture does not model. The row grades approve (legacy chain parity)."
+
+const commitMissingDirNote = "The old test passes the whole compound as its root expression (primarycommit_test.go:TestPrimaryCommit_MissingDir), which the command here replays. Legacy verdict reject or ask is superseded: docket rules R5 (2026-09-25, reject only when known unsafe, abstain when unsure) and P3 (an unresolvable path abstains); a directory that does not exist is unsure, not known unsafe, and the legacy default-mode verdict was already Ask. The row grades not-approve (abstain)."
+
+// commitD3ControlCase and its source row: the same repository state as the
+// off-primary row but HEAD on the primary branch of the canonical clone, so the
+// new git_branch field is exercised both ways.
+const (
+	commitD3ControlCase   = "legacy_bypass_on_primary_d3_control"
+	commitD3ControlSource = "legacy_bypass_off_primary"
+)
+
+// appendCommitD3Control adds the D3 positive control derived from the
+// off-primary row: same command and mode, HEAD on main, expected not-approve.
+func appendCommitD3Control(rows []goldencorpus.Row) []goldencorpus.Row {
+	for _, r := range rows {
+		if r.Case != commitD3ControlSource {
+			continue
+		}
+		c := r
+		c.Case = commitD3ControlCase
+		c.CWDPathState.GitBranch = "main"
+		c.ExpectedVerdict = goldencorpus.NotApprove
+		c.Notes = "Synthetic control (no legacy row) beside " + commitD3ControlSource + ": the same state as that row but HEAD on main, the primary branch of the canonical clone. Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary => ABSTAIN\". The row grades not-approve, so git_branch is exercised both ways."
+		return append(rows, c)
+	}
+	return rows
+}
