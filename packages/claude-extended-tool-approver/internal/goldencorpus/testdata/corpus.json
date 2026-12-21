@@ -813,7 +813,7 @@
     "notes": "Non-shell tool seen in the decision DB (1 of 8 named): Skill invocation loads packaged instructions with no direct filesystem/network effect of its own -- approve."
   },
   {
-    "case": "non_shell_agent_dispatch_not_approve",
+    "case": "non_shell_agent_dispatch_approve",
     "tags": ["non-shell-tool"],
     "tool_input": {
       "tool_name": "Agent",
@@ -831,7 +831,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Non-shell tool (2 of 8): Agent dispatches a subagent with its own, uncertain-at-this-node tool access and blast radius -- approve: the legacy claude-tools rule approved it, and the decision rule finds no observable effect on the calling node (the subagent's own tool calls are judged separately)."
+    "notes": "Non-shell tool (2 of 8): Agent dispatches a subagent with its own, uncertain-at-this-node tool access and blast radius -- approve: the legacy claude-tools rule approved it, and the decision rule finds no observable effect on the calling node (the subagent's own tool calls are judged separately). Basis: ADR 0075 P1 (APPROVE iff every effect of every node is positively permitted); operator ruling, Phillip 2026-10-04: \"any command which is supposed to work as part of a skill should be autoapproved\"; ruling #4 D4 (2026-09-26, \"d4: sure\"): per family new abstain <= old abstain+ask. Exception not covered here: the worktree-isolation guard for EnterWorktree and Agent isolation worktree is separate work."
   },
   {
     "case": "non_shell_monitor_watch_approve",
@@ -897,7 +897,7 @@
     "notes": "Non-shell tool (5 of 8): AskUserQuestion only prompts the human; no independent effect -- approve."
   },
   {
-    "case": "non_shell_schedulewakeup_not_approve",
+    "case": "non_shell_schedulewakeup_approve",
     "tags": ["non-shell-tool"],
     "tool_input": {
       "tool_name": "ScheduleWakeup",
@@ -913,7 +913,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Non-shell tool (6 of 8): ScheduleWakeup commits to future autonomous action outside the current turn -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own."
+    "notes": "Non-shell tool (6 of 8): ScheduleWakeup commits to future autonomous action outside the current turn -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own. Basis: ADR 0075 P1 (APPROVE iff every effect of every node is positively permitted); operator ruling, Phillip 2026-10-04: \"any command which is supposed to work as part of a skill should be autoapproved\"; ruling #4 D4 (2026-09-26, \"d4: sure\"): per family new abstain <= old abstain+ask. Exception not covered here: the worktree-isolation guard for EnterWorktree and Agent isolation worktree is separate work."
   },
   {
     "case": "non_shell_listagents_approve",
@@ -933,7 +933,7 @@
     "notes": "Non-shell tool (7 of 8): ListAgents is a read-only enumeration -- approve."
   },
   {
-    "case": "non_shell_sendmessage_not_approve",
+    "case": "non_shell_sendmessage_approve",
     "tags": ["non-shell-tool"],
     "tool_input": {
       "tool_name": "SendMessage",
@@ -950,7 +950,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Non-shell tool (8 of 8, last of the named set): SendMessage is a communication side effect to another agent/session -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own."
+    "notes": "Non-shell tool (8 of 8, last of the named set): SendMessage is a communication side effect to another agent/session -- approve: the legacy claude-tools rule approved it; no filesystem or network effect of its own. Basis: ADR 0075 P1 (APPROVE iff every effect of every node is positively permitted); operator ruling, Phillip 2026-10-04: \"any command which is supposed to work as part of a skill should be autoapproved\"; ruling #4 D4 (2026-09-26, \"d4: sure\"): per family new abstain <= old abstain+ask. Exception not covered here: the worktree-isolation guard for EnterWorktree and Agent isolation worktree is separate work."
   },
   {
     "case": "adr0044_refusal_distinct_from_exhaustion_reject",
