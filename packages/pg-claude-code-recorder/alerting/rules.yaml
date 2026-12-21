@@ -35,7 +35,7 @@ groups:
           sleep_class: staleness
           logql: '{service_name="pg-claude-code-recorder"}'
       - alert: pg-ccrec-heartbeat-stale
-        expr: ((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max(pg_claude_code_recorder_startup_elapsed_seconds) > 0)) or vector(0))) > 2700 or sum(absent_over_time(up{job="prometheus"}[10m]))
+        expr: ((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8) unless on() (max(pg_claude_code_recorder_startup_elapsed_seconds) > 0)) or vector(0))) > 2700 or (sum(absent_over_time(pg_claude_code_recorder_last_sweep_timestamp_seconds[10m])) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8))
         for: 5m
         labels:
           rule_uid: pg-ccrec-heartbeat-stale
@@ -46,7 +46,6 @@ groups:
           description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
           runbook_id: pg-claude-code-recorder/heartbeat-stale
           sleep_class: staleness
-          sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
       - alert: pg-ccrec-copy-lag
         expr: (max(pg_claude_code_recorder_copy_lag_seconds)) > 120
         for: 10m

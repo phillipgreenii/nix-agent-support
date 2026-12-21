@@ -33,7 +33,6 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
-              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
@@ -48,7 +47,7 @@ tests:
       - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
         values: "0x400"
     promql_expr_test:
-      - expr: count(((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))) > 2700 or sum(absent_over_time(up{job="prometheus"}[10m])))
+      - expr: count(((((time() - max(pg_claude_code_recorder_last_sweep_timestamp_seconds)) and on() (max(up{job="pg-claude-code-recorder"}) == 1) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) or vector(0))) > 2700 or (sum(absent_over_time(pg_claude_code_recorder_last_sweep_timestamp_seconds[10m])) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)))
         eval_time: 120m
         exp_samples: []
       # The rule expression itself (refId A) reads 0, not absent, while the daemon is not scraped.
@@ -90,18 +89,6 @@ tests:
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []
 
-  - name: both absent (no scrape at all) gives 0, not an alert (noDataState does not apply)
-    interval: 30s
-    input_series:
-      - series: up{job="prometheus"}
-        values: "1x400"
-      - series: pg_claude_code_recorder_caught_up{job="x"}
-        values: "1x60"
-    alert_rule_test:
-      - eval_time: 20m
-        alertname: pg-ccrec-heartbeat-stale
-        exp_alerts: []
-
   - name: dark-wake pattern (sparse recorder up and self-scrapes, old stamp) does not fire
     interval: 30s
     input_series:
@@ -136,8 +123,46 @@ tests:
         alertname: pg-ccrec-heartbeat-stale
         exp_alerts: []
 
-  - name: no data at all (the up of the Prometheus self-scrape has vanished) fires with the rule own labels, the absence form of noDataState Alerting
+  # Gated absence rule, case 1 of 3 (C8-NO-DATA; the other two are the absence case below and the
+  # present-and-fresh case above): no data at all, not even the awake series, stays quiet because the rule
+  # cannot tell sleep from a broken awake signal. Prometheus self-absence is alerted by
+  # prometheus-self-liveness and the pg-router-heartbeat rule-evaluation probe, not by this rule.
+  - name: no data at all (not even the awake series) is quiet
     interval: 30s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+
+  # Wake instant on a host that slept longer than the 10m absence window: Prometheus evaluates once, before
+  # the first post-wake self-scrape, so the self-scrape series and every recorder series are absent. The
+  # awake gate is empty, so the absence arm must stay quiet (the fresh stamp is 20m old at the eval).
+  - name: a wake evaluation after a 20-minute gap with every series absent does not fire
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x20 _x40"
+      - series: up{job="pg-claude-code-recorder"}
+        values: "1x20 _x40"
+      - series: pg_claude_code_recorder_last_sweep_timestamp_seconds{job="pg-claude-code-recorder"}
+        values: "600x20 _x40"
+    alert_rule_test:
+      - eval_time: 29m30s
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: pg-ccrec-heartbeat-stale
+        exp_alerts: []
+
+  # Gated absence rule, case 2 of 3 (C8-NO-ABSENCE): the host is awake (dense self-scrape) and the recorder
+  # series have vanished for over 10m, so the rule fires with its own labels, the absence form of
+  # noDataState Alerting.
+  - name: the recorder series vanished while the host is awake fires with the rule own labels
+    interval: 30s
+    input_series:
+      - series: up{job="prometheus"}
+        values: "1x400"
     alert_rule_test:
       - eval_time: 30m
         alertname: pg-ccrec-heartbeat-stale
@@ -148,7 +173,6 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
-              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
@@ -177,7 +201,6 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
-              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
@@ -253,7 +276,6 @@ tests:
               description: "The recorder is scraped (up is 1) and Prometheus has been scraping itself densely (at least 8 of the last 5 minutes' 10 self-scrapes, so the host has been awake, not asleep or in a DarkWake) but last_sweep_timestamp_seconds is older than 2700 seconds (3 times the default sweep.interval of 15m): the watcher's safety-net sweep is not completing, so a missed FSEvents batch would not be caught. A literal 2700 stands for 3 x the sweep.interval default; raise it with sweep.interval. Run pg-claude-code-recorder status, then take a pprof goroutine dump (pprof.sock in the state directory)."
               runbook_id: "pg-claude-code-recorder/heartbeat-stale"
               sleep_class: "staleness"
-              sleep_waive: "H3 self-liveness: packages/pg-claude-code-recorder/alerting/tests/pg-ccrec-heartbeat-stale.test.yaml:139"
             exp_labels:
               rule_uid: pg-ccrec-heartbeat-stale
               severity: warning
