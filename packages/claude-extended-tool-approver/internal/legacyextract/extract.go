@@ -239,6 +239,14 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
 			res.Rows[i].Notes += " " + gitMetaReadsNote
 		}
+		if ghStackAssumeApproveSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
+			res.Rows[i].Notes += " " + ghStackAssumeApproveNote
+		}
+		if assumeFullPathSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
+			res.Rows[i].Notes += " " + assumeFullPathNote
+		}
 	}
 	sort.Slice(res.Rows, func(i, j int) bool { return res.Rows[i].Case < res.Rows[j].Case })
 	return res, nil
@@ -1096,3 +1104,53 @@ var gitMetaReadsSuperseded = map[string]bool{
 }
 
 const gitMetaReadsNote = "Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
+
+// ghStackAssumeApproveSuperseded names the legacy gh stack and assume rows (final
+// case names) whose old not-approve is superseded: the engine approves each gh
+// stack skill form the old rule asked on or left unclaimed, and the two benign
+// assume rows the old assume rule simply had no opinion on.
+var ghStackAssumeApproveSuperseded = map[string]bool{
+	"legacy_assume_in_arg": true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row0":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row1":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row10": true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row11": true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row2":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row3":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row4":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row5":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row6":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row7":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row8":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_BundledCommit_Unclaimed_row9":  true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Checkout_NumberOrURL_Ask_row0":     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Checkout_NumberOrURL_Ask_row1":     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Checkout_NumberOrURL_Ask_row2":     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Checkout_NumberOrURL_Ask_row3":     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Checkout_NumberOrURL_Ask_row4":     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Link_Ask_row0":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Link_Ask_row2":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Link_Ask_row3":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_NonStackGhCommands_Unclaimed_row2": true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Push_Ask_row0":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Push_Ask_row1":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Submit_Ask_row0":                   true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Sync_Ask_row0":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Sync_Ask_row1":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Sync_Ask_row2":                     true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Unstack_Remote_Ask_row0":           true,
+	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Unstack_Remote_Ask_row1":           true,
+	"legacy_not_assume": true,
+}
+
+// assumeFullPathSuperseded names the legacy full-path assume rows whose old
+// reject is superseded: an absolute-path call is an untrusted executable identity
+// the new engine abstains on.
+var assumeFullPathSuperseded = map[string]bool{
+	"legacy_full_path_assume": true,
+	"legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row11": true,
+}
+
+const ghStackAssumeApproveNote = "Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-04): \"for pb *, any command which is supposed to work as part of a skill should be autoapproved ... check on plugins in any repo of this workspace\", applied to the gh stack skill forms (add -m/-A/-u as stage-and-commit, push and sync per ADR 0075 R6, submit --auto and link as draft PR creation per the draft-first ruling of Phillip, 2026-07-30, unstack, checkout); the old rule's Ask was an uncertainty it declined to resolve and ADR 0075 P1 forbids ask. The benign assume rows had no opinion in isolation. The row grades approve; merge, submit without --auto and --open stay unapproved."
+
+const assumeFullPathNote = "Legacy verdict reject is superseded: ADR 0129 Decision 3 (Accepted, operator ruled 2026-11-17): \"A call by absolute path (/usr/local/bin/assume) is not trusted by ADR 0075 P4 and keeps abstaining as an untrusted executable identity; the rule chain still rejects it by basename.\" The row grades not-approve (abstain)."

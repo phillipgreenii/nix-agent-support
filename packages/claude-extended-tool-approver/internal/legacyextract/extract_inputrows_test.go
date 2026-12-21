@@ -150,3 +150,22 @@ func TestGitMetaReadsSupersededToApprove(t *testing.T) {
 		}
 	}
 }
+
+func TestGhStackAssumeSuperseded(t *testing.T) {
+	if len(ghStackAssumeApproveSuperseded) != 31 {
+		t.Fatalf("approve set has %d rows, want 31", len(ghStackAssumeApproveSuperseded))
+	}
+	if len(assumeFullPathSuperseded) != 2 {
+		t.Fatalf("full-path set has %d rows, want 2", len(assumeFullPathSuperseded))
+	}
+	for _, want := range []string{"2026-10-04", "R6", "P1"} {
+		if !strings.Contains(ghStackAssumeApproveNote, want) {
+			t.Errorf("approve note must cite %q", want)
+		}
+	}
+	for _, want := range []string{"ADR 0129 Decision 3", "P4"} {
+		if !strings.Contains(assumeFullPathNote, want) {
+			t.Errorf("full-path note must cite %q", want)
+		}
+	}
+}
