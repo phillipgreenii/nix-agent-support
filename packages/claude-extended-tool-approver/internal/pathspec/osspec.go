@@ -136,6 +136,64 @@ var osFilesystemRootKind = Kind{
 	},
 }
 
+// osPseudoFileKind: kernel pseudo-files whose READ returns no secret content
+// (proc(5), null(4), zero(4), random(4)): /dev/null, /dev/zero, /dev/urandom,
+// /dev/random, /proc/loadavg, /proc/uptime, /proc/meminfo, /proc/cpuinfo,
+// /proc/sys/kernel/random/uuid and /proc/<pid|self>/status. Each is declared
+// as an exact file through Under, never as a /proc or /dev subtree: the
+// siblings /proc/<pid>/environ, /proc/<pid>/cmdline, /proc/self/mem, /dev/kvm,
+// block devices and /dev/fd/* can expose secrets or process memory and stay
+// Unknown. Only Read is stated; Write and Delete stay Unknown.
+var osPseudoFileKind = Kind{
+	Name: "os-pseudo-file",
+	Roots: func() []RootDecl {
+		return []RootDecl{{
+			Read: Permitted,
+			Under: func(abs string) string {
+				abs = filepath.Clean(abs)
+				if osPseudoFiles[abs] || isProcStatus(abs) {
+					return abs
+				}
+				return ""
+			},
+		}}
+	},
+}
+
+var osPseudoFiles = map[string]bool{
+	"/dev/null":                    true,
+	"/dev/zero":                    true,
+	"/dev/urandom":                 true,
+	"/dev/random":                  true,
+	"/proc/loadavg":                true,
+	"/proc/uptime":                 true,
+	"/proc/meminfo":                true,
+	"/proc/cpuinfo":                true,
+	"/proc/sys/kernel/random/uuid": true,
+}
+
+// isProcStatus reports whether abs is /proc/self/status or /proc/<pid>/status
+// (proc(5): process state, no environment or memory).
+func isProcStatus(abs string) bool {
+	rest, ok := strings.CutPrefix(abs, "/proc/")
+	if !ok {
+		return false
+	}
+	id, ok := strings.CutSuffix(rest, "/status")
+	if !ok || id == "" {
+		return false
+	}
+	if id == "self" {
+		return true
+	}
+	for _, r := range id {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // osHomeKind covers the three $HOME-relative zones that need PATH-VARYING
 // (rel-based) logic rather than a single opinion for the whole root — the
 // plans/projects carve-out under ~/.claude, the separate ~/.claude.json
@@ -298,5 +356,11 @@ var osAsksDBKind = Kind{
 // OSKinds() for every production caller (judgeWrite et al.), so it needs no
 // separate DefaultKinds() wiring of its own.
 func OSKinds() []Kind {
-	return []Kind{osTmpKind, osNixKind, osHomeKind, osGradleCacheKind, osXDGDataKind, osAsksDBKind, osFilesystemRootKind}
+	return []Kind{osTmpKind, osNixKind, osHomeKind, osGradleCacheKind, osXDGDataKind, osAsksDBKind, osFilesystemRootKind, osPseudoFileKind}
 }
+
+// PseudoFileKind returns the kernel pseudo-file Kind alone, for a caller that
+// grants a read from this one declaration without folding in the zone Kinds
+// (internal/effectpolicy's judgeReadClass, which already rejected secrets and
+// denyRead entries before reaching it).
+func PseudoFileKind() Kind { return osPseudoFileKind }

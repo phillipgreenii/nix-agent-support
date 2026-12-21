@@ -1654,6 +1654,12 @@ func judgeReadClass(e cmddesc.Effect, ctx PolicyContext, metadataOnly bool) (Fin
 		if v := pathspec.ResolveAccess(sessionOnly, abs).Read; v.Result == pathspec.Permitted {
 			return Finding{Verdict: Permitted, Reason: v.Reason}, true
 		}
+		// Secret-free kernel pseudo-files (/dev/null, /proc/loadavg, ...)
+		// are a fact of the OS spec; secrets were already refused above.
+		pseudo := []pathspec.Kind{pathspec.PseudoFileKind()}
+		if v := pathspec.ResolveAccess(pseudo, abs).Read; v.Result == pathspec.Permitted {
+			return Finding{Verdict: Permitted, Reason: "kernel pseudo-file"}, true
+		}
 	}
 	return Finding{Verdict: Unknown, Reason: "zone " + access.String()}, true
 }

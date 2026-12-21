@@ -21462,7 +21462,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>[/>break/>read/>tail/|flags=-c=6000,-n,-q,-t|paths=expansion,system,temp,word|env="
   },
   {
@@ -28339,7 +28339,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=echo|sub=|seq=echo/>bd/update>tail/>sed/>pg-wi-flow/>head/|flags=--actor,--claim,--help,-0,-3,-n|paths=expansion,system,word|env=SID"
   },
   {
@@ -129039,7 +129039,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=tail|sub=|seq=tail/>cat/>git/log|flags=--oneline,--pid,-2,-C,-f|paths=system,temp|env="
   },
   {
@@ -129086,7 +129086,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=tail|sub=|seq=tail/>git/log|flags=--oneline,--pid,-2,-C,-f|paths=system|env="
   },
   {
@@ -129109,7 +129109,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=tail|sub=|seq=tail/>tail/>cut/>git/log|flags=--format,--pid,-1,-2,-C,-c=1-200,-f|paths=system,temp|env="
   },
   {
@@ -129132,7 +129132,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=tail|sub=|seq=tail/>tail/>git/log|flags=--format,--pid,-1,-6,-C,-f|paths=system,temp|env="
   },
   {
@@ -129156,7 +129156,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
+    "expected_verdict": "approve",
     "notes": "shape tool=Bash|prog=tail|sub=|seq=tail/>tail/>tail/>git/log>git/log|flags=--oneline,--pid,-1,-4,-C,-f|paths=system,temp|env="
   },
   {
@@ -151955,5 +151955,119 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "--enable-alpha-plugins executes plugins; unmodeled, so it abstains."
+  },
+  {
+    "case": "pseudo_cat_proc_loadavg_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /proc/loadavg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "pseudo_cat_dev_null_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /dev/null"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "pseudo_head_dev_zero_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "head -c 16 /dev/zero"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "pseudo_cat_proc_self_environ_not_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /proc/self/environ"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "pseudo_cat_proc_1_environ_not_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /proc/1/environ"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "pseudo_cat_dev_sda_not_approve",
+    "tags": ["ceta-spec", "os-pseudo-file"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat /dev/sda"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
   }
 ]

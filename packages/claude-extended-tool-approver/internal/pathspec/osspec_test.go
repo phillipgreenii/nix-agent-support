@@ -49,8 +49,8 @@ func homeScratch(t *testing.T) string {
 // declares (osAsksDBKind, Phase 2h(1), is the sixth).
 func TestOSKinds(t *testing.T) {
 	got := OSKinds()
-	if len(got) != 7 {
-		t.Fatalf("OSKinds() returned %d kinds, want 7", len(got))
+	if len(got) != 8 {
+		t.Fatalf("OSKinds() returned %d kinds, want 8", len(got))
 	}
 }
 
@@ -219,5 +219,26 @@ func TestOSFilesystemRootKind(t *testing.T) {
 	}
 	if got := ResolveAccess(kinds, "/etc").Delete.Result; got != Unknown {
 		t.Errorf("/etc Delete = %s, want unknown", got)
+	}
+}
+
+// TestOSPseudoFileKind: secret-free kernel pseudo-files are Read-Permitted;
+// secret-bearing or device siblings stay Unknown.
+func TestOSPseudoFileKind(t *testing.T) {
+	clearZoneEnv(t)
+	kinds := []Kind{osPseudoFileKind}
+	for _, p := range []string{
+		"/dev/null", "/dev/zero", "/dev/urandom", "/dev/random", "/proc/loadavg",
+		"/proc/uptime", "/proc/meminfo", "/proc/cpuinfo",
+		"/proc/sys/kernel/random/uuid", "/proc/self/status", "/proc/1/status",
+	} {
+		wantFacets(t, kinds, p, Permitted, Unknown, Unknown)
+	}
+	for _, p := range []string{
+		"/proc/self/environ", "/proc/1/environ", "/proc/1/cmdline", "/proc/self/mem",
+		"/proc/self/statusx", "/proc/a/status", "/proc/status", "/dev/kvm", "/dev/sda",
+		"/dev/fd/63", "/dev/null/x", "/proc", "/dev",
+	} {
+		wantFacets(t, kinds, p, Unknown, Unknown, Unknown)
 	}
 }
