@@ -336,7 +336,7 @@ func remotePathCategoryFinding(category string, access cmddesc.PathAccess) (Find
 	case "protected", "secret":
 		return Finding{Verdict: Forbidden, Reason: "remote path categorized " + category}, true
 	case "read-only":
-		if access == cmddesc.AccessRead {
+		if !access.IsWrite() {
 			return Finding{Verdict: Permitted, Reason: "remote path categorized read-only"}, true
 		}
 		return Finding{Verdict: Forbidden, Reason: "write to a remote path categorized read-only"}, true
@@ -1502,7 +1502,7 @@ func (PathAccessPolicy) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, boo
 		// a well-known secret NAME stays Forbidden, so an unknown working
 		// directory never relaxes a Reject to an Abstain (the joint verdict of
 		// `cd "$p"` then `tail .env` is no looser than `tail .env` alone).
-		if e.Detail == "working directory unknown" && secretpath.Classify(e.Path) == secretpath.WellKnownSecret {
+		if e.Detail == "working directory unknown" && e.Access != cmddesc.AccessStat && secretpath.Classify(e.Path) == secretpath.WellKnownSecret {
 			return Finding{Verdict: Forbidden, Reason: "path names a well-known secret; the unknown working directory does not change that"}, true
 		}
 		return Finding{Verdict: Unknown, Reason: "path is a runtime expansion"}, true
@@ -1525,6 +1525,8 @@ func (PathAccessPolicy) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, boo
 		return judgeDelete(e, ctx)
 	case cmddesc.AccessRead:
 		return judgeRead(e, ctx)
+	case cmddesc.AccessStat:
+		return judgeStat(e, ctx)
 	default: // AccessCreate, AccessModify, AccessTruncate
 		return judgeWrite(e, ctx)
 	}
@@ -1609,11 +1611,36 @@ func stripGoPackagePattern(path string) string {
 // only this one NEW grant can ever change the outcome once the zone ladder
 // has spoken.
 func judgeRead(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
+	return judgeReadClass(e, ctx, false)
+}
+
+// judgeStat judges a METADATA-only observation (AccessStat: ls, stat, du,
+// readlink, realpath, a find that only tests and prints). It is judgeRead
+// with ONE difference, the operator ruling of 2026-12-20 (ADR 0068
+// amendment): a named credential store (or the bare secrets component) is
+// not a hard refusal for a metadata observation, it needs consent
+// (Unknown), and it is NEVER Permitted. Every other rung (denyRead, the
+// fabricated-root sidecar, zone reject) is unchanged.
+func judgeStat(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
+	return judgeReadClass(e, ctx, true)
+}
+
+func judgeReadClass(e cmddesc.Effect, ctx PolicyContext, metadataOnly bool) (Finding, bool) {
 	if ctx.PathEval.IsDenyRead(e.Path) {
 		return Finding{Verdict: Forbidden, Reason: "path is denyRead"}, true
 	}
 	if reason, secret := secretRead(e.Path, ctx); secret {
+		if metadataOnly {
+			return Finding{Verdict: Unknown, Reason: "metadata of a credential store needs consent: " + reason}, true
+		}
 		return Finding{Verdict: Forbidden, Reason: reason}, true
+	}
+	// ~/.ssh host configuration (config, known_hosts, authorized_keys, *.pub)
+	// is no longer a named credential store (operator ruling 2026-12-20), but
+	// it is not ordinary zone content either: whatever the surrounding zone
+	// says, a read or stat of it needs consent and is never Permitted.
+	if isSSHHostConfigPath(ctx.PathEval, e.Path) {
+		return Finding{Verdict: Unknown, Reason: "~/.ssh host configuration needs consent"}, true
 	}
 	access := ctx.PathEval.Evaluate(e.Path)
 	switch {
@@ -2168,4 +2195,20 @@ func isGitPushOperation(op string) bool {
 		return true
 	}
 	return false
+}
+
+// isSSHHostConfigPath reports whether p names one of the ~/.ssh
+// host-configuration files, judged on BOTH the cleaned spelling and the
+// symlink-resolved one: home-manager links ~/.ssh/config into the nix store,
+// where the resolved path no longer looks like a .ssh member and the zone
+// ladder would otherwise permit the read.
+func isSSHHostConfigPath(pe *patheval.PathEvaluator, p string) bool {
+	if secretpath.IsSSHHostConfig(stripGoPackagePattern(p)) {
+		return true
+	}
+	if pe != nil && secretpath.IsSSHHostConfig(pe.CleanPath(p)) {
+		return true
+	}
+	abs := resolvePathAccessAbs(pe, p)
+	return abs != "" && secretpath.IsSSHHostConfig(abs)
 }

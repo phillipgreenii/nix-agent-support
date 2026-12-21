@@ -288,7 +288,12 @@ func disagreementDisposition(row goldencorpus.Row, newVerdict goldencorpus.Verdi
 		)
 	}
 	if familyTag(row) == "secrets" && row.ExpectedVerdict == goldencorpus.NotApprove &&
-		newVerdict == goldencorpus.Reject && strings.Contains(newReason, "well-known credential store") {
+		newVerdict == goldencorpus.Reject && strings.Contains(newReason, "well-known credential store") &&
+		!strings.Contains(newReason, "path:stat") {
+		// Narrowed (operator ruling 2026-12-20): only a CONTENT read or a write of
+		// a credential store is an accepted ask-to-reject. A metadata-only
+		// observation (path:stat) now asks in the engine, so a reject there is a
+		// regression and must stay visible instead of being waved through.
 		return "accepted change", fmt.Sprintf(
 			"the legacy secrets rule asked for confirmation on a credential-store path; the effect engine hard-rejects the same access (old=%s -> new=%s; new reason: %s). This stricter ask-to-reject shape is the already-recorded spike-stricter agreement in internal/effectpolicy/testdata/agreement.txt, not a hole in the old rule and not over-blocking.",
 			row.ExpectedVerdict, newVerdict, newReason,

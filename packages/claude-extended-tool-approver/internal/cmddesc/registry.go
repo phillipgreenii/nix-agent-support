@@ -1553,9 +1553,9 @@ var lsSchema = CommandSchema{
 		// tc-monxg: display-format selector / usage text; neither touches paths.
 		"--time-style": literal1, "--help": inert,
 	},
-	Positionals: PositionalSpec{Rest: PathRead},
+	Positionals: PositionalSpec{Rest: PathStat},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: PathRead, Target: ".", WhenNoPositionals: true},
+		{Role: PathStat, Target: ".", WhenNoPositionals: true},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,

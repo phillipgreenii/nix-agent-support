@@ -299,7 +299,7 @@
     },
     "positionals": {
       "rest": {
-        "kind": "path-read"
+        "kind": "path-stat"
       },
       "restOverride": {
         "role": {
@@ -313,12 +313,12 @@
     "implicitEffects": [
       {
         "role": {
-          "kind": "path-read"
+          "kind": "path-stat"
         },
         "target": ".",
         "whenNoPositionals": true,
         "citation": {
-          "source": "ls --help: \"Usage: ls [OPTION]... [FILE]...\" -- documents the optional/omittable operand shape this implicit default (target \".\", role \"path-read\") is derived from"
+          "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ls\"]"
         }
       }
     ],

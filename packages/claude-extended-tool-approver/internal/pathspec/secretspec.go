@@ -77,8 +77,9 @@ import (
 //     mechanism steps aside entirely (falls through to ordinary
 //     ResolveAccess) rather than asserting Permitted itself.
 const (
-	wellKnownSecretReason   = "well-known credential store"
-	genericSecretsDirReason = `bare "secrets" path component; no project declaration vouches for it as non-secret`
+	wellKnownSecretReason    = "well-known credential store"
+	sshHostConfigWriteReason = "write to ~/.ssh host configuration"
+	genericSecretsDirReason  = `bare "secrets" path component; no project declaration vouches for it as non-secret`
 )
 
 // forbidAllFacets returns a PathAccess whose Read, Write, and Delete are all
@@ -114,7 +115,16 @@ func ResolveAccessWithSecretsCached(kinds []Kind, abs string, cache *R2Cache) Pa
 	if v := ClassifySecretPath(kinds, abs, cache); v.Secret {
 		return forbidAllFacets(v.Reason)
 	}
-	return ResolveAccess(kinds, abs)
+	pa := ResolveAccess(kinds, abs)
+	if secretpath.IsSSHHostConfig(abs) {
+		// ~/.ssh host configuration (config, known_hosts, authorized_keys,
+		// *.pub): no longer a named credential store for a READ (ADR 0068
+		// amendment, operator ruling 2026-12-20), but a write or delete of
+		// it stays Forbidden whatever the surrounding zone says.
+		v := Verdict{Result: Forbidden, Reason: sshHostConfigWriteReason}
+		pa.Write, pa.Delete = v, v
+	}
+	return pa
 }
 
 // P17 SECRET/NOT-SECRET DECLARATIONS AND PRECEDENCE (tc-o14i5.3.8, K8;
@@ -199,7 +209,7 @@ func ClassifySecretPath(kinds []Kind, abs string, cache *R2Cache) SecretVerdict 
 		return SecretVerdict{true, "declared secret by user-level config (secretPaths)"}
 	}
 
-	kind := secretpath.Classify(abs)
+	kind := secretpath.ClassifyStores(abs)
 	if kind == secretpath.NotSecret {
 		return SecretVerdict{}
 	}

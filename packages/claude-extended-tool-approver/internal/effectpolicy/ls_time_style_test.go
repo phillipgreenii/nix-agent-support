@@ -27,7 +27,9 @@ func TestLsTimeStyleAndHelp(t *testing.T) {
 		{"time_style_glued", "ls -ld --time-style=long-iso README.md", evalcontract.Approve},
 		{"time_style_separate", "ls -l --time-style full-iso .", evalcontract.Approve},
 		{"help", "ls --help", evalcontract.Approve},
-		{"time_style_ssh_still_rejected", "ls -l --time-style=long-iso ~/.ssh/id_rsa", evalcontract.Reject},
+		// Flipped on purpose (operator ruling 2026-12-20): ls is a metadata-only
+		// observation, so a credential store now asks instead of rejecting.
+		{"time_style_ssh_metadata_now_asks", "ls -l --time-style=long-iso ~/.ssh/id_rsa", evalcontract.Abstain},
 		{"time_style_unknown_zone_stays_abstain", "ls -l --time-style=long-iso /var/lib/elsewhere", evalcontract.Abstain},
 		{"unmodeled_flag_stays_abstain", "ls --bogus README.md", evalcontract.Abstain},
 	}

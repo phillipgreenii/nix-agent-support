@@ -193,3 +193,18 @@ func TestHomePathAssignmentSuperseded(t *testing.T) {
 		}
 	}
 }
+
+// A metadata-only observation (path:stat) of a credential store is no longer
+// rejected by the engine, so a legacy ask turning into a reject on one is a
+// regression that must stay visible (operator ruling 2026-12-20).
+func TestDisagreementDisposition_MetadataRejectIsNotAccepted(t *testing.T) {
+	row := goldencorpus.Row{Tags: []string{"legacy", "legacy-secrets"}, ExpectedVerdict: goldencorpus.NotApprove}
+	d, _ := disagreementDisposition(row, goldencorpus.Reject, "path:stat ~/.ssh [arg 0]: path-access (well-known credential store)")
+	if d == "accepted change" {
+		t.Errorf("metadata ask->reject on a credential store = %q, want it NOT accepted", d)
+	}
+	d, _ = disagreementDisposition(row, goldencorpus.Reject, "path:modify ~/.ssh/id_rsa [arg 2]: path-access (well-known credential store)")
+	if d != "accepted change" {
+		t.Errorf("write ask->reject on a credential store = %q, want accepted change", d)
+	}
+}

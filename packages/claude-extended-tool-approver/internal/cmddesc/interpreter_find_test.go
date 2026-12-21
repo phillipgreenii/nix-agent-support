@@ -58,30 +58,30 @@ func TestFindInterpreter(t *testing.T) {
 	}{
 		{
 			"bare find defaults to .", "find", true,
-			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "implicit"}},
+			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "implicit"}},
 			nil, "",
 		},
 		{
 			"one starting point plus a literal test", "find . -name *.go", true,
-			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 0", FromPositional: true}},
+			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 0", FromPositional: true}},
 			nil, "",
 		},
 		{
 			"two starting points", "find sub README.md -type f", true,
 			[]Effect{
-				{Kind: EffectPath, Path: "sub", Access: AccessRead, Source: "arg 0", FromPositional: true},
-				{Kind: EffectPath, Path: "README.md", Access: AccessRead, Source: "arg 1", FromPositional: true},
+				{Kind: EffectPath, Path: "sub", Access: AccessStat, Source: "arg 0", FromPositional: true},
+				{Kind: EffectPath, Path: "README.md", Access: AccessStat, Source: "arg 1", FromPositional: true},
 			},
 			nil, "",
 		},
 		{
 			"leading options are inert", "find -H -L -O2 -D tree . -print", true,
-			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 5", FromPositional: true}},
+			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 5", FromPositional: true}},
 			nil, "",
 		},
 		{
 			"parenthesised expression with -o", `find . \( -name *.go -o -name *.md \)`, true,
-			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 0", FromPositional: true}},
+			[]Effect{{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 0", FromPositional: true}},
 			nil, "",
 		},
 		{
@@ -103,7 +103,7 @@ func TestFindInterpreter(t *testing.T) {
 		{
 			"-newer reads its FILE", "find . -newer go.mod -print", true,
 			[]Effect{
-				{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 0", FromPositional: true},
+				{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 0", FromPositional: true},
 				{Kind: EffectPath, Path: "go.mod", Access: AccessRead, Source: "arg 2"},
 			},
 			nil, "",
@@ -111,7 +111,7 @@ func TestFindInterpreter(t *testing.T) {
 		{
 			"-newerXY reads its FILE", "find . -newermt go.mod -print", true,
 			[]Effect{
-				{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 0", FromPositional: true},
+				{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 0", FromPositional: true},
 				{Kind: EffectPath, Path: "go.mod", Access: AccessRead, Source: "arg 2"},
 			},
 			nil, "",
@@ -119,7 +119,7 @@ func TestFindInterpreter(t *testing.T) {
 		{
 			"-samefile reads its FILE", "find . -samefile go.mod", true,
 			[]Effect{
-				{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "arg 0", FromPositional: true},
+				{Kind: EffectPath, Path: ".", Access: AccessStat, Source: "arg 0", FromPositional: true},
 				{Kind: EffectPath, Path: "go.mod", Access: AccessRead, Source: "arg 2"},
 			},
 			nil, "",

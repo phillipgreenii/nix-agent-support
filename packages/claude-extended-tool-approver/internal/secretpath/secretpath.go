@@ -249,34 +249,88 @@ func IsSecret(path string) bool {
 // relaxes GenericSecretsDir must not have `secrets/.ssh/id_rsa` handed to it as
 // merely generic. The scan is over a handful of components of one string, so the
 // lost short-circuit costs nothing measurable.
-func Classify(path string) Kind {
+func Classify(path string) Kind { return classify(path, false) }
+
+// ClassifyStores is Classify for the effect engine: identical, except that the
+// ~/.ssh host-configuration files (see IsSSHHostConfig) are not named
+// credential-store members, so a content read of one asks instead of being
+// rejected (operator ruling 2026-12-20). The legacy rule chain keeps calling
+// Classify and so keeps asking for them.
+func ClassifyStores(path string) Kind { return classify(path, true) }
+
+func classify(path string, exemptSSHHostConfig bool) Kind {
 	if path == "" {
 		return NotSecret
 	}
 	hasSeparator := strings.Contains(path, "/")
-	// parent tracks the IMMEDIATE-parent component of base (the previous
-	// non-skipped component), threaded through for M3's scoped-basename
-	// mechanism (pg2-ia640.1). It is deliberately just the ONE preceding
-	// component, not the whole ancestor chain — M3 is an immediate-parent
-	// test, not a path-substring test.
-	base, parent := "", ""
+	parts := pathComponents(path)
+	if len(parts) == 0 {
+		return NotSecret
+	}
+	// parent is the IMMEDIATE-parent component of base, threaded through for
+	// M3's scoped-basename mechanism (pg2-ia640.1). It is deliberately just
+	// the ONE preceding component, not the whole ancestor chain.
+	base, parent := parts[len(parts)-1], ""
+	if len(parts) > 1 {
+		parent = parts[len(parts)-2]
+	}
+	// exempt is the index of a `.ssh` component whose store-membership is
+	// lifted because the path is one of the ~/.ssh host-configuration files.
+	exempt := -1
+	if exemptSSHHostConfig && IsSSHHostConfig(path) {
+		exempt = len(parts) - 2
+	}
 	kind := NotSecret
-	for _, part := range strings.Split(path, "/") {
-		if part == "" || part == "." || part == ".." {
+	for i, part := range parts {
+		if i == exempt || !hasSeparator {
 			continue
 		}
-		if hasSeparator {
-			if k, ok := lookupFold(secretDirs, part); ok && k > kind {
-				kind = k
-			}
+		if k, ok := lookupFold(secretDirs, part); ok && k > kind {
+			kind = k
 		}
-		parent = base
-		base = part
 	}
 	if isSecretBasename(base) || isScopedSecretBasename(base, parent) {
 		return WellKnownSecret
 	}
 	return kind
+}
+
+// pathComponents splits path on "/" and drops empty, "." and ".." components.
+func pathComponents(path string) []string {
+	var parts []string
+	for _, part := range strings.Split(path, "/") {
+		if part == "" || part == "." || part == ".." {
+			continue
+		}
+		parts = append(parts, part)
+	}
+	return parts
+}
+
+// sshHostConfigBasenames are the whole basenames, directly under a `.ssh`
+// component, that hold host configuration or PUBLIC material rather than a
+// credential: ssh_config, the known-hosts list and the authorized public
+// keys. A `*.pub` file is matched separately.
+var sshHostConfigBasenames = map[string]bool{
+	"config":          true,
+	"known_hosts":     true,
+	"authorized_keys": true,
+}
+
+// IsSSHHostConfig reports whether path is one of the ~/.ssh host-configuration
+// files (`config`, `known_hosts`, `authorized_keys`, `*.pub`) sitting DIRECTLY
+// under a `.ssh` component (case-folded, like every arm here). Operator
+// ruling 2026-12-20: a content read of these asks instead of being rejected;
+// the real private keys (`id_*`) and everything else under `.ssh` stay named
+// credential-store members. Writes to them stay forbidden: pathspec's
+// ResolveAccessWithSecrets keeps Write and Delete Forbidden for them.
+func IsSSHHostConfig(path string) bool {
+	parts := pathComponents(path)
+	if len(parts) < 2 || !strings.EqualFold(parts[len(parts)-2], ".ssh") {
+		return false
+	}
+	base := parts[len(parts)-1]
+	return anyEqualFold(sshHostConfigBasenames, base) || strings.EqualFold(filepath.Ext(base), ".pub")
 }
 
 func isSecretBasename(base string) bool {

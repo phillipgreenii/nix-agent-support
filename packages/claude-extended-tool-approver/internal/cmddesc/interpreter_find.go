@@ -114,6 +114,15 @@ func (findInterpreter) Interpret(leaf cmdparse.ParsedCommand, _ CommandSchema, _
 	i := fs.leadingOptions(args, 0)
 	i = fs.startingPoints(args, i)
 	fs.expression(args, i)
+	// A find whose expression only TESTS and prints (no -exec/-execdir/-ok,
+	// -delete or -fprint*/-fls/-fprintf) observes metadata of its starting
+	// points and never their content: AccessStat. Anything else keeps the
+	// content-read access. An insufficient walk keeps it too (fail closed).
+	if fs.insuff == "" && !fs.risky {
+		for _, idx := range fs.startEff {
+			fs.effects[idx].Access = AccessStat
+		}
+	}
 	return Interpretation{
 		Effects:       fs.effects,
 		Children:      fs.children,
@@ -128,8 +137,13 @@ func (findInterpreter) Interpret(leaf cmdparse.ParsedCommand, _ CommandSchema, _
 // package; later tokens are still walked so their effects are still
 // reported, but the interpretation can never be Sufficient again.
 type findState struct {
-	leaf     cmdparse.ParsedCommand
-	starts   []int // argv indices of the starting-point tokens
+	leaf   cmdparse.ParsedCommand
+	starts []int // argv indices of the starting-point tokens
+	// startEff are the indices into effects of the starting-point effects, so
+	// Interpret can downgrade them to AccessStat; risky is set by any primary
+	// that could act on content (-exec/-execdir, -delete, -fprint*, -fls).
+	startEff []int
+	risky    bool
 	effects  []Effect
 	children []ChildInvocation
 	insuff   string
@@ -178,6 +192,7 @@ func (fs *findState) startingPoints(args []string, i int) int {
 			break
 		}
 		fs.starts = append(fs.starts, i)
+		fs.startEff = append(fs.startEff, len(fs.effects))
 		fs.effects = append(fs.effects, Effect{
 			Kind: EffectPath, Path: tok, Access: AccessRead,
 			Dynamic: fs.live(i), Source: fmt.Sprintf("arg %d", i), FromPositional: true,
@@ -185,6 +200,7 @@ func (fs *findState) startingPoints(args []string, i int) int {
 		i++
 	}
 	if len(fs.starts) == 0 {
+		fs.startEff = append(fs.startEff, len(fs.effects))
 		fs.effects = append(fs.effects, Effect{Kind: EffectPath, Path: ".", Access: AccessRead, Source: "implicit"})
 	}
 	return i
@@ -200,16 +216,20 @@ func (fs *findState) expression(args []string, i int) {
 		tok := findMetaUnescape(args[i])
 		switch {
 		case tok == "-delete":
+			fs.risky = true
 			fs.delete(i)
 			i++
 		case tok == "-exec" || tok == "-execdir":
+			fs.risky = true
 			i = fs.exec(args, i, tok)
 		case tok == "-ok" || tok == "-okdir":
 			fs.fail("%s is interactive: its per-item confirmation is not statically knowable", tok)
 			return
 		case findTruncateArgPrimaries[tok]:
+			fs.risky = true
 			i = fs.oneOperand(args, i, tok, AccessTruncate)
 		case tok == "-fprintf":
+			fs.risky = true
 			i = fs.fprintf(args, i)
 		case findPathArgPrimaries[tok] || findNewerXYPattern.MatchString(tok):
 			i = fs.oneOperand(args, i, tok, AccessRead)

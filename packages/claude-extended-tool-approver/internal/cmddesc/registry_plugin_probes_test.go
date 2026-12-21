@@ -1,6 +1,9 @@
 package cmddesc
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestPluginProbeInterpretation pins the pg2-slsc0 schemas: every readlink /
 // diff / date / command form the pb plugin (and the other agent-support
@@ -59,7 +62,7 @@ func TestPluginProbeInterpretation(t *testing.T) {
 			switch e.Kind {
 			case EffectStdio:
 			case EffectPath:
-				if e.Access != AccessRead {
+				if e.Access != AccessRead && (!strings.HasPrefix(cmd, "readlink") || e.Access != AccessStat) {
 					t.Errorf("%q: path effect %q has access %v, want read", cmd, e.Path, e.Access)
 				}
 				got = append(got, e.Path)

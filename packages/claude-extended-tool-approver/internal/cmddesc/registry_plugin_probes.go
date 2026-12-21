@@ -37,7 +37,7 @@ var readlinkSchema = CommandSchema{
 		"-z": inert, "--zero": inert,
 		"--help": inert, "--version": inert,
 	},
-	Positionals:  PositionalSpec{Rest: PathRead},
+	Positionals:  PositionalSpec{Rest: PathStat},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,
 	UnknownFlag:  UnknownFlagInsufficient,

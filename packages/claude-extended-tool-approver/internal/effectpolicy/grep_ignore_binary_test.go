@@ -31,7 +31,11 @@ func TestGrepIgnoreBinaryAndWorkspaceSiblings(t *testing.T) {
 		{"ignore_binary_short_clustered", "grep -rIn -i 'healthchecks' .", evalcontract.Approve},
 		{"ignore_binary_short", "grep -I foo README.md", evalcontract.Approve},
 		{"ignore_binary_long", "grep --ignore-binary foo README.md", evalcontract.Approve},
-		{"ignore_binary_ssh_still_rejected", "grep -I foo ~/.ssh/config", evalcontract.Reject},
+		// Flipped on purpose (operator ruling 2026-12-20): ~/.ssh/config is host
+		// configuration, no longer a named credential store, so a content read
+		// asks instead of rejecting. A private key still rejects.
+		{"ignore_binary_ssh_config_now_asks", "grep -I foo ~/.ssh/config", evalcontract.Abstain},
+		{"ignore_binary_ssh_key_still_rejected", "grep -I foo ~/.ssh/id_rsa", evalcontract.Reject},
 		{"sibling_repo_absolute_path", "grep -rn foo /home/nobody-ws/other-repo/src", evalcontract.Approve},
 		{"unrelated_absolute_path_stays_abstain", "grep -rn foo /home/nobody/elsewhere/src", evalcontract.Abstain},
 		{"unmodeled_flag_stays_abstain", "grep --bogus foo README.md", evalcontract.Abstain},

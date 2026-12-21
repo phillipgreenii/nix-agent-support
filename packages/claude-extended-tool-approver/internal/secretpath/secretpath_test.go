@@ -568,3 +568,35 @@ func TestIsCredentialFormat(t *testing.T) {
 		}
 	}
 }
+
+// TestClassifyStores_SSHHostConfigExemption pins the engine-side exemption of
+// the ~/.ssh host-configuration files (operator ruling 2026-12-20) and that
+// Classify, which the legacy rule chain uses, is unchanged for them.
+func TestClassifyStores_SSHHostConfigExemption(t *testing.T) {
+	cases := []struct {
+		path       string
+		wantStores Kind
+	}{
+		{"~/.ssh/config", NotSecret},
+		{"/h/.ssh/known_hosts", NotSecret},
+		{"/h/.ssh/authorized_keys", NotSecret},
+		{"/h/.ssh/id_ed25519.pub", NotSecret},
+		{"/h/.SSH/Config", NotSecret},
+		{"/h/.ssh/Known_Hosts", NotSecret},
+		{"/h/.ssh/id_ed25519", WellKnownSecret},
+		{"/h/.ssh/id_ed25519.pub.bak", WellKnownSecret},
+		{"/h/.ssh/old/config", WellKnownSecret},
+		{"/h/.ssh/config.d/x", WellKnownSecret},
+		{"/h/.ssh", WellKnownSecret},
+		{"/h/.gnupg/config", WellKnownSecret},
+		{"/h/.docker/config.json", WellKnownSecret},
+	}
+	for _, c := range cases {
+		if got := ClassifyStores(c.path); got != c.wantStores {
+			t.Errorf("ClassifyStores(%q) = %v, want %v", c.path, got, c.wantStores)
+		}
+		if IsSSHHostConfig(c.path) && Classify(c.path) != WellKnownSecret {
+			t.Errorf("Classify(%q) = %v; the legacy classifier must keep treating .ssh members as secret", c.path, Classify(c.path))
+		}
+	}
+}

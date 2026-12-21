@@ -251,7 +251,7 @@
     },
     "positionals": {
       "rest": {
-        "kind": "path-read"
+        "kind": "path-stat"
       },
       "restOverride": {
         "role": {

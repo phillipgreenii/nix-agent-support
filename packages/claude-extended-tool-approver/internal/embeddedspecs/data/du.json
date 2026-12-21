@@ -287,7 +287,7 @@
     },
     "positionals": {
       "rest": {
-        "kind": "path-read"
+        "kind": "path-stat"
       },
       "restOverride": {
         "role": {
@@ -301,12 +301,12 @@
     "implicitEffects": [
       {
         "role": {
-          "kind": "path-read"
+          "kind": "path-stat"
         },
         "target": ".",
         "whenNoPositionals": true,
         "citation": {
-          "source": "du --help: \"Usage: du [OPTION]... [FILE]... or: du [OPTION]... --files0-from=F\" -- documents the command whose implicit effect (target \".\", role \"path-read\") is derived from this synopsis"
+          "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"du\"]"
         }
       }
     ],

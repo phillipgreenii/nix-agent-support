@@ -170,6 +170,10 @@ const (
 	// refspecs, globs and option-shaped tokens are insufficient, as is a
 	// runtime expansion.
 	KindGitRefspec
+	// KindPathStat is a path whose METADATA only the command observes (ls,
+	// stat, du, readlink, realpath); see AccessStat. Appended last so no
+	// existing role value shifts.
+	KindPathStat
 )
 
 // String returns the deterministic role name used in labels and reasons.
@@ -187,6 +191,8 @@ func (k RoleKind) String() string {
 		return "path-delete"
 	case KindPathTruncate:
 		return "path-truncate"
+	case KindPathStat:
+		return "path-stat"
 	case KindProgram:
 		return "program"
 	case KindMessage:
@@ -264,13 +270,15 @@ var (
 	PathModify       = OperandRole{Kind: KindPathModify}
 	PathDelete       = OperandRole{Kind: KindPathDelete}
 	PathTruncate     = OperandRole{Kind: KindPathTruncate}
-	Message          = OperandRole{Kind: KindMessage}
-	DataOrAtFile     = OperandRole{Kind: KindDataOrAtFile}
-	EnvAssign        = OperandRole{Kind: KindEnvAssign}
-	Unmodeled        = OperandRole{Kind: KindUnmodeled}
-	Chdir            = OperandRole{Kind: KindChdir}
-	Exec             = OperandRole{Kind: KindExec}
-	KeyMaterial      = OperandRole{Kind: KindKeyMaterial}
+	// PathStat is a path observed for metadata only (see AccessStat).
+	PathStat     = OperandRole{Kind: KindPathStat}
+	Message      = OperandRole{Kind: KindMessage}
+	DataOrAtFile = OperandRole{Kind: KindDataOrAtFile}
+	EnvAssign    = OperandRole{Kind: KindEnvAssign}
+	Unmodeled    = OperandRole{Kind: KindUnmodeled}
+	Chdir        = OperandRole{Kind: KindChdir}
+	Exec         = OperandRole{Kind: KindExec}
+	KeyMaterial  = OperandRole{Kind: KindKeyMaterial}
 	// CommandDir is the per-command working-directory role (`git -C`,
 	// `bd -C`); see KindCommandDir.
 	CommandDir = OperandRole{Kind: KindCommandDir}
@@ -320,7 +328,7 @@ func Remote(operation string) OperandRole {
 // IsPath reports whether the role denotes a filesystem path of any access class.
 func (r OperandRole) IsPath() bool {
 	switch r.Kind {
-	case KindPathRead, KindPathCreate, KindPathModify, KindPathDelete, KindPathTruncate:
+	case KindPathRead, KindPathCreate, KindPathModify, KindPathDelete, KindPathTruncate, KindPathStat:
 		return true
 	default:
 		return false
@@ -339,6 +347,8 @@ func (r OperandRole) pathAccess() PathAccess {
 		return AccessDelete
 	case KindPathTruncate:
 		return AccessTruncate
+	case KindPathStat:
+		return AccessStat
 	default:
 		return AccessRead
 	}

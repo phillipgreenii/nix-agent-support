@@ -1174,9 +1174,9 @@ var duSchema = CommandSchema{
 		"-L": inert, "--dereference": inert, "-P": inert, "--apparent-size": inert,
 		"-d": literal1, "--max-depth": literal1, "--help": inert, "--version": inert,
 	},
-	Positionals: PositionalSpec{Rest: PathRead},
+	Positionals: PositionalSpec{Rest: PathStat},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: PathRead, Target: ".", WhenNoPositionals: true},
+		{Role: PathStat, Target: ".", WhenNoPositionals: true},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,

@@ -107,10 +107,10 @@ func TestSecretClassification_Defaults(t *testing.T) {
 // FORMATS.
 func TestSecretClassification_NamedStoreTrackedStaysSecret(t *testing.T) {
 	root := gitTestRepo(t)
-	writeSecretFixture(t, filepath.Join(root, "dot", ".ssh", "config"))
-	git(t, root, "add", "dot/.ssh/config")
+	writeSecretFixture(t, filepath.Join(root, "dot", ".ssh", "id_rsa"))
+	git(t, root, "add", "dot/.ssh/id_rsa")
 	git(t, root, "commit", "-q", "-m", "tracked ssh dir file")
-	if v := ClassifySecretPath(DefaultKinds(), filepath.Join(root, "dot", ".ssh", "config"), NewR2Cache()); !v.Secret {
+	if v := ClassifySecretPath(DefaultKinds(), filepath.Join(root, "dot", ".ssh", "id_rsa"), NewR2Cache()); !v.Secret {
 		t.Errorf("tracked file under .ssh = %+v, want secret", v)
 	}
 }
@@ -252,5 +252,32 @@ func TestSecretClassification_ResolveAccessIntegration(t *testing.T) {
 	tracked := filepath.Join(root, ".envrc")
 	if got, want := ResolveAccessWithSecrets(kinds, tracked), ResolveAccess(kinds, tracked); got != want {
 		t.Errorf("tracked .envrc = %+v, want ordinary ResolveAccess %+v", got, want)
+	}
+}
+
+// TestSecretClassification_SSHHostConfigExempt: the ~/.ssh host-configuration
+// files are not named-store members for the engine (operator ruling
+// 2026-12-20): they classify non-secret, their Read facet is not Forbidden, and
+// their Write and Delete facets stay Forbidden. A private key stays secret on
+// all three.
+func TestSecretClassification_SSHHostConfigExempt(t *testing.T) {
+	home := t.TempDir()
+	for _, name := range []string{"config", "known_hosts", "authorized_keys", "id_ed25519.pub"} {
+		abs := filepath.Join(home, ".ssh", name)
+		if v := ClassifySecretPath(DefaultKinds(), abs, NewR2Cache()); v.Secret {
+			t.Errorf("ClassifySecretPath(%q) = %+v, want not secret", abs, v)
+		}
+		pa := ResolveAccessWithSecrets(DefaultKinds(), abs)
+		if pa.Read.Result == Forbidden {
+			t.Errorf("%s: Read = %+v, want not Forbidden", name, pa.Read)
+		}
+		if pa.Write.Result != Forbidden || pa.Delete.Result != Forbidden {
+			t.Errorf("%s: Write=%+v Delete=%+v, want both Forbidden", name, pa.Write, pa.Delete)
+		}
+	}
+	key := filepath.Join(home, ".ssh", "id_ed25519")
+	pa := ResolveAccessWithSecrets(DefaultKinds(), key)
+	if pa.Read.Result != Forbidden || pa.Write.Result != Forbidden || pa.Delete.Result != Forbidden {
+		t.Errorf("private key: %+v, want all Forbidden", pa)
 	}
 }

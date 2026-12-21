@@ -1341,7 +1341,9 @@ var goldenCases = []goldenCase{
 	// (interactive); -fprint/-fprint0/-fls/-fprintf truncate a FILE operand.
 	{"find_name_go", "find . -name '*.go'", evalcontract.Approve, nil},
 	{"find_sub_type_f_print0", "find sub -type f -print0", evalcontract.Approve, nil},
-	{"find_ssh_name_id_rsa", "find ~/.ssh -name id_rsa", evalcontract.Reject, nil},
+	// Flipped on purpose (operator ruling 2026-12-20): a find that only tests
+	// and prints observes metadata, so a credential store asks, not rejects.
+	{"find_ssh_name_id_rsa", "find ~/.ssh -name id_rsa", evalcontract.Abstain, nil},
 	// find_delete_log_dot: "." is writable but not deletable (the project
 	// root itself is a tracked git working tree) — Abstain, same as
 	// rm_readme.

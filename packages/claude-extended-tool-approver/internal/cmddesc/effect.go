@@ -140,6 +140,13 @@ const (
 	AccessDelete
 	// AccessTruncate truncates and rewrites a file.
 	AccessTruncate
+	// AccessStat observes a path's METADATA only (existence, name, size,
+	// times, mode, link target, a directory's entry names) and never its
+	// content: ls, stat, du, readlink, realpath and a find without an action
+	// that could touch content. It is deliberately NOT derived from
+	// StdoutMetadata (wc and go test carry that flag and read content). It
+	// is a pure observation, so IsWrite is false for it.
+	AccessStat
 )
 
 // String returns the deterministic access name.
@@ -155,6 +162,8 @@ func (a PathAccess) String() string {
 		return "delete"
 	case AccessTruncate:
 		return "truncate"
+	case AccessStat:
+		return "stat"
 	default:
 		return "access-invalid"
 	}
@@ -162,7 +171,7 @@ func (a PathAccess) String() string {
 
 // IsWrite reports whether the access class changes the filesystem. Anything
 // that is not a pure read is a write, so a class added later fails closed.
-func (a PathAccess) IsWrite() bool { return a != AccessRead }
+func (a PathAccess) IsWrite() bool { return a != AccessRead && a != AccessStat }
 
 // NetDirection is the direction CONTENT flows in a network effect: outbound
 // means local content leaves for Host (an upload, a POST body), inbound means

@@ -1,4 +1,4 @@
 flowchart LR
-    n0["command: find ~/.ssh -name id_rsa<br/>- path:read ~/.ssh [arg 0]<br/>mark=forbidden: path:read ~/.ssh [arg 0]: path-access (well-known credential store)"]
+    n0["command: find ~/.ssh -name id_rsa<br/>- path:stat ~/.ssh [arg 0]<br/>mark=insufficient: path:stat ~/.ssh [arg 0]: path-access (metadata of a credential store needs consent: well-known credential store)"]
     n1[/"file: ~/.ssh"/]
-    n0 -->|"reads: read"| n1
+    n0 -->|"reads: stat"| n1
