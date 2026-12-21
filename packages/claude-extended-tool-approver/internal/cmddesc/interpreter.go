@@ -95,6 +95,8 @@ var interpreters = map[string]Interpreter{
 	"kubectl":          kubectlInterpreter{},
 	"kubectl-manifest": kubectlManifestInterpreter{},
 	"kubectl-cp":       kubectlCpInterpreter{},
+	// kubectl kustomize DIR: a local read unless DIR is a remote URL.
+	"kubectl-kustomize": kubectlKustomizeInterpreter{},
 	// slice 3aa (tc-lc8f item 4g; tc-vn5z item 4): ssh's own bespoke
 	// dispatch (the host operand becomes an EffectNet; the REST of the
 	// positionals become one shell-dialect ChildInvocation tagged REMOTE) —

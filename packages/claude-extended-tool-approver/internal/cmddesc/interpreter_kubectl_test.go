@@ -439,3 +439,52 @@ func TestKubectlUnmodeledSubcommandFallback(t *testing.T) {
 		t.Errorf("an unmodeled subcommand must produce no effects, got %+v", got.Effects)
 	}
 }
+
+// TestKubectlKustomize: `kubectl kustomize [DIR]` is a local PathRead with no
+// cluster effect; a URL DIR and every flag stay insufficient.
+func TestKubectlKustomize(t *testing.T) {
+	reg := DefaultRegistry()
+	schema, _ := reg.Lookup("kubectl")
+	in, _ := LookupInterpreter(schema.Interpreter)
+
+	for _, cmd := range []string{
+		"kubectl kustomize overlays/kprod",
+		"kubectl kustomize ./overlays/kprod",
+		"kubectl kustomize ../base",
+		"kubectl kustomize",
+	} {
+		got := in.Interpret(leaf(t, cmd), schema, Context{})
+		if !got.Sufficient {
+			t.Errorf("%q: want sufficient, got %q", cmd, got.Insufficiency)
+		}
+		var reads int
+		for _, e := range got.Effects {
+			if e.Kind == EffectRemote {
+				t.Errorf("%q: unexpected remote effect %+v", cmd, e)
+			}
+			if e.Kind == EffectPath && e.Access == AccessRead {
+				reads++
+			}
+		}
+		if reads != 1 {
+			t.Errorf("%q: want exactly one path read, got %d (%+v)", cmd, reads, got.Effects)
+		}
+	}
+
+	for _, cmd := range []string{
+		"kubectl kustomize https://github.com/x/y.git/examples?ref=v1",
+		"kubectl kustomize github.com/x/y//examples",
+		"kubectl kustomize git@github.com:x/y.git",
+		"kubectl kustomize git::https://example.com/x.git",
+		"kubectl kustomize --enable-helm overlays/kprod",
+		"kubectl kustomize --enable-alpha-plugins .",
+		"kubectl kustomize --load-restrictor LoadRestrictionsNone overlays/kprod",
+		"kubectl kustomize -o out.yaml overlays/kprod",
+		"kubectl kustomize a b",
+	} {
+		got := in.Interpret(leaf(t, cmd), schema, Context{})
+		if got.Sufficient {
+			t.Errorf("%q: want insufficient, got sufficient with %+v", cmd, got.Effects)
+		}
+	}
+}

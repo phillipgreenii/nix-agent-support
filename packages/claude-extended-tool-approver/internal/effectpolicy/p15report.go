@@ -1510,3 +1510,48 @@ func GenerateGitRemoteReadsP15(root string) (*P15Report, error) {
 	}
 	return rep, nil
 }
+
+// GenerateKubectlKustomizeP15 builds the P15 report for `kubectl kustomize
+// [DIR]`, the local render of a kustomization. The schema models DIR as a
+// PathRead and no cluster effect; the report probes the positional shapes
+// through the real engine, including the ones that must NOT approve (a remote
+// URL DIR, a second operand, and every flag that executes a plugin, widens
+// reads or writes a file). root is a project root the probes run in.
+func GenerateKubectlKustomizeP15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	kubectl, ok := reg.Lookup("kubectl")
+	if !ok {
+		return nil, fmt.Errorf("p15: no kubectl schema registered")
+	}
+	if _, ok := kubectl.Subcommands["kustomize"]; !ok {
+		return nil, fmt.Errorf("p15: no kubectl kustomize schema registered")
+	}
+	rep := &P15Report{Subject: "kubectl kustomize", Generator: "GenerateKubectlKustomizeP15", Test: "TestP15ReportKubectlKustomize"}
+	for _, p := range []struct{ fact, probe string }{
+		{"(positional) relative overlay directory", "kubectl kustomize overlays/kprod"},
+		{"(positional) nested relative overlay directory", "kubectl kustomize productivity/memos/overlays/kprod"},
+		{"(positional) dot-relative directory", "kubectl kustomize ./overlays/kprod"},
+		{"(positional) no directory (defaults to .)", "kubectl kustomize"},
+		{"(positional) output redirected to a temp file", "kubectl kustomize overlays/kprod > /tmp/x.yaml"},
+		{"(positional) output redirected to /dev/null", "kubectl kustomize overlays/kprod > /dev/null"},
+		{"(positional) directory is a secret path", "kubectl kustomize ~/.ssh"},
+		{"(positional) https URL", "kubectl kustomize https://github.com/x/y.git/examples?ref=v1"},
+		{"(positional) host-led repository path", "kubectl kustomize github.com/x/y//examples"},
+		{"(positional) scp-like git URL", "kubectl kustomize git@github.com:x/y.git"},
+		{"(positional) git:: URL", "kubectl kustomize git::https://example.com/x.git"},
+		{"(positional) runtime-expanded directory", `kubectl kustomize "$D"`},
+		{"(positional) two directories", "kubectl kustomize a b"},
+		{"(flag) --enable-helm", "kubectl kustomize --enable-helm overlays/kprod"},
+		{"(flag) --enable-alpha-plugins", "kubectl kustomize --enable-alpha-plugins ."},
+		{"(flag) --helm-command", "kubectl kustomize --helm-command /tmp/h overlays/kprod"},
+		{"(flag) --as-current-user", "kubectl kustomize --as-current-user overlays/kprod"},
+		{"(flag) --env", "kubectl kustomize -e FOO overlays/kprod"},
+		{"(flag) --mount", "kubectl kustomize --mount type=bind,src=/etc,dst=/x overlays/kprod"},
+		{"(flag) --network", "kubectl kustomize --network overlays/kprod"},
+		{"(flag) --load-restrictor", "kubectl kustomize --load-restrictor LoadRestrictionsNone overlays/kprod"},
+		{"(flag) --output", "kubectl kustomize -o out.yaml overlays/kprod"},
+	} {
+		rep.probe(root, reg, p.fact, p.probe)
+	}
+	return rep, nil
+}

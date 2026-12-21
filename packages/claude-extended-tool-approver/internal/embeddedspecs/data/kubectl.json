@@ -2298,6 +2298,63 @@
         "unknownFlag": "inert",
         "endOfOptions": true
       },
+      "kustomize": {
+        "name": "kustomize",
+        "provenance": "kubectl v1.36.3 (client), kubectl --help / kubectl <verb> --help / kubectl options, this host 2026-09-07",
+        "citations": {
+          "interpreter": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          },
+          "provenance": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          },
+          "stdin": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          },
+          "stdout": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          },
+          "unknownFlag": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "path-read"
+            }
+          ],
+          "leadingOptional": true,
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "whenNoPositionals": true,
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "interpreter": "kubectl-kustomize"
+      },
       "label": {
         "name": "label",
         "provenance": "kubectl v1.36.3 (client), kubectl --help / kubectl <verb> --help / kubectl options, this host 2026-09-07",

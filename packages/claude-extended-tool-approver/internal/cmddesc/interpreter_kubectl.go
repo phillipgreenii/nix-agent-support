@@ -291,3 +291,49 @@ func (kubectlCpInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema Comman
 	st.fail("kubectl cp's remote pod:path operand and container-runtime semantics are not modeled (documented follow-up)")
 	return st.result()
 }
+
+// kubectlKustomizeInterpreter runs the generic scan for `kubectl kustomize
+// [DIR]` and then refuses a DIR that is not a plain local path. Per `kubectl
+// kustomize --help`, DIR may be "a git repository URL"; kubectl then clones
+// it over the network, which is not the local PathRead the schema models, so
+// such an operand makes the invocation insufficient (it abstains). A URL
+// spelling is a scheme (`https://`, `git::`), an scp-like `user@host:path`,
+// or a host-led path such as `github.com/org/repo`.
+type kubectlKustomizeInterpreter struct{}
+
+// Interpret implements Interpreter.
+func (kubectlKustomizeInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSchema, ctx Context) Interpretation {
+	st := scan(leaf, schema, ctx)
+	st.finish()
+	if !st.scanned {
+		return st.result()
+	}
+	ps := st.positionals()
+	if len(ps) > 1 {
+		st.fail("kustomize takes at most one DIR, got %d operands", len(ps))
+	}
+	for _, p := range ps {
+		if kustomizeRemoteDir(p.tok) {
+			st.fail("kustomize DIR at arg %d is a remote URL, not a local directory", p.idx)
+		}
+	}
+	return st.result()
+}
+
+// kustomizeRemoteDir reports whether a kustomize DIR operand names a remote
+// repository rather than a local path. Local forms (`overlays/kprod`, `.`,
+// `./x`, `../x`, `/abs`, `~/x`) never match; a first path element that
+// contains a dot and is not `.`/`..` (`github.com/x/y`) is treated as a host.
+func kustomizeRemoteDir(tok string) bool {
+	if strings.Contains(tok, "://") || strings.HasPrefix(tok, "git::") || strings.HasPrefix(tok, "git@") {
+		return true
+	}
+	first, _, _ := strings.Cut(tok, "/")
+	if first == "" || first == "." || first == ".." || strings.HasPrefix(first, "~") {
+		return false
+	}
+	if strings.Contains(first, ":") || strings.Contains(first, "@") {
+		return true
+	}
+	return strings.Contains(first, ".") && strings.Contains(tok, "/")
+}

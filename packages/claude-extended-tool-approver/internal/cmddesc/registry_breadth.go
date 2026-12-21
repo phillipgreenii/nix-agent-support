@@ -1386,8 +1386,11 @@ var goGetSchema = CommandSchema{
 // is producing an EffectRemote{Operation: class, Family: "kubectl"} per
 // invocation for that policy to judge — nothing here computes a verdict.
 //
+// `kustomize` is modeled as a LOCAL read (kubectlKustomizeSchema), not a
+// cluster contact.
+//
 // `doc`/`kuberc`/`plugin`/`certificate`/`autoscale`/`wait`/`events`/`auth`/
-// `kustomize`/`completion` are deliberately ABSENT: an unmodeled subcommand
+// `completion` are deliberately ABSENT: an unmodeled subcommand
 // already Abstains for free via interpretSubcommand's own fallback (no
 // schema needed, gitWorktreeSchema's add/remove/prune precedent, go's own
 // doc/tool/work precedent).
@@ -1480,7 +1483,38 @@ func kubectlSubcommands() map[string]CommandSchema {
 		m[v] = kubectlExecClassVerb(v, false)
 	}
 	m["cp"] = kubectlCpSchema
+	m["kustomize"] = kubectlKustomizeSchema
 	return m
+}
+
+// kubectlKustomizeSchema: `kubectl kustomize [DIR]` renders a kustomization
+// to stdout and contacts no cluster. Facts, from `kubectl kustomize --help`
+// (kubectl v1.36.x): "Build a set of KRM resources using a
+// 'kustomization.yaml' file. The DIR argument must be a path to a directory
+// containing 'kustomization.yaml', or a git repository URL ... If DIR is
+// omitted, '.' is assumed." So DIR is a PathRead (default "."), stdout is
+// content, and there is no EffectRemote; the generic path/zone policies
+// decide. A URL DIR (git clone over the network) is made insufficient by
+// kubectlKustomizeInterpreter. Every flag (--enable-helm,
+// --enable-alpha-plugins, --helm-command, --as-current-user, -e/--env,
+// --mount, --network, --load-restrictor, -o/--output) is left unmodeled, so
+// UnknownFlagInsufficient makes the invocation abstain.
+var kubectlKustomizeSchema = CommandSchema{
+	Name:       "kustomize",
+	Provenance: kubectlProvenance,
+	Flags:      map[string]FlagSpec{},
+	Positionals: PositionalSpec{
+		Leading:         []OperandRole{PathRead},
+		LeadingOptional: true,
+	},
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathRead, Target: ".", WhenNoPositionals: true},
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+	Interpreter:  "kubectl-kustomize",
 }
 
 // kubectlRemoteVerb is one FLAT kubectl leaf whose whole effect is the

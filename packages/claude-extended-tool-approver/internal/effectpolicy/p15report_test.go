@@ -567,3 +567,44 @@ func TestP15ReportGitRemoteReads(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "git-remote-reads.md"), md)
 }
+
+// TestP15ReportKubectlKustomize pins the P15 approve-reachability report for
+// `kubectl kustomize [DIR]` and asserts that only a local directory reaches
+// approve: a URL DIR, a second operand and every plugin, execution, widened
+// read or output flag do not.
+func TestP15ReportKubectlKustomize(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateKubectlKustomizeP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Probe] = true
+	}
+	for _, want := range []string{
+		"kubectl kustomize overlays/kprod", "kubectl kustomize", "kubectl kustomize ./overlays/kprod",
+		"kubectl kustomize overlays/kprod > /tmp/x.yaml", "kubectl kustomize overlays/kprod > /dev/null",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, mustNot := range []string{
+		"kubectl kustomize https://github.com/x/y.git/examples?ref=v1", "kubectl kustomize github.com/x/y//examples",
+		"kubectl kustomize git@github.com:x/y.git", "kubectl kustomize git::https://example.com/x.git",
+		`kubectl kustomize "$D"`, "kubectl kustomize a b", "kubectl kustomize ~/.ssh",
+		"kubectl kustomize --enable-helm overlays/kprod", "kubectl kustomize --enable-alpha-plugins .",
+		"kubectl kustomize --as-current-user overlays/kprod", "kubectl kustomize -o out.yaml overlays/kprod",
+		"kubectl kustomize --load-restrictor LoadRestrictionsNone overlays/kprod",
+	} {
+		if permitted[mustNot] {
+			t.Errorf("P15 report lists %q as Permitted; it must not approve", mustNot)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "kubectl-kustomize.md"), md)
+}

@@ -151860,5 +151860,100 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Operator ruling 2026-12-20: a write to ~/.ssh host configuration still rejects."
+  },
+  {
+    "case": "kubectl_kustomize_local_dir_approve",
+    "tags": ["ceta-spec", "kubectl-kustomize"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl kustomize overlays/kprod"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "kubectl kustomize renders a local directory to stdout and contacts no cluster; DIR is a PathRead."
+  },
+  {
+    "case": "kubectl_kustomize_redirect_tmp_approve",
+    "tags": ["ceta-spec", "kubectl-kustomize"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl kustomize overlays/kprod > /tmp/x.yaml"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Stdout redirected to a scratch file stays approvable."
+  },
+  {
+    "case": "kubectl_kustomize_url_not_approve",
+    "tags": ["ceta-spec", "kubectl-kustomize"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl kustomize https://github.com/x/y.git/examples?ref=v1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A URL DIR makes kubectl clone over the network; it is not a local read, so it abstains."
+  },
+  {
+    "case": "kubectl_kustomize_enable_helm_not_approve",
+    "tags": ["ceta-spec", "kubectl-kustomize"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl kustomize --enable-helm overlays/kprod"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "--enable-helm runs a helm binary; the flag is unmodeled so the invocation abstains."
+  },
+  {
+    "case": "kubectl_kustomize_enable_alpha_plugins_not_approve",
+    "tags": ["ceta-spec", "kubectl-kustomize"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl kustomize --enable-alpha-plugins ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "--enable-alpha-plugins executes plugins; unmodeled, so it abstains."
   }
 ]
