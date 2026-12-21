@@ -219,19 +219,13 @@ func collectHost(ctx context.Context, o *options) *section {
 	} else if l1, err := strconv.ParseFloat(f[0], 64); err != nil {
 		s.deny("load average", err)
 	} else {
-		s.addf("load1=%.2f backoff_threshold=%.1f over_threshold=%t (producer backoff: internal/config/config.go DefaultLoadBackoffThreshold, internal/daemon/daemon.go:1257)", l1, o.loadThreshold, l1 > o.loadThreshold)
+		s.addf("load1=%.2f", l1)
 	}
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(o.diskPath, &st); err != nil {
 		s.deny("disk free", err)
 	} else {
 		s.addf("disk_free path=%s free_bytes=%d total_bytes=%d", o.diskPath, uint64(st.Bavail)*uint64(st.Bsize), uint64(st.Blocks)*uint64(st.Bsize)) //nolint:gosec // statfs sizes are non-negative
-	}
-	p := filepath.Join(o.stateDir, "launchd-stderr.log")
-	if data, _, err := tailBytes(p, 8<<20); err != nil {
-		s.deny("producer tick skipped count", err)
-	} else {
-		s.addf("producer_tick_skipped_lines=%d (last 8 MiB of %s)", strings.Count(string(data), "producer tick skipped"), p)
 	}
 	return s
 }

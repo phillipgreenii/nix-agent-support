@@ -15,7 +15,7 @@ import (
 )
 
 // Level-source pull loop, start pass and wake detection (the router's side of
-// sensors). Level-source pulls are exempt from load backoff, router pause, the
+// sensors). Level-source pulls are exempt from router pause, the
 // log soft-halt and log_full: the loop consults none of them.
 
 type loopCmd struct {
@@ -67,24 +67,6 @@ func waitLevelCond(t *testing.T, what string, cond func() bool) {
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
-}
-
-// Above the load threshold the producer pass is skipped, yet the level pull
-// loop keeps pulling: the sensors are what report that load. (Hand-applied
-// negative control: adding the loadBackoff check to the loop makes this fail.)
-func TestLevelPullLoop_exemptFromLoadBackoff(t *testing.T) {
-	pinLoad1(t, 94, true)
-	cfg := config.Config{LoadBackoffThreshold: 50}
-	if _, over := loadBackoff(cfg); !over {
-		t.Fatal("setup: load backoff is not in force")
-	}
-	cmd := &loopCmd{}
-	ing := &countIngest{}
-	p := loopPuller(cmd, ing, time.Second)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go runLevelPullLoop(ctx, cfg, p, 5*time.Millisecond, func(time.Time) bool { return false })
-	waitLevelCond(t, "a pull under load backoff", func() bool { return ing.count() >= 2 })
 }
 
 // A wake from sleep pulls every level source at once, though none is due.

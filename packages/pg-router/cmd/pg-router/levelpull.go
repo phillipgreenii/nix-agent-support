@@ -15,7 +15,7 @@ import (
 // startLevelPulls, runLevelPullLoop.
 //
 // Level-source pulls are exempt from every level, router pause, the log
-// soft-halt, log_full / log_unwritable and the load backoff: this loop checks
+// soft-halt and log_full / log_unwritable: this loop checks
 // none of them, and it runs on its own goroutine, so neither a hung probe nor a
 // busy producer pass delays it, and it delays neither dispatch nor another
 // sensor (each pull has its own goroutine and deadline).
@@ -69,7 +69,7 @@ func startLevelPulls(ctx context.Context, cfg config.Config, p *discover.LevelPu
 
 // runLevelPullLoop starts due level sources every tick and every level source at
 // once after a wake (woke reports one for a tick time), until ctx ends. cfg is
-// not consulted for the load backoff: the sensors are what report that load.
+// not consulted.
 func runLevelPullLoop(ctx context.Context, cfg config.Config, p *discover.LevelPuller, tick time.Duration, woke func(time.Time) bool) {
 	_ = cfg
 	t := time.NewTicker(tick)

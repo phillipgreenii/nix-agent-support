@@ -13,7 +13,7 @@
 ## Possible causes
 
 - The connector of that source is down, rate limited or unauthenticated.
-- The router is not polling the source (a paused router or a producer backoff suppresses this rule, so a firing alert means neither was in force).
+- The router is not polling the source (a paused router or a held issue-decider requirement suppresses this rule, so a firing alert means neither was in force).
 - The source was added and never fetched.
 
 ## Resolution

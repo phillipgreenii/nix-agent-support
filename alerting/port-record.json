@@ -125,7 +125,6 @@
     "pg-router-source-failure-rate",
     "pg-router-source-backoff",
     "pg-router-source-persistent-failure",
-    "pg-router-producer-load-backoff",
     "pg-router-log-limit",
     "pg-router-pool-full-idle",
     "pg-router-ccpool-dead-needs-input",
@@ -178,6 +177,10 @@
     {
       "uid": "pg-conn-beads-bd-timeouts",
       "reason": "retuned to a sustained killed-call share (over 5% of bd-backed calls in 1h, for 30m); the Grafana baseline no longer describes it"
+    },
+    {
+      "uid": "pg-router-producer-load-backoff",
+      "reason": "removed with the host-load backoff gate it reported; the Grafana delete entry stays so a deployed copy is deleted"
     }
   ],
   "undocumented": {

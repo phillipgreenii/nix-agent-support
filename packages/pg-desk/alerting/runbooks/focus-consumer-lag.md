@@ -2,7 +2,7 @@
 
 ## What it means
 
-The lag of the pg-router issue change-log consumer (highest issue change sequence minus the consumer cursor) has exceeded 500 for over 30 minutes (`pg-desk-focus-consumer-lag`, warning), so the focus decider is not keeping up with issue changes. The 500 threshold is provisional. A producer load backoff in the last 10 minutes exempts the rule, because the feed was not polled.
+The lag of the pg-router issue change-log consumer (highest issue change sequence minus the consumer cursor) has exceeded 500 for over 30 minutes (`pg-desk-focus-consumer-lag`, warning), so the focus decider is not keeping up with issue changes. The 500 threshold is provisional. A held `issue-decider` level requirement in the last 30 minutes exempts the rule, because the feed was not polled.
 
 ## Where to check
 

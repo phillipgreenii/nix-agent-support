@@ -5,11 +5,9 @@ import (
 	"os"
 	"strconv"
 	"strings"
-
-	"github.com/phillipgreenii/pg-router/internal/config"
 )
 
-// Load1 reports the host's 1-minute load average, for LoadBackoff and the
+// Load1 reports the host's 1-minute load average, for the
 // producer-tick "source failed" log line: a source killed by its timeout on
 // a loaded host reads very differently from one killed on an idle host. ok is
 // false when the value cannot be read (never an error: this is diagnostic
@@ -19,8 +17,7 @@ var Load1 = readLoad1
 
 // readLoad1 reads /proc/loadavg (Linux) and falls back to the in-process
 // vm.loadavg sysctl (macOS, see loadavg_darwin.go). Neither launches a
-// process: this runs on every tick via LoadBackoff, and every process launch
-// is inspected by endpoint security software.
+// process: every process launch is inspected by endpoint security software.
 func readLoad1() (float64, bool) {
 	if b, err := os.ReadFile("/proc/loadavg"); err == nil {
 		if v, ok := parseProcLoadavg(string(b)); ok {
@@ -67,19 +64,4 @@ func parseSysctlLoadavg(s string) (float64, bool) {
 	}
 	v, err := strconv.ParseFloat(f[0], 64)
 	return v, err == nil
-}
-
-// LoadBackoff reports whether the producer pass should be skipped this tick:
-// the host load1 is above cfg.LoadBackoffThreshold. A threshold of 0 or less
-// disables it, and an unreadable load never backs off (fail open, so a missing
-// sysctl cannot silence every source). The load comes from the Load1 package var.
-func LoadBackoff(cfg config.Config) (float64, bool) {
-	if cfg.LoadBackoffThreshold <= 0 {
-		return 0, false
-	}
-	l, ok := Load1()
-	if !ok {
-		return 0, false
-	}
-	return l, l > cfg.LoadBackoffThreshold
 }

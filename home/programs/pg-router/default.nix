@@ -224,7 +224,6 @@ let
       handlerConfig ? null,
       handlerCcpoolPool ? null,
       metricsAddr ? null,
-      loadBackoffThreshold ? null,
     }:
     [
       "PG_ROUTER_REPO_ROOT=${repoRoot}"
@@ -266,14 +265,7 @@ let
     # systemd unit's daemon service, not periodicDrain's `run-until-idle`),
     # into the OTel Prometheus /metrics direct-scrape endpoint — same
     # optional-var pattern as the other daemon-only fields above.
-    ++ lib.optional (metricsAddr != null) "PG_ROUTER_METRICS_ADDR=${metricsAddr}"
-    # loadBackoffThreshold: threads PG_ROUTER_LOAD_BACKOFF_THRESHOLD, the host
-    # 1-minute load average above which the daemon's producer tick skips
-    # polling sources. Always rendered (default 50 equals the binary's own
-    # default) so the deployed value is visible in the unit.
-    ++ lib.optional (
-      loadBackoffThreshold != null
-    ) "PG_ROUTER_LOAD_BACKOFF_THRESHOLD=${toString loadBackoffThreshold}";
+    ++ lib.optional (metricsAddr != null) "PG_ROUTER_METRICS_ADDR=${metricsAddr}";
 in
 {
   options.phillipgreenii.programs.pg-router = {
@@ -515,19 +507,6 @@ in
           pass has nothing to keep scraping.
         '';
       };
-      loadBackoffThreshold = lib.mkOption {
-        type = lib.types.number;
-        default = 50;
-        description = ''
-          PG_ROUTER_LOAD_BACKOFF_THRESHOLD for the daemon core: the host
-          1-minute load average above which the producer tick skips polling
-          sources (it still dispatches, expires and publishes; skipped sources
-          stay due). 0 or less disables the gate; an unreadable load never
-          backs off. Applies to the daemon only: a hand-run `pg-router run`
-          and the `periodicDrain` oneshot do not read this option and keep the
-          binary's own default of 50.
-        '';
-      };
       pprof.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -655,7 +634,6 @@ in
                 handlerConfig = cfg.daemon.handlerConfig;
                 handlerCcpoolPool = cfg.daemon.handlerCcpoolPool;
                 metricsAddr = cfg.daemon.metricsAddr;
-                loadBackoffThreshold = cfg.daemon.loadBackoffThreshold;
               };
             };
           };

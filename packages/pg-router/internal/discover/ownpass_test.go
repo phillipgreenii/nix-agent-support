@@ -36,8 +36,8 @@ func (g gateQuery) Run(ctx context.Context, _ query.Env) ([]event.Event, error) 
 	return g.events, g.err
 }
 
-func ownSrc(name string, q query.Query, exempt bool) query.Source {
-	return query.Source{Name: name, Query: q, LatencyCritical: true, LoadBackoffExempt: exempt}
+func ownSrc(name string, q query.Query) query.Source {
+	return query.Source{Name: name, Query: q, LatencyCritical: true}
 }
 
 func periodMeta() query.Meta {
@@ -47,7 +47,7 @@ func periodMeta() query.Meta {
 func TestOwnPass_SourcesPicksOnlyOwnPassSources(t *testing.T) {
 	var n atomic.Int32
 	ordinary := query.Source{Name: "ord", Query: gateQuery{Meta: periodMeta(), started: &n}}
-	p := NewOwnPass(OwnPassConfig{Sources: query.SourceSet{ordinary, ownSrc("fast", gateQuery{Meta: periodMeta(), started: &n}, false)}})
+	p := NewOwnPass(OwnPassConfig{Sources: query.SourceSet{ordinary, ownSrc("fast", gateQuery{Meta: periodMeta(), started: &n})}})
 	got := p.Sources()
 	if len(got) != 1 || got[0].Name != "fast" {
 		t.Fatalf("Sources = %v, want only fast", got)
@@ -60,13 +60,13 @@ func TestOwnPass_TickPollsEmitsAndRecordsLastTick(t *testing.T) {
 	var reports []ProduceReport
 	var mu sync.Mutex
 	p := NewOwnPass(OwnPassConfig{
-		Sources:  query.SourceSet{ownSrc("fast", gateQuery{Meta: periodMeta(), started: &n, events: []event.Event{itemEvt("e.ready", "x-1")}}, false)},
+		Sources:  query.SourceSet{ownSrc("fast", gateQuery{Meta: periodMeta(), started: &n, events: []event.Event{itemEvt("e.ready", "x-1")}})},
 		Declared: core.NewBindings("e.ready"),
 		Now:      func() time.Time { return clock },
 		OnReport: func(r ProduceReport) { mu.Lock(); reports = append(reports, r); mu.Unlock() },
 	})
 	q := newQueue(t)
-	started := p.Tick(context.Background(), q, false)
+	started := p.Tick(context.Background(), q)
 	p.Wait()
 	if len(started) != 1 || started[0] != "fast" || n.Load() != 1 {
 		t.Fatalf("started=%v runs=%d", started, n.Load())
@@ -81,12 +81,12 @@ func TestOwnPass_TickPollsEmitsAndRecordsLastTick(t *testing.T) {
 		t.Fatalf("reports=%d depth=%v", len(reports), q.DepthByType())
 	}
 	// Period not elapsed: nothing starts.
-	if s := p.Tick(context.Background(), q, false); len(s) != 0 {
+	if s := p.Tick(context.Background(), q); len(s) != 0 {
 		t.Fatalf("second tick started %v before the period elapsed", s)
 	}
 	// Period elapsed: starts again.
 	clock = clock.Add(2 * time.Minute)
-	if s := p.Tick(context.Background(), q, false); len(s) != 1 {
+	if s := p.Tick(context.Background(), q); len(s) != 1 {
 		t.Fatalf("tick after period started %v", s)
 	}
 	p.Wait()
@@ -99,20 +99,20 @@ func TestOwnPass_InflightSourceNotStartedAgain(t *testing.T) {
 	var n atomic.Int32
 	release := make(chan struct{})
 	p := NewOwnPass(OwnPassConfig{
-		Sources:  query.SourceSet{ownSrc("slow", gateQuery{Meta: periodMeta(), started: &n, release: release}, false)},
+		Sources:  query.SourceSet{ownSrc("slow", gateQuery{Meta: periodMeta(), started: &n, release: release})},
 		Declared: core.NewBindings("e.ready"),
 		// A fixed-forward clock keeps the source due on every tick.
 		Now: func() time.Time { return time.Unix(1_700_000_000, 0).Add(time.Duration(n.Load()) * time.Hour) },
 	})
 	q := newQueue(t)
-	if s := p.Tick(context.Background(), q, false); len(s) != 1 {
+	if s := p.Tick(context.Background(), q); len(s) != 1 {
 		t.Fatalf("first tick started %v", s)
 	}
 	// Wait for the poll to be inside Run, then tick again.
 	for n.Load() == 0 {
 		time.Sleep(time.Millisecond)
 	}
-	if s := p.Tick(context.Background(), q, false); len(s) != 0 {
+	if s := p.Tick(context.Background(), q); len(s) != 0 {
 		t.Fatalf("tick while in flight started %v", s)
 	}
 	close(release)
@@ -122,41 +122,25 @@ func TestOwnPass_InflightSourceNotStartedAgain(t *testing.T) {
 	}
 }
 
-func TestOwnPass_OnlyLoadExemptWhenGateSkipped(t *testing.T) {
-	var n atomic.Int32
-	p := NewOwnPass(OwnPassConfig{
-		Sources: query.SourceSet{
-			ownSrc("plain", gateQuery{Meta: periodMeta(), started: &n}, false),
-			ownSrc("exempt", gateQuery{Meta: periodMeta(), started: &n}, true),
-		},
-		Declared: core.NewBindings("e.ready"),
-	})
-	started := p.Tick(context.Background(), newQueue(t), true)
-	p.Wait()
-	if len(started) != 1 || started[0] != "exempt" {
-		t.Fatalf("started = %v, want only exempt", started)
-	}
-}
-
 func TestOwnPass_FailureRecordedThenClearedOnSuccess(t *testing.T) {
 	clock := time.Unix(1_700_000_000, 0)
 	var n atomic.Int32
-	failing := ownSrc("flaky", gateQuery{Meta: periodMeta(), started: &n, err: errors.New("boom")}, false)
+	failing := ownSrc("flaky", gateQuery{Meta: periodMeta(), started: &n, err: errors.New("boom")})
 	p := NewOwnPass(OwnPassConfig{
 		Sources:  query.SourceSet{failing},
 		Declared: core.NewBindings("e.ready"),
 		Now:      func() time.Time { return clock },
 	})
-	p.Tick(context.Background(), newQueue(t), false)
+	p.Tick(context.Background(), newQueue(t))
 	p.Wait()
 	fi, ok := p.Failure()["flaky"]
 	if !ok || fi.Count < 1 {
 		t.Fatalf("Failure = %v, want an entry for flaky", p.Failure())
 	}
 	// Swap in a succeeding query under the same name and let the period elapse.
-	p.cfg.Sources = query.SourceSet{ownSrc("flaky", gateQuery{Meta: periodMeta(), started: &n}, false)}
+	p.cfg.Sources = query.SourceSet{ownSrc("flaky", gateQuery{Meta: periodMeta(), started: &n})}
 	clock = clock.Add(2 * time.Minute)
-	p.Tick(context.Background(), newQueue(t), false)
+	p.Tick(context.Background(), newQueue(t))
 	p.Wait()
 	if len(p.Failure()) != 0 {
 		t.Fatalf("Failure = %v, want cleared after a successful poll", p.Failure())

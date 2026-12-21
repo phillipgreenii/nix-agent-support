@@ -228,10 +228,6 @@ type queryTOML struct {
 	// Deadline is the per-pull timeout of this query (default
 	// query.DefaultDeadline, 20s).
 	Deadline *duration `toml:"deadline"`
-	// LoadBackoffExempt exempts this (cheap, read-only) query from the producer
-	// load backoff: it is still polled on a tick skipped for the host-load gate.
-	// Absent: false.
-	LoadBackoffExempt bool `toml:"load_backoff_exempt"`
 	// LatencyCritical polls this (cheap, read-only, period-triggered) query in a
 	// concurrent pass of its own, so a slow ordinary source never delays it.
 	// Absent: false.
@@ -589,7 +585,7 @@ func (r *Registry) buildQueries(md toml.MetaData, qts []queryTOML, rawKeys, rawT
 			}
 			deadline = qt.Deadline.D
 		}
-		out = append(out, query.Source{Name: qt.Name, Query: q, Description: qt.Description, LevelSource: qt.LevelSource, Deadline: deadline, LoadBackoffExempt: qt.LoadBackoffExempt, LatencyCritical: qt.LatencyCritical})
+		out = append(out, query.Source{Name: qt.Name, Query: q, Description: qt.Description, LevelSource: qt.LevelSource, Deadline: deadline, LatencyCritical: qt.LatencyCritical})
 		if qt.ExpectedInterval != nil {
 			overrides[qt.Name] = qt.ExpectedInterval.D.Milliseconds()
 		}

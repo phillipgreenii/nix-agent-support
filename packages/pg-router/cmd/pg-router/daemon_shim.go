@@ -19,7 +19,6 @@ var (
 	bindingInfo         = daemon.BindingInfo
 	roleSurvives        = daemon.RoleSurvives
 	survivingRoles      = daemon.SurvivingRoles
-	loadBackoff         = daemon.LoadBackoff
 )
 
 // version is the link-time build version (-X main.version); the daemon package

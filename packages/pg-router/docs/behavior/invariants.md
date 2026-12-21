@@ -806,11 +806,10 @@ overall rule; the invariants below state the parts.
   malformed. The owner is a self-declared string, a typo guard and not a trust boundary.
 - **`INV-LVL-3`** <!-- uuid: 80e5f6a1-4b3d-48fe-9f4c-b3e144eed306 --> — **Level ingest is never starved.** Level ingest and
   level-source queries **MUST** be exempt from every level, from `router` pause, from the log
-  soft-halt, from a full or unwritable log, and from load backoff: the sensors are what report that
-  load. Level-source pulls **MUST** run concurrently under their own deadlines in a pass of their
-  own, so one hung probe delays neither another sensor nor dispatch. The load-backoff gate **MAY** be
-  disabled by configuration (a threshold of 0 or less); with it disabled the `producer_load_backoff`
-  gauge is a constant 0 and no tick is skipped for load. A source whose consuming role has an unmet
+  soft-halt, and from a full or unwritable log: the sensors are what report load. Level-source pulls
+  **MUST** run concurrently under their own deadlines in a pass of their
+  own, so one hung probe delays neither another sensor nor dispatch. There is no host-load gate: no
+  producer tick is ever skipped for host load. A source whose consuming role has an unmet
   level requirement **MUST NOT** be polled and **MUST** count as paused, not failed.
 - **`INV-LVL-4`** <!-- uuid: 803f9b06-4390-4ff0-8e0f-6634bc5c8dfa --> — **A level-source query's output is diverted to level
   ingest** before it can be enqueued; it never reaches the queue, so the orphan-producer rule, dedupe,
@@ -833,9 +832,7 @@ overall rule; the invariants below state the parts.
   neither its period nor any other latency-critical source (as `INV-LVL-3` guarantees for sensors).
   Each such source runs on its own goroutine, a source whose previous poll is still running **MUST
   NOT** be started again, and its poll **MUST** still honor the level requirements of its consuming
-  role, the log soft-halt and the load backoff exactly as an ordinary source does (the load backoff
-  skips it unless it is also exempt from that backoff). The marker is its own key: it is not the
-  load-backoff exemption, which is a different question and may be retired independently.
+  role and the log soft-halt exactly as an ordinary source does.
 
 ### Sensors
 

@@ -18,7 +18,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -27,13 +26,6 @@ import (
 
 // Version is injected at build time by mkGoApp.
 var Version = "dev"
-
-// defaultLoadBackoffThreshold mirrors config.DefaultLoadBackoffThreshold
-// (internal/config/config.go, the const at line 1056), the load1 above which
-// the daemon skips a producer tick (internal/daemon/daemon.go, the "producer
-// tick skipped" warning at line 1257). It is a flag here because this member
-// may not import the router engine (boundary_test.go).
-const defaultLoadBackoffThreshold = 50.0
 
 // options holds every overridable endpoint and path, so tests run against a
 // fixture.
@@ -47,7 +39,6 @@ type options struct {
 	grafanaToken         string
 	launchdLabel         string
 	ports                []string
-	loadThreshold        float64
 	diskPath             string
 	httpTimeout          time.Duration
 	cmdTimeout           time.Duration
@@ -104,7 +95,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&o.grafanaToken, "grafana-token", os.Getenv("PG_ROUTER_PROBE_GRAFANA_TOKEN"), "Grafana bearer token (default from PG_ROUTER_PROBE_GRAFANA_TOKEN)")
 	fs.StringVar(&o.launchdLabel, "launchd-label", o.launchdLabel, "launchd label of the pg-router daemon")
 	ports := fs.String("ports", strings.Join(o.ports, ","), "comma-separated TCP ports expected to be listening (metrics, OTLP)")
-	fs.Float64Var(&o.loadThreshold, "load-threshold", envFloat("PG_ROUTER_LOAD_BACKOFF_THRESHOLD", defaultLoadBackoffThreshold), "load1 above which the daemon skips producer ticks")
 	fs.StringVar(&o.diskPath, "disk-path", state, "path whose filesystem free space is reported")
 	fs.DurationVar(&o.httpTimeout, "http-timeout", o.httpTimeout, "bound on each HTTP request")
 	fs.DurationVar(&o.cmdTimeout, "command-timeout", o.cmdTimeout, "bound on each subprocess")
@@ -127,15 +117,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, path)
 	return 0
-}
-
-func envFloat(name string, def float64) float64 {
-	if v := os.Getenv(name); v != "" {
-		if f, err := strconv.ParseFloat(v, 64); err == nil {
-			return f
-		}
-	}
-	return def
 }
 
 func splitList(s string) []string {

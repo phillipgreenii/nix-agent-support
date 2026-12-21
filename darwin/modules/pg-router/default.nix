@@ -150,7 +150,6 @@ assert lib.assertMsg (exitTimeOutSeconds <= 60)
           ${lib.optionalString (
             daemonCfg.metricsAddr != null
           ) "export PG_ROUTER_METRICS_ADDR=${lib.escapeShellArg daemonCfg.metricsAddr}"}
-          export PG_ROUTER_LOAD_BACKOFF_THRESHOLD=${toString daemonCfg.loadBackoffThreshold}
           exec ${pkg}/bin/pg-router run --shutdown-deadline ${toString shutdownDeadlineSeconds}s
         '';
         runAtLoad = true;

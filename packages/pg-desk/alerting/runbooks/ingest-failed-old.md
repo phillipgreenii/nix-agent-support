@@ -2,7 +2,7 @@
 
 ## What it means
 
-`pg_desk_ingest_failed_oldest_age_seconds` has read over 1800 seconds for a backend for over 10 minutes (`pg-desk-ingest-failed-old`, warning): the oldest feed row pg-desk could not hydrate is still failing every retry. The rule also fires when the series is missing while pg-desk is up, because the store then cannot answer. A producer load backoff in the last 10 minutes exempts it, since no retry ran.
+`pg_desk_ingest_failed_oldest_age_seconds` has read over 1800 seconds for a backend for over 10 minutes (`pg-desk-ingest-failed-old`, warning): the oldest feed row pg-desk could not hydrate is still failing every retry. The rule also fires when the series is missing while pg-desk is up, because the store then cannot answer. A held `issue-decider` level requirement in the last 30 minutes exempts it, since no retry ran.
 
 ## Where to check
 

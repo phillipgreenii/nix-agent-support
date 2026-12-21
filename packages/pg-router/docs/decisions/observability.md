@@ -506,6 +506,15 @@ source's attempt is observed:
   level requirement, the rule **MUST** carry the requirement-blocked accrual exemption keyed to that
   role (`issue-decider` for rules that wait on `desk-issue-changes`). Once the gate is gone only the
   accrual form exists.
+- **The host-load backoff gate was removed** (2026-12-08, follow-up to the two entries above, which
+  stand as written). Stage A had turned the gate off and replaced it with the per-role level
+  requirement, and the operator ruled (Phillip, 2026-12-08): "stage B is not a week later. at most a
+  couple hours." The gate, its environment variable and module option, both gauges
+  (`pg_router_producer_load_backoff`, `pg_router_producer_ticks_skipped_total`), the tick observer,
+  the `pg-router-producer-load-backoff` alert and every gauge exemption clause in other rules are gone;
+  the alert's uid sits in the `deleteRules` block so a deployed copy is deleted. Only the
+  requirement-blocked accrual exemption remains. `Load1` stays: the `source failed` WARN still carries
+  `load1`.
 
 **Bounds.** `source` is config-bounded; the new `reason` value is a fixed constant. The gauge and
 histogram add one series per source (the histogram 14 buckets). No argv, load or elapsed becomes a

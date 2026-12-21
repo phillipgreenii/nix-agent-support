@@ -54,16 +54,11 @@ func NewOwnPass(cfg OwnPassConfig) *OwnPass {
 func (p *OwnPass) Sources() query.SourceSet { return p.cfg.Sources.OwnPass() }
 
 // Tick starts every source whose period has elapsed and whose previous poll is
-// not still running, and returns at once with the names it started. When
-// onlyLoadExempt is set (the host-load gate skipped this tick) only a source
-// also marked LoadBackoffExempt is started.
-func (p *OwnPass) Tick(ctx context.Context, q *eventqueue.Queue, onlyLoadExempt bool) []string {
+// not still running, and returns at once with the names it started.
+func (p *OwnPass) Tick(ctx context.Context, q *eventqueue.Queue) []string {
 	now := p.cfg.Now()
 	var started []string
 	for _, s := range p.Sources() {
-		if onlyLoadExempt && !s.LoadBackoffExempt {
-			continue
-		}
 		p.mu.Lock()
 		due := cadenceDue(now, s.Name, s.Query.Trigger(), Cadence{LastTick: p.lastTick, PollInterval: p.cfg.PollInterval})
 		if p.inflight[s.Name] || !due {

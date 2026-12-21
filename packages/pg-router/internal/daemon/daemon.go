@@ -316,8 +316,6 @@ func BootCore(ctx context.Context, cfg config.Config, o *orchestrator.Orchestrat
 	// pg_router_role_side_effect_calls_total{role,site,callee,reason} (DEC-OBS-16).
 	o.SideEffectCallsObserver = emitter
 	o.DispatchActionsObserver = emitter
-	// pg_router_producer_load_backoff / pg_router_producer_ticks_skipped_total.
-	o.LoadBackoffObserver = emitter
 	// The level projection feeds the queue's admission (WithLevelSource); its
 	// appends reach the queue's durable level path once the queue exists.
 	levelAppender := &lateLevelAppender{}
@@ -1254,30 +1252,11 @@ func RunOneTick(ctx context.Context, cfg config.Config, o *orchestrator.Orchestr
 	// PublishTick, or one failing source would stop the very work that frees the
 	// log (at the hard limit the loop would wedge for good). rpt is whatever the
 	// pass managed to record before it stopped.
-	// Load backoff: above cfg.LoadBackoffThreshold the producer pass is skipped
-	// (beads list sources were killed at their 40s deadline while load1 was 80 to
-	// 140, and each poll is more subprocess load). Everything else in the tick
-	// still runs; the skipped sources stay due and are polled by the first tick
-	// at or below the threshold. A source marked load_backoff_exempt (a cheap
-	// read-only poll) is the exception: it is still produced on a skipped tick.
-	var rpt discover.ProduceReport
-	var err error
-	l, over := LoadBackoff(cfg)
-	if o.LoadBackoffObserver != nil {
-		o.LoadBackoffObserver.OnProducerTick(over)
-	}
 	// The latency-critical sources (INV-LVL-7) are not polled here: their pass
 	// runs on a loop of its own (cmd/pg-router runOwnPassLoop), so the serial
 	// pass below, which a slow ordinary source can hold for minutes, never
 	// delays their period.
-	if over {
-		slog.Warn("producer tick skipped: host load above the backoff threshold", "load1", l, "threshold", cfg.LoadBackoffThreshold)
-		if len(cfg.Queries.LoadBackoffExempt().WithoutOwnPass()) > 0 {
-			rpt, err = o.ProduceTickLoadBackoffExempt(ctx, q)
-		}
-	} else {
-		rpt, err = o.ProduceTickOrdinary(ctx, q)
-	}
+	rpt, err := o.ProduceTickOrdinary(ctx, q)
 	if len(o.Cfg.Queries.OwnPass()) > 0 {
 		// Status: a latency-critical source's failure state comes from its own pass.
 		for name, fi := range o.OwnPass().Failure() {

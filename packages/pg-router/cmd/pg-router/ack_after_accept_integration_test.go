@@ -268,8 +268,6 @@ func (h *ackHarness) startAckRouter() *router {
 		"PG_ROUTER_GLOBAL_CONFIG=" + filepath.Join(h.base, "no-such-global-config.toml"),
 		"PG_ROUTER_LOG_DIR=" + h.logDir,
 		"PG_ROUTER_POLL_INTERVAL=1",
-		// A loaded host must not skip the producer ticks this test depends on.
-		"PG_ROUTER_LOAD_BACKOFF_THRESHOLD=0",
 		"PG_ROUTER_METRICS_ADDR=" + h.metrics,
 	}
 	r := &router{cmd: cmd, stderr: &lockedBuffer{}, done: make(chan error, 1)}

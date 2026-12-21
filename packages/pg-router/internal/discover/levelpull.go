@@ -18,7 +18,7 @@ import (
 // runAndEnqueue before Enqueue, so they never reach the queue (no dedupe,
 // retention or unconsumed-expiry accounting applies). Level-source pulls are
 // exempt from every level, from router pause, from the log soft-halt, from
-// log_full / log_unwritable and from the load backoff: produce does not poll
+// log_full / log_unwritable: produce does not poll
 // them at all, and the LevelPuller below has no gate to consult. They run
 // concurrently, each under its own deadline, in a pass of their own, so one
 // hung probe delays neither another sensor nor dispatch.

@@ -35,8 +35,7 @@ Each section's verdict is judged from the snapshot file.
 - **core**: the daemon `com.phillipg.pg-router-daemon` is alive (`launchctl`, `ps`), listening on
   `:9820` and exporting OTLP to `:4317`, and `events.jsonl`, `queue.jsonl` and `launchd-stderr.log`
   carry recent timestamps. ERROR and warning counts are read grouped by message.
-- **host**: load average against the producer backoff threshold, disk free, and the count of
-  `producer tick skipped` lines.
+- **host**: load average (informational; there is no load gate) and disk free.
 - **listeners**: every listener (`desk-pr`, `desk-issue`, `desk-heartbeat`, `ccpool-probe`,
   `pg-router-probe` and the escalation-triager roles) is dispatching and caught up. Backlog MUST be
   read ONLY from `pg_router_listener_pending{role}` and

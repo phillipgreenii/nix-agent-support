@@ -25,7 +25,7 @@ tests:
       - series: pg_router_source_expected_interval_seconds{source="daily-scan",job="pg-router"}
         values: "86400x240"
     promql_expr_test:
-      - expr: count((pg_router_source_last_success_age_seconds > on(source) clamp_min(3 * pg_router_source_expected_interval_seconds, 1800) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) > 0)
+      - expr: count((pg_router_source_last_success_age_seconds > on(source) clamp_min(3 * pg_router_source_expected_interval_seconds, 1800)) > 0)
         eval_time: 60m
         exp_samples: []
     alert_rule_test:
@@ -57,37 +57,13 @@ tests:
               runbook_id: pg-router/source-persistent-failure
               sleep_class: persistent
     promql_expr_test: []
-  # Host-load backoff (the 2026-11-12 episode): the router skipped every producer tick for 50
-  # minutes, no source was polled, the age grew past the 1800 s floor, and the rule fired for every
-  # source. While pg_router_producer_load_backoff was set in the last 10 m the rule stands aside
-  # (pg-router-producer-load-backoff reports the one cause). Time: scraped every 30 s; the age
-  # climbs 30 s per sample for 50 m (100 samples) from 0, the gauge is 1 for the same span.
-  - name: a backoff-only stall longer than the threshold does not fire
+  - name: a stalled source past the threshold fires (the stall is never hidden)
     interval: 30s
     input_series:
       - series: pg_router_source_last_success_age_seconds{source="repo-tip",job="pg-router"}
         values: "0+30x100 3000x40"
       - series: pg_router_source_expected_interval_seconds{source="repo-tip",job="pg-router"}
         values: "60x140"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "1x100 0x40"
-    alert_rule_test:
-      - eval_time: 40m
-        alertname: pg-router-source-persistent-failure
-        exp_alerts: []
-      - eval_time: 50m
-        alertname: pg-router-source-persistent-failure
-        exp_alerts: []
-    promql_expr_test: []
-  - name: the same age with no backoff fires (negative control, the stall is not hidden in general)
-    interval: 30s
-    input_series:
-      - series: pg_router_source_last_success_age_seconds{source="repo-tip",job="pg-router"}
-        values: "0+30x100 3000x40"
-      - series: pg_router_source_expected_interval_seconds{source="repo-tip",job="pg-router"}
-        values: "60x140"
-      - series: pg_router_producer_load_backoff{job="pg-router"}
-        values: "0x140"
     alert_rule_test:
       - eval_time: 50m
         alertname: pg-router-source-persistent-failure

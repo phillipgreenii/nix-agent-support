@@ -212,10 +212,6 @@ type Orchestrator struct {
 	// DispatchActionsObserver is notified of the actions a dispatch reply's
 	// outcome carried. nil disables it; the daemon wires the metrics.Emitter in.
 	DispatchActionsObserver DispatchActionsObserver
-	// LoadBackoffObserver is told, once per tick, whether the producer pass was
-	// skipped for host load (cmd/pg-router runOneTick). nil disables it;
-	// bootCore wires the metrics.Emitter in here.
-	LoadBackoffObserver interface{ OnProducerTick(skipped bool) }
 	// lastTick is the per-source next-fire substrate ProduceTick threads into
 	// discover.ProduceWithCadence (Task 1.3, discover.Cadence.LastTick): an
 	// Orchestrator OUTLIVES a single Produce call across `run`'s whole ticker
@@ -337,13 +333,6 @@ func (o *Orchestrator) queryEnv() query.Env {
 // keeps its prior lastTick entry untouched.
 func (o *Orchestrator) ProduceTick(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
 	return o.produceTick(ctx, q, o.Cfg.Queries)
-}
-
-// ProduceTickLoadBackoffExempt is ProduceTick restricted to the sources marked
-// LoadBackoffExempt: the pass the daemon runs on a tick its host-load gate would
-// otherwise skip entirely. Cadence history is shared with ProduceTick.
-func (o *Orchestrator) ProduceTickLoadBackoffExempt(ctx context.Context, q *eventqueue.Queue) (discover.ProduceReport, error) {
-	return o.produceTick(ctx, q, o.Cfg.Queries.LoadBackoffExempt().WithoutOwnPass())
 }
 
 // ProduceTickOrdinary is ProduceTick without the sources the dedicated

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/phillipgreenii/pg-router/internal/config"
-	"github.com/phillipgreenii/pg-router/internal/daemon"
 	"github.com/phillipgreenii/pg-router/internal/discover"
 	"github.com/phillipgreenii/pg-router/internal/eventqueue"
 )
@@ -26,14 +25,12 @@ func startOwnPass(ctx context.Context, cfg config.Config, p *discover.OwnPass, q
 }
 
 // runOwnPassLoop starts the due latency-critical sources every tick until ctx
-// ends. While the host-load gate would skip a producer tick, only a source also
-// marked load_backoff_exempt is started, exactly as for the serial pass.
+// ends.
 func runOwnPassLoop(ctx context.Context, cfg config.Config, p *discover.OwnPass, q *eventqueue.Queue, tick time.Duration) {
 	t := time.NewTicker(tick)
 	defer t.Stop()
 	for {
-		_, over := daemon.LoadBackoff(cfg)
-		p.Tick(ctx, q, over)
+		p.Tick(ctx, q)
 		select {
 		case <-ctx.Done():
 			return

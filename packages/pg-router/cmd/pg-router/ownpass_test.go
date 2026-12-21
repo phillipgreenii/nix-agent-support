@@ -65,7 +65,6 @@ func TestOwnPass_slowOrdinarySourceDoesNotDelayLatencyCriticalSource(t *testing.
 				{Name: "slow", Query: slow},
 				{Name: "crit", Query: countingQuery{Meta: meta, polls: &critPolls}, LatencyCritical: true},
 			},
-			LoadBackoffThreshold: 0,
 		},
 		Bindings: core.NewBindings("t1"),
 	}
@@ -107,8 +106,8 @@ func TestOwnPass_slowOrdinarySourceDoesNotDelayLatencyCriticalSource(t *testing.
 	}
 }
 
-// With the own-pass loop not running, the serial pass (ordinary and exempt
-// variants) leaves a latency-critical source alone.
+// With the own-pass loop not running, the serial pass leaves a
+// latency-critical source alone.
 func TestOwnPass_serialPassSkipsLatencyCriticalSource(t *testing.T) {
 	q, err := eventqueue.New(eventqueue.NewMemStore())
 	if err != nil {
@@ -119,49 +118,13 @@ func TestOwnPass_serialPassSkipsLatencyCriticalSource(t *testing.T) {
 	o := &orchestrator.Orchestrator{
 		Cfg: config.Config{
 			Queries: query.SourceSet{
-				{Name: "crit", Query: countingQuery{Meta: meta, polls: &polls}, LatencyCritical: true, LoadBackoffExempt: true},
+				{Name: "crit", Query: countingQuery{Meta: meta, polls: &polls}, LatencyCritical: true},
 			},
-			LoadBackoffThreshold: 50,
 		},
 		Bindings: core.NewBindings("t1"),
 	}
-	for _, load := range []float64{10, 94} {
-		pinLoad1(t, load, true)
-		runOneTick(context.Background(), o.Cfg, o, &core.Service{}, q, "", io.Discard)
-	}
+	runOneTick(context.Background(), o.Cfg, o, &core.Service{}, q, "", io.Discard)
 	if got := polls.Load(); got != 0 {
 		t.Fatalf("serial pass polled the latency-critical source %d time(s), want 0", got)
-	}
-}
-
-// Under the host-load gate the dedicated pass honors it: a source is polled
-// only when it is also load-backoff exempt.
-func TestOwnPass_honorsLoadBackoff(t *testing.T) {
-	q, err := eventqueue.New(eventqueue.NewMemStore())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var gated, exempt atomic.Int64
-	meta := query.Meta{EmitTypes: []string{"t1"}, Trig: query.PeriodTrigger{}}
-	o := &orchestrator.Orchestrator{
-		Cfg: config.Config{
-			Queries: query.SourceSet{
-				{Name: "gated", Query: countingQuery{Meta: meta, polls: &gated}, LatencyCritical: true},
-				{Name: "exempt", Query: countingQuery{Meta: meta, polls: &exempt}, LatencyCritical: true, LoadBackoffExempt: true},
-			},
-			LoadBackoffThreshold: 50,
-		},
-		Bindings: core.NewBindings("t1"),
-	}
-	p := o.OwnPass()
-	p.Tick(context.Background(), q, true)
-	p.Wait()
-	if gated.Load() != 0 || exempt.Load() != 1 {
-		t.Fatalf("under load: gated=%d exempt=%d, want 0 and 1", gated.Load(), exempt.Load())
-	}
-	p.Tick(context.Background(), q, false)
-	p.Wait()
-	if gated.Load() != 1 || exempt.Load() != 2 {
-		t.Fatalf("after load fell: gated=%d exempt=%d, want 1 and 2", gated.Load(), exempt.Load())
 	}
 }

@@ -50,7 +50,7 @@ func (p *pauseRecorder) reset() {
 // source. At cpu TIGHT the constrained source is not polled (the pause hook
 // fires, LastTick is unchanged) while the unconstrained one keeps polling; at
 // PLENTY the constrained source is polled. This is the claim the per-role cpu
-// requirement rests on once the host-load backoff gate is turned off.
+// requirement rests on now that no host-load gate exists.
 func TestProduceTick_cpuRequirementPausesOnlyItsSource(t *testing.T) {
 	cpuScale := []string{"PLENTY", "OK", "TIGHT", "EXHAUSTED"}
 	compiled, errs := config.CompileRequires(

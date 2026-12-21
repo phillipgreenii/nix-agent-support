@@ -88,9 +88,7 @@ func newFixture(t *testing.T) *fixture {
 	write(filepath.Join(state, "events.jsonl"), `{"ts":"2026-12-16T10:00:00Z","kind":"dispatch"}`+"\n")
 	write(filepath.Join(state, "queue.jsonl"), `{"at":"2026-12-16T10:01:00Z"}`+"\n")
 	write(filepath.Join(state, "launchd-stderr.log"),
-		`time=2026-12-16T10:02:00.000Z level=WARN msg="producer tick skipped: host load above the backoff threshold" load1=60`+"\n"+
-			`time=2026-12-16T10:03:00.000Z level=WARN msg="producer tick skipped: host load above the backoff threshold" load1=61`+"\n"+
-			`time=2026-12-16T10:04:00.000Z level=ERROR msg="producer tick failed" err=x`+"\n")
+		`time=2026-12-16T10:04:00.000Z level=ERROR msg="producer tick failed" err=x`+"\n")
 	write(filepath.Join(handler, "launchd-stderr.log"), "ccpool: launch cwd does not exist or is not a directory\nccpool: no plugin dir configured\n")
 
 	prom := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +121,6 @@ func newFixture(t *testing.T) *fixture {
 		grafanaURL:        graf.URL,
 		launchdLabel:      "com.example.daemon",
 		ports:             []string{"9820", "4317"},
-		loadThreshold:     defaultLoadBackoffThreshold,
 		diskPath:          root,
 		httpTimeout:       5 * time.Second,
 		cmdTimeout:        5 * time.Second,
@@ -178,8 +175,8 @@ func TestAllSourcesOK(t *testing.T) {
 		}
 	}
 	want := map[string][]string{
-		"core":      {"port 9820 listening: true", "port 4317 listening: false", "newest_timestamp=2026-12-16T10:00:00Z", "stderr_count: 2 WARN", "stderr_count: 1 ERROR", "pg-router run"},
-		"host":      {"load1=12.50", "over_threshold=false", "producer_tick_skipped_lines=2", "disk_free"},
+		"core":      {"port 9820 listening: true", "port 4317 listening: false", "newest_timestamp=2026-12-16T10:00:00Z", "stderr_count: 1 ERROR", "pg-router run"},
+		"host":      {"load1=12.50", "disk_free"},
 		"listeners": {"pg_router_listener_pending (1 series)", "{role=pr-change} 2"},
 		"ccpool":    {"pool pool-a", "needs_input=1", "ccpool_pool_capacity (1 series)", `"launch cwd does not exist" in handler/launchd-stderr.log: 1`},
 		"beads":     {"open P0 beads: 1", "open human beads matching: 1", "open probe-alert beads: 1"},

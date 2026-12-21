@@ -2,7 +2,7 @@
 
 ## What it means
 
-`pg_desk_oldest_orphan_read_age_seconds` has read over 1800 seconds for a backend for over 10 minutes (`pg-desk-issue-orphan-read-lag`, warning): a watched issue that no watched query holds any more (an orphan) has had no successful read for 30 minutes, or the series is missing while pg-desk is up. A producer load backoff in the last 10 minutes exempts the rule, because no poll ran.
+`pg_desk_oldest_orphan_read_age_seconds` has read over 1800 seconds for a backend for over 10 minutes (`pg-desk-issue-orphan-read-lag`, warning): a watched issue that no watched query holds any more (an orphan) has had no successful read for 30 minutes, or the series is missing while pg-desk is up. A held `issue-decider` level requirement in the last 30 minutes exempts the rule, because no poll ran.
 
 ## Where to check
 

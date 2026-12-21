@@ -5,7 +5,7 @@
 # rule_uid, severity, `for`, keep_firing_for and one-minute group interval (the contract checks C2 and C7
 # compare them). Each expr is the Grafana query wrapped with its threshold: `(<query>) <op> <threshold>`.
 # The guards of the Grafana rules stay in the expressions: the router pause (`unless on()
-# (pg_router_resource_level{resource="router"} == 1)`), the producer load backoff, and the Prometheus
+# (pg_router_resource_level{resource="router"} == 1)`), and the Prometheus
 # self-scrape density (`and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)`) that keeps a sleeping host
 # from reading as a failure. Every Grafana rule had noDataState OK, so an empty result is quiet and no rule
 # needs an absence arm; pg-desk-liveness-down writes its own absence form (`absent(pg_desk_liveness)`).
@@ -40,11 +40,10 @@ groups:
       # Pipeline-liveness backlog-equivalent: pg_desk_dashboard_stale is pg-desk's own 0=fresh/1=stale flag over
       # meta.last_heartbeat. A sustained stale reading means the synced snapshot has stopped being refreshed.
       # Suppressed while the pg-router router resource is paused (level 1: a pause stops the desk-heartbeat
-      # dispatch on purpose) and while a producer load backoff was set in the last 10m (the skipped producer
-      # ticks stop the heartbeat too). `on()` matches on no labels, so the differing label sets cannot make the
+      # dispatch on purpose). `on()` matches on no labels, so the differing label sets cannot make the
       # match silently fail; an absent or 0 gate leaves the left side untouched (fail-open toward alerting).
       - alert: pg-desk-sync-stale
-        expr: '((pg_desk_dashboard_stale unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) >= 1'
+        expr: '((pg_desk_dashboard_stale unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (sum_over_time(up{job="prometheus"}[5m]) >= 8)) >= 1'
         for: 10m
         labels:
           rule_uid: pg-desk-sync-stale
@@ -52,11 +51,11 @@ groups:
         annotations:
           title: "pg-desk-serve dashboard snapshot is stale"
           summary: "pg-desk-serve's dashboard snapshot has been stale for over 10 minutes"
-          description: 'pg_desk_dashboard_stale has reported 1 for over 10 minutes -- the served snapshot has not been refreshed within its configured staleAfterSeconds bound. See pg_desk_dashboard_age_seconds for the actual age in seconds. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1), because a pause deliberately stops the desk-heartbeat dispatch, and while a pg-router host-load backoff (pg_router_producer_load_backoff) was set in the last 10 minutes, because the skipped producer ticks stop the heartbeat too; if it fires, neither was in force.'
+          description: 'pg_desk_dashboard_stale has reported 1 for over 10 minutes -- the served snapshot has not been refreshed within its configured staleAfterSeconds bound. See pg_desk_dashboard_age_seconds for the actual age in seconds. This rule is suppressed while a pg-router router pause is active (pg_router_resource_level{resource="router"} == 1), because a pause deliberately stops the desk-heartbeat dispatch; if it fires, no pause was in force.'
           runbook_id: pg-desk/sync-stale
           sleep_class: staleness
       - alert: pg-desk-sources-stale
-        expr: '(((pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) >= 1'
+        expr: '(((pg_desk_sources_stale - on() group_left() ((count(pg_desk_source_age_seconds{source="pg-connector-issue-jira"} > 900) and on() (max(pg_connector_issue_jira_auth_degraded) > 0)) or vector(0))) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) >= 1'
         for: 10m
         keep_firing_for: 15m
         labels:
@@ -82,7 +81,7 @@ groups:
           runbook_id: pg-desk/sweep-bound-violated
           sleep_class: persistent
       - alert: pg-desk-ingest-failed-old
-        expr: '(((max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
+        expr: '(((max by (backend) (pg_desk_ingest_failed_oldest_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-ingest-failed-old
@@ -118,7 +117,7 @@ groups:
           runbook_id: pg-desk/issue-unflagged-members
           sleep_class: staleness
       - alert: pg-desk-issue-orphan-read-lag
-        expr: '(((max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
+        expr: '(((max by (backend) (pg_desk_oldest_orphan_read_age_seconds) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) or (vector(0) and on() absent(pg_desk_liveness == 1))) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-issue-orphan-read-lag
@@ -130,7 +129,7 @@ groups:
           runbook_id: pg-desk/issue-orphan-read-lag
           sleep_class: staleness
       - alert: pg-desk-focus-pending-beads-age
-        expr: '((max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
+        expr: '((max(pg_desk_focus_oldest_pending_bead_age_seconds{reason="unminted"}) and on() (pg_desk_pr_lane_mode{mode="apply"} == 1) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) and on() (min_over_time((sum(sum_over_time(up{job="prometheus"}[5m])) or vector(0))[30m:1m]) >= 8)) > 1800'
         for: 10m
         labels:
           rule_uid: pg-desk-focus-pending-beads-age
@@ -220,7 +219,7 @@ groups:
           runbook_id: pg-desk/focus-rank-degraded
           sleep_class: persistent
       - alert: pg-desk-focus-consumer-lag
-        expr: '((max(pg_desk_consumer_lag{type="issue",consumer="pg-router"}) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 500'
+        expr: '((max(pg_desk_consumer_lag{type="issue",consumer="pg-router"}) unless on() (sum(increase(pg_router_requirement_blocked_seconds_total{role="issue-decider"}[30m])) > 0)) and on() (sum_over_time(up{job="prometheus"}[1h]) >= 60)) > 500'
         for: 30m
         keep_firing_for: 15m
         labels:
@@ -233,7 +232,7 @@ groups:
           runbook_id: pg-desk/focus-consumer-lag
           sleep_class: staleness
       - alert: pg-desk-pr-annotation-consumer-lag
-        expr: '(max(pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane"}) unless on() (max_over_time(pg_router_producer_load_backoff[10m]) > 0) unless on() (pg_router_resource_level{resource="router"} == 1)) > 50'
+        expr: '(max(pg_desk_consumer_lag{type="pr",consumer="annotations:pr-lane"}) unless on() (pg_router_resource_level{resource="router"} == 1)) > 50'
         for: 30m
         keep_firing_for: 15m
         labels:
@@ -242,7 +241,7 @@ groups:
         annotations:
           title: "pg-desk pr annotation feed is lagging"
           summary: "The pr annotation feed (consumer annotations:pr-lane) is over 50 changes behind"
-          description: "pg_desk_consumer_lag for type pr and consumer annotations:pr-lane (highest pr change sequence minus the consumer cursor) has exceeded 50 for over 30 minutes, so annotation changes (hide, unhide, wip, annotate, suppress, feedback, force-review) are not reaching the pr-change role: the desk-pr-annotations query is failing or never runs. An empty poll is a success to the router source alerts, so this lag is the only signal of a stuck feed. The verb advances its cursor past the rows it scanned, so a feed that runs keeps the lag near 0 even when most pr rows are hydrations. The 50 threshold is provisional. Suppressed while a pg-router router pause is active (the query does not run then, so lag grows on purpose), and while a pg-router host-load backoff was set in the last 10 minutes (the poll was skipped)."
+          description: "pg_desk_consumer_lag for type pr and consumer annotations:pr-lane (highest pr change sequence minus the consumer cursor) has exceeded 50 for over 30 minutes, so annotation changes (hide, unhide, wip, annotate, suppress, feedback, force-review) are not reaching the pr-change role: the desk-pr-annotations query is failing or never runs. An empty poll is a success to the router source alerts, so this lag is the only signal of a stuck feed. The verb advances its cursor past the rows it scanned, so a feed that runs keeps the lag near 0 even when most pr rows are hydrations. The 50 threshold is provisional. Suppressed while a pg-router router pause is active (the query does not run then, so lag grows on purpose)."
           runbook_id: pg-desk/pr-annotation-consumer-lag
           sleep_class: persistent
       - alert: pg-desk-pr-never-hydrated

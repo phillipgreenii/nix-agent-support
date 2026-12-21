@@ -161,10 +161,6 @@ type Source struct {
 	// Deadline is the per-pull timeout parsed from the query's deadline key,
 	// DefaultDeadline when unset (the level-source runtime enforces it).
 	Deadline time.Duration
-	// LoadBackoffExempt marks a cheap source the producer load backoff must not
-	// silence: it is still polled on its own cadence on a tick the host-load gate
-	// skips for every other source. Default false.
-	LoadBackoffExempt bool
 	// LatencyCritical marks a cheap source that polls in a concurrent pass of its
 	// own (INV-LVL-7) instead of the serial ordinary pass, so a slow ordinary
 	// source never delays its period. It applies to a period-triggered, non-level
@@ -216,17 +212,6 @@ func (s SourceSet) WithoutOwnPass() SourceSet {
 	var out SourceSet
 	for _, src := range s {
 		if !src.OwnPass() {
-			out = append(out, src)
-		}
-	}
-	return out
-}
-
-// LoadBackoffExempt returns the sources marked LoadBackoffExempt, in order.
-func (s SourceSet) LoadBackoffExempt() SourceSet {
-	var out SourceSet
-	for _, src := range s {
-		if src.LoadBackoffExempt {
 			out = append(out, src)
 		}
 	}

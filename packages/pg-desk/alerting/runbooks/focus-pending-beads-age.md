@@ -2,7 +2,7 @@
 
 ## What it means
 
-The oldest focus row that is selected, live and has no bead (`reason=unminted`) has waited over 1800 seconds for 10 minutes while the PR lane is in apply mode (`pg-desk-focus-pending-beads-age`, warning). The decider role that mints focus beads is unbound, still in plan mode, or failing. A producer load backoff in the last 10 minutes exempts the rule: no poll ran, so no change event reached the decider.
+The oldest focus row that is selected, live and has no bead (`reason=unminted`) has waited over 1800 seconds for 10 minutes while the PR lane is in apply mode (`pg-desk-focus-pending-beads-age`, warning). The decider role that mints focus beads is unbound, still in plan mode, or failing. A held `issue-decider` level requirement in the last 30 minutes exempts the rule: no poll ran, so no change event reached the decider.
 
 ## Where to check
 

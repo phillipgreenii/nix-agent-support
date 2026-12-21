@@ -52,7 +52,7 @@ be written; 2 on a usage error.
 | Section     | Reads                                                                                                                                                                                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `core`      | `launchctl list com.phillipg.pg-router-daemon`, `ps`, `lsof` for the listening ports `9820` (metrics) and `4317` (OTLP), mtime, size and newest timestamp of `events.jsonl`, `queue.jsonl` and `launchd-stderr.log` in the state directory, WARN and ERROR counts grouped by message |
-| `host`      | load1 against the producer backoff threshold (default 50, `DefaultLoadBackoffThreshold` in `internal/config/config.go`; the daemon skips ticks at `internal/daemon/daemon.go:1257`), disk free, count of `producer tick skipped` lines                                               |
+| `host`      | load1 (informational only; there is no load gate), disk free                                                                                                                                                                                                                         |
 | `listeners` | `pg_router_listener_pending{role}` and `pg_router_listener_oldest_pending_age_seconds{role}`, now and as a 24h `max_over_time`, from Prometheus. It never reads `pg_router_queue_depth` (see "Reading backlog in a health review" below)                                             |
 | `ccpool`    | each registered pool's state directory, `ccpool list` and its `needs_input` sessions, the `ccpool_pool_capacity` gauge (the `pool-capacity.prom` writer is retired), counts of launch errors in the handler and router stderr logs                                                   |
 | `beads`     | open P0 and P1 beads, open `human` beads matching `pg-router`, `ccpool` or `escalat`, open `escalated` beads naming `pg-router-probe` (probe alerts) with a count                                                                                                                    |
@@ -473,20 +473,11 @@ configured via env (use `config.toml`). See `internal/config` for the full set.
 - `PG_ROUTER_BEADS_PREFIX` — expected bead prefix, asserted at precheck (default unset: the
   assertion is skipped; set it to enforce a prefix)
 - `PG_ROUTER_CONFIG` — explicit `config.toml` path (default `<RepoRoot>/.pg-router/config.toml`)
-- `PG_ROUTER_LOAD_BACKOFF_THRESHOLD` — host 1-minute load average above which the long-running
-  producer tick skips polling sources (it still dispatches, expires and publishes; skipped sources
-  stay due and are polled by the first tick at or below the threshold). 0 or less disables; an
-  unreadable load never backs off (default 50). The Nix module option
-  `phillipgreenii.programs.pg-router.daemon.loadBackoffThreshold` (number, default 50) sets this
-  for the daemon only; a hand-run `pg-router run` and the `periodicDrain` oneshot keep 50
-  A skipped tick sets the gauge `pg_router_producer_load_backoff` to 1 and counts on
-  `pg_router_producer_ticks_skipped_total`; the `pg-router-producer-load-backoff` alert fires only
-  for a sustained backoff (a skipped-tick average above 0.7 over 2h). A `[[query]]` with
-  `load_backoff_exempt = true` (for a cheap read-only poll) is still polled on a skipped tick.
-  A `[[query]]` with `latency_critical = true` (a cheap, period-triggered, non-level poll) is
-  polled concurrently in a pass of its own, never in the serial pass of the ordinary sources, so a
-  slow ordinary source cannot delay its period; the load backoff still applies to it unless it is
-  also `load_backoff_exempt`.
+- There is no host-load gate: the producer tick never skips polling for host load (the former
+  threshold variable, module option, gauges and alert were removed; a source is held only by its
+  consuming role's level requirement). A `[[query]]` with `latency_critical = true` (a cheap,
+  period-triggered, non-level poll) is polled concurrently in a pass of its own, never in the
+  serial pass of the ordinary sources, so a slow ordinary source cannot delay its period.
 - `PG_ROUTER_BUDGET_TOKENS` — per-worker token budget; 0 = unlimited (default 0)
 - `PG_ROUTER_BUDGET_COST` — per-worker cost budget in cents; 0 = unlimited (default 0)
 - `PG_ROUTER_BUDGET_TIME` — per-worker wall-clock budget in seconds (default 1500)
