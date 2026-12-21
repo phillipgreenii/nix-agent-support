@@ -251,6 +251,14 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
 			res.Rows[i].Notes += " " + assumeFullPathNote
 		}
+		if homePathAskSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
+			res.Rows[i].Notes += " " + homePathAskNote
+		}
+		if homePathReliefApproveSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
+			res.Rows[i].Notes += " " + homePathReliefNote
+		}
 		if s, ok := commitStateSuperseded[res.Rows[i].Case]; ok {
 			res.Rows[i].ExpectedVerdict = s.verdict
 			res.Rows[i].Notes += " " + s.note
@@ -1256,6 +1264,83 @@ var unvettedHostRejectSuperseded = map[string]bool{
 }
 
 const unvettedHostRejectNote = "Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
+
+// homePathAskSuperseded names the 54 legacy rows that assign HOME or PATH
+// (replacement, dynamic or unresolvable value) whose old reject is superseded:
+// the legacy rule classed HOME and PATH as ask variables and the reject was
+// only the bypass/dontAsk hardening of that ask. The engine abstains, which is
+// the unsure-but-not-known-unsafe outcome. None of these rows may approve.
+var homePathAskSuperseded = map[string]bool{
+	"legacy_anti_bypass_replacement_beside_safe_preserve":                                                             true,
+	"legacy_chained_ask_vars":                                                                                         true,
+	"legacy_compound_home_replacement":                                                                                true,
+	"legacy_compound_replacement_dynamic":                                                                             true,
+	"legacy_export_home":                                                                                              true,
+	"legacy_home_replaced_with_no_hermetic_marker_still_asks":                                                         true,
+	"legacy_home_temp_dir_binding_revoked_by_later_reassignment_still_asks":                                           true,
+	"legacy_home_temp_dir_var_assigned_to_ordinary_literal_still_asks":                                                true,
+	"legacy_home_temp_dir_var_from_mktemp_without_d_still_asks":                                                       true,
+	"legacy_home_t_with_no_earlier_assignment_still_asks":                                                             true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_HomeDefaultReject_row0":                           true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_HomeDefaultReject_row1":                           true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row0":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row1":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row2":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row3":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row4":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row0":                          true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row1":                          true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row2":                          true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row5":                          true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row6":                          true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row0":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row1":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row2":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row3":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row4":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row5":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row7":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row8":                        true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandSubstitutionBoundVar_StillAsk_row0":              true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects_row0": true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects_row1": true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row0":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row1":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row2":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row3":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row4":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row5":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row6":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row7":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row8":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row9":                         true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row0":            true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row1":            true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row2":            true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row3":            true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row4":            true,
+	"legacy_leading_home":                                      true,
+	"legacy_preserve_form_nix_build_component":                 true,
+	"legacy_preserve_form_unclassifiable_component_export":     true,
+	"legacy_replacement_dynamic_curl_pipe_sh":                  true,
+	"legacy_replacement_env_i_home":                            true,
+	"legacy_replacement_standalone_now_rule_visible_pg2_mtnmb": true,
+}
+
+// homePathReliefApproveSuperseded names the 4 legacy rows whose old
+// not-approve is superseded: each is a value-relief form (preserve-caller PATH,
+// hermetic env -i replacement, HOME=$(mktemp -d)) beside a command the legacy
+// chain approved on its own merits.
+var homePathReliefApproveSuperseded = map[string]bool{
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand_row0":   true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand_row2":   true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_TransparentBesideCommand_row0": true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_TransparentBesideCommand_row0":            true,
+}
+
+const homePathAskNote = "Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
+
+const homePathReliefNote = "Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-09-08): \"Port the value-relief logic now\" (preserve-caller value, hermetic env -i replacement, HOME=$(mktemp -d)); the old test asserts NoOpinion (TestEnvVars_*_TransparentBesideCommand: transparent, must not pre-empt later rules) and the legacy chain then judged the command on its own merits and approved it. The row grades approve (legacy chain parity)."
 
 // commitStateSuperseded names the legacy primarycommit rows (final case names)
 // whose mechanically extracted verdict is superseded, with the verdict and the

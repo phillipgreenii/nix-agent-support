@@ -169,3 +169,27 @@ func TestGhStackAssumeSuperseded(t *testing.T) {
 		}
 	}
 }
+
+func TestHomePathAssignmentSuperseded(t *testing.T) {
+	if len(homePathAskSuperseded) != 54 {
+		t.Fatalf("ask set has %d rows, want 54", len(homePathAskSuperseded))
+	}
+	if len(homePathReliefApproveSuperseded) != 4 {
+		t.Fatalf("relief set has %d rows, want 4", len(homePathReliefApproveSuperseded))
+	}
+	for c := range homePathReliefApproveSuperseded {
+		if homePathAskSuperseded[c] {
+			t.Errorf("row %q is in both the ask and the relief set", c)
+		}
+	}
+	for _, want := range []string{"R5", "2026-09-25", "2026-11-26", "envVarAsk", "must never approve"} {
+		if !strings.Contains(homePathAskNote, want) {
+			t.Errorf("ask note must cite %q", want)
+		}
+	}
+	for _, want := range []string{"2026-09-08", "Port the value-relief logic now", "NoOpinion"} {
+		if !strings.Contains(homePathReliefNote, want) {
+			t.Errorf("relief note must cite %q", want)
+		}
+	}
+}

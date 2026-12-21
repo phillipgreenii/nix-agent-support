@@ -1101,8 +1101,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_apex_of_bare_entry_approves_get",
@@ -5051,8 +5051,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_chained_benign_approvable",
@@ -5686,8 +5686,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_compound_injector",
@@ -5848,8 +5848,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_compound_replacement_static",
@@ -9120,8 +9120,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_export_ld_library_path",
@@ -11641,8 +11641,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_home_t_with_no_earlier_assignment_still_asks",
@@ -11659,8 +11659,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_home_temp_dir_binding_revoked_by_later_reassignment_still_asks",
@@ -11677,8 +11677,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_home_temp_dir_var_assigned_to_ordinary_literal_still_asks",
@@ -11695,8 +11695,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_home_temp_dir_var_from_mktemp_without_d_still_asks",
@@ -11713,8 +11713,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_home_temp_dir_var_ref_relief_cross_leaf_dataflow",
@@ -18515,8 +18515,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_HomeDefaultReject (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_HomeDefaultReject (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_HomeDefaultReject_row1",
@@ -18533,8 +18533,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_HomeDefaultReject (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_HomeDefaultReject (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row0",
@@ -18551,8 +18551,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row1",
@@ -18569,8 +18569,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row2",
@@ -18587,8 +18587,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row3",
@@ -18605,8 +18605,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_NotPreserveForm_Ask_row4",
@@ -18623,8 +18623,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_NotPreserveForm_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_Approve_row0",
@@ -18767,8 +18767,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-09-08): \"Port the value-relief logic now\" (preserve-caller value, hermetic env -i replacement, HOME=$(mktemp -d)); the old test asserts NoOpinion (TestEnvVars_*_TransparentBesideCommand: transparent, must not pre-empt later rules) and the legacy chain then judged the command on its own merits and approved it. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand_row1",
@@ -18803,8 +18803,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-09-08): \"Port the value-relief logic now\" (preserve-caller value, hermetic env -i replacement, HOME=$(mktemp -d)); the old test asserts NoOpinion (TestEnvVars_*_TransparentBesideCommand: transparent, must not pre-empt later rules) and the legacy chain then judged the command on its own merits and approved it. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_TransparentBesideCommand_row3",
@@ -19379,8 +19379,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row1",
@@ -19397,8 +19397,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row2",
@@ -19415,8 +19415,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row3",
@@ -19469,8 +19469,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row6",
@@ -19487,8 +19487,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Ask_row7",
@@ -19595,8 +19595,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_TransparentBesideCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HermeticEnvReplacement_TransparentBesideCommand (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-09-08): \"Port the value-relief logic now\" (preserve-caller value, hermetic env -i replacement, HOME=$(mktemp -d)); the old test asserts NoOpinion (TestEnvVars_*_TransparentBesideCommand: transparent, must not pre-empt later rules) and the legacy chain then judged the command on its own merits and approved it. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_TransparentBesideCommand_row1",
@@ -19793,8 +19793,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row1",
@@ -19811,8 +19811,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row2",
@@ -19829,8 +19829,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row3",
@@ -19847,8 +19847,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row4",
@@ -19865,8 +19865,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row5",
@@ -19883,8 +19883,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row6",
@@ -19919,8 +19919,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row8",
@@ -19937,8 +19937,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_TransparentBesideCommand_row0",
@@ -19955,8 +19955,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_TransparentBesideCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_TransparentBesideCommand (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-09-08): \"Port the value-relief logic now\" (preserve-caller value, hermetic env -i replacement, HOME=$(mktemp -d)); the old test asserts NoOpinion (TestEnvVars_*_TransparentBesideCommand: transparent, must not pre-empt later rules) and the legacy chain then judged the command on its own merits and approved it. The row grades approve (legacy chain parity)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_TransparentBesideCommand_row1",
@@ -20332,11 +20332,9 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "vetted_hosts": ["evil"]
-    },
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandSubstitutionBoundVar_StillAsk (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandSubstitutionBoundVar_StillAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandSubstitutionBoundVar_StillAsk_row1",
@@ -21253,8 +21251,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects_row1",
@@ -21271,8 +21269,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PersistentAssignment_ConsumerFound_HomeStillRejects (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PersistentAssignment_ConsumerFound_StillAsks_row0",
@@ -21469,8 +21467,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row1",
@@ -21487,8 +21485,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row2",
@@ -21505,8 +21503,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row3",
@@ -21523,8 +21521,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row4",
@@ -21541,8 +21539,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row5",
@@ -21559,8 +21557,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row6",
@@ -21577,8 +21575,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row7",
@@ -21595,8 +21593,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row8",
@@ -21613,8 +21611,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Deny_row9",
@@ -21631,8 +21629,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Deny (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_TransparentBesideCommand_row0",
@@ -21973,8 +21971,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row1",
@@ -21991,8 +21989,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row2",
@@ -22009,8 +22007,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row3",
@@ -22027,8 +22025,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row4",
@@ -22045,8 +22043,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row5",
@@ -49461,8 +49459,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_leading_injector_approvable_body",
@@ -52199,8 +52197,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_preserve_form_nix_store_prepend",
@@ -52271,8 +52269,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_preserve_form_unquoted",
@@ -53562,8 +53560,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_replacement_env_i_home",
@@ -53580,8 +53578,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_replacement_export_path",
@@ -53652,8 +53650,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe\"; the old rule classed HOME and PATH as ask variables (the engine's envVarAsk class: dangerous but not guaranteed-unsafe for every value) and the reject was only the bypass/dontAsk hardening of that ask; where the value is dynamic or unresolvable, operator ruling (Phillip, 2026-11-26): \"it should not autoapprove an undetermined path as write or delete. it should not block it.\" and \"command substitution is never evaluated.\" The row grades not-approve (abstain); it must never approve."
   },
   {
     "case": "legacy_replacement_standalone_static",

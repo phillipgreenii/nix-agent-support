@@ -238,3 +238,52 @@ func TestLegacyRowsRunInsideARepositoryOnlyWhereTheOldTestDid(t *testing.T) {
 		t.Fatalf("expected rows of all three kinds, got gitdir=%d gitmeta=%d canonMain=%d", gitdirRows, gitMetaRows, stubRows)
 	}
 }
+
+// TestHomePathAssignmentRowsAgreeWithEngine is the negative control for the
+// HOME/PATH assignment disposition: every superseded row agrees with the engine,
+// so none of the 54 ask rows (expected not-approve) is approved, and the 4
+// value-relief rows are approved.
+func TestHomePathAssignmentRowsAgreeWithEngine(t *testing.T) {
+	res, err := Run(repoRoot)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	byCase := map[string]goldencorpus.Row{}
+	for _, r := range res.Rows {
+		byCase[r.Case] = r
+	}
+	for c := range homePathAskSuperseded {
+		r, ok := byCase[c]
+		if !ok {
+			t.Errorf("ask row %q is not extracted", c)
+			continue
+		}
+		if r.ExpectedVerdict != goldencorpus.NotApprove || !strings.Contains(r.Notes, homePathAskNote) {
+			t.Errorf("ask row %q: verdict %q, note present %v", c, r.ExpectedVerdict, strings.Contains(r.Notes, homePathAskNote))
+		}
+	}
+	for c := range homePathReliefApproveSuperseded {
+		r, ok := byCase[c]
+		if !ok {
+			t.Errorf("relief row %q is not extracted", c)
+			continue
+		}
+		if r.ExpectedVerdict != goldencorpus.Approve || !strings.Contains(r.Notes, homePathReliefNote) {
+			t.Errorf("relief row %q: verdict %q", c, r.ExpectedVerdict)
+		}
+	}
+	cmp, err := CompareAgainstNewEngine(res.Rows)
+	if err != nil {
+		t.Fatalf("CompareAgainstNewEngine: %v", err)
+	}
+	for _, d := range cmp.Disagreements {
+		// A stricter engine verdict (reject where not-approve is expected) is
+		// still a not-approve: only an approve of an ask row is a failure.
+		if homePathAskSuperseded[d.Case] && d.NewVerdict != goldencorpus.Approve {
+			continue
+		}
+		if homePathAskSuperseded[d.Case] || homePathReliefApproveSuperseded[d.Case] {
+			t.Errorf("row %q still disagrees: legacy %s, engine %s (%s)", d.Case, d.OldVerdict, d.NewVerdict, d.NewReason)
+		}
+	}
+}
