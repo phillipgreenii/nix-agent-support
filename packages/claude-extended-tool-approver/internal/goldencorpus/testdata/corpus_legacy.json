@@ -13,9 +13,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["127.0.0.1"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_127_0_0_1_https",
@@ -31,9 +33,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["127.0.0.1"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_1_file_asks",
@@ -85,9 +89,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_1_still_approved",
@@ -103,9 +109,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_dev_null_approved",
@@ -121,9 +129,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_dev_null_spaced_approved",
@@ -139,9 +149,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_dev_null_still_approved",
@@ -157,9 +169,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_fd_close_approved",
@@ -175,9 +189,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_fd_dup_approved",
@@ -193,9 +209,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_2_file_asks",
@@ -321,8 +339,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_JobPollPidSourceShape (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_JobPollPidSourceShape (legacy RuleChain-era table test). Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
   },
   {
     "case": "legacy_a_dynamic_non_literal_pgrep_pattern_stays_rejected",
@@ -430,8 +448,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PostRecursionAskFallback (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PostRecursionAskFallback (legacy RuleChain-era table test). Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
   },
   {
     "case": "legacy_acceptedits_commit_on_primary_does_not_auto_approve_bash",
@@ -521,9 +539,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_an_unrecognised_sink_fails_closed",
@@ -1098,9 +1118,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["example.org"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_apex_of_dotted_entry_not_approved",
@@ -1315,9 +1337,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_asking_body_also_falls_to_the_fallback",
@@ -1914,9 +1938,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ExecPrefixAndEnvAssignment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ExecPrefixAndEnvAssignment (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_bare_git_command_not_blocked",
@@ -2113,9 +2139,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SudoNotConfiguredStillAsks (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SudoNotConfiguredStillAsks (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_bare_var",
@@ -3068,9 +3096,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_braced_var",
@@ -5591,9 +5621,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_compound_benign_name_rm_value",
@@ -6231,9 +6263,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_current_branch_error",
@@ -6339,9 +6373,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.internal.example"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_dd",
@@ -6448,9 +6484,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["deep.sub.localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_default_alias_to_a_push_with_an_unresolved_c_asks",
@@ -7013,9 +7051,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_dest_is_read_only",
@@ -7085,9 +7125,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_dev_null_plus_fd_dup_unaffected",
@@ -7410,9 +7452,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_disallowed_user_via_glued_ouser_rejected",
@@ -7428,9 +7472,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_disallowed_user_via_l_rejected",
@@ -7446,9 +7492,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_disallowed_user_via_o_user_rejected",
@@ -7464,9 +7512,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_doas",
@@ -8784,9 +8834,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ExecPrefixAndEnvAssignment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ExecPrefixAndEnvAssignment (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_escape_single_value",
@@ -8820,9 +8872,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_exec_a_hook_script",
@@ -8893,9 +8947,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_export_bash_env",
@@ -9326,9 +9382,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_filter_with_a_non_writing_flag",
@@ -9344,9 +9402,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_filter_with_a_writing_flag",
@@ -9490,9 +9550,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_flag_missing_its_value",
@@ -9634,9 +9696,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_gh_issue_create_t_b_prose",
@@ -10973,9 +11037,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.internal.example"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_granted_post_approves",
@@ -10991,9 +11057,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.internal.example"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_grep_a_hook_file",
@@ -11251,9 +11319,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_guest_exec_demoted_by_a_dangerous_inline_flag_on_the_trailing_command",
@@ -11305,9 +11375,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QmGuestExecRecursion (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QmGuestExecRecursion (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_guest_exec_of_a_readonly_command_with_subcommand_approved",
@@ -11323,9 +11395,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QmGuestExecRecursion (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QmGuestExecRecursion (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_guest_exec_of_a_subcommand_not_on_the_allowlist_asks",
@@ -11775,9 +11849,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_insert_on_project_db",
@@ -11994,9 +12070,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil.example"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_ArithmeticMaskedEnvValue (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_ArithmeticMaskedEnvValue (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_engine_engine_integration_test_TestIntegration_ArithmeticMaskedEnvValue_row3",
@@ -12066,9 +12144,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil.example"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_ArithmeticMaskedEnvValue (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_ArithmeticMaskedEnvValue (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_engine_engine_integration_test_TestIntegration_ArithmeticMaskedEnvValue_row7",
@@ -18090,9 +18170,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row1",
@@ -18108,9 +18190,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row2",
@@ -18126,9 +18210,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row3",
@@ -18144,9 +18230,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row4",
@@ -18162,9 +18250,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row5",
@@ -18180,9 +18270,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.github.com"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ReadOnly_WithFlags_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_RequestAbbrev_NotRecognised_Approve_row0",
@@ -20214,9 +20306,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandSubstitutionBoundVar_StillAsk (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandSubstitutionBoundVar_StillAsk (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandSubstitutionBoundVar_StillAsk_row1",
@@ -22303,8 +22397,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_UnknownExpression_Ask_row1",
@@ -22339,8 +22433,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test). Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_UnknownExpression_Ask_row3",
@@ -22356,9 +22450,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_UnknownExpression_Ask (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_internal_rules_gh_gh_test_TestGH_ApiGraphQLCreatePullRequest_Pinned_row0",
@@ -48611,9 +48707,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_is_not_a_pipe",
@@ -48792,9 +48890,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_journalctl_read_only_approved",
@@ -48810,9 +48910,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_journalctl_rotate_exact_token_demoted",
@@ -49476,9 +49578,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_leading_value_mixed_approvable_and_not",
@@ -49605,9 +49709,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_localhost_https",
@@ -49623,9 +49729,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_Localhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_localhost_write_still_abstains",
@@ -50003,9 +50111,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_mount_all",
@@ -51233,9 +51343,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SubstitutionInRemoteCommand (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_partial_label_near_match_not_approved",
@@ -51269,9 +51381,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_password_auth_via_glued_o_rejected",
@@ -51287,9 +51401,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_paste_at_argument_position_now_approves_via_recursion_pg2_iuapn",
@@ -51399,9 +51515,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["phillipg.localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_pipe_inside_a_format_template",
@@ -51417,9 +51535,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_pipe_to_a_filtering_sink_is_not",
@@ -52232,9 +52352,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_ps_p_consuming_a_bare_pgrep_head_1_substitution_now_approves",
@@ -52268,9 +52390,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_push_head_to_explicit_ref",
@@ -52322,9 +52446,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_pvesh_get_with_limit",
@@ -52340,9 +52466,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_pvesh_usage",
@@ -52358,9 +52486,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_qm_config",
@@ -52376,9 +52506,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_qm_list",
@@ -52394,9 +52526,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_qm_not_in_readonlycommands_still_asks",
@@ -52466,9 +52600,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_and_and",
@@ -52484,9 +52620,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_arrow_in_docker_format",
@@ -52502,9 +52640,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_double_gt_is_grep_s_pattern",
@@ -52520,9 +52660,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_expansion_operand",
@@ -52556,9 +52698,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_gt_does_not_hide_a_dangerous_flag",
@@ -52592,9 +52736,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedRedirectionCharIsNotARedirection (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_heredoc_into_a_non_allowlisted_reader_still_floors_as_an_argument",
@@ -52646,9 +52792,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionSurvivesQuoteAwareSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionSurvivesQuoteAwareSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_pipe_2_dev_null",
@@ -52664,9 +52812,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionSurvivesQuoteAwareSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionSurvivesQuoteAwareSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_pipe_file",
@@ -52718,9 +52868,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_pipe_in_single_quotes",
@@ -52736,9 +52888,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_semicolon",
@@ -52754,9 +52908,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_quoted_then_real_redirect_asks",
@@ -53026,9 +53182,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_readonly_ssh_approved",
@@ -53044,9 +53202,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_readonly_subcommand_approved",
@@ -53062,9 +53222,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_real_and_and_to_non_allowlisted",
@@ -53116,9 +53278,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_QuotedSeparatorDoesNotSplit (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_real_pipe_to_non_allowlisted",
@@ -53243,9 +53407,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["evil.example"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/verdict_provenance_test.go:TestADR0044_EnvValueAskCohortIsSplitByProvenance (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/verdict_provenance_test.go:TestADR0044_EnvValueAskCohortIsSplitByProvenance (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_refusal_half_safe_commands_declined_the_write",
@@ -54089,9 +54255,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_schemeless_localhost_metrics_with_max_time",
@@ -54107,9 +54275,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_CurlLoopbackReuse (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_scp_download_approved",
@@ -54380,9 +54550,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_DangerousInlineFlags (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_sed_without_i_streams_to_stdout",
@@ -54507,9 +54679,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_seq_at_argument_position_relieved_to_abstain",
@@ -54543,9 +54717,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["service.localhost"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_DotLocalhost_Approve (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_sfltool_dumpbtm",
@@ -54741,9 +54917,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SsacliShowAnywhere (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SsacliShowAnywhere (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_show_at_a_shallow_position",
@@ -54759,9 +54937,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SsacliShowAnywhere (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_SsacliShowAnywhere (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_show_labels_long",
@@ -55302,9 +55482,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_stderr_redirect",
@@ -55338,9 +55520,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_stdin_from_git_is_a_read",
@@ -55411,9 +55595,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_RedirectionClassification (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_stdout_to_dev_null_captures_nothing",
@@ -55538,9 +55724,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["cdn.example.org"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_subdomain_of_dotted_entry_approves_get",
@@ -55556,9 +55744,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["api.internal.example"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_ConfiguredDomainSuffixes (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_substitution_on_a_later_stage",
@@ -55916,9 +56106,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_synopkg_list",
@@ -55934,9 +56126,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_systemctl_cat",
@@ -55952,9 +56146,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_systemctl_disable_still_asks",
@@ -56006,9 +56202,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_systemctl_mask_still_asks",
@@ -56096,9 +56294,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_systemctl_stop_still_asks",
@@ -56261,9 +56461,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_tc_support_deploy_still_asks",
@@ -56297,9 +56499,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_tc_support_status",
@@ -56315,9 +56519,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_tee_asks",
@@ -56533,9 +56739,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_timeout_wraps_dd",
@@ -56663,9 +56871,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_PipelineSinkIsAnAllowlist (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_two_token_flag_glued_supplies_the_first_value",
@@ -57476,9 +57686,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_vault_operator_raft_remove_peer_still_asks",
@@ -57512,9 +57724,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_vault_status",
@@ -57530,9 +57744,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_ReadonlyVerbFamilies (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_vault_write_still_asks",

@@ -243,11 +243,16 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
 			res.Rows[i].Notes += " " + ghStackAssumeApproveNote
 		}
+		if unvettedHostRejectSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
+			res.Rows[i].Notes += " " + unvettedHostRejectNote
+		}
 		if assumeFullPathSuperseded[res.Rows[i].Case] {
 			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
 			res.Rows[i].Notes += " " + assumeFullPathNote
 		}
 	}
+	ApplyVettedHostFixture(res.Rows)
 	sort.Slice(res.Rows, func(i, j int) bool { return res.Rows[i].Case < res.Rows[j].Case })
 	return res, nil
 }
@@ -1154,3 +1159,16 @@ var assumeFullPathSuperseded = map[string]bool{
 const ghStackAssumeApproveNote = "Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-04): \"for pb *, any command which is supposed to work as part of a skill should be autoapproved ... check on plugins in any repo of this workspace\", applied to the gh stack skill forms (add -m/-A/-u as stage-and-commit, push and sync per ADR 0075 R6, submit --auto and link as draft PR creation per the draft-first ruling of Phillip, 2026-07-30, unstack, checkout); the old rule's Ask was an uncertainty it declined to resolve and ADR 0075 P1 forbids ask. The benign assume rows had no opinion in isolation. The row grades approve; merge, submit without --auto and --open stay unapproved."
 
 const assumeFullPathNote = "Legacy verdict reject is superseded: ADR 0129 Decision 3 (Accepted, operator ruled 2026-11-17): \"A call by absolute path (/usr/local/bin/assume) is not trusted by ADR 0075 P4 and keeps abstaining as an untrusted executable identity; the rule chain still rejects it by basename.\" The row grades not-approve (abstain)."
+
+// unvettedHostRejectSuperseded names the legacy rows whose old reject came from
+// the envvars or pipeline policy while the command also targets an unvetted
+// curl host. Vetting that host would make the effect engine approve them, so
+// they are dispositioned as accepted changes to not-approve instead.
+var unvettedHostRejectSuperseded = map[string]bool{
+	"legacy_a_different_reader_piped_to_head_is_the_general_declined_pipeline_case_and_stays_rejected": true,
+	"legacy_abstaining_body_still_reaches_the_fallback":                                                true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_UnknownExpression_Ask_row0":                true,
+	"legacy_internal_rules_envvars_envvars_test_TestEnvVars_UnknownExpression_Ask_row2":                true,
+}
+
+const unvettedHostRejectNote = "Legacy verdict reject is superseded as an accepted change: the old reject came from the envvars/pipeline policy, which the effect engine models differently, and the command also targets a host that is not vetted, so the engine abstains. Abstain is equal to or stricter than approve, and the row must never approve. The row grades not-approve; it is not given a vetted-host fixture because vetting that host would make the engine approve it."

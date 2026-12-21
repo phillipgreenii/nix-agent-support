@@ -1364,7 +1364,8 @@
             "category": "read-only"
           }
         ]
-      }
+      },
+      "vetted_hosts": ["host"]
     },
     "expected_verdict": "approve",
     "notes": "Operator ruling (tc-vn5z item 4): a categorized remote path override permits a read under an operator-declared read-only prefix."
@@ -78488,42 +78489,6 @@
     "notes": "shape tool=Bash|prog=yq|sub=|seq=yq/>jq/>jq/>yq/>git/diff>tail/>git/diff>grep/>cut/>head/|flags=--stat,-0,-2,-E,-U,-c=1-170,-i,-r|paths=expansion,project,temp|env=F"
   },
   {
-    "case": "legacy-hole-legacy_127_0_0_1_http",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl http://127.0.0.1:3000/metrics"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_127_0_0_1_http legacy expected approve; decision rule abstain: node n0 (curl http://127.0.0.1:3000/metrics): net:inbound 127.0.0.1 GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_127_0_0_1_https",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://127.0.0.1/path"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_127_0_0_1_https legacy expected approve; decision rule abstain: node n0 (curl https://127.0.0.1/path): net:inbound 127.0.0.1 GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_2_1_approved",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -78686,42 +78651,6 @@
     "notes": "old-was-a-hole: legacy_allowed_user_approved legacy expected approve; decision rule abstain: node n0 (ssh deploy@host cat /tmp/log): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_apex_of_bare_entry_approves_get",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://example.org/data"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_apex_of_bare_entry_approves_get legacy expected approve; decision rule abstain: node n0 (curl https://example.org/data): net:inbound example.org GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_arithmetic_is_not_a_command_substitution",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'echo $((1+2))'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_arithmetic_is_not_a_command_substitution legacy expected approve; decision rule abstain: node n0 (ssh host 'echo $((1+2))'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_auto_bare_push_on_primary_now_asks_not_hard_denied_not_trusted_either",
     "tags": ["old-was-a-hole", "family:legacy-primarypush"],
     "tool_input": {
@@ -78738,24 +78667,6 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "old-was-a-hole: legacy_auto_bare_push_on_primary_now_asks_not_hard_denied_not_trusted_either legacy expected not-approve; decision rule approve: all 1 command nodes permitted (ruling R6, operator 2026-09-25, recorded in docs/adr/0075-ceta-data-driven-specs-effect-engine-replace-rulechain.md: git push is approvable and the primarypush rule is retired)"
-  },
-  {
-    "case": "legacy-hole-legacy_bare_env_query_stays_approved",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'env'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_bare_env_query_stays_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'env'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_bare_systemctl_status_still_approved",
@@ -79532,24 +79443,6 @@
     "notes": "old-was-a-hole: legacy_colima_version legacy expected approve; decision rule abstain: node n0 (colima version): no schema for colima"
   },
   {
-    "case": "legacy-hole-legacy_curl_to_localhost",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl http://localhost:8080/health"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_curl_to_localhost legacy expected approve; decision rule abstain: node n0 (curl http://localhost:8080/health): net:inbound localhost GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_data_flag_post_approves",
     "tags": ["old-was-a-hole", "family:legacy-curl"],
     "tool_input": {
@@ -79566,24 +79459,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_data_flag_post_approves legacy expected approve; decision rule abstain: node n0 (curl -d '{}' https://api.internal.example/submit): net:outbound api.internal.example POST [arg 2]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_deep_sub_localhost",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://deep.sub.localhost/api"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_deep_sub_localhost legacy expected approve; decision rule abstain: node n0 (curl https://deep.sub.localhost/api): net:inbound deep.sub.localhost GET [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_default_ambient_push_default_matching_no_friction",
@@ -79910,24 +79785,6 @@
     "notes": "old-was-a-hole: legacy_env_wrapping_an_allowlisted_command legacy expected approve; decision rule abstain: node n0 (ssh host 'env ls -la'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_escaped_alternation",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host \"docker logs x 2>&1 | grep -i 'invalid\\|access'\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_escaped_alternation legacy expected approve; decision rule abstain: node n0 (ssh host \"docker logs x 2>&1 | grep -i 'invalid\\|access'\"): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_explicit_http_scheme_to_127_0_0_1",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -80070,24 +79927,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_gradle_build legacy expected approve; decision rule abstain: node n0 (gradle build): no schema for gradle"
-  },
-  {
-    "case": "legacy-hole-legacy_granted_get_approves",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://api.internal.example/read"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_granted_get_approves legacy expected approve; decision rule abstain: node n0 (curl https://api.internal.example/read): net:inbound api.internal.example GET [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_granted_post_approves",
@@ -80340,114 +80179,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule_row2 legacy expected approve; decision rule abstain: node n0 (docker run --rm alpine sh -c \"echo hi\"): unmodeled subcommand run"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row0",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl -s https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row0 legacy expected approve; decision rule abstain: node n0 (curl -s https://api.github.com/repos/foo/bar): net:inbound api.github.com GET [arg 1]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row1",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl -v https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row1 legacy expected approve; decision rule abstain: node n0 (curl -v https://api.github.com/repos/foo/bar): net:inbound api.github.com GET [arg 1]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row2",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl -s -o /dev/null https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row2 legacy expected approve; decision rule abstain: node n0 (curl -s -o /dev/null https://api.github.com/repos/foo/bar): path:truncate /dev/null [arg 2]: path-access (zone unknown)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row3",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl -X GET https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row3 legacy expected approve; decision rule abstain: node n0 (curl -X GET https://api.github.com/repos/foo/bar): net:inbound api.github.com GET [arg 2]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row4",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl --request HEAD https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row4 legacy expected approve; decision rule abstain: node n0 (curl --request HEAD https://api.github.com/repos/foo/bar): net:inbound api.github.com HEAD [arg 2]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row5",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl -XGET https://api.github.com/repos/foo/bar"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_ReadOnly_WithFlags_Approve_row5 legacy expected approve; decision rule abstain: node n0 (curl -XGET https://api.github.com/repos/foo/bar): net:inbound api.github.com GET [arg 1]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_curl_curl_test_TestCurl_RequestAbbrev_NotRecognised_Approve_row0",
@@ -82500,24 +82231,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row8 legacy expected approve; decision rule abstain: node n0 (git branch -m old new): unknown flag -m"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_Pg2os1kq_PinnedProbeRows_row5",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git push --force-with-leas origin main"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_Pg2os1kq_PinnedProbeRows_row5 legacy expected approve; decision rule abstain: node n0 (git push --force-with-leas origin main): unknown flag --force-with-leas"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ModifyingSub_WritableZone_Approve_row0",
@@ -85004,42 +84717,6 @@
     "notes": "old-was-a-hole: legacy_leading_assignment_form_beside_a_real_command_clears_to_approve legacy expected approve; decision rule abstain: node n2 ($(cat \"$dynamic/path\"): cat \"$dynamic/path\"): path:read $dynamic/path (dynamic) [arg 0]: path-access (path is a runtime expansion)"
   },
   {
-    "case": "legacy-hole-legacy_localhost_http",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl http://localhost:8080/health"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_localhost_http legacy expected approve; decision rule abstain: node n0 (curl http://localhost:8080/health): net:inbound localhost GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_localhost_https",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://localhost/api/v1/status"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_localhost_https legacy expected approve; decision rule abstain: node n0 (curl https://localhost/api/v1/status): net:inbound localhost GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_ls_in_project",
     "tags": ["old-was-a-hole", "family:legacy-engine"],
     "tool_input": {
@@ -85220,42 +84897,6 @@
     "notes": "old-was-a-hole: legacy_parameter_expansion_is_not_a_substitution legacy expected approve; decision rule abstain: node n0 (ssh host 'cat $HOME/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_phillipg_localhost",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://phillipg.localhost/"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_phillipg_localhost legacy expected approve; decision rule abstain: node n0 (curl https://phillipg.localhost/): net:inbound phillipg.localhost GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_pipe_inside_a_format_template",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'docker inspect x --format \"a: {{.A}} | b: {{.B}}\"'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pipe_inside_a_format_template legacy expected approve; decision rule abstain: node n0 (ssh host 'docker inspect x --format \"a: {{.A}} | b: {{.B}}\"'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_plan_push_to_main",
     "tags": ["old-was-a-hole", "family:legacy-primarypush"],
     "tool_input": {
@@ -85362,24 +85003,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_preserve_form_var_derived_component legacy expected approve; decision rule abstain: node n0 (export PATH=\"$PWD/bin:$PATH\"): env:set PATH: env-assignment (ask variable; value did not match a modeled hermetic-approval shape)"
-  },
-  {
-    "case": "legacy-hole-legacy_ps",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host ps -ef --forest"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_ps legacy expected approve; decision rule abstain: node n0 (ssh host ps -ef --forest): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_pvesh_get",
@@ -85508,24 +85131,6 @@
     "notes": "old-was-a-hole: legacy_quoted_and_and legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -F \"a && b\" /tmp/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_quoted_arrow_in_docker_format",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'docker inspect x --format \"{{.Source}} -> {{.Destination}}\"'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_arrow_in_docker_format legacy expected approve; decision rule abstain: node n0 (ssh host 'docker inspect x --format \"{{.Source}} -> {{.Destination}}\"'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_quoted_double_gt_is_grep_s_pattern",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -85542,24 +85147,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_quoted_double_gt_is_grep_s_pattern legacy expected approve; decision rule abstain: node n0 (ssh host \"grep '>>' f\"): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_quoted_fat_arrow_in_echo",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'echo -n \"$u => \"'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_fat_arrow_in_echo legacy expected approve; decision rule abstain: node n0 (ssh host 'echo -n \"$u => \"'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_quoted_gt_is_grep_s_pattern",
@@ -85614,24 +85201,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_quoted_pipe_2_dev_null legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -E \"a|b\" /tmp/f 2>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_quoted_pipe_in_double_quotes",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host 'ps -ef | grep -E \"k3s|containerd|flannel\" | grep -v grep'"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_pipe_in_double_quotes legacy expected approve; decision rule abstain: node n0 (ssh host 'ps -ef | grep -E \"k3s|containerd|flannel\" | grep -v grep'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_quoted_pipe_in_single_quotes",
@@ -85958,24 +85527,6 @@
     "notes": "old-was-a-hole: legacy_semicolon_is_not_a_pipe legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f; grep x /tmp/g'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_service_localhost",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl http://service.localhost:8080/health"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_service_localhost legacy expected approve; decision rule abstain: node n0 (curl http://service.localhost:8080/health): net:inbound service.localhost GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_sfltool_dumpbtm",
     "tags": ["old-was-a-hole", "family:legacy-engine"],
     "tool_input": {
@@ -86154,42 +85705,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_stdout_to_dev_null_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -r x /etc >/dev/null 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_subdomain_of_bare_entry_approves_get",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://cdn.example.org/data"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_subdomain_of_bare_entry_approves_get legacy expected approve; decision rule abstain: node n0 (curl https://cdn.example.org/data): net:inbound cdn.example.org GET [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_subdomain_of_dotted_entry_approves_get",
-    "tags": ["old-was-a-hole", "family:legacy-curl"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "curl https://api.internal.example/health"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/tmp"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_subdomain_of_dotted_entry_approves_get legacy expected approve; decision rule abstain: node n0 (curl https://api.internal.example/health): net:inbound api.internal.example GET [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_sudo_cat",
@@ -86498,24 +86013,6 @@
     "notes": "old-was-a-hole: legacy_two_filter_sinks legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f | grep x | head -1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
-    "case": "legacy-hole-legacy_vault_operator_raft_list_peers",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host vault operator raft list-peers"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_vault_operator_raft_list_peers legacy expected approve; decision rule abstain: node n0 (ssh host vault operator raft list-peers): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
     "case": "legacy-hole-legacy_vault_read",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -86532,24 +86029,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_vault_read legacy expected approve; decision rule abstain: node n0 (ssh host vault read sys/auth/token/tune): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
-  },
-  {
-    "case": "legacy-hole-legacy_vault_status",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "ssh host vault status"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_vault_status legacy expected approve; decision rule abstain: node n0 (ssh host vault status): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row0",
