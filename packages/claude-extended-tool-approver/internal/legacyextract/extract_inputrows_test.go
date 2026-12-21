@@ -139,3 +139,14 @@ func TestDisagreementDisposition_GitPushURLAndAbbreviation(t *testing.T) {
 		t.Errorf("non-push git row took the push disposition: %s", why)
 	}
 }
+
+func TestGitMetaReadsSupersededToApprove(t *testing.T) {
+	if len(gitMetaReadsSuperseded) != 30 {
+		t.Fatalf("superseded set has %d rows, want 30", len(gitMetaReadsSuperseded))
+	}
+	for _, want := range []string{"reads MUST approve", "D11", "P1", "writes into .git/ still reject"} {
+		if !strings.Contains(gitMetaReadsNote, want) {
+			t.Errorf("note must cite %q: %s", want, gitMetaReadsNote)
+		}
+	}
+}

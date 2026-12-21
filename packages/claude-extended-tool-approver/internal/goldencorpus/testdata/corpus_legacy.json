@@ -285,8 +285,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_a_deny_listed_secret_pgrep_pidfile_operand_stays_rejected",
@@ -358,8 +358,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_a_flag_recursive",
@@ -1934,8 +1934,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_bare_git_describe_dirty_approves_via_the_git_rule",
@@ -4650,8 +4650,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_cat_a_real_secret_json_under_secrets",
@@ -4795,8 +4795,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_cat_linux_credentials_json",
@@ -5937,8 +5937,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_cp_from_gitmeta_is_a_copy_out",
@@ -5956,8 +5956,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_cp_is_not_in_the_skip_table",
@@ -7393,8 +7393,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_disallowed_user_rejected",
@@ -9943,8 +9943,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_git_describe_dirty_in_a_substitution_approves",
@@ -10558,8 +10558,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_gitignore_is_not_metadata",
@@ -10596,8 +10596,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_glob_no_path",
@@ -11011,8 +11011,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_grep_e_env_pattern_value_is_not_a_file",
@@ -11066,8 +11066,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_grep_file_quoted_glued_must_match_the_unquoted_spelling",
@@ -11085,8 +11085,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_grep_file_unquoted_glued_names_git",
@@ -11104,8 +11104,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_SkipGrepPatternGluedQuoteParity (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_grep_in_a_wellknownsecret_dir",
@@ -11397,8 +11397,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_head_ssh_config",
@@ -17694,10 +17694,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17715,10 +17712,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17736,10 +17730,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17757,10 +17748,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17778,10 +17766,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -17799,10 +17784,7 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {
-      "approved_commands": ["mytool"],
-      "blocked_commands": ["my-self-apply"]
-    },
+    "rules_config": {},
     "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
   },
@@ -38936,8 +38918,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_PipeSinkWithoutRootExpression (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_PipeSinkWithoutRootExpression (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_internal_rules_gitdir_gitdir_test_TestGitDir_PipeSinkWithoutRootExpression_row1",
@@ -38955,8 +38937,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_PipeSinkWithoutRootExpression (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_PipeSinkWithoutRootExpression (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_internal_rules_gitdir_tempfixture_test_TestTempFixture_ExtraTempRoot_CarvedOutLikePrivateTmp_row0",
@@ -43242,6 +43224,204 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OutputFlagBeforeResource_StillApprove (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row0",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router summary"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row0_1",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row1",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router summary --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row1_1",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router frobnicate"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row2",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router summary --since 2h --role x --outcome failed"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row2_1",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector pr show 1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row3",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router summary --backend pg-connector-router-pg-router"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row3_1",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector cache clear"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row4",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector --output json router summary"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row5",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router dispatches"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row6",
+    "tags": ["legacy", "legacy-pgconnector"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router dispatches --since 3d --role a --role b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_UngrantedIssueVerbs_Unclaimed_row0",
     "tags": ["legacy", "legacy-pgconnector"],
     "tool_input": {
@@ -44109,6 +44289,312 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/rcpreflight/rcpreflight_test.go:TestRcPreflight_Verify_Approve (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row0",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row1",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "/nix/store/abc-daily-post-calendar/bin/daily-post-calendar --calendar me@example.com"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row10",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --timeout 45"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row11",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row12",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar a --calendar b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row13",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar $CAL"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row14",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar $(whoami)"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row3",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com --self-email me@example.com --working-hours 09:00-17:00 --meeting-statuses accepted,tentative --max-meeting-hours 8 --out-pattern '^(pto|ooo)' --horizon-days 30 --timeout 45"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row4",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com --bogus x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row5",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com --bogus"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row6",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com --output /tmp/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row7",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar --calendar me@example.com extra"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row8",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar 2026-12-17"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row9",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "daily-post-calendar"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_hostactivity_test_TestSafecmds_HostActivityClassify_row7",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "host-activity serve"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostactivity_test.go:TestSafecmds_HostActivityClassify (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_hostactivity_test_TestSafecmds_HostActivityClassify_row8",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "host-activity"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostactivity_test.go:TestSafecmds_HostActivityClassify (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_safecmds_hostactivity_test_TestSafecmds_HostActivityClassify_row9",
+    "tags": ["legacy", "legacy-safecmds"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "host-activity classify"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/user/project"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostactivity_test.go:TestSafecmds_HostActivityClassify (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_HostScalars_row0",
@@ -49955,8 +50441,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_nested_string_preserve_approves",
@@ -50970,8 +51456,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_pipe_to_tee_asks",
@@ -52505,8 +52991,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_readlink_in_project",
@@ -53344,8 +53830,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Disposition (operator ruling, Phillip, 2026-11-26: \"it should not autoapprove an undetermined path as write or delete. it should not block it.\"): the path is a runtime expansion, so the engine abstains; expected not-approve."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_row_2_path_prune_walk",
@@ -53914,8 +54400,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_seek_present",
@@ -54654,8 +55140,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_static_in_project_write_still_approves",
@@ -54799,8 +55285,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_stderr_merge_is_still_read_only",
@@ -54872,8 +55358,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_stdin_from_substitution",
@@ -54945,8 +55431,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_strings_aws_credentials_abstains",
@@ -55940,8 +56426,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_textkey_single_value",
@@ -56122,8 +56608,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_traversal_into_gitmeta_still_declines_to_approve",
@@ -56467,8 +56953,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Disposition (design P3: no spec means never approve, abstain; whether an unknown program writes is unknown, so the git-dir write rejection cannot fire): expected not-approve."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_unknown_command_fails_safe_to_write_1",
@@ -56486,8 +56972,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Disposition (design P3: no spec means never approve, abstain; whether an unknown program writes is unknown, so the git-dir write rejection cannot fire): expected not-approve."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_unknown_flag",
@@ -56703,8 +57189,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_unresolved_expansion_operand",
@@ -57154,8 +57640,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
     "case": "legacy_webfetch",

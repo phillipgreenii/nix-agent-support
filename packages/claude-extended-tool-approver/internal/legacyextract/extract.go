@@ -234,6 +234,12 @@ func Run(repoRoot string) (*Result, error) {
 	}
 
 	res.Stats.UnconvertibleRows = res.Stats.Denominator - res.Stats.Extracted
+	for i := range res.Rows {
+		if gitMetaReadsSuperseded[res.Rows[i].Case] {
+			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
+			res.Rows[i].Notes += " " + gitMetaReadsNote
+		}
+	}
 	sort.Slice(res.Rows, func(i, j int) bool { return res.Rows[i].Case < res.Rows[j].Case })
 	return res, nil
 }
@@ -1052,3 +1058,41 @@ func uniqueCase(base string, seen map[string]int) string {
 	}
 	return fmt.Sprintf("%s_%d", base, n)
 }
+
+// gitMetaReadsSuperseded names the legacy .git-metadata rows (final case names)
+// whose old not-approve or reject is superseded: each is a plain read, or a
+// copy-out of a read to a temp path, of .git metadata, which the engine approves.
+var gitMetaReadsSuperseded = map[string]bool{
+	"legacy_a_capturing_redirect_is_the_same_copy_out":                                       true,
+	"legacy_a_filter_that_captures_is_a_copy_out":                                            true,
+	"legacy_bare_git_command_not_blocked":                                                    true,
+	"legacy_capturing_redirect_is_the_same_copy_by_another_spelling":                         true,
+	"legacy_cat_git_config":                                                                  true,
+	"legacy_cp_from_git_copies_metadata_out":                                                 true,
+	"legacy_cp_from_gitmeta_is_a_copy_out":                                                   true,
+	"legacy_diff_two_refs":                                                                   true,
+	"legacy_git_config_not_blocked":                                                          true,
+	"legacy_gitignore_not_blocked":                                                           true,
+	"legacy_git_suffixed_name_not_blocked":                                                   true,
+	"legacy_grep_a_hook_file":                                                                true,
+	"legacy_grep_file_malformed_glued_quoting_fails_safe_to_dirwrite_reject":                 true,
+	"legacy_grep_file_quoted_glued_must_match_the_unquoted_spelling":                         true,
+	"legacy_grep_file_unquoted_glued_names_git":                                              true,
+	"legacy_head_a_ref":                                                                      true,
+	"legacy_internal_rules_gitdir_gitdir_test_TestGitDir_PipeSinkWithoutRootExpression_row0": true,
+	"legacy_internal_rules_gitdir_gitdir_test_TestGitDir_PipeSinkWithoutRootExpression_row1": true,
+	"legacy_nested_git":                                                                      true,
+	"legacy_pipe_to_a_writing_sink_is_a_copy_out":                                            true,
+	"legacy_readlink_a_hook_1":                                                               true,
+	"legacy_sed_without_i_streams_to_stdout":                                                 true,
+	"legacy_stat_a_ref_1":                                                                    true,
+	"legacy_stderr_discard_does_not_capture_the_file":                                        true,
+	"legacy_stdin_from_git_is_a_read":                                                        true,
+	"legacy_stdout_to_dev_null_captures_nothing":                                             true,
+	"legacy_test_e_a_hook":                                                                   true,
+	"legacy_trailing_git":                                                                    true,
+	"legacy_unrelated":                                                                       true,
+	"legacy_wc_a_ref":                                                                        true,
+}
+
+const gitMetaReadsNote = "Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
