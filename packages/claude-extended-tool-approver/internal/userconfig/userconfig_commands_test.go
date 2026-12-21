@@ -72,3 +72,15 @@ func TestLoadDefault_NoUserFileRepoLayerIgnored(t *testing.T) {
 		t.Errorf("repo layer widened approvedCommands: %v", cfg.ApprovedCommands)
 	}
 }
+
+func TestLoad_SSHPolicy(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	writeFile(t, p, `{"ssh":{"allowedUsers":["tcadmin"],"passwordFlagPatterns":["passwordauthentication=yes"]}}`)
+	cfg := Load(p)
+	if !reflect.DeepEqual(cfg.SSH.AllowedUsers, []string{"tcadmin"}) || !reflect.DeepEqual(cfg.SSH.PasswordFlagPatterns, []string{"passwordauthentication=yes"}) {
+		t.Errorf("SSH = %+v", cfg.SSH)
+	}
+	if got := Load(filepath.Join(t.TempDir(), "missing.json")); len(got.SSH.AllowedUsers) != 0 {
+		t.Errorf("missing file must yield empty ssh policy, got %+v", got.SSH)
+	}
+}

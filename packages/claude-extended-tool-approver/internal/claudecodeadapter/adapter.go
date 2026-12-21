@@ -82,6 +82,9 @@ type RequestConfig struct {
 	// BlockedCommands/ApprovedCommands: see evalcontract.Request.
 	BlockedCommands  []string
 	ApprovedCommands []string
+	// SSHAllowedUsers/SSHPasswordFlagPatterns: see evalcontract.Request.
+	SSHAllowedUsers         []string
+	SSHPasswordFlagPatterns []string
 	// SweptRoots is the CETA_SWEPT_ROOTS wire form (internal/sweptroots); empty
 	// falls back to the variable in the env snapshot (or process environment).
 	// Only roots whose marker file exists are kept.
@@ -111,6 +114,8 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		BuildToolVerbs:          cfg.BuildToolVerbs,
 		BlockedCommands:         cfg.BlockedCommands,
 		ApprovedCommands:        cfg.ApprovedCommands,
+		SSHAllowedUsers:         cfg.SSHAllowedUsers,
+		SSHPasswordFlagPatterns: cfg.SSHPasswordFlagPatterns,
 		SweptRoots:              activeSweptRoots(cfg),
 		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}

@@ -276,7 +276,11 @@ type RulesConfigFixture struct {
 	// still judged.
 	BlockedCommands  []string `json:"blocked_commands,omitempty"`
 	ApprovedCommands []string `json:"approved_commands,omitempty"`
-	KnownEnvNames    []string `json:"known_env_names,omitempty"`
+	// SSHAllowedUsers and SSHPasswordFlagPatterns are the user-level ssh policy
+	// lists (userconfig ssh.allowedUsers / ssh.passwordFlagPatterns).
+	SSHAllowedUsers         []string `json:"ssh_allowed_users,omitempty"`
+	SSHPasswordFlagPatterns []string `json:"ssh_password_flag_patterns,omitempty"`
+	KnownEnvNames           []string `json:"known_env_names,omitempty"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

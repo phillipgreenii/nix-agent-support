@@ -389,6 +389,16 @@ type Effect struct {
 	// field.
 	NetProducer string
 
+	// SSHUsers and SSHOptions are the ssh/scp connection facts the operator's
+	// user and password-option policy judges (effectpolicy.SSHAuthPolicy), set
+	// only on an EffectNet whose NetProducer is "ssh" or "scp". SSHUsers holds
+	// the distinct lower-cased login users the invocation names, from any
+	// spelling (see sshAuthFacts); SSHOptions holds every `-o` option as
+	// lower-cased `key=value`. Both are SSHAuthSep-joined so Effect stays
+	// comparable; use SSHUserList/SSHOptionList.
+	SSHUsers   string
+	SSHOptions string
+
 	// EffectStdio fields. Metadata is true when only metadata (not content)
 	// flows on the stream.
 	Stream   StdioStream
@@ -604,4 +614,17 @@ func (e Effect) CWDList() []string {
 		return nil
 	}
 	return strings.Split(e.CWDs, "\x00")
+}
+
+// SSHUserList returns SSHUsers split into its entries.
+func (e Effect) SSHUserList() []string { return splitSSHAuth(e.SSHUsers) }
+
+// SSHOptionList returns SSHOptions split into its entries.
+func (e Effect) SSHOptionList() []string { return splitSSHAuth(e.SSHOptions) }
+
+func splitSSHAuth(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, SSHAuthSep)
 }

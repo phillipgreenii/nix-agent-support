@@ -93,6 +93,16 @@ type Config struct {
 	// `.ceta/` layer, so a repository cannot widen them.
 	BlockedCommands  []string `json:"blockedCommands"`
 	ApprovedCommands []string `json:"approvedCommands"`
+
+	// SSH is the USER-LAYER ssh policy (the legacy rules.json `ssh` block, same
+	// key names): AllowedUsers is the login-user allowlist and
+	// PasswordFlagPatterns the lower-cased `key=value` substrings of -o options
+	// that are rejected. Empty means no opinion. Read only from this user-level
+	// file (P7/P17), never from a repo's `.ceta/` layer.
+	SSH struct {
+		AllowedUsers         []string `json:"allowedUsers"`
+		PasswordFlagPatterns []string `json:"passwordFlagPatterns"`
+	} `json:"ssh"`
 }
 
 // DefaultPath returns the new engine's user-level config file location,

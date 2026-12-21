@@ -93,6 +93,10 @@ type PolicyContext struct {
 	// by name (see ApprovedCommand).
 	BlockedCommands  []string
 	ApprovedCommands []string
+	// SSHAllowedUsers and SSHPasswordFlagPatterns are the user-level ssh policy
+	// lists (evalcontract.Request); SSHAuthPolicy is their only reader.
+	SSHAllowedUsers         []string
+	SSHPasswordFlagPatterns []string
 	// SweptRoots are the active swept tmp roots (see evalcontract.Request.SweptRoots);
 	// GcRootPlacement is the only reader.
 	SweptRoots []sweptroots.Root
@@ -208,6 +212,7 @@ func DefaultPolicies() []Policy {
 	return []Policy{
 		remotePathGuard{PathAccessPolicy{}},
 		NetworkAccess{},
+		SSHAuthPolicy{},
 		RemoteMutation{},
 		KubeContextPolicy{},
 		TargetSpecPolicy{},

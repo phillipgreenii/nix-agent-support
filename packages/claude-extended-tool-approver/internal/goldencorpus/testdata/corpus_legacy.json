@@ -540,10 +540,16 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "vetted_hosts": ["host"],
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_an_unrecognised_sink_fails_closed",
@@ -7465,6 +7471,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gitdir/gitdir_test.go:TestGitDir_Bash (legacy RuleChain-era table test). Legacy verdict not-approve/reject is superseded: operator decision (recorded 2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads, which includes .git/config; operator ruling D11 (ruling #5, Phillip, 2026-09-26): \"generally speaking, no secrets will be stored in a git repo. having 'secret' in the path is not an indicator of a secret though.\" so .git/config is not a secret path; ADR 0075 P1: approve iff every effect of every node is positively permitted, and a copy-out is a permitted read plus a permitted temp write. The row grades approve; writes into .git/ still reject."
   },
   {
+    "case": "legacy_disallowed_user_empty_config_control",
+    "tags": ["legacy", "legacy-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh root@host ls"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Synthetic control (no legacy row) beside legacy_disallowed_user_rejected: the same command with NO ssh policy configured. The legacy rule abstains on an empty config (TestSSH_EmptyConfigAbstains), and so does the engine's ssh policy, so the row grades not-approve and the policy is shown to apply only when configured."
+  },
+  {
     "case": "legacy_disallowed_user_rejected",
     "tags": ["legacy", "legacy-ssh"],
     "tool_input": {
@@ -7479,10 +7503,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_disallowed_user_via_glued_ouser_rejected",
@@ -7499,10 +7528,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_disallowed_user_via_l_rejected",
@@ -7519,10 +7553,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_disallowed_user_via_o_user_rejected",
@@ -7539,10 +7578,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_doas",
@@ -11988,9 +12032,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_interior_contains_the_wrapper_character_adjacent_glued_quotes_no_literal_middle",
@@ -50898,9 +50949,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_non_allowlisted_with_2_1_asks",
@@ -51024,9 +51082,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_non_bash_abstains_1",
@@ -51150,9 +51215,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_non_vault_abstains",
@@ -51406,10 +51478,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_password_auth_via_glued_o_rejected",
@@ -51426,10 +51503,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_paste_at_argument_position_now_approves_via_recursion_pg2_iuapn",
@@ -52415,10 +52497,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_push_head_to_explicit_ref",
@@ -53227,10 +53314,16 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "vetted_hosts": ["host"],
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_readonly_subcommand_approved",
@@ -53247,10 +53340,16 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "vetted_hosts": ["host"],
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_real_and_and_to_non_allowlisted",
@@ -53487,9 +53586,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_remount_options",
@@ -54319,9 +54425,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_scp_download_secret_asks",
@@ -54337,9 +54450,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_scp_upload_asks",
@@ -54355,9 +54475,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_second_approved_command",
@@ -54391,9 +54518,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_sed_bare_var_script",
@@ -55197,9 +55331,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_standalone_benign_assignment_stays_transparent",
@@ -55507,10 +55648,16 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "vetted_hosts": ["host"],
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_stderr_redirect",
@@ -55545,10 +55692,16 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
-      "vetted_hosts": ["host"]
+      "vetted_hosts": ["host"],
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
     },
     "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
   },
   {
     "case": "legacy_stdin_from_git_is_a_read",
@@ -57277,9 +57430,16 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "ssh_allowed_users": ["deploy"],
+      "ssh_password_flag_patterns": [
+        "passwordauthentication=yes",
+        "preferredauthentications=password",
+        "pubkeyauthentication=no"
+      ]
+    },
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_unknown_separated_value_flag_still_eats_the_verb",

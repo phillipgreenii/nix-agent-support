@@ -111,6 +111,8 @@ func BuildPolicyContext(req evalcontract.Request) PolicyContext {
 		BuildToolVerbs:          req.BuildToolVerbs,
 		BlockedCommands:         req.BlockedCommands,
 		ApprovedCommands:        req.ApprovedCommands,
+		SSHAllowedUsers:         req.SSHAllowedUsers,
+		SSHPasswordFlagPatterns: req.SSHPasswordFlagPatterns,
 		SweptRoots:              req.SweptRoots,
 	}
 }

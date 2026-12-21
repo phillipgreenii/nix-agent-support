@@ -86,6 +86,9 @@ func (st *interpState) sshConnection(hostOp pendingOp, remoteWords []pendingOp) 
 		// producer — see Effect.NetProducer's own doc comment.
 		NetProducer: "ssh",
 	})
+	users, opts := st.sshAuthFacts(false)
+	last := &st.effects[len(st.effects)-1]
+	last.SSHUsers, last.SSHOptions = strings.Join(users, SSHAuthSep), strings.Join(opts, SSHAuthSep)
 	if len(remoteWords) == 0 {
 		st.fail("ssh: no remote command given (interactive session)")
 		return

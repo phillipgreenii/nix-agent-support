@@ -265,6 +265,7 @@ func Run(repoRoot string) (*Result, error) {
 		}
 	}
 	res.Rows = appendCommitD3Control(res.Rows)
+	res.Rows = ApplySSHPolicyFixture(res.Rows)
 	ApplyVettedHostFixture(res.Rows)
 	sort.Slice(res.Rows, func(i, j int) bool { return res.Rows[i].Case < res.Rows[j].Case })
 	return res, nil

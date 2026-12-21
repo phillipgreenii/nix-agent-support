@@ -151,7 +151,7 @@ func compareRow(row goldencorpus.Row, reg cmddesc.Registry, policies []effectpol
 		ToolInput: raw,
 		CWD:       rowCWD,
 	}
-	cfg := claudecodeadapter.RequestConfig{ProjectRoot: rowRoot, VettedHosts: row.RulesConfig.VettedHosts}
+	cfg := claudecodeadapter.RequestConfig{ProjectRoot: rowRoot, VettedHosts: row.RulesConfig.VettedHosts, SSHAllowedUsers: row.RulesConfig.SSHAllowedUsers, SSHPasswordFlagPatterns: row.RulesConfig.SSHPasswordFlagPatterns}
 	resp, err := claudecodeadapter.Evaluate(input, cfg, reg, policies, graphPolicies)
 	if err != nil {
 		// The adapter refused the input outright (e.g. an unparseable

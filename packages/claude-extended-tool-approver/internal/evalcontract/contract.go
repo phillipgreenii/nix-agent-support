@@ -115,6 +115,12 @@ type Request struct {
 	// name alone. User-layer only (P17): a repository layer must not supply them.
 	BlockedCommands  []string
 	ApprovedCommands []string
+	// SSHAllowedUsers and SSHPasswordFlagPatterns are the USER-LAYER ssh login
+	// user allowlist and password-option patterns (the legacy rules.json
+	// ssh.allowedUsers / ssh.passwordFlagPatterns). Empty means no opinion; a
+	// violation rejects (effectpolicy.SSHAuthPolicy). User-layer only (P17).
+	SSHAllowedUsers         []string
+	SSHPasswordFlagPatterns []string
 	// SweptRoots are the ACTIVE swept tmp roots (marker present), filled by the
 	// adapter from CETA_SWEPT_ROOTS; effectpolicy.GcRootPlacement is the reader.
 	// Empty means the policy does not apply.

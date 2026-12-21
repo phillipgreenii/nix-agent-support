@@ -90,6 +90,8 @@ func (scpInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSchem
 		return st.result()
 	}
 
+	users, opts := st.sshAuthFacts(true)
+	sshUsers, sshOpts := strings.Join(users, SSHAuthSep), strings.Join(opts, SSHAuthSep)
 	seenHost := map[string]bool{}
 	noteHost := func(host string, idx int) {
 		if seenHost[host] {
@@ -103,6 +105,7 @@ func (scpInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSchem
 			// this connection as scp's own, mirroring sshConnection's
 			// identical marking — see Effect.NetProducer's own doc comment.
 			NetProducer: "scp",
+			SSHUsers:    sshUsers, SSHOptions: sshOpts,
 		})
 	}
 
