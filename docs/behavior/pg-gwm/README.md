@@ -269,8 +269,37 @@ system call, and fixes no tuning constant other than a configured default.
   operator. Blocks: nothing else.
 - **`OQ-GWM-MEASURE`** <!-- uuid: 466a4a0f-f407-428a-827f-c07d75180c9b --> — Carried from
   the `pg-checkout-pool` set's measurement question: what do create, switch, clean and remove cost on
-  the large monorepo, and does a skipped hook on reuse leave the tree correct? Owner: the measurement work item. Blocks: the
-  `reuse-hook-policy` default for that repository only.
+  the large monorepo, and does a skipped hook on reuse leave the tree correct? **Measured 2026-12-22**
+  (answer below); the default stays `run`. Owner: the measurement work item. Blocks: nothing.
+  - _Method._ An isolated pg-gwm pool on a local clone of the monorepo (same repository contents, the
+    monorepo's keep list, `max = 2`), so no live lease was touched; the live pool was too contended to
+    time. One host, other work running, so treat the numbers as an order of magnitude. Create is a
+    `lease` that has no worktree to reuse; remove is a `reap` with reuse off after a `release`; switch
+    is a `lease` onto a released worktree (preserve check, clean, switch) between two commits about 300
+    commits apart; clean is the provisioner's own `reset --hard`, `clean -ffdx` with the keep list and
+    `status --ignored` on a tree holding 1000 untracked files and 20 edited files (a lower bound: a
+    built tree holds far more).
+  - _Runs (seconds, five each)._ Create: 58.999, 73.009, 56.109, 44.732, 48.143; mean 280.992 / 5 =
+    56.20. Remove: 39.508, 32.723, 33.181, 29.800, 29.260; mean 164.472 / 5 = 32.89. Clean: 12.710,
+    13.232, 12.896, 12.442, 11.177; mean 62.457 / 5 = 12.49. Switch, first set: 23.930, 23.079,
+    22.804, 39.595, 23.468; mean 132.876 / 5 = 26.58. Switch, second set: 35.539, 19.840, 30.184,
+    36.744, 22.274; mean 144.581 / 5 = 28.92. Switch, third set: 40.216, 21.072, 24.569, 30.510,
+    23.742; mean 140.109 / 5 = 28.02. The monorepo's post-checkout hook only acts on a clone whose
+    origin is the real remote, so these clone runs exercised no hook: all fifteen switches are
+    effectively the "hook skipped" cost, and the first and second sets (nominally run and skip)
+    differ by 2.3 s, which is noise.
+  - _The hook's own cost._ Running the hook's convergence step (`zm-ensure-worktree-state`) directly
+    on each freshly switched tree: 0.176, 0.135, 0.329, 0.199, 0.113; mean 0.952 / 5 = 0.19 s, about
+    0.7 percent of a switch. Its first run on a fresh tree took 0.319 s.
+  - _Tree after a skipped hook against the tree after the hook ran._ Identical in all five runs: the
+    hook writes `.envrc.local`, `CLAUDE.local.md`, `.claude/settings.local.json` and
+    `.vscode/settings.json`, which are exactly the keep list, so a clean leaves them in place and a
+    reused worktree already holds them (same ignored-path list, same file hashes, same link target).
+    A skipped hook can leave them stale only when what the hook would write has changed since the
+    worktree was created. A fresh creation without the hook lacks all four, which is why creation
+    always runs it.
+  - _Conclusion._ Skipping saves about 0.2 s of a roughly 28 s switch and risks stale hook output, so
+    `reuse-hook-policy` stays `run` for the monorepo.
 
 Resolved on 2026-11-14 and folded into the invariants: the preservation commit skips hooks
 (`INV-GWM-24`); an unconfigured repository works with defaults (Repository configuration,
