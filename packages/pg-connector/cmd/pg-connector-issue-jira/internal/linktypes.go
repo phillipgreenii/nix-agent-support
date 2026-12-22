@@ -25,14 +25,19 @@
 //
 // A lookup (LinkTypes.lookup) uses the file at any age, and makes a live read
 // only when there is no usable file. When a type a request names is missing
-// from a list that came from the FILE, and the file is older than
-// LinkTypesRefetchFloor, it makes ONE live read, rewrites the file, then
-// decides. A miss is final when the list was read live in this process, when
-// this process already refetched once for the list it holds, or when the file
-// is younger than the floor. So a type added in Jira is accepted within the
-// floor, a removal of an edge whose type still exists in Jira is not refused by
-// a stale list, and a repeated unknown type costs at most one origin call per
-// floor across processes. A type that no longer exists in Jira stays refused.
+// from the held list, and that list is older than LinkTypesRefetchFloor, it
+// makes ONE live read, rewrites the file, then decides. The held list's age is
+// the time it was last confirmed: the live read that produced it (this
+// process's clock) or the modification time of the file it was taken from. A
+// miss against a list younger than the floor is final, which covers a list
+// this process just read live (so a short-lived client never reads twice) and
+// a file another process just rewrote. A long-lived process (the daemon) is
+// held to the same floor, never to "already read once", so a type added in
+// Jira is accepted within the floor everywhere, a removal of an edge whose
+// type still exists in Jira is not refused by a stale list, and a repeated
+// unknown type costs at most one origin call per floor per process (and,
+// because each refetch rewrites the file, about one per floor across
+// processes). A type that no longer exists in Jira stays refused.
 package internal
 
 import (
@@ -183,22 +188,20 @@ func CapabilityDependencyTypes(path string) []string {
 
 // LinkTypes is one process's view of the instance's link types: a memo of the
 // accepted list, kept in step with the cache file (re-read when the file's
-// modification time changes), plus whether this process read it live and
-// whether it already refetched once for the list it holds. It is safe for
-// concurrent use; a live read is made under its lock, so concurrent lookups
-// share it.
+// modification time changes), plus when the list was last confirmed. It is
+// safe for concurrent use; a live read is made under its lock, so concurrent
+// lookups share it.
 type LinkTypes struct {
 	path string
 	now  func() time.Time
 	logf func(change string, kv ...any)
 
-	mu        sync.Mutex
-	have      bool
-	types     []string
-	live      bool      // the memo was read live in this process
-	refetched bool      // this process already refetched once for this memo
-	fromFile  bool      // modTime is the mtime of the file the memo matches
-	modTime   time.Time // that mtime
+	mu       sync.Mutex
+	have     bool
+	types    []string
+	heldAt   time.Time // when the memo's list was last confirmed (live read or file mtime)
+	fromFile bool      // modTime is the mtime of the file the memo matches
+	modTime  time.Time // that mtime
 }
 
 // NewLinkTypes returns the view over the cache file at path ("" keeps no file:
@@ -245,10 +248,9 @@ func (c *LinkTypes) lookup(ctx context.Context, fetch func(context.Context) ([]L
 		}
 		return slices.Clone(c.types), nil
 	}
-	if c.acceptsAllLocked(requested) || c.live || c.refetched || c.youngLocked() {
+	if c.acceptsAllLocked(requested) || c.youngLocked() {
 		return slices.Clone(c.types), nil
 	}
-	c.refetched = true
 	if err := c.fetchLocked(ctx, fetch); err != nil {
 		return nil, err
 	}
@@ -272,9 +274,9 @@ func (c *LinkTypes) acceptsAllLocked(requested []string) bool {
 	return true
 }
 
-// youngLocked reports whether the memo came from a file younger than the floor.
+// youngLocked reports whether the memo's list was confirmed within the floor.
 func (c *LinkTypes) youngLocked() bool {
-	return c.fromFile && c.now().Sub(c.modTime) < LinkTypesRefetchFloor
+	return c.now().Sub(c.heldAt) < LinkTypesRefetchFloor
 }
 
 // syncFromFileLocked replaces the memo with the file's list when the file
@@ -298,7 +300,7 @@ func (c *LinkTypes) syncFromFileLocked() {
 		return
 	}
 	c.types = DependencyTypesOf(items)
-	c.have, c.live, c.refetched = true, false, false
+	c.have, c.heldAt = true, fi.ModTime()
 	c.fromFile, c.modTime = true, fi.ModTime()
 }
 
@@ -310,7 +312,7 @@ func (c *LinkTypes) fetchLocked(ctx context.Context, fetch func(context.Context)
 		return err
 	}
 	c.types = DependencyTypesOf(items)
-	c.have, c.live = true, true
+	c.have, c.heldAt = true, c.now()
 	c.fromFile, c.modTime = false, time.Time{}
 	if c.path == "" {
 		return nil

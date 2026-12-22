@@ -111,13 +111,14 @@ discovered from the instance, never fixed by the backend:
   writes a dependency; its readiness MUST NOT wait on that read, and a failed read MUST leave the
   file as it was and be retried an hour later.
 - **Refreshing on a miss.** A check uses the cached copy whatever its age and reads the origin only
-  when there is none. When a requested type is missing from a copy taken from the file, and the
-  file is older than one minute, the backend MUST read the origin once, rewrite the file and then
-  decide. A miss is final when the list was read from the origin by the same process, when that
-  process already refreshed once, or when the file is younger than one minute. So a type added on
-  the instance is accepted within a minute, and a repeated unknown type costs at most one origin
-  read a minute. A type the instance no longer has stays refused, including for `dep_remove` of an
-  old link of that type.
+  when there is none. The copy a process holds is as old as its last confirmation: the origin read
+  that produced it, or the time the file it was taken from was written. When a requested type is
+  missing from a copy older than one minute, the backend MUST read the origin once, rewrite the
+  file and then decide; a miss against a younger copy is final. The same rule holds for a
+  short-lived process and for the daemon, so a type added on the instance is accepted within a
+  minute everywhere, a process that has just read the origin never reads it again for the same
+  call, and a repeated unknown type costs at most one origin read a minute per process. A type the
+  instance no longer has stays refused, including for `dep_remove` of an old link of that type.
 - **Capabilities.** `capabilities` MUST declare the cached copy's list whatever its age, and the
   backend's built-in default list (`blocks`, `Cloners`, `Duplicate`, `Relates`) only while no
   readable copy exists. It MUST NOT read the origin to answer (`INV-JIRA-PROC-2`). The stateless

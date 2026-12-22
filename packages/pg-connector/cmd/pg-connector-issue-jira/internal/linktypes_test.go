@@ -302,8 +302,9 @@ func TestLinkTypes_TwoMissesInsideTheFloorMakeOneCall(t *testing.T) {
 	}
 }
 
-// TestLinkTypes_AMissAfterALiveReadInTheSameProcessIsFinal covers both final
-// cases of one process: a list it read live, and a list it already refetched.
+// TestLinkTypes_AMissAfterALiveReadInTheSameProcessIsFinal covers a short-lived
+// process: a miss against the list it has just read live (younger than the
+// floor) makes no second call, with a cache file and without one.
 func TestLinkTypes_AMissAfterALiveReadInTheSameProcessIsFinal(t *testing.T) {
 	ctx := context.Background()
 	r := newLinkTypesRunner(instanceLinkTypesJSON)
@@ -327,6 +328,47 @@ func TestLinkTypes_AMissAfterALiveReadInTheSameProcessIsFinal(t *testing.T) {
 	}
 	if r2.reads() != 1 {
 		t.Fatalf("stateless reads = %d, want one per process", r2.reads())
+	}
+}
+
+// TestLinkTypes_ALongLivedProcessRefetchesAMissOnceTheFloorPasses covers the
+// daemon: after its own live read (its refresh), a miss inside the floor is
+// final, but a miss once the floor has passed refetches, so a type added in
+// Jira is accepted without waiting for the next scheduled refresh; and a
+// repeated unknown type costs one call per floor, not one per request.
+func TestLinkTypes_ALongLivedProcessRefetchesAMissOnceTheFloorPasses(t *testing.T) {
+	ctx := context.Background()
+	r := newLinkTypesRunner(`{"items":[{"id":"1","name":"Blocks"}]}`)
+	path := filepath.Join(t.TempDir(), LinkTypesFileName)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	b := cachedBackend(r, path, func() time.Time { return now })
+	if err := b.RefreshLinkTypes(ctx); err != nil || r.reads() != 1 {
+		t.Fatalf("refresh: err=%v reads=%d", err, r.reads())
+	}
+	// The file this process just wrote carries the real mtime; keep it old so
+	// only this process's own clock decides the memo's age.
+	if err := os.Chtimes(path, now, now); err != nil {
+		t.Fatal(err)
+	}
+
+	now = now.Add(LinkTypesRefetchFloor / 2)
+	if got, err := b.DependencyTypesFor(ctx, []string{"Dependent"}); err != nil || hasType(got, "Dependent") || r.reads() != 1 {
+		t.Fatalf("a miss inside the floor must be final: types=%v err=%v reads=%d", got, err, r.reads())
+	}
+
+	r.answer = `{"items":[{"id":"1","name":"Blocks"},{"id":"2","name":"Dependent"}]}`
+	now = now.Add(LinkTypesRefetchFloor)
+	got, err := b.DependencyTypesFor(ctx, []string{"Dependent"})
+	if err != nil || !hasType(got, "Dependent") || r.reads() != 2 {
+		t.Fatalf("a miss past the floor must refetch and accept: types=%v err=%v reads=%d", got, err, r.reads())
+	}
+	for range 3 {
+		if _, err := b.DependencyTypesFor(ctx, []string{"Bogus"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r.reads() != 2 {
+		t.Fatalf("repeated unknown types inside the floor: reads=%d, want 2", r.reads())
 	}
 }
 
