@@ -58,3 +58,31 @@ func TestWakeReasonsAreCountedByTheirOwnTrigger(t *testing.T) {
 		t.Fatalf("stage %+v (ok %v, err %v), want settled by the due wake", row, ok, err)
 	}
 }
+
+// A wake that queues for the run lock reports the wait in its phases, apart
+// from the work phases, so a slow wake shows whether it waited or worked.
+func TestWakeReportsRunLockWaitInPhases(t *testing.T) {
+	e := newFakeEnv(t, time.Hour, orderOffset, func(c *settle.Config) { c.Mode = settle.ModeEvent })
+	e.tick(t) // the reconciliation
+	unlock := settle.LockRunWait(e.sett, "test_hold")
+	done := make(chan error)
+	go func() {
+		_, err := e.sett.Wake(e.clk.Now())
+		done <- err
+	}()
+	time.Sleep(20 * time.Millisecond)
+	unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if ph := e.sett.LastPhases(); ph.LockWait < 10*time.Millisecond {
+		t.Fatalf("wake lock wait %v, want at least the time the lock was held", ph.LockWait)
+	}
+	// A wake that finds the lock free reports no wait.
+	if _, err := e.sett.Wake(e.clk.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if ph := e.sett.LastPhases(); ph.LockWait > 5*time.Millisecond {
+		t.Fatalf("uncontended wake lock wait %v", ph.LockWait)
+	}
+}
