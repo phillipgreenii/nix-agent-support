@@ -127,14 +127,14 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 
 | tag set | tests |
 | --- | --- |
-| default | 147 |
+| default | 148 |
 | integration | 56 |
 | crashsweep | 4 |
 | lockorder | 2 |
 | soak | 1 |
-| total | 210 |
+| total | 211 |
 
-Real count (live, every test function): 146
+Real count (live, every test function): 147
 
 ### Destination breakdown (baseline rows)
 
