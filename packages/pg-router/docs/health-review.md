@@ -46,7 +46,11 @@ Each section's verdict is judged from the snapshot file.
 - **ccpool**: the feedback, worker and review pools are launching real sessions rather than
   erroring (no-plugin-dir, disk I/O, worktree-add and launch-cwd failures). Pool capacity MUST be
   read from the `ccpool_pool_capacity` gauge and the pool state directories; the `pool-capacity.prom`
-  file is retired and MUST NOT be consulted.
+  file is retired and MUST NOT be consulted. Dead working sessions (state `working`, not live) MUST
+  be counted with `ccpool zombies`: one read-only call that prints a JSON array of those rows across
+  the default pool and every registered pool, each row carrying its `pool` name. A bare
+  `ccpool list` reads only the default pool, which is empty on this host, and MUST NOT be read as
+  "no sessions".
 - **beads**: open P0 and P1 beads, open `human` beads matching pg-router, ccpool or escalat, and
   open probe-alert beads. The reviewer SHOULD confirm that recent alert-driven beads are being
   investigated and closed with real evidence, not only accumulating.

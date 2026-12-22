@@ -49,6 +49,7 @@ var subcommands = []subcommandInfo{
 	{"tail", "print a session's recent transcript output", runTail},
 	{"trust", "pre-trust a cwd so an automated claude launch there doesn't stall on the folder-trust prompt", runTrust},
 	{"version", "print the ccpool version", runVersion},
+	{"zombies", "list dead working sessions (state=working, not live) across every registered pool, as JSON", runZombies},
 }
 
 // lookupSubcommand finds name in the registry above.

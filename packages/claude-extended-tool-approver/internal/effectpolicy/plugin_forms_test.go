@@ -722,6 +722,11 @@ var pluginForms = []pluginForm{
 	{"pg-router", "ccpool list --json", evalcontract.Approve, ""},
 	{"pg-router", "ccpool list --all --json --state needs_input", evalcontract.Approve, ""},
 	{"pg-router", "ccpool capacity --json", evalcontract.Approve, ""},
+	// zombies: the one read-only call that lists dead working sessions across
+	// every registered pool, so a dontAsk pool session needs no loop or substitution.
+	{"pg-router", "ccpool zombies", evalcontract.Approve, ""},
+	{"pg-router", "ccpool zombies --help", evalcontract.Approve, ""},
+	{"pg-router", "ccpool zombies --frobnicate", evalcontract.Abstain, "an unmodeled flag is not approved"},
 	{"pg-router", "ccpool --pool <ROOT>/pool doctor", evalcontract.Approve, ""},
 	{"pg-router", "ccpool --pool <ROOT>/pool list --all --json", evalcontract.Approve, ""},
 	{"pg-router", "ccpool state worker-1 --json", evalcontract.Approve, ""},

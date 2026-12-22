@@ -7,7 +7,8 @@ package cmddesc
 //
 // The read-only listing and status verbs print the pool's store and live state
 // and change nothing: list, state, tail, result, consumption, capacity,
-// doctor, version, and `meta get` / `meta list`. Each approves with its own
+// doctor, version, zombies (dead working sessions across every registered
+// pool, read-only), and `meta get` / `meta list`. Each approves with its own
 // flags only; --pool names the pool directory the command reads, so it is a
 // PathRead judged by the path policy (a pool under ~/.local/state is a
 // read-only root, anything outside the zones abstains).
@@ -71,6 +72,9 @@ var ccpoolSchema = func() CommandSchema {
 			"capacity":    ccpoolReadVerb("capacity", "report pool occupancy and free slots", map[string]FlagSpec{"--json": inert}, none),
 			"doctor":      ccpoolReadVerb("doctor", "print each session's pool context and cached store state", nil, none),
 			"version":     ccpoolReadVerb("version", "print the ccpool version", nil, none),
+			// zombies reads every registered pool's store and prints the dead working rows
+			// as JSON; it takes no flag and writes nothing (cmd/ccpool/zombies.go).
+			"zombies": ccpoolReadVerb("zombies", "list dead working sessions across every registered pool, as JSON", nil, none),
 			"meta": {
 				Name:         "meta",
 				Provenance:   "ccpool meta usage (ccpool meta <set|get|list|rm> <external_id> [key] [value]), ccpool 0.0.0-48e55a29, this host 2026-11-17; only get and list are read-only",

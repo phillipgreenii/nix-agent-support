@@ -18,7 +18,7 @@ import (
 var wantSubcommandNames = []string{
 	"attach", "attend", "cancel", "capacity", "close", "consumption", "doctor", "emit-counter", "emit-gauge", "hook", "list",
 	"meta", "new", "reap", "reap-all", "reply", "result", "state", "tail",
-	"trust", "version",
+	"trust", "version", "zombies",
 }
 
 func TestSubcommandRegistry_MatchesKnownSet(t *testing.T) {

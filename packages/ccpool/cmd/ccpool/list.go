@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 	"time"
 
@@ -98,6 +99,12 @@ func runList(args []string) int {
 			keep[id] = true
 		}
 		rows = filterRowsByExternalIDSet(rows, keep)
+	}
+
+	// An empty default pool is not "no sessions": say which pools exist (stderr,
+	// so stdout stays parseable).
+	if len(rows) == 0 && cfg.PoolRoot == "" {
+		fmt.Fprint(os.Stderr, emptyDefaultPoolHint(registeredPoolNames()))
 	}
 
 	// --paths short-circuits both the table and JSON renderers: it prints ONLY

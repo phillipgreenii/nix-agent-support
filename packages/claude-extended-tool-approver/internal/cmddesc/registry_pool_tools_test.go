@@ -36,6 +36,8 @@ func TestCcpoolInterpretation(t *testing.T) {
 		"ccpool capacity --json",
 		"ccpool doctor",
 		"ccpool version",
+		"ccpool zombies",
+		"ccpool zombies --help",
 		"ccpool meta get abc key",
 		"ccpool meta list abc --json",
 	}
@@ -67,6 +69,7 @@ func TestCcpoolInterpretation(t *testing.T) {
 		"ccpool meta rm abc k",
 		"ccpool capacity --emit-metrics",
 		"ccpool list --frobnicate",
+		"ccpool zombies --frobnicate",
 		"ccpool state",
 	}
 	for _, cmd := range insufficient {

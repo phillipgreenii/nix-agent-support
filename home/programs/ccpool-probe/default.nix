@@ -16,7 +16,8 @@ in
       LIVE needs_input sessions, live sessions parked in ready across
       two runs, and zombie-session-count drift where a zombie is a
       session in state working whose process is gone, i.e.
-      state=working and live=false; errored sessions, and starting/ready
+      state=working and live=false (`ccpool zombies` lists them across
+      every registered pool in one read-only call); errored sessions, and starting/ready
       sessions that are not live, are NOT counted -- files/updates an
       `escalated`-labeled bd issue via pg-connector on a real finding,
       no LLM involved).
