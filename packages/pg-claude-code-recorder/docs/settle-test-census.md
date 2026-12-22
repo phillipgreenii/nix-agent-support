@@ -134,7 +134,7 @@ core table` when its class is `stage-decision`; (4) `moves to fake` when its cla
 | soak | 1 |
 | total | 211 |
 
-Real count (live, every test function): 147
+Real count (live, every test function): 146
 
 ### Destination breakdown (baseline rows)
 

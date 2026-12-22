@@ -1,0 +1,60 @@
+package settle_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/obs"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/settle"
+)
+
+// Moved from the real harness to the fake world: Wake skips the removal-gauge
+// refresh when the Settler has no Store, so these tests drive it over the fake
+// world with no Store, Copier or Parser.
+
+func fakeWakes(e *fakeEnv, reason string) float64 {
+	v, _ := e.obs.Reg.Counter(obs.MSettleWakes, map[string]string{"reason": reason})
+	return v
+}
+
+// Each reason label is incremented by its own trigger.
+func TestWakeReasonsAreCountedByTheirOwnTrigger(t *testing.T) {
+	e := newFakeEnv(t, time.Hour, orderOffset, func(c *settle.Config) { c.Mode = settle.ModeEvent })
+	e.tick(t) // reconcile
+	if got := fakeWakes(e, "reconcile"); got != 1 {
+		t.Fatalf("reconcile %v after one Tick, want 1", got)
+	}
+	want := map[string]float64{"reconcile": 1}
+	check := func(step string) {
+		t.Helper()
+		for _, r := range []string{"dirty", "due", "reconcile", "poll"} {
+			if got := fakeWakes(e, r); got != want[r] {
+				t.Fatalf("%s: wakes{%s} = %v, want %v", step, r, got, want[r])
+			}
+		}
+	}
+	wake := func() {
+		t.Helper()
+		if _, err := e.sett.Wake(e.clk.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.sett.TakeDirty()
+	wake() // nothing happened: the poll
+	want["poll"]++
+	check("idle wake")
+
+	e.sett.Dirty(orderFile, orderOffset+9) // a write the ingest reported
+	wake()
+	want["dirty"]++
+	check("a write")
+
+	e.clk.Advance(24*time.Hour + time.Minute) // the quiet deadline passes
+	wake()
+	want["due"]++
+	check("a deadline")
+	row, ok, err := e.world.Stage(orderSess)
+	if err != nil || !ok || row.Stage != settle.StageSettled {
+		t.Fatalf("stage %+v (ok %v, err %v), want settled by the due wake", row, ok, err)
+	}
+}
