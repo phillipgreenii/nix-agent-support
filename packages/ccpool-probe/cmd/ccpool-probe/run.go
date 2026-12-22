@@ -293,8 +293,13 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 	// not only the broken-snapshot-file path].
 	zombieCount := prevSnap.ZombieCount
 	consecutiveGrowth := prevSnap.ZombieConsecutiveGrowth
+	// zombieAtBaseline is true only when every pool was counted this run and
+	// the total is at or below the persisted baseline: the condition under
+	// which open zombie-count beads are resolved (resolve.go).
+	zombieAtBaseline := false
 	if len(failedPools) == 0 && len(pools) > 0 {
 		zombieCount = zombieTotal
+		zombieAtBaseline = hadPrev && zombieCount <= prevSnap.ZombieCount
 		var f *finding
 		f, consecutiveGrowth = checkZombieDrift(hadPrev, prevSnap.ZombieCount, zombieCount, prevSnap.ZombieConsecutiveGrowth)
 		if f != nil {
@@ -401,11 +406,18 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		}
 	}
 
-	if len(findings) > 0 {
+	// A run with no findings still lists the open beads when the zombie
+	// count was fully observed: it stamps the rule uid on a zombie-count
+	// bead lacking it and resolves one whose count has fallen back.
+	zombieSweep := len(failedPools) == 0 && len(pools) > 0
+	if len(findings) > 0 || zombieSweep {
 		listCtx, cancel := withPgTimeout()
 		existing, err := deps.listEscalated(listCtx, opts.dedupQuery, warn)
 		cancel()
-		if err != nil {
+		if err != nil && len(findings) == 0 {
+			// Nothing to file; the sweep retries on the next run.
+			warn(fmt.Sprintf("zombie-count sweep skipped: dedup query: %v", err))
+		} else if err != nil {
 			// Not added to `skippedNote` (already computed) -- this run is
 			// returning immediately, no bead is filed/updated on this
 			// path.
@@ -457,6 +469,25 @@ func runProbe(cmd *cobra.Command, opts runOptions, deps runDeps) error {
 		}
 		if zombieFilingFailed {
 			rollbackZombieBaseline()
+		}
+		if err == nil && zombieSweep {
+			for _, w := range sweepZombieBeads(existing, zombieAtBaseline, deps.now()) {
+				var werr error
+				if w.comment != "" {
+					cctx, c1 := withPgTimeout()
+					werr = deps.comment(cctx, w.id, w.comment, warn)
+					c1()
+				}
+				if werr == nil {
+					mctx, c2 := withPgTimeout()
+					werr = deps.updateMetadata(mctx, w.id, w.metadata, warn)
+					c2()
+				}
+				if werr != nil {
+					warn(fmt.Sprintf("failed to sweep zombie-count bd issue %s: %v", w.id, werr))
+					degraded = append(degraded, fmt.Sprintf("sweep zombie-count bd issue %s: %v", w.id, werr))
+				}
+			}
 		}
 	}
 
