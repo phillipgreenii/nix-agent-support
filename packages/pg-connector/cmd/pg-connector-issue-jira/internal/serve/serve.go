@@ -81,6 +81,10 @@ type Options struct {
 	// report names it); nil ignores it.
 	OnPhase func(name string)
 	OnReady func(rt *router.Router)
+	// OnLinkTypes is told the outcome of each background link-types refresh
+	// round (nil on success). A seam for an in-process test; the binary leaves
+	// it nil.
+	OnLinkTypes func(err error)
 
 	// MeterProvider is where the daemon's instruments go; nil means the global
 	// provider telemetry.Setup installed. It is a seam for an in-process test
@@ -386,7 +390,10 @@ func (d *daemon) start(ctx context.Context) (err error) {
 	if th := d.tok.Load(); th != nil {
 		th.guard.SetProber(runner.Probe)
 	}
-	backend := jira.New(runner)
+	// The dependency types come from the instance's link types, kept in the
+	// cache file under the state directory, which a background loop refreshes.
+	backend := jira.New(runner).UseLinkTypes(
+		jira.NewLinkTypes(jira.LinkTypesPath(cfg.StateDir)).WithLogger(d.log.Log))
 
 	rules := groups.Rules(groups.Settings{
 		SummaryTTL: cfg.SummaryTTL.Std(), DetailTTL: cfg.DetailTTL.Std(),
@@ -489,6 +496,13 @@ func (d *daemon) start(ctx context.Context) (err error) {
 	d.background(bgCtx, "scheduler", func(ctx context.Context) { sched.Run(ctx) })
 	d.background(bgCtx, "settle", func(ctx context.Context) { settle.Run(ctx) })
 	d.background(bgCtx, "sweep", func(ctx context.Context) { d.sweepLoop(ctx, qrun, st, tel, chgFeed) })
+	d.background(bgCtx, "link_types", func(ctx context.Context) {
+		delay := LinkTypesStartDelay
+		if hooks.LinkTypesDelay > 0 {
+			delay = hooks.LinkTypesDelay
+		}
+		runLinkTypesRefresh(ctx, delay, backend.RefreshLinkTypes, d.log.Log, d.o.OnLinkTypes)
+	})
 
 	if ctx.Err() != nil {
 		return errCancelled

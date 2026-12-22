@@ -34,7 +34,9 @@ different meaning for a shared term it takes a different name (`INV-20`).
   MUST NOT read the store and MUST NOT call the origin to answer a read: an outage is made visible,
   never hidden behind old or direct content. The client MUST answer `capabilities`, including its
   `owns_changes` and `cache_opt_out` declarations, without contacting the daemon, so an outage can
-  never be mistaken for a backend that opted out of the umbrella's cache. Retry of a refused
+  never be mistaken for a backend that opted out of the umbrella's cache. Its `dependency_types`
+  come from the cached copy of the instance's link types in the state directory, which is neither
+  the store nor an origin call, so answering from it keeps this rule. Retry of a refused
   connection with backoff, and `version_mismatch` only outside the supported protocol range, are as
   in the GitHub set (`INV-GH-PROC-2`). A write never needs the daemon (`INV-JIRA-WRITE-1`).
 - **`INV-JIRA-PROC-3`** <!-- uuid: e1b17350-b625-4394-b843-f9aff204a89e --> — The application duties of the GitHub daemon hold for
@@ -87,7 +89,7 @@ different meaning for a shared term it takes a different name (`INV-20`).
   dependency op (`INTF-WIRE`'s per-capability catalog, `INV-DEP-4`): this backend reads the issue
   from the origin (an unknown or non-Jira-shaped id answers `not_found`, so the umbrella's try-each
   resolution falls through to the next backend) and walks the issue links it carries, one origin
-  read per issue reached, as described under "Issue dependencies" below. A read with `fresh: true` MUST
+  read per issue reached, as described under "Issue dependencies" in [interfaces](interfaces.md). A read with `fresh: true` MUST
   force a fetch of every group it needs; the backend decides how current its answer is
   (`INV-CACHE-8`). A read carrying the watch option is forwarded to the daemon (`INV-JIRA-WATCH-1`).
   Every read answer MUST carry `served_from`, `stale`, `age_seconds` and `groups[]`, as the GitHub

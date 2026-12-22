@@ -42,7 +42,7 @@ func writeTable(backend issue.Provider) scriptout.DispatchTable {
 func runWrite(ctx context.Context, o Options, raw json.RawMessage, req scriptout.Request, stdout io.Writer) int {
 	backend := o.Backend
 	if backend == nil {
-		backend = jira.New(jira.NewCLIRunner())
+		backend = defaultBackend(o)
 	}
 	n := notifier{o: o, timeout: noticeTimeout(o.Config)}
 
@@ -78,6 +78,18 @@ func runWrite(ctx context.Context, o Options, raw json.RawMessage, req scriptout
 		return 1
 	}
 	return code
+}
+
+// defaultBackend is the pjira-backed backend under the caller's own
+// environment, whose dependency types come from the link-types cache file under
+// the state directory (a live read rewrites it; a failed write is logged and
+// never fails the write).
+func defaultBackend(o Options) issue.Provider {
+	lt := jira.NewLinkTypes(jira.LinkTypesPath(o.Config.StateDir))
+	if o.Logger != nil {
+		lt = lt.WithLogger(o.Logger.Log)
+	}
+	return jira.New(jira.NewCLIRunner()).UseLinkTypes(lt)
 }
 
 // noticeTimeout is the delivery timeout of one notice: write_notice_timeout.

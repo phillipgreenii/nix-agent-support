@@ -3,11 +3,10 @@
 // issue link, written and read through pjira's link verbs (link-create,
 // link-delete, the links of `pjira issue`, create --link).
 //
-// The vocabulary is Jira's own default link types (like Vocabulary for states):
-// the portable type "blocks" is Jira's "Blocks" type, and every other type is
-// declared under its Jira link type name, verbatim. pjira exposes no query for
-// a tenant's link types, so a tenant-specific type is not accepted on a write; a
-// link of such a type still reads back, under its raw name, on show.
+// The accepted types are the instance's own issue link types, read through
+// `pjira link-types` (linktypes.go): the portable type "blocks" is Jira's
+// "Blocks" type, and every other type is accepted under its Jira link type
+// name, verbatim. A link of any type reads back under the same name on show.
 //
 // Direction convention (pjira's: a link's direction names which side the OTHER
 // issue is on). "from is blocked by to" is the Blocks link read from from's
@@ -45,9 +44,12 @@ const (
 	directionOutward = "outward"
 )
 
-// DependencyTypeVocabulary is the dependency types this backend declares: the
-// portable "blocks" plus Jira's default link types under their own names. It is
-// the value of capabilities.vocabulary.dependency_types.
+// DependencyTypeVocabulary is the compiled-in default of
+// capabilities.vocabulary.dependency_types: the portable "blocks" plus Jira's
+// default link types under their own names. It is declared only where no cache
+// of the instance's link types exists (the stateless path, or a configured
+// process before any live read); writes and the deps filter never use it, they
+// read the instance's list (DependencyTypesFor).
 var DependencyTypeVocabulary = []string{blocksDependencyType, "Cloners", "Duplicate", "Relates"}
 
 // pjiraLink is one entry of `pjira issue`'s links array (pjira model.go
@@ -124,10 +126,12 @@ func ownDependencies(iss *pjiraIssue) []schema.IssueDependency {
 // OwnDependencies is ownDependencies for the daemon's detail group.
 func OwnDependencies(iss *PjiraIssue) []schema.IssueDependency { return ownDependencies(iss) }
 
-// DependencyTypes implements issue.DependencyWriter: the compiled-in
-// vocabulary (pjira cannot list a tenant's link types).
-func (b *Backend) DependencyTypes(context.Context) ([]string, error) {
-	return slices.Clone(DependencyTypeVocabulary), nil
+// DependencyTypes implements issue.DependencyWriter: the types the instance's
+// link types make accepted (linktypes.go), from the cache file at any age, or a
+// live `pjira link-types` read when there is none. A pjira failure fails closed
+// with its classified error.
+func (b *Backend) DependencyTypes(ctx context.Context) ([]string, error) {
+	return b.DependencyTypesFor(ctx, nil)
 }
 
 // fetchIssue reads one issue through pjira, classifying a failure.
@@ -317,20 +321,35 @@ func (b *Backend) Deps(ctx context.Context, id string, q issue.DepsQuery) (*sche
 
 // createLinkArgs validates the dependencies of a create and returns the
 // `--link TYPE:DIRECTION:KEY` arguments for them, before anything is created.
-func createLinkArgs(deps []schema.IssueDependency) ([]string, error) {
-	var args []string
+// The shape of every edge is checked first, without a pjira call; the types are
+// then checked against the instance's list (DependencyTypesFor), which is read
+// only when the create carries a dependency.
+func (b *Backend) createLinkArgs(ctx context.Context, deps []schema.IssueDependency) ([]string, error) {
+	if len(deps) == 0 {
+		return nil, nil
+	}
+	requested := make([]string, 0, len(deps))
 	for _, d := range deps {
 		id, depType := strings.TrimSpace(d.ID), strings.TrimSpace(d.Type)
 		if id == "" || depType == "" {
 			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, "issue: each dependency needs an id and a type")
 		}
-		if !slices.Contains(DependencyTypeVocabulary, depType) {
-			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
-				fmt.Sprintf("issue: dependency type %q is not accepted by this backend (accepted types: %s)", depType, strings.Join(DependencyTypeVocabulary, ", ")))
-		}
 		if !jiraKeyRE.MatchString(id) {
 			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
 				"issue: dependency target "+id+" is not a Jira issue key; an edge must join two issues of this backend; nothing was created")
+		}
+		requested = append(requested, depType)
+	}
+	accepted, err := b.DependencyTypesFor(ctx, requested)
+	if err != nil {
+		return nil, err
+	}
+	var args []string
+	for _, d := range deps {
+		id, depType := strings.TrimSpace(d.ID), strings.TrimSpace(d.Type)
+		if !slices.Contains(accepted, depType) {
+			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
+				fmt.Sprintf("issue: dependency type %q is not accepted by this backend (accepted types: %s)", depType, strings.Join(accepted, ", ")))
 		}
 		linkType, dir := linkFor(depType)
 		args = append(args, "--link", linkType+":"+dir+":"+id)

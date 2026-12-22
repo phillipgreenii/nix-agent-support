@@ -1591,17 +1591,22 @@ func TestBackend_Show_CreatedAt(t *testing.T) {
 }
 
 // TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall proves a Jira create
-// that carries a dependency it cannot write (an undeclared type) fails
-// invalid_argument with no pjira invocation.
+// that carries a dependency it cannot write (a type the instance does not have)
+// fails invalid_argument with no pjira invocation but the link-types read.
 func TestBackend_Create_WithDependencyIsRefusedBeforeAnyCall(t *testing.T) {
-	fr := &fakeRunner{}
+	fr := &fakeRunner{handle: func(args []string) (string, error) {
+		if args[0] == "link-types" {
+			return defaultLinkTypesJSON, nil
+		}
+		return "", errors.New("unexpected pjira call")
+	}}
 	b := &Backend{runner: fr, getenv: fakeEnv(map[string]string{EnvProject: "PROJ"})}
 	_, err := b.Create(context.Background(), issue.IssueInput{
 		Title: "t", IssueType: "Task",
 		Deps: []schema.IssueDependency{{ID: "PROJ-1", Type: "tracks"}},
 	})
-	if len(fr.calls) != 0 {
-		t.Fatalf("expected no pjira invocation, got %v", fr.calls)
+	if !reflect.DeepEqual(fr.calls, [][]string{{"link-types"}}) {
+		t.Fatalf("expected only the link-types read, got %v", fr.calls)
 	}
 	if !errors.Is(err, scriptout.ErrInvalidArgument) {
 		t.Fatalf("err = %v, want errors.Is(err, ErrInvalidArgument)", err)

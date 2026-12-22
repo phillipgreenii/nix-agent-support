@@ -57,12 +57,16 @@ type Backend struct {
 	// export_facts.go). Nil means no caching: OperatorFacts resolves on every
 	// call. New and WithGetenv set it.
 	opCache *operatorCache
+	// linkTypes is the view of the instance's link types the dependency
+	// types come from (linktypes.go). New sets a per-process view with no
+	// cache file; UseLinkTypes sets a configured one.
+	linkTypes *LinkTypes
 }
 
 // New returns a Backend wrapping the given Runner. Production wiring passes
 // NewCLIRunner(); tests inject a fake Runner.
 func New(r Runner) *Backend {
-	return &Backend{runner: recordingRunner{Runner: r}, opCache: &operatorCache{}}
+	return &Backend{runner: recordingRunner{Runner: r}, opCache: &operatorCache{}, linkTypes: NewLinkTypes("")}
 }
 
 // recordingRunner notes each pjira execution and each failed run on the
@@ -489,7 +493,7 @@ func (b *Backend) Create(ctx context.Context, input issue.IssueInput) (*schema.I
 	}
 	// Dependencies are validated before any pjira call, so a refusal creates
 	// nothing; they ride on the create as --link arguments (deps.go).
-	linkArgs, linkErr := createLinkArgs(input.Deps)
+	linkArgs, linkErr := b.createLinkArgs(ctx, input.Deps)
 	if linkErr != nil {
 		return nil, linkErr
 	}

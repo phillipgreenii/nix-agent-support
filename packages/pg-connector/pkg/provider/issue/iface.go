@@ -323,9 +323,12 @@ type ChildrenLister interface {
 type DependencyWriter interface {
 	// DependencyTypes returns the type names the backend accepts on a
 	// dependency write and filters on a dependency read, never including
-	// parent-child. Backends read the live list from their tracker where it can
+	// parent-child. Backends read the list from their tracker where it can
 	// report one. The result is what capabilities.vocabulary.dependency_types
-	// declares.
+	// declares, except where a backend keeps a cached copy of the tracker's
+	// list: with no copy yet, its capabilities answer MAY declare compiled-in
+	// defaults (it never calls the tracker to answer capabilities), while a
+	// write and a filter still read the tracker.
 	DependencyTypes(ctx context.Context) ([]string, error)
 
 	// AddDependency records that issue id depends on issue to with edge type
@@ -338,6 +341,20 @@ type DependencyWriter interface {
 	// (including an edge between the same pair with a different type, which is
 	// left alone).
 	RemoveDependency(ctx context.Context, id, to, depType string) (changed bool, err error)
+}
+
+// DependencyTypeResolver is an OPTIONAL refinement of DependencyWriter for a
+// backend whose accepted list is a cached copy of its tracker's: told the types
+// a request names, it MAY refresh its copy once before answering, so a type the
+// tracker gained since the copy was taken is accepted. Wherever a request names
+// types (dep_add, dep_remove, a create carrying dependencies, a deps type
+// filter) the dispatch table calls DependencyTypesFor instead of
+// DependencyTypes, and then refuses a type the answer does not contain exactly
+// as before.
+type DependencyTypeResolver interface {
+	// DependencyTypesFor returns the accepted list, as DependencyTypes does,
+	// for a request naming requested.
+	DependencyTypesFor(ctx context.Context, requested []string) ([]string, error)
 }
 
 // ParentChildDependencyType is the dependency type that is outside the

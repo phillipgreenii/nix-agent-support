@@ -203,7 +203,7 @@ func NewDispatchTable(p Provider) scriptout.DispatchTable {
 				// read (existence check, then an empty answer).
 				if len(a.Type) > 0 {
 					if dw, ok := p.(DependencyWriter); ok {
-						accepted, terr := dw.DependencyTypes(ctx)
+						accepted, terr := acceptedDependencyTypes(ctx, dw, q.Types)
 						if terr != nil {
 							return nil, terr
 						}
@@ -299,7 +299,7 @@ func depWriteHandler(dw DependencyWriter, op string, write func(ctx context.Cont
 				return nil, scriptout.WrapError(scriptout.ErrInvalidArgument,
 					op+": type parent-child is not a dependency type; set an issue's parent with issue create --parent")
 			}
-			accepted, err := dw.DependencyTypes(ctx)
+			accepted, err := acceptedDependencyTypes(ctx, dw, []string{a.Type})
 			if err != nil {
 				return nil, err
 			}
@@ -331,10 +331,7 @@ func checkCreateDeps(ctx context.Context, p Provider, deps []schema.IssueDepende
 		return scriptout.WrapError(scriptout.ErrInvalidArgument,
 			"create: this backend declares no dependency_types, so it cannot create an issue with dependencies; nothing was created")
 	}
-	accepted, err := dw.DependencyTypes(ctx)
-	if err != nil {
-		return err
-	}
+	requested := make([]string, 0, len(deps))
 	for _, d := range deps {
 		if strings.TrimSpace(d.ID) == "" || strings.TrimSpace(d.Type) == "" {
 			return scriptout.WrapError(scriptout.ErrInvalidArgument, "create: each dependency needs an id and a type")
@@ -343,10 +340,28 @@ func checkCreateDeps(ctx context.Context, p Provider, deps []schema.IssueDepende
 			return scriptout.WrapError(scriptout.ErrInvalidArgument,
 				"create: type parent-child is not a dependency type; set an issue's parent with issue create --parent")
 		}
+		requested = append(requested, d.Type)
+	}
+	accepted, err := acceptedDependencyTypes(ctx, dw, requested)
+	if err != nil {
+		return err
+	}
+	for _, d := range deps {
 		if !slices.Contains(accepted, d.Type) {
 			return scriptout.WrapError(scriptout.ErrInvalidArgument,
 				fmt.Sprintf("create: dependency type %q is not accepted by this backend (accepted types: %s)", d.Type, strings.Join(accepted, ", ")))
 		}
 	}
 	return nil
+}
+
+// acceptedDependencyTypes is the backend's accepted list for a request naming
+// requested: DependencyTypesFor when the backend implements
+// DependencyTypeResolver (it may refresh a cached copy once for a missing
+// type), DependencyTypes otherwise.
+func acceptedDependencyTypes(ctx context.Context, dw DependencyWriter, requested []string) ([]string, error) {
+	if r, ok := dw.(DependencyTypeResolver); ok {
+		return r.DependencyTypesFor(ctx, requested)
+	}
+	return dw.DependencyTypes(ctx)
 }

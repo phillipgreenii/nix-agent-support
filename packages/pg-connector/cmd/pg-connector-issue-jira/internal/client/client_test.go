@@ -75,6 +75,8 @@ func (f *fakeRunner) Run(_ context.Context, args ...string) (string, error) {
 		return "", errors.New("fake-pjira: boom")
 	}
 	switch args[0] {
+	case "link-types":
+		return `{"items":[{"id":"1","name":"Blocks","inward":"is blocked by","outward":"blocks"},{"id":"2","name":"Relates","inward":"relates to","outward":"relates to"}]}`, nil
 	case "create":
 		return `{"key":"` + f.created + `"}`, nil
 	case "issue":
@@ -611,8 +613,8 @@ func TestAWriteWithoutAnIdSendsNoNotice(t *testing.T) {
 
 // TestACreateCarryingADependencyIsRefusedBeforeAnyCreate proves the client's
 // write path, which re-decodes IssueInput from the request bytes, still sees
-// the deps and refuses: no pjira create (or any pjira call) is made, and the
-// answer is an invalid_argument error.
+// the deps and refuses: no pjira create (no pjira call but the read of the
+// instance's link types) is made, and the answer is an invalid_argument error.
 func TestACreateCarryingADependencyIsRefusedBeforeAnyCreate(t *testing.T) {
 	cfg := testConfig(t)
 	t.Setenv(jira.EnvProject, "ABC")
@@ -628,8 +630,37 @@ func TestACreateCarryingADependencyIsRefusedBeforeAnyCreate(t *testing.T) {
 		t.Errorf("error code %q, want invalid_argument", e.Code)
 	}
 	for _, e := range ev.all() {
-		if strings.HasPrefix(e, "pjira") {
-			t.Errorf("events %v: no pjira call may happen for a refused create", ev.all())
+		if strings.HasPrefix(e, "pjira") && e != "pjira link-types" {
+			t.Errorf("events %v: no pjira call but the link-types read may happen for a refused create", ev.all())
 		}
+	}
+}
+
+// TestCapabilitiesDependencyTypesFollowTheCacheFile pins that capabilities
+// declares the link-types cache file's list whatever its age, and the compiled
+// defaults only while the file is absent or unreadable; it never calls the
+// origin (there is no runner here to call).
+func TestCapabilitiesDependencyTypesFollowTheCacheFile(t *testing.T) {
+	cfg := testConfig(t)
+	path := filepath.Join(cfg.StateDir, jira.LinkTypesFileName)
+	depTypes := func() any { return Capabilities(cfg, "b").Vocabulary.Map()[VocabDepTypes] }
+	if got := depTypes(); !slices.Equal(got.([]string), jira.DependencyTypeVocabulary) {
+		t.Fatalf("absent: %v, want the compiled defaults", got)
+	}
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := depTypes(); !slices.Equal(got.([]string), jira.DependencyTypeVocabulary) {
+		t.Fatalf("corrupt: %v, want the compiled defaults", got)
+	}
+	if err := os.WriteFile(path, []byte(`{"items":[{"name":"Relates"},{"name":"Problem/Incident"},{"name":"Blocks"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if got := depTypes(); !slices.Equal(got.([]string), []string{"blocks", "Problem/Incident", "Relates"}) {
+		t.Fatalf("present: %v", got)
 	}
 }

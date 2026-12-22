@@ -687,11 +687,10 @@ the alerts and the checks are in the repository's `CLAUDE.md`
 that cannot be loaded, exit 7 (Config); a `serve` that refuses to start (lock held, socket path too long, store newer than the
 binary) exits 3 (Unavailable); any other `--config` form is a usage error (exit 2).
 
-The client answers `capabilities` itself from compiled-in values plus the config, never from the daemon (the umbrella
-fails open when `capabilities` fails, so a forwarded call to a down daemon would silently re-enable its cache). The
-answer declares `owns_changes`, `cache_opt_out`, the state and priority vocabularies, `activity_kinds`,
-`dependency_types` (`blocks`, which is Jira's `Blocks` link type, plus Jira's default link types `Cloners`, `Duplicate` and
-`Relates` under their own names; never `parent-child`) and `queries`
+The client answers `capabilities` itself from compiled-in values, the config and the link-types cache file, never from
+the daemon (the umbrella fails open when `capabilities` fails, so a forwarded call to a down daemon would silently
+re-enable its cache) and never from Jira. The answer declares `owns_changes`, `cache_opt_out`, the state and priority
+vocabularies, `activity_kinds`, `dependency_types` and `queries`
 (an object from each configured query name to `{"watched": <bool>}`). The seven writes (`create`, `comment`,
 `transition`, `update`, `close`, `dep_add`, `dep_remove`) run in the calling process, under the caller's own environment, so a writer keeps
 working while the daemon is down; around each one the client sends the daemon the two notices `write_begin` and
@@ -699,6 +698,20 @@ working while the daemon is down; around each one the client sends the daemon th
 the socket. A forwarded op with the daemon down answers `unavailable` naming the socket, the supervisor and its restart
 hint (and appends a `daemon_unreachable` row to the client log); while the daemon migrates it answers `unavailable`
 beginning `migrating:`. A caller MUST treat `unavailable` as retryable.
+
+`dependency_types` are the Jira instance's own issue link types, read with `pjira link-types`: `blocks` (Jira's
+`Blocks` link type) first when the instance has one, then every other link type name verbatim and sorted, never
+`parent-child` (an instance type named `Parent Child` is listed under that name). The list is kept in
+`<state_dir>/link-types.json` (0600, written atomically): the daemon refreshes it one minute after start and then
+daily (a failure is logged as `link_types_refresh_failed`, or `link_types_refresh_skipped` while the credential guard is
+degraded, leaves the file as it was and is retried an hour later), and any process that reads the list live rewrites
+it (a failed write is logged where the process has a logger and never fails the call). `capabilities` declares the
+file's list at any age, and the compiled defaults (`blocks`, `Cloners`, `Duplicate`, `Relates`) only while the file is
+absent or unreadable. A dependency write, a create with `deps` and a `deps --type` filter check the file's list; a type
+missing from a file older than 60 seconds triggers one live read per process, so a type added in Jira is accepted
+within a minute. A failed `pjira link-types` fails the call closed with its classified error (an older pjira without
+the verb answers `unavailable`). The stateless form (no `--config`) keeps no file: its `capabilities` declares the
+compiled defaults and each process reads the list live once for a write that needs it.
 
 ### The op catalog
 

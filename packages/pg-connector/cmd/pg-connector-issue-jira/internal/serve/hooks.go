@@ -29,10 +29,14 @@ type Hooks struct {
 	// cleanups (a timeout, SIGKILL) cannot outlive it. Production never sets it:
 	// the supervisor's own death must not stop a deployed daemon.
 	ParentWatch time.Duration
+	// LinkTypesDelay replaces the one-minute wait before the first background
+	// link-types refresh.
+	LinkTypesDelay time.Duration
 }
 
 // ParseHooks reads "key=duration,key=duration" (keys: retry_delay,
-// poll_interval, migration_delay, sweep_interval, parent_watch). The empty
+// poll_interval, migration_delay, sweep_interval, parent_watch,
+// link_types_delay). The empty
 // string is the zero Hooks.
 func ParseHooks(s string) (Hooks, error) {
 	var h Hooks
@@ -60,6 +64,8 @@ func ParseHooks(s string) (Hooks, error) {
 			h.SweepInterval = d
 		case "parent_watch":
 			h.ParentWatch = d
+		case "link_types_delay":
+			h.LinkTypesDelay = d
 		default:
 			return Hooks{}, fmt.Errorf("serve hooks: unknown key %q", k)
 		}

@@ -13,17 +13,30 @@ import (
 )
 
 // depsRunner is a fake pjira over a map key -> `pjira issue` JSON, recording
-// every call. link-create and link-delete succeed unless failLink is set.
+// every call. link-create and link-delete succeed unless failLink is set;
+// link-types answers linkTypes (Jira's default link types unless a test sets
+// its own).
 type depsRunner struct {
 	fakeRunner
-	issues   map[string]string
-	failLink bool
+	issues    map[string]string
+	failLink  bool
+	linkTypes string
 }
 
+// defaultLinkTypesJSON is a `pjira link-types` answer listing Jira's default
+// issue link types.
+const defaultLinkTypesJSON = `{"items":[` +
+	`{"id":"1","name":"Blocks","inward":"is blocked by","outward":"blocks"},` +
+	`{"id":"2","name":"Cloners","inward":"is cloned by","outward":"clones"},` +
+	`{"id":"3","name":"Duplicate","inward":"is duplicated by","outward":"duplicates"},` +
+	`{"id":"4","name":"Relates","inward":"relates to","outward":"relates to"}]}`
+
 func newDepsRunner(issues map[string]string) *depsRunner {
-	r := &depsRunner{issues: issues}
+	r := &depsRunner{issues: issues, linkTypes: defaultLinkTypesJSON}
 	r.handle = func(args []string) (string, error) {
 		switch args[0] {
+		case "link-types":
+			return r.linkTypes, nil
 		case "issue":
 			key := args[len(args)-1]
 			out, ok := r.issues[key]
@@ -58,15 +71,16 @@ func link(id, typ, dir, key string) string {
 func (r *depsRunner) writes() [][]string {
 	var w [][]string
 	for _, c := range r.calls {
-		if c[0] != "issue" {
+		if c[0] != "issue" && c[0] != "link-types" {
 			w = append(w, c)
 		}
 	}
 	return w
 }
 
-func TestDependencyTypes_AreBlocksAndJiraLinkTypesWithoutParentChild(t *testing.T) {
-	got, err := New(&fakeRunner{}).DependencyTypes(context.Background())
+func TestDependencyTypes_AreTheInstanceLinkTypesWithBlocksFirst(t *testing.T) {
+	r := newDepsRunner(nil)
+	got, err := New(r).DependencyTypes(context.Background())
 	if err != nil {
 		t.Fatalf("DependencyTypes: %v", err)
 	}
@@ -74,10 +88,8 @@ func TestDependencyTypes_AreBlocksAndJiraLinkTypesWithoutParentChild(t *testing.
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("types = %v, want %v", got, want)
 	}
-	got[0] = "mutated"
-	again, _ := New(&fakeRunner{}).DependencyTypes(context.Background())
-	if again[0] != "blocks" {
-		t.Fatal("the declared vocabulary must not be mutable through the result")
+	if !reflect.DeepEqual(r.calls, [][]string{{"link-types"}}) {
+		t.Fatalf("calls = %v, want one pjira link-types", r.calls)
 	}
 }
 
@@ -320,8 +332,8 @@ func TestCreate_DependenciesRideAsLinksAndTheIssueIsReturnedWithThem(t *testing.
 		t.Fatalf("Create: %v", err)
 	}
 	want := []string{"create", "--project", "PROJ", "--type", "Task", "--summary", "t", "--link", "Blocks:inward:PROJ-1", "--link", "Relates:outward:PROJ-2"}
-	if !reflect.DeepEqual(r.calls[0], want) {
-		t.Fatalf("create args = %v, want %v", r.calls[0], want)
+	if w := r.writes(); len(w) == 0 || !reflect.DeepEqual(w[0], want) {
+		t.Fatalf("create args = %v, want %v", w, want)
 	}
 	if !reflect.DeepEqual(got.Deps, []schema.IssueDependency{{ID: "PROJ-1", Type: "blocks"}}) {
 		t.Fatalf("deps = %+v", got.Deps)
@@ -339,8 +351,13 @@ func TestCreate_ABadDependencyCreatesNothing(t *testing.T) {
 			b := New(r)
 			b.getenv = fakeEnv(map[string]string{EnvProject: "PROJ"})
 			_, err := b.Create(context.Background(), issue.IssueInput{Title: "t", IssueType: "Task", Deps: deps})
-			if !errors.Is(err, scriptout.ErrInvalidArgument) || len(r.calls) != 0 {
-				t.Fatalf("err=%v calls=%v, want invalid_argument and no pjira call", err, r.calls)
+			if !errors.Is(err, scriptout.ErrInvalidArgument) || len(r.writes()) != 0 {
+				t.Fatalf("err=%v calls=%v, want invalid_argument and no write", err, r.calls)
+			}
+			// Only an edge of a well-formed shape costs the link-types read.
+			wantRead := name == "undeclared type"
+			if got := len(r.calls) == 1 && r.calls[0][0] == "link-types"; got != wantRead || len(r.calls) > 1 {
+				t.Fatalf("calls = %v, want a link-types read only for the undeclared type", r.calls)
 			}
 		})
 	}
@@ -349,6 +366,9 @@ func TestCreate_ABadDependencyCreatesNothing(t *testing.T) {
 func TestCreate_AFailedLinkNamesTheCreatedIssueAndTheEdgesNotWritten(t *testing.T) {
 	r := newDepsRunner(nil)
 	r.handle = func(args []string) (string, error) {
+		if args[0] == "link-types" {
+			return defaultLinkTypesJSON, nil
+		}
 		// pjira made the issue and the first link, then the second link failed.
 		return `{"key":"PROJ-7","url":"u","links":[{"key":"PROJ-7","type":"Blocks","direction":"inward","other":"PROJ-1"}]}`,
 			errors.New("pjira create: exit status 1: pjira: issue PROJ-7 was created but a link failed: status 404")

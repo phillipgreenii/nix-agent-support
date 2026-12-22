@@ -46,7 +46,9 @@ flowchart LR
   answer, and answers `capabilities` without contacting its daemon (`INV-JIRA-PROC-2`). The first
   makes the umbrella forward `changes` and `changes_ack`; the second turns off the umbrella-owned
   entity cache (`INV-CACHE-1`) for this backend, so that the backend alone decides how current an
-  answer is. Each configured query appears in the answer with its watched value.
+  answer is. Each configured query appears in the answer with its watched value. The answer also
+  declares `dependency_types`, taken from the instance's own issue link types as described under
+  "Issue dependencies" below.
 
 ### Op catalog
 
@@ -83,6 +85,44 @@ daemon two **write notices**, `write_begin` and `invalidate`, each with a short 
 (`INV-JIRA-WRITE-2`). The notices pass between the backend's own two halves and are not part of the
 umbrella's contract: the umbrella sees one write call and one answer, whether or not a notice was
 delivered. A `create` names the instance in its first notice because it has no issue id yet.
+
+### Issue dependencies
+
+An edge is one issue link of the instance (`INV-DEP-1`, `INV-DEP-2`). The accepted types MUST be
+discovered from the instance, never fixed by the backend:
+
+- **The list.** The accepted types are the instance's own issue link types: the reserved `blocks`
+  first, present only when the instance has a link type named `Blocks` (compared without regard to
+  case), then every other link type name of the instance, verbatim and sorted. An empty name, a
+  duplicate and the reserved `parent-child` MUST NOT appear. A link type whose name resembles the
+  issue's parent (for example `Parent Child`) is an ordinary link type and is listed under its own
+  name; only the exact reserved name is excluded (`INV-DEP-5`). Every link of any type reads back
+  under the same name on `show` and `deps`.
+- **Fail closed.** A write, a create that carries dependencies and a `deps` type filter MUST be
+  checked against the instance's list. When the list cannot be read, the call MUST fail with the
+  origin's own classified error (`unauthenticated` for a rejected credential, `unavailable` for an
+  outage or an origin tool that cannot list link types) and write nothing; it MUST NOT fall back to
+  a built-in list.
+- **The cached copy.** A configured backend keeps the instance's list in one cache file in its
+  state directory, the single copy every process of the instance reads. Any process that reads the
+  list from the origin rewrites the file, atomically and readable by the owner only; a failure to
+  write it MUST NOT fail the call that read the list. The daemon reads the list in the background
+  shortly after it starts and then once a day, so the file stays current on a host that never
+  writes a dependency; its readiness MUST NOT wait on that read, and a failed read MUST leave the
+  file as it was and be retried an hour later.
+- **Refreshing on a miss.** A check uses the cached copy whatever its age and reads the origin only
+  when there is none. When a requested type is missing from a copy taken from the file, and the
+  file is older than one minute, the backend MUST read the origin once, rewrite the file and then
+  decide. A miss is final when the list was read from the origin by the same process, when that
+  process already refreshed once, or when the file is younger than one minute. So a type added on
+  the instance is accepted within a minute, and a repeated unknown type costs at most one origin
+  read a minute. A type the instance no longer has stays refused, including for `dep_remove` of an
+  old link of that type.
+- **Capabilities.** `capabilities` MUST declare the cached copy's list whatever its age, and the
+  backend's built-in default list (`blocks`, `Cloners`, `Duplicate`, `Relates`) only while no
+  readable copy exists. It MUST NOT read the origin to answer (`INV-JIRA-PROC-2`). The stateless
+  form of the backend, run without a settings file, keeps no copy: it declares the default list,
+  and each of its processes reads the instance's list once for a write that needs it.
 
 ### Read answers
 
@@ -153,9 +193,11 @@ Every failure is answered from the parent's seven-value taxonomy (`INV-JIRA-ERR-
   **Participation:** essential. **Initiator:** the daemon for every read, and the calling process
   for a write.
 - **What crosses (out).** Full query runs for the summary group, per-issue reads for the detail
-  group, the four pass-through reads, and the five writes. Every read is made by the daemon, under
-  the governor, through the origin tool. A write is made by the calling process, through the same
-  tool, under that caller's identity.
+  group, the four pass-through reads, the read of the instance's issue link types, and the five
+  writes. Every read is made by the daemon, under the governor, through the origin tool, except the
+  link-type read a write needs when no current cached copy exists (see "Issue dependencies"), which
+  the calling process makes as part of that write. A write is made by the calling process, through
+  the same tool, under that caller's identity.
 - **What crosses (in).** Content, a refusal for rate with its stated retry delay when it states one,
   and authentication failures. The origin's own rate-limit report (its remaining allowance, limit,
   near-limit warning, reset and reason) is an input whenever the origin tool surfaces it

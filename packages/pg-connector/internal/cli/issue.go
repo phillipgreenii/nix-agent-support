@@ -157,13 +157,19 @@ func newIssueCreateCmd() *cobra.Command {
 }
 
 // parseCreateDeps turns the repeatable --dep TYPE:ID values into the wire
-// edges of IssueInput.Deps. The split is at the first colon, so an id may
-// itself contain one; an empty type or id is invalid_argument.
+// edges of IssueInput.Deps. The split is at the LAST colon, so a type name may
+// itself contain one (a tracker's own link type names are taken verbatim; no
+// issue id of a backend contains a colon); an empty type or id is
+// invalid_argument.
 func parseCreateDeps(values []string) ([]schema.IssueDependency, error) {
 	var edges []schema.IssueDependency
 	for _, v := range values {
-		depType, id, ok := strings.Cut(v, ":")
-		depType, id = strings.TrimSpace(depType), strings.TrimSpace(id)
+		i := strings.LastIndex(v, ":")
+		ok := i >= 0
+		var depType, id string
+		if ok {
+			depType, id = strings.TrimSpace(v[:i]), strings.TrimSpace(v[i+1:])
+		}
 		if !ok || depType == "" || id == "" {
 			return nil, scriptout.WrapError(scriptout.ErrInvalidArgument, fmt.Sprintf("--dep %q: want TYPE:ID", v))
 		}

@@ -11,18 +11,23 @@
 //
 // # Routing
 //
-//   - capabilities is answered from compiled-in values plus the loaded config,
-//     never by the daemon. The umbrella's cacheEnabled fails OPEN when
+//   - capabilities is answered from compiled-in values, the loaded config and
+//     the link-types cache file under the state directory, never by the daemon
+//     and never by the origin. The umbrella's cacheEnabled fails OPEN when
 //     capabilities fails, so a forwarded call to a down daemon would silently
 //     re-enable the umbrella cache and hide the outage. The answer carries
 //     owns_changes, cache_opt_out, the state and priority vocabularies, the
-//     activity kinds, the dependency types and queries: an object from each
-//     configured query name to {"watched": <bool>}.
+//     activity kinds, the dependency types (the cache file's list at any age,
+//     the compiled defaults only while it is absent or unreadable) and
+//     queries: an object from each configured query name to {"watched": <bool>}.
 //   - The seven writes (create, comment, transition, update, close, dep_add,
 //     dep_remove) run in THIS
 //     process, directly against the origin tool, under the caller's own
 //     environment: the acting identity is the caller's, and a writer must keep
-//     working while the daemon is down (INV-ICD-3). The client sends the daemon
+//     working while the daemon is down (INV-ICD-3). A dependency write checks
+//     its type against the cache file, reading `pjira link-types` live (and
+//     rewriting the file) when there is none or a requested type is missing
+//     from a stale one. The client sends the daemon
 //     the two write notices around each write (write_begin before,
 //     invalidate after), each bounded by write_notice_timeout. A notice never
 //     fails a write and never delays it by more than its delivery timeout; when
