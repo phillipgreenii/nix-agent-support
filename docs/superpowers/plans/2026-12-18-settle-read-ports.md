@@ -3,13 +3,23 @@
 This is the follow-up plan that the "Phase 6 amendment: the real-tier target" of
 `docs/superpowers/plans/2026-11-14-settle-consumer-side-ports.md` (the "original plan") named: porting
 the store reads behind the `real:no-port-read` rows would be "a separate follow-up plan". It is a plan
-document only. No code changes until the operator approves it (see "Approval").
+document only.
+
+## Approval status (operator ruling, 2026-12-22)
+
+Phillip, 2026-12-22, verbatim: "phase 0 and 3 for now". Only Phase 0 (reconcile and probe) and
+Phase 3 (re-measure and record) are approved. Phase 1 and any later phase are NOT approved: after
+Phase 0 measures, Phase 1 goes back to the operator as its own decision, and no port is written
+before that approval.
 
 ## Why
 
 The original plan landed. Its final census
-(`packages/pg-claude-code-recorder/docs/settle-test-census.md`, "Final results") reads 146 of 210
-settle tests on the real harness, down from 158 of 190. The operator's rulings set the direction:
+(`packages/pg-claude-code-recorder/docs/settle-test-census.md`, "Final results") read 146 of 210
+settle tests on the real harness, down from 158 of 190. The live census, re-run on 2026-12-22 with
+`go run ./scripts/settlecensus`, reads 147 of 211: the 2026-12-17 change that added
+`remove_stop_test.go` added one real-harness test. Phase 0 re-runs the generator and its numbers
+replace these. The operator's rulings set the direction:
 
 - Phillip, 2026-11-13, verbatim: "2) max extraction. i would expect that only a few tests must remain
   which require a real harness ..."
@@ -25,10 +35,11 @@ outcome for a group that fails the gate is to drop it and leave its tests real.
 
 ## Evidence base
 
-The census text and the committed subjects file disagree on the size of the class: the census and the
-original plan say 34 `real:no-port-read` rows; the committed `subjects.tsv` holds 31 (the three later
-Wake-guard moves, below, are a likely cause but the difference is not proven). This plan covers the
-31 rows that the file holds today and Phase 0 reconciles the difference (see "Phase 0").
+The census text and the committed subjects file differ on the size of the class: the census and the
+original plan say 34 `real:no-port-read` rows; the committed `subjects.tsv` holds 31. The cause is
+known: the 2026-12-12 change "settle: guard Wake against a nil Store; move three counts tests to the
+fake" relabelled three rows, and the census text was not regenerated. This plan covers the 31 rows
+that the file holds today.
 
 The reads behind the rows were traced in the non-test code of `internal/settle` (`remove.go`,
 `settle.go`, `doctor*.go`, `where.go`):
@@ -72,17 +83,18 @@ measurement. Phase 0 replaces each estimate by a measured result before any port
 
 ### G0. Rows made stale by the Wake store guard (no port)
 
-A follow-up to the original plan's phase 5 made `Wake` skip `refreshRemovalGaugesIfDue` when the
-Settler has no Store, which moved three rows that were real only for the nil-Store panic. Three rows
-still carry the old reason in the census text and call `Wake` only:
+The nil-store guard now exists in `wake.go` (`Wake` skips the removal-gauge refresh when the Settler
+has no Store; the 2026-12-12 change). The census kept three rows real only because `Wake` panicked
+with no store. They call `Wake` only:
 `TestWakeReasonsAreCountedByTheirOwnTrigger`, `TestWakeReportsRunLockWaitInPhases`,
-`TestWakeStopsBeforeEvaluatingWhenContextDone`. The census says the "other Wake-based rows still need
-the removal pass or the removal-gauge refresh"; these three exercise neither unless a due removal is
-in the fixture. The evidence is thin: all three rows seed through the real env today (`e.seed`,
-`e.tick`, `e.write`, `e.ingest`) and with a Store `Wake` runs the gauge refresh, so a fake-world
-rewrite is needed and the row may reach the refresh. Port methods: 0. Fake coverage: already serves it.
-Moves: 0 to 3, point estimate 1 (only what Phase 0 proves is counted). Value gate: KEEP, cost is a
-probe and a test move. A row that reaches the gauge refresh or the removal pass joins the combined
+`TestWakeStopsBeforeEvaluatingWhenContextDone`. These three exercise neither the removal pass nor the gauge refresh unless a due removal is in the
+fixture, and all three seed through the real env today (`e.seed`, `e.tick`, `e.write`, `e.ingest`),
+so each needs a fake-world rewrite. Port methods: 0. Fake coverage: already serves it. Moves: all 3
+likely, now the point estimate (2026-12-22 review; the earlier point estimate of 1 predated reading
+the guard in `wake.go`). `TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld` (listed under G2)
+probably moves with no port too, because `WhereCtx` reads the store only after the run lock; Phase 0
+probes it with G0. Only what Phase 0 proves is counted. Value gate: KEEP, cost is a probe and a test
+move. A row that reaches the gauge refresh or the removal pass joins the combined
 G1+G2 gate below instead.
 
 ### G1. File facts batch (last-seen time and stored bytes per file)
@@ -99,8 +111,8 @@ type FileFact struct{ LastSeenNS, StoredBytes int64 }
 ```
 
 The store adapter keeps today's single read transaction (the facts are read together, as
-`backlogFacts` does). Fake coverage: yes, the fake's ledger already holds per-file sizes and the
-test-seeded last-seen times, so the method is a map lookup.
+`backlogFacts` does). Fake coverage: NOT yet. The fake holds no last-seen or stored-bytes state (2026-12-22 review), so
+`FileFacts` needs new fake state that tests seed, not a lookup over what exists.
 
 Overlap with `QuietFacts.Newest`. `Newest` already serves "the original's mtime, else the last time the
 recorder saw the file change", and the `seen` prefetch (`prefetchLastSeen`, which already returns when
@@ -112,7 +124,9 @@ the shape above.
 
 Rows that could move: `TestLastSeenSkipsLiveAndUnchangedConversations` (the prefilter decision of
 `prefetchLastSeen`; it asserts the private `seen` cache, so it needs a test-only accessor, and today
-runs over a real store) is the only row plausibly served by G1 alone. `TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges`
+runs over a real store) is the only row plausibly served by G1 alone. Its preferred route (serve it through
+`QuietFacts.Newest`) fails as things stand, because `prefetchLastSeen` returns early with no store,
+so the row needs a port method or a change to that early return. `TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges`
 and `TestRemovalGaugesRefreshOnTheFiveMinuteTimer` build their fixture with `quietRemovalWakeEnv`
 (`removal_gauge_wake_test.go`), which seeds a settled Conversation with removal on and runs wakes of a
 due removal. They therefore also need G2's registry, snapshot and hash reads and real original files,
@@ -152,7 +166,16 @@ Plus one the first draft missed: `WhereCtx` (`where.go`) calls `s.st.WithContext
 VersionsOf(ctx context.Context, session string) (SessionVersions, error)
 ```
 
-Methods: 4 (`SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`). The `SessionRefReady` choice
+Two more seams the first draft and its critique missed (2026-12-22 review): `remove.go` calls the
+concrete copier directly (`s.cfg.Copier.WithLock`, near lines 294, 474, 523 and 578), bypassing the
+nil-safe helpers in `settle.go`, and `flushArchive` (near line 852) reads the store's segment
+directory and runs a full fsync. G2 needs at least one more seam for each: a copier-lock seam, and
+either an archive-flush seam or a decision that the rows reaching it stay real because the flush is
+a durability subject the fake MUST NOT model (rule 2). Phase 0 counts the rows each seam blocks, and
+the combined gate below is less likely to pass with them.
+
+Methods: 4 (`SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`), plus the seams above once Phase 0
+sizes them. The `SessionRefReady` choice
 between two registry query shapes is an adapter detail, and `SegDir`/`Dir` (a path computed from the
 store directory) is a Config value; neither is a port method. Without `VersionsOf` the two Where-driven
 rows cannot move, which Phase 0 confirms.
@@ -242,7 +265,7 @@ DROP. Revisit only if a later census shows the doctor rows dominating real-harne
 
 | group | rows | port methods added                                          | tests moved (estimate)   | ratio     | decision                                                                                                                                       |
 | ----- | ---- | ----------------------------------------------------------- | ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| G0    | 3    | 0                                                           | 0 to 3 (1)               | n/a       | KEEP (probe, no port)                                                                                                                          |
+| G0    | 3    | 0                                                           | 0 to 3 (3)               | n/a       | KEEP (probe, no port)                                                                                                                          |
 | G1    | 5    | 1 (`FileFacts`)                                             | 1 alone, up to 3 with G2 | see G1+G2 | gated with G2                                                                                                                                  |
 | G2    | 11   | 4 (`SnapshotOf`, `RegistryNames`, `VersionsOf`, `HashCopy`) | 4 to 9 (6)               | see G1+G2 | gated with G1: combined 7 moves expected, needs 6 to 10 by method count; KEEP ONLY IN REDUCED FORM OR DROP, decided by the Phase 0 measurement |
 | G3    | 2    | 2 or more                                                   | 2                        | 1.0       | DROP                                                                                                                                           |
@@ -296,7 +319,9 @@ flowchart TD
   measured result and the chosen method set in the census.
 - Re-run the census; record before and after.
 
-### Phase 1: the reduced G1+G2 port set (only if the Phase 0 measurement passes the combined gate)
+### Phase 1: the reduced G1+G2 port set (NOT APPROVED: awaits a separate operator decision after Phase 0 measures)
+
+Only if the Phase 0 measurement passes the combined gate AND the operator approves.
 
 Each port method is its own commit group with the store adapter, the fake and both halves of the
 contract suite, then the rows it unblocks move in a separate commit, so a stop after any group leaves a
@@ -313,8 +338,12 @@ suggest. No new ports.
 
 ## Expected after-count of real-harness tests
 
-Before: 146 real of 210 (the original plan's final census, "Final results"). Moves do not change the
-total of 210 (a test moved is not duplicated), so the count after is 210 minus fake-world tests.
+Before: 147 real of 211 (the live census, 2026-12-22; the original plan's final census read 146 of
+210). Moves do not change the total (a test moved is not duplicated), so the count after is the total
+minus fake-world tests. The table below keeps the original arithmetic from 146, written before the
+2026-12-12 relabel and the added test were counted; Phase 0 re-derives it from the live count, and
+until then read each row as "147 minus the moves". With G0 now at 3 the expected row moves from 8 to
+10 and the "about 23" below becomes about 21.
 
 | outcome                               | G0  | G1+G2 | real after     |
 | ------------------------------------- | --- | ----- | -------------- |
@@ -380,4 +409,7 @@ The reviewer did not run any test; the plan's estimates remain estimates until P
 
 ## Approval
 
-On approval, the operator unblocks running `plan-decompose` on this plan, one packet group per phase.
+Phase 0 and Phase 3 are approved (see "Approval status" at the top) and are filed directly as work
+items, not through `plan-decompose` (about 3 to 4 packets, below its useful floor). Phase 1 and later
+phases await a separate operator approval, asked as a question once Phase 0 has measured; until that
+answer no port is written.
