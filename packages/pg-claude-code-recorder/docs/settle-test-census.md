@@ -526,3 +526,104 @@ Characterization and crash injection: no crash or characterization test file was
 measurement. The unit tier passes plain and with `-race`, and the crash suite passes:
 `go test -tags crashsweep -run 'TestCrashSweep|TestModelSequence|TestExtractCrashPointsConverge|TestCrashAtEveryRemovalPointConverges' ./internal/settle/`
 printed `ok` (209.777 s).
+
+## Read-ports Phase 0 (2026-12-22)
+
+Phase 0 of `docs/superpowers/plans/2026-12-18-settle-read-ports.md` (repo root `docs/`): reconcile, probe
+and move what needs no port. No port method was added and no production file changed.
+
+### Census before and after
+
+| measure                                            | before (re-run 2026-12-22)  | after Phase 0 | change                                                     |
+| -------------------------------------------------- | --------------------------- | ------------- | ---------------------------------------------------------- |
+| settle tests that build a real store (live census) | 147 of 211                  | 143 of 211    | 147 - 143 = 4 fewer real                                   |
+| `real:no-port-read` rows in `subjects.tsv`         | 31 (the older text said 34) | 24            | 31 - 24 = 7: 4 moved to the fake, 3 relabelled (G3 and G4) |
+| `real:sql-path-compare` rows in `subjects.tsv`     | 3                           | 6             | 3 + 3 = 6                                                  |
+
+The 31 against 34: the 2026-12-12 change that guarded `Wake` against a nil Store relabelled three rows and
+the census text was not regenerated; the committed file held 31 before this phase.
+
+### The 31 rows by group (re-derived from `subjects.tsv` before Phase 0)
+
+| group | rows | which                                                                                                                                                                                                                                                                                         | outcome of Phase 0                                                                                            |
+| ----- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| G0    | 3    | `TestWakeReasonsAreCountedByTheirOwnTrigger`, `TestWakeReportsRunLockWaitInPhases`, `TestWakeStopsBeforeEvaluatingWhenContextDone`                                                                                                                                                            | all 3 passed over the fake with no port and moved, one commit each                                            |
+| G1    | 5    | `TestLastSeenSkipsLiveAndUnchangedConversations`, `TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones`, `TestQuarantineRestoreRefreshesTheRemovalGaugesOnTheNextWake`, `TestRemovalGaugesRefreshOnTheFiveMinuteTimer`, `TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges` | see the seam table                                                                                            |
+| G2    | 11   | the ten candidates and `TestRemoveStopsBetweenCandidatesWhenContextDone` (stays real)                                                                                                                                                                                                         | `TestRemovalOffByDefaultAndTickNeverRemoves` passed with no port and moved; the other nine see the seam table |
+| G3    | 2    | `TestGroupsIncrementalEqualsFullRebuildAcrossChanges`, `TestGroupsRebuildsFullyWhenTheTrackerReportsFull`                                                                                                                                                                                     | relabelled `real:sql-path-compare`                                                                            |
+| G4    | 1    | `TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall`                                                                                                                                                                                                                                   | relabelled `real:sql-path-compare`                                                                            |
+| G5    | 9    | the doctor rows                                                                                                                                                                                                                                                                               | unchanged, dropped by the plan                                                                                |
+
+3 + 5 + 11 + 2 + 1 + 9 = 31.
+
+### Seams each G1 and G2 candidate reaches
+
+Seam key. R: `RegistryNames`. F: `FileFacts` (last-seen time and stored bytes). S: `SnapshotOf`. V:
+`VersionsOf`. H: `HashCopy`. C: the direct `s.cfg.Copier` calls in `remove.go` (`WithLock`,
+`ReadOriginalPath`, `NewGenerationLocked`). A: the `flushArchive` segment-directory fsync. O: real original
+files (`lstat`, `hashFile`, `Chtimes`, the quarantine rename). W: the nil-Store dereference at the top of
+`WhereCtx`, which is a production change and not a port. D: `s.st.Dir()` and `SegDir`, plain path values
+that a Config field could carry.
+
+How it was measured: the Settler was built over the fake world with no Store and the call each row makes
+(`Remove`, `Where`, `Tick`, `Wake`) was run; the first nil dereference names the first seam. The probe test
+was throwaway and is not committed. Seams past the first were read from `remove.go`, `where.go`,
+`settle.go` and `wake.go`, because a nil dereference stops the run at the first one. The column "how" says
+which.
+
+| row                                                                  | reaches                            | how                                                                                                                                                                                  | movable with the reduced set                                        |
+| -------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `TestRemovalOffByDefaultAndTickNeverRemoves` (G2)                    | none                               | measured: no panic over the fake                                                                                                                                                     | moved in Phase 0                                                    |
+| `TestDryRunReportsSkipsWithCountsByReason` (G2)                      | R                                  | measured: first panic in `registryNames` under `blockers`                                                                                                                            | yes with R                                                          |
+| `TestLiveProcessBlocksRemoval` (G2)                                  | R, F (last-seen half)              | measured: first panic in `prefetchBlockerReads`, which reads both in one transaction                                                                                                 | yes with R and F                                                    |
+| `TestRemoveRefusesWhatTheApproximateGaugeCountsAsReady` (G2)         | R, F                               | read: `refreshRemovalGauges` (`backlogFacts`) then `Remove` with prefetch; the quiet age comes from `QuietFacts` over the fake, so no real `Chtimes` is needed                       | yes with R and F                                                    |
+| `TestLastSeenSkipsLiveAndUnchangedConversations` (G1)                | F (last-seen half)                 | read: `prefetchLastSeen` returns at once with no Store; asserts the private `seen` map                                                                                               | yes with F or a change to the early return                          |
+| `TestRegistryNamingTheSessionBlocksRemoval` (G2)                     | R, V, W, D                         | read: `Where` then `fillVersions`; `Where` panics first (measured)                                                                                                                   | only with R, V and the W guard                                      |
+| `TestWhereBlockedByAndClear` (G2)                                    | R, V, W, D                         | read, same path; measured: `Where` panics at `where.go` before the lock                                                                                                              | only with R, V and the W guard                                      |
+| `TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld` (G2)             | W (Where half); none (Remove half) | measured: `RemoveCtx` returns the busy error over the fake, `WhereCtx` panics before it takes the lock                                                                               | needs the W guard; stays real in Phase 0                            |
+| `TestRemoveOfNothingStillRecordsARun` (G2)                           | D                                  | read: `recordRemovalRun` writes the run file under `s.st.Dir()`                                                                                                                      | no port method; needs a Config directory value, a production change |
+| `TestRemovalStillRefusesAHashMismatch` (G2)                          | R, F, H, C, O                      | read: `check` hashes the copy (H), `listFiles` reads the original path through the copier (C) and hashes the real original (O)                                                       | no                                                                  |
+| `TestRemovalRefreshesTheGaugesOnceAndMatchesTheScan` (G2)            | R, F, H, C, A, O                   | read: a due removal runs inside the wake, including the quarantine rename (O) and the archive flush (A)                                                                              | no                                                                  |
+| `TestRemovalGaugesRefreshOnTheFiveMinuteTimer` (G1)                  | R, F, H, C, A, O                   | read: `quietRemovalWakeEnv` runs a due removal; also, with no Store `Wake` never refreshes the gauges (`wake.go`), so the test's own premise (a refresh at the reconciliation) fails | no                                                                  |
+| `TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges` (G1)     | R, F, H, C, A, O                   | read: same fixture as the row above                                                                                                                                                  | no                                                                  |
+| `TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones` (G1) | none (SQL column)                  | plan: subject is `files.last_copy_ns`                                                                                                                                                | stays real                                                          |
+| `TestQuarantineRestoreRefreshesTheRemovalGaugesOnTheNextWake` (G1)   | O                                  | plan: drives `restoreOne`, a real rename                                                                                                                                             | stays real                                                          |
+| `TestRemoveStopsBetweenCandidatesWhenContextDone` (G2)               | O, C, A                            | plan: removes a real original and asserts it remains                                                                                                                                 | stays real                                                          |
+
+Per seam, over the 12 candidates still real (the 13 candidates less the one that moved; the busy row is
+counted at W):
+
+| seam | rows that reach it | rows movable once it exists                                   | verdict                                                                                                                       |
+| ---- | ------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| R    | 9                  | 3 with F (DryRun, Live, Approx); 5 with V and the W guard too | KEEP                                                                                                                          |
+| F    | 7                  | 3 (Live, Approx, LastSeen)                                    | KEEP (needs new fake state: the fake holds no last-seen or stored-bytes data)                                                 |
+| V    | 2                  | 2, and only with the W guard                                  | CONDITIONAL on the W guard, which is a production change                                                                      |
+| S    | 0                  | 0                                                             | DROP: no row reaches it. Every candidate's files are append-mode transcripts; `SnapshotOf` serves only snapshot-mode files    |
+| H    | 4                  | 0                                                             | DROP: every row that reaches it also needs C, A and real originals, so a `HashCopy` moves nothing                             |
+| C, A | 4                  | 0 without both                                                | DROP: a copier-lock seam unblocks no row alone, and an archive-flush seam would model a durability step, which rule 2 forbids |
+
+### Combined gate verdict
+
+Gate (the plan): at least 2 moves per method added, at least 3 moves, no method that mirrors the store's
+surface or models durability.
+
+| method set                   | methods | moves (rows)                                                                           | moves per method | verdict                                                                                             |
+| ---------------------------- | ------- | -------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| all five (plan worst case)   | 5       | 6 (the 4 below and the 2 Where rows), not the 12 the plan hoped for                    | 6 / 5 = 1.2      | FAILS (needs 10)                                                                                    |
+| R + F                        | 2       | 4: DryRun, Live, Approx, LastSeen                                                      | 4 / 2 = 2.0      | PASSES, exactly at the bar                                                                          |
+| R + F + V (with the W guard) | 3       | 6: the 4 above, Registry, Where                                                        | 6 / 3 = 2.0      | passes only if the operator also approves the W production change (a nil-Store guard in `WhereCtx`) |
+| R alone                      | 1       | 1: DryRun (Live and Approx need F, because the prefetch reads both in one transaction) | 1                | FAILS gate (b), at least 3 moves                                                                    |
+
+Chosen method set, as a recommendation for the operator's separate Phase 1 decision (Phase 1 is NOT
+approved and nothing here starts it): `RegistryNames` and `FileFacts` on the fake, 4 moves. `VersionsOf`
+only together with the `WhereCtx` guard. `SnapshotOf`, `HashCopy` and the copier and archive-flush seams
+are dropped, and the 4 removal-running rows (`TestRemovalStillRefusesAHashMismatch`,
+`TestRemovalRefreshesTheGaugesOnceAndMatchesTheScan`, `TestRemovalGaugesRefreshOnTheFiveMinuteTimer`,
+`TestWakesWithoutARemovalEventDoNotRefreshTheRemovalGauges`) stay real with the reason that they execute a
+real removal. Four of the 143 real tests would move with two methods, a 4 / 143 = 2.8 percent change in the
+real count; whether that is worth two ports is the operator's call.
+
+Caveats: the "how" column marks what was measured and what was read; the read rows were not run over a
+complete fake fixture, so Phase 1's first packet MUST re-measure each before a method is written (the plan's
+gate rule already requires it). `TestRemoveOfNothingStillRecordsARun` needs no method but a directory value
+in `Config`, a production change outside this phase.

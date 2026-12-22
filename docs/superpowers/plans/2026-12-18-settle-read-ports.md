@@ -319,6 +319,13 @@ flowchart TD
   measured result and the chosen method set in the census.
 - Re-run the census; record before and after.
 
+Phase 0 ran on 2026-12-22 and its measured results are in the census section "Read-ports Phase 0"
+(`packages/pg-claude-code-recorder/docs/settle-test-census.md`): the real count went 147 to 143 of 211,
+the three G0 Wake rows and `TestRemovalOffByDefaultAndTickNeverRemoves` moved with no port,
+`TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld` did not (`WhereCtx` dereferences the nil Store before it
+takes the run lock), and the combined gate passes only in the reduced form `RegistryNames` plus `FileFacts`
+(4 moves, 2 per method). `SnapshotOf` and `HashCopy` fail the gate. Phase 1 still awaits the operator.
+
 ### Phase 1: the reduced G1+G2 port set (NOT APPROVED: awaits a separate operator decision after Phase 0 measures)
 
 Only if the Phase 0 measurement passes the combined gate AND the operator approves.
