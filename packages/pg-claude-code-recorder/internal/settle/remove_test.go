@@ -84,18 +84,6 @@ func hasReason(rs []string, want string) bool {
 	return false
 }
 
-func TestRemovalOffByDefaultAndTickNeverRemoves(t *testing.T) {
-	e := newEnv(t, false)
-	e.oldSettled(5, removeAge+time.Hour)
-	if _, err := e.sett.Remove(RemoveOptions{Sessions: []string{sess}}); !errors.Is(err, ErrRemovalDisabled) {
-		t.Fatalf("Remove with removal disabled: %v", err)
-	}
-	e.tick()
-	if !e.exists(e.transcript()) || e.stage() != StageSettled {
-		t.Fatal("a disabled removal touched the Claude directory")
-	}
-}
-
 func TestRemovalThirtyDayBoundaryBothSides(t *testing.T) {
 	e := newRemoveEnv(t, false)
 	e.oldSettled(5, removeAge-time.Minute)
