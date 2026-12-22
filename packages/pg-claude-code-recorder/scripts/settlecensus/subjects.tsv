@@ -8,7 +8,7 @@
 # A test absent from this file has no judgement: it must be already pure (rule 2) or is a tagged
 # test that builds a real harness (rule 1 by its tag), else the census lists it as unclassified.
 TestArchiveFlushFailureRefusesRemovalAsDurabilityBarrier	real:durability
-TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall	real:no-port-read
+TestPrefetchBlockerReadsIsOneTransactionAndMatchesPerCall	real:sql-path-compare	the subject is the number of real read transactions the store sees (one, however many Conversations); a fake cannot count them
 TestChangedSinceSettleSnapshotFilesReadNoGeneration	ledger-effects
 TestChangedSinceSettleStoreErrorOrderingDifference	ledger-effects
 TestReconcileDetectsAndHealsDriftedCounts	ledger-effects
@@ -32,8 +32,8 @@ TestRollingCycleStampsTheJournalWhenOnlyOrphanRecordsDiffer	real:no-port-read
 TestRollingIdleSliceRunsTheIdleStepOncePerSlice	real:no-port-read
 TestDoctorCleanWritesResultFileAndGauges	real:no-port-read
 TestDoctorSeesAJournalThatDisagreesWithTheIndex	real:durability
-TestGroupsIncrementalEqualsFullRebuildAcrossChanges	real:no-port-read
-TestGroupsRebuildsFullyWhenTheTrackerReportsFull	real:no-port-read
+TestGroupsIncrementalEqualsFullRebuildAcrossChanges	real:sql-path-compare	the subject is the equality of two real read paths (incremental against full) over the store's change tracker and rollback epoch; a port would mirror the store's own surface
+TestGroupsRebuildsFullyWhenTheTrackerReportsFull	real:sql-path-compare	the subject is the store's change tracker reporting a full rebuild; a fake in which every call rebuilds in full cannot show it
 TestAppendFileLastCopyDecidesIdleWithoutSnapshotsOrTombstones	real:no-port-read
 TestLastSeenBatchedEqualsPerFileComputation	real:sql-path-compare
 TestLastSeenSkipsLiveAndUnchangedConversations	real:no-port-read
@@ -71,7 +71,7 @@ TestWriteBetweenRehashAndUnlinkIsACountedRace	real:os-semantics
 TestWriteThroughAHardLinkMadeAfterTheRenameIsDetected	real:os-semantics
 TestRemovalIgnoresAStaleRecordedScratchpadFileThatChanged	real:os-semantics
 TestRemovalLeavesAnUnrecordedScratchpadFileAndItsDirectory	real:os-semantics
-TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld	real:no-port-read
+TestWhereAndRemoveReturnBusyWhileTheRunLockIsHeld	real:no-port-read	Phase 0 probe 2026-12-22: RemoveCtx returns the busy error over the fake, but WhereCtx dereferences the nil Store (where.go, s.st.WithContext) before it takes the run lock; moving needs a production change
 TestSlowRunLockWaitNamesTheHolder	ledger-effects
 TestYieldRunOnlyForQueuedCallersAfterTheSlice	ledger-effects
 TestSettleReadsThroughSessionRefEqualTheTextSessionPath	real:sql-path-compare
@@ -98,8 +98,8 @@ TestUnparsedFileHolds	stage-decision
 TestDoctorTickStopsWhenContextDone	real:no-port-read
 TestRemoveStopsBetweenCandidatesWhenContextDone	real:no-port-read
 TestTickStopsBetweenConversationsWhenContextDone	ledger-effects
-TestWakeStopsBeforeEvaluatingWhenContextDone	real:no-port-read
+TestWakeStopsBeforeEvaluatingWhenContextDone	ledger-effects
 TestLsofHoldersStopsStuckLsofOnCancel	real:os-semantics
 TestTickWithRemovalOffNeverCallsTheTimer	ledger-effects
-TestWakeReportsRunLockWaitInPhases	real:no-port-read
-TestWakeReasonsAreCountedByTheirOwnTrigger	real:no-port-read
+TestWakeReportsRunLockWaitInPhases	ledger-effects
+TestWakeReasonsAreCountedByTheirOwnTrigger	ledger-effects
