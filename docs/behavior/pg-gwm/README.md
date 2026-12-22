@@ -270,7 +270,7 @@ system call, and fixes no tuning constant other than a configured default.
 - **`OQ-GWM-MEASURE`** <!-- uuid: 466a4a0f-f407-428a-827f-c07d75180c9b --> — Carried from
   the `pg-checkout-pool` set's measurement question: what do create, switch, clean and remove cost on
   the large monorepo, and does a skipped hook on reuse leave the tree correct? **Measured 2026-12-22**
-  (answer below); the default stays `run`. Owner: the measurement work item. Blocks: nothing.
+  (answer below); the default stays `run`. Owner: operator (answered). Blocks: nothing.
   - _Method._ An isolated pg-gwm pool on a local clone of the monorepo (same repository contents, the
     monorepo's keep list, `max = 2`), so no live lease was touched; the live pool was too contended to
     time. One host, other work running, so treat the numbers as an order of magnitude. Create is a
