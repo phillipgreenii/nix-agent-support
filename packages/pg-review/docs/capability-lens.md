@@ -1,6 +1,8 @@
-# Capability-review lens: design (draft 2, awaiting operator approval)
+# Capability-review lens: design (draft 3, approved with changes)
 
-Status: DRAFT 2, 2026-12-18, written by an agent for the operator to approve, change or shelve.
+Status: DRAFT 3, 2026-12-22. The operator (Phillip, 2026-12-22) answered "b": approve with
+changes, the changes being the 2026-12-19 pre-read findings, applied here by an agent. Draft 2,
+2026-12-18, was written by an agent for the operator to approve, change or shelve.
 Draft 2 applies an independent read-only review of draft 1 (section 12). Nothing here is
 implemented. It amends `design.md` (the parent design) and follows its conventions: RFC 2119
 language, mermaid diagrams, design-pattern names, and a synthetic-only example.
@@ -64,6 +66,25 @@ MUST include this change list, found by reading the code on 2026-12-18:
    glossary and raw-text validators.
 6. One Appendix E amendment: the evidence row `type` values `capability`, `custom`, `pair` and
    `pair-summary` (section 3 and 6).
+7. **A new args style (G5a).** `runner/evidence.go` passes only the cwd-prefix flags or the
+   inventory flags, and `config/validate.go` rejects any other style. The provider needs the
+   inventory flags plus `--scope-root`, so the packet adds a third style (for example
+   `capability`) to `builtin.ArgsStyle*`, to the argument builder in `runner/evidence.go`, to the
+   accepted values in `config/validate.go` and to the broker's style check (`internal/broker`).
+8. **A scopes option in Nix (G5b).** `home/programs/pg-review/default.nix` declares scope options
+   `prefixes` and `layers` only; the packet adds `custom_code_roots` to that option set and
+   renders it into the `[[scope]]` entry, because the deployment sets its scopes through Nix.
+9. **A per-lens reconsider-when default (G3).** Only the operator sets `reconsider-when`
+   (`human rule --reconsider-when`) and a finding has no such field, so the lens prompt cannot
+   enforce it. The packet adds a per-lens default `reconsider-when` (the `version-changed`
+   clause, section 5) applied by the ledger or the ruling path when a Rejected or Deferred ruling
+   on a topic of this lens gives none.
+10. **Tracker repo prefixes in Nix (G9).** The filed bead's repo label comes from
+    `[[tracker.repo]]` entries (`docs/config.md`, `docs/outbox.md`), and the Nix module renders no
+    tracker table. The packet adds a `tracker.repos` option (prefix to label) to
+    `home/programs/pg-review/default.nix`, rendered as `[[tracker.repo]]`, with one entry per
+    scan root of section 4 whose label is the repo's bead label (a deployment value, not
+    committed here); an unmatched target falls back to `default_label`.
 
 ## 3. The evidence provider: what Claude Code provides (point 1)
 
@@ -88,8 +109,19 @@ Rules for reader 1:
   cache atomically; the fetch method (raw file versus the GitHub API through `gh`) is a packet
   choice recorded in Q1, because this draft records no raw-file URL and invents none. A failed
   refresh with a cache younger than `changelog_ttl_days` (default 14) is not an error (the run
-  lists it in `unverified`); with no usable cache it is a provider failure (exit 7). The fetch
+  lists it in `unverified`); with no usable cache it is a provider failure (exit 23). The fetch
   sends no transcript or configuration content. A test supplies a file with `--changelog-file`.
+- **Provider CLI, cache and timeout.** **AGENT DECISION (reversible):** the provider takes the
+  shared flags of the parent's `inventory` args style (`--since`, `--until`, `--scope`, plus
+  `--scope-root` once per `custom_code_roots` entry) and these own flags: `--changelog-file <path>`
+  (read this file, no fetch, for tests), `--cache-dir <dir>` (default
+  `$XDG_CACHE_HOME/pg-review/capability-review`, falling back to `~/.cache/pg-review/capability-review`;
+  the changelog is cached as `changelog.md`, written atomically) and `--changelog-ttl-days <n>`.
+  `changelog_ttl_days` (default 14) is a CLI flag with that default in the provider, NOT a
+  `config.toml` key, so no loader change is needed. The provider's `timeout_seconds` (builtin
+  provider literal) covers the whole run INCLUDING the network fetch: the fetch gets at most half of
+  it, the rest is left for reading and pairing; the packet sets the value (the runner default is 300
+  seconds, `defaultProviderTimeout` in `runner/evidence.go`, and the Q1 spike measures the fetch).
 - **Row bound.** The reader emits only releases inside the window plus releases newer than the
   oldest custom-code row's first-seen date, capped at `capability_rows_max` (default 200), newest
   first, and prints the count it cut in the `pair-summary` row. This keeps a first long-window run
@@ -97,14 +129,25 @@ Rules for reader 1:
 - **Row shape.** type `capability`; subject key `cap:<release version>:<short label>:<hash of the
 normalized line>` (label rule as for signatures, parent 5.2); `defined_in` `claude-code:<release>`;
   metrics `released_days_ago`, `in_window` (1 or 0), `observed_calls` (source 2, 0 when none) and
-  `version` (the release as a number, below). `first_seen` is the release date. **AGENT DECISION
-  (reversible):** `last_seen` is the window end (the scan date), NOT the release date, because the
-  ledger's `target-changed` trigger reads the maximum `last_seen` of the cited rows and would
-  otherwise fire on every new release.
-- **Version encoding.** **AGENT DECISION (reversible):** `version = major * 1000000 + minor * 1000
-  - patch`, so `2.1.45`is`2001045`; a release whose version does not parse as three integers is
-dropped with a count in `pair-summary`. The ledger stores `version` as a number and compares it
-for inequality (`internal/ledger/file.go`), so it needs a number.
+  `version` (the release as a number, below). `first_seen` AND `last_seen` are the capability's
+  release date, NOT the scan date. **AGENT DECISION (reversible):** the ledger takes the NEWEST
+  `last_seen` of the cited rows (`TargetSeenAt` in `internal/ledger/file.go`) and fires
+  `target-changed` when that date is after the decision, so a scan-date `last_seen` would fire on
+  every recurrence, while a release date fires only when a newer capability is cited.
+- **Where changelog text, nouns and name/description go.** **AGENT DECISION (reversible):** NO
+  schema change. `evidence-row.schema.json` allows no extra fields and only numeric metrics, but it
+  has a `samples` array of strings, which the parent keeps in the untrusted block. A `capability`
+  row carries the paraphrase-safe changelog line and its extracted capability nouns as `samples`
+  (the line first, then one `noun:<word>` sample per noun); a `custom` row carries
+  `name:<name>` and `description:<first paragraph>` as `samples`. The pairing step reads them from
+  its own in-memory rows, so nothing the analyst sees leaves the untrusted block (section 8).
+- **Version encoding.** **AGENT DECISION (reversible):** the version is encoded as
+  `major * 1000000 + minor * 1000 + patch`, so `2.1.45` is `2001045`. A release whose version does
+  not parse as three integers is dropped with a count in `pair-summary`. The ledger stores
+  `version` as a number and compares it for inequality (`internal/ledger/file.go`), so it needs a
+  number. **Known limit (not fixed):** the encoding collides once a patch number reaches 1000. At
+  the rate observed on 2026-12-19 (2.1.296 on 2026-10-13 to 2.1.346: 50 patches in 67 days, about
+  0.75 a day), (1000 - 346) / 0.75 is about 870 days, assuming a constant rate.
 - Row ids follow the parent's fixed sort rule (kind, then subject key). The reader reads no
   session text; nothing from a transcript appears in a capability row (parent 5.8).
 
@@ -129,12 +172,33 @@ Scanned areas, a closed list of four row types, all under the scope's `custom_co
 - **AGENT DECISION (reversible):** a row carries NAME and DESCRIPTION text only, never a skill,
   hook script or package body, to keep the evidence small and private code out of the analyst's
   context. A finding's `targets` names the files a change would touch.
-- **Roots.** **AGENT DECISION (reversible):** the first scan covers the workspace repos' top-level
-  `packages/` and `claude-marketplace/` directories (the two roots this repository's own
-  `CLAUDE.md` names for projects and plugins; the other repos' layout was not read, Q4) and the
-  user and project skill, hook and plugin locations the scope already loads. The roots are the
-  scope's `custom_code_roots` (absolute, private, never in the repository); without that key the
-  provider exits 2 and `doctor --config-only` reports it (section 2, change 3).
+- **Roots (Q4, answered by the operator's ruling of 2026-12-22).** **AGENT DECISION
+  (reversible):** the first scan covers these roots, each under `/Volumes/gitrepos/phillipg`:
+  - `nix-agent-support`: `claude-marketplace/` (plugins), `packages/`, and the settings hooks under
+    `home/programs`;
+  - `nix-repo-base`: `capability-model/` and `pn-workspace-rules/` (plugins, top-level
+    directories) and `modules/` (Go tools); it has no `packages/` or `claude-marketplace/`;
+  - `nix-ziprecruiter`: `claude-marketplace/`, `modules/` (hooks in the claude-code settings) and
+    `pkgs/`;
+  - `nix-support-apps`: `packages/`;
+  - skipped: `nix-overlay` (third-party packaging), `nix-personal`, `x`, and the skills, plugins
+    and hooks of `hermes-home`, which belong to Hermes and not to Claude Code.
+
+  The installed marketplaces are read-only store symlinks, so age is read from these source repos,
+  never from the installed copies. The roots are the scope's `custom_code_roots` (absolute,
+  private, never in the repository; the repository names above are the operator's own workspace
+  layout and a deployment supplies them as configuration); without that key the provider exits 2
+  and `doctor --config-only` reports it (section 2, change 3).
+
+- **`defined_in` and `layer`.** **AGENT DECISION (reversible):** `defined_in` is the path relative
+  to its repo root, prefixed by the repo directory name and a colon, of the thing's defining file:
+  a `plugin` row uses its `.claude-plugin/plugin.json`, a `package` row its package directory's
+  `README.md` (or the directory itself without one), a `hook` row the settings file or plugin
+  `hooks.json` that registers it, and a `skill` row its `SKILL.md` (symlinks resolved). The `layer` in a
+  skill's subject `skill:<layer>:<name>` is `plugin` for a skill shipped by a marketplace plugin
+  (the same `skill:plugin:<name>` form so one skill is one subject in both lenses), and the
+  existing user or project layer name for a skill found there. `topic_id` hashes `defined_in`, so
+  a renamed file starts a new topic.
 - **Age.** File modification time is unreliable (store symlinks have a fixed epoch time and a
   checkout resets times). **AGENT DECISION (reversible):** age is the date of the last commit that
   touched the subject's directory, read with `git log -1` in the owning repo; when the root is not a
@@ -189,11 +253,13 @@ Mapping onto the parent's entities, so no new ledger structure is needed:
 - **Reconsideration.** The ledger tags a topic `version_sensitive` when a cited row carries a
   `version` metric (`internal/ledger/file.go`), and a `version-changed` trigger exists, but for a
   Rejected topic the DEFAULT is the doubled-rate rule only, and capability findings have no rate.
-  **AGENT DECISION (reversible):** the lens prompt MUST require every Rejected and Deferred
-  ruling's `reconsider-when` to carry the `version-changed` clause, and the packet MUST add a test
-  that a capability topic Rejected without one is refused by the prompt's own rule check or given
-  that clause by default. When a finding cites several capability rows, the ledger keeps the
-  version of the LAST cited row in evidence order, so the prompt MUST cite the newest first.
+  **AGENT DECISION (reversible):** because only the operator sets `reconsider-when` and a finding
+  has no such field, the lens has a per-lens default (change list, point 9): every Rejected and
+  Deferred ruling on a capability topic that gives no `reconsider-when` receives the
+  `version-changed` clause, and the packet MUST add a test for that default. When a finding cites
+  several capability rows, the ledger keeps the version of the LAST cited row in evidence order, so
+  the prompt MUST cite the newest capability row LAST (the loop in `observe` overwrites the version
+  on each cited row; the `last_seen` rule above takes the maximum regardless of order).
 - **Vocabulary and glossary.** Capability nouns (tool, hook event and settings names) MUST be in
   the vocabulary file so the glossary validator demands an entry; a finding MUST paraphrase a
   changelog line and MUST NOT copy a command, URL or code span from it, which the raw-text rule
@@ -211,13 +277,21 @@ One `pair-summary` row per run (subject key `pairs:summary`) carries `pairs_scor
 is how the dropped-pair figures reach the run record (they are evidence like any row, so no
 contract change beyond the new `type` values).
 
-| Points | Predicate (`p_...`)                                                                                                                                                                                                                                                                |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| +3     | `p_noun`: the custom row's name or description contains a capability noun from the capability row, as a whole word after lower-casing and stripping punctuation, and the noun is NOT on a maintained stop-word list of generic words (for example "plan", "hook", "skill", "tool") |
-| +2     | `p_new`: the capability row is `in_window`, or the release date is later than the custom row's first-seen date from git (skipped when the age is unknown)                                                                                                                          |
-| +1     | `p_seen`: source 2 saw a tool of that name called in the scope. A hint only: it adds one point and never decides a kind                                                                                                                                                            |
-| +1     | `p_calls0`: the custom code had no calls or decisions in the window                                                                                                                                                                                                                |
-| -3     | `p_unavailable`: the release is newer than the installed version (skipped when it is unknown)                                                                                                                                                                                      |
+| Points | Predicate (`p_...`)                                                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| +3     | `p_noun`: the custom row's name or description (its `samples`, section 3) contains a capability noun from the capability row, as a whole word after lower-casing and stripping punctuation, and the noun is NOT on a maintained stop-word list of generic words (for example "plan", "hook", "skill", "tool") |
+| +2     | `p_new`: the capability row is `in_window`, or the release date is later than the custom row's first-seen date from git (skipped when the age is unknown)                                                                                                                                                     |
+| +1     | `p_seen`: source 2 saw a tool of that name called in the scope. A hint only: it adds one point and never decides a kind                                                                                                                                                                                       |
+| +1     | `p_calls0`: the custom code had no calls or decisions in the window                                                                                                                                                                                                                                           |
+| -3     | `p_unavailable`: the release is newer than the installed version (skipped when it is unknown)                                                                                                                                                                                                                 |
+
+**The noun rule (G7).** **AGENT DECISION (reversible), provisional until the Q1 spike:** a
+capability noun is extracted from a changelog line as (a) every span the line marks as code (a
+backtick span), taken as one noun after lower-casing and stripping punctuation, and (b) every
+word of a leading capitalized phrase naming a tool, hook event or settings key when the line has
+no code span. Each noun is stored as a `noun:<word>` sample of the capability row. The rule
+depends on the real line format, which no code in this workspace has read, so the Q1 spike MUST
+confirm or replace it before the pairing packet is cut, and the golden test pins the final rule.
 
 The maximum is 7. Gates, in order:
 
@@ -297,7 +371,7 @@ schedules.capability-review-workspace-weekly = {
   the confirmation gate, the `unverified` list, the findings cap. The operator's ruling is the final
   check, and the job applies nothing.
 - The changelog's shape can change without notice. Golden tests pin the shape the reader parses,
-  and a non-empty file that parses to zero rows is a provider failure (exit 7), never an empty
+  and a non-empty file that parses to zero rows is a provider failure (exit 23), never an empty
   success.
 
 ## 9. How the three acceptance lines are met (point 6)
@@ -329,7 +403,8 @@ draft).** Found by searching `design.md` for `harness` on 2026-12-18; the live-t
    the "tool-call log" mention at about line 812. The provider table in 5.2 has no harness row.
 6. This document (`capability-lens.md`) names the cut provider in section 1 only as "the cut
    capability provider", and in this list. Once the change lands, the confirming search is
-   `rg -n 'harness-capabilities|harness-drift' packages/pg-review internal cmd` with the expected
+   `rg -n 'harness-capabilities|harness-drift' packages/pg-review` (run at the repo root; the Go
+   `internal` and `cmd` directories sit inside `packages/pg-review`) with the expected
    result "only `capability-lens.md` section 9, where it is quoted as the name being removed";
    alternatively the implementing packet rewords this section too, and the expected result is no
    hits.
@@ -356,12 +431,29 @@ options "do nothing" and "retire the skill (one work bead, repo label of the rep
 - **Q2.** Are the three kinds and four areas right? The operator's ruling named neither.
 - **Q3.** Are the thresholds (4, 5, 20, 200) and the stop-word list right? A first guess; tuned from
   the first live run.
-- **Q4.** Where do plugins, skills, hooks and packages live in each workspace repo other than this
-  one? Only this repository's two roots are named in section 4.
+- **Q4 (answered, operator 2026-12-22).** The scan roots are listed in section 4.
 - **Q5.** Is the public changelog the whole of "what Claude Code provides"? Release notes lag a
   feature's documentation, and some settings keys and skills may not appear in one. A documentation
-  source MAY be added later; this draft cites none because no documentation location is recorded in
-  this workspace.
+  source MAY be added later. Documentation URLs under `https://code.claude.com/docs/` are recorded
+  in `docs/adr/0071-claude-code-hook-router.md` and read by
+  `home/programs/claude-settings/default.nix`; whether the changelog suffices is a judgment call
+  for the first live run.
+
+Q1 is the first packet; Q2 and Q3 stay open for the first live run.
+
+## 11a. Packet order
+
+**AGENT DECISION (reversible):** the decomposition MUST order the packets so the changelog-fetch
+spike comes first, because it settles the fetch method, the cache and timeout figures, the line
+format and the noun rule:
+
+1. Q1 spike: fetch the changelog once, record its real line format, the fetch method and its
+   duration, and confirm or replace the noun rule (section 6).
+2. Config and plumbing: the new args style, the `custom_code_roots` scope key, the Nix scopes and
+   tracker options, the Appendix E amendment (change list points 1, 3, 6, 7, 8, 10).
+3. The provider binary: reader 1, reader 2, the pairing step, golden tests (points 2 and 5).
+4. The validator rule, the per-lens reconsider-when default and the lens prompt (points 4 and 9).
+5. The replay run and the schedule, then the mention removal of section 9.
 
 ## 12. Adversarial review of draft 1: findings and disposition
 
@@ -376,8 +468,8 @@ An independent read-only reviewer read draft 1 against the parent design and the
 | 5   | Scoring inconsistent: gate 2 unreachable, mtime unreliable, observed names not proof, no outcome for score 5 or 6, compound predicate | Fixed: git-history age, `p_seen` is a one-point hint, stop-word list, split predicates, full outcome table (4, 6)            |
 | 6   | The acceptance-3 search contradicted the draft; wrong claim that design.md hits were unrelated                                        | Fixed: exact search and expected hits, correct hit list (9)                                                                  |
 | 7   | Wrong line attribution (44) and a fifth `harness` hit                                                                                 | Fixed (9)                                                                                                                    |
-| 9   | Rejected default is the rate rule only; capability findings have no rate; version from last cited row                                 | Fixed: prompt requires `version-changed` in every Rejected and Deferred condition; cite newest row first (5)                 |
-| 10  | `last_seen` of capability rows would fire `target-changed` on every release                                                           | Fixed: `last_seen` is the scan date (3)                                                                                      |
+| 9   | Rejected default is the rate rule only; capability findings have no rate; version from last cited row                                 | Superseded in draft 3: a per-lens default adds `version-changed`; cite the newest row last (5)                               |
+| 10  | `last_seen` of capability rows would fire `target-changed` on every release                                                           | Superseded in draft 3: `last_seen` is the release date (3)                                                                   |
 | 11  | Changelog fetch method and row count unspecified                                                                                      | Partly fixed: row bound and cache rules decided; the fetch method stays Q1 because no raw URL is recorded                    |
 | 12  | Glossary and raw-text validators vs. changelog nouns and quotes                                                                       | Fixed: vocabulary entries, paraphrase rule, golden test (2, 5)                                                               |
 | 13  | Category and family mismatch with parent 5.5                                                                                          | Fixed: new category value, packet checks the renderer and amends 5.5 (5)                                                     |
