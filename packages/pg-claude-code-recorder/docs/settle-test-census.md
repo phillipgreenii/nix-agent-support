@@ -522,6 +522,11 @@ tests that read the store directly with no port to serve the read). Moving the `
 need a `CopyReader` and further read ports, which the phase 6 decision declined; that is a separate
 follow-up the operator would commission.
 
+Update 2026-12-22: that follow-up is `docs/superpowers/plans/2026-12-18-settle-read-ports.md`. Its Phase 0
+and Phase 3 ran (Phase 1 is not approved): the live census now reads 143 of 211 real, 158 - 143 = 15
+fewer than the phase 0 baseline, the settle package takes 6.598 s plain and 23.691 s with `-race`, and
+the `no-port-read` rows number 24. See "Read-ports Phase 0" and "Read-ports Phase 3" below.
+
 Characterization and crash injection: no crash or characterization test file was edited by this
 measurement. The unit tier passes plain and with `-race`, and the crash suite passes:
 `go test -tags crashsweep -run 'TestCrashSweep|TestModelSequence|TestExtractCrashPointsConverge|TestCrashAtEveryRemovalPointConverges' ./internal/settle/`
@@ -627,3 +632,37 @@ Caveats: the "how" column marks what was measured and what was read; the read ro
 complete fake fixture, so Phase 1's first packet MUST re-measure each before a method is written (the plan's
 gate rule already requires it). `TestRemoveOfNothingStillRecordsARun` needs no method but a directory value
 in `Config`, a production change outside this phase.
+
+## Read-ports Phase 3 (2026-12-22)
+
+Phase 3 of `docs/superpowers/plans/2026-12-18-settle-read-ports.md` (repo root `docs/`): re-measure and
+record. No port method was added and no production or test file changed in this phase; Phase 1 is not
+approved.
+
+### Final results after the read-ports plan
+
+Census re-run with `go run ./scripts/settlecensus` (the command left the file unchanged, so it was
+already current), timings with `nice -n 10 go test -p 4 -count=1 ./internal/settle/...` plain and with
+`-race`, one run at a time, at a 1-minute load average of 9.03 (plain) and 8.16 (`-race`).
+
+| measure                                            | before the read-ports plan (2026-12-22 re-run) | after Phase 0 and 3 | change                                               |
+| -------------------------------------------------- | ---------------------------------------------- | ------------------- | ---------------------------------------------------- |
+| settle tests that build a real store (live census) | 147 of 211                                     | 143 of 211          | 147 - 143 = 4 fewer real                             |
+| from the original phase 0 baseline                 | 158 of 190                                     | 143 of 211          | 158 - 143 = 15 fewer real; 211 - 190 = 21 more tests |
+| unit tier (default tag) tests                      | 147                                            | 148                 | +1 (the earlier Final results row read 147)          |
+| `real:no-port-read` rows in `subjects.tsv`         | 31                                             | 24                  | 31 - 24 = 7: 4 moved, 3 relabelled                   |
+| plain `go test`, settle package                    | 10.197 s (earlier Final results)               | 6.598 s             | 6.598 / 10.197 = 0.65, inside the load noise         |
+| `go test -race`, settle package                    | 40.283 s (earlier Final results)               | 23.691 s            | 23.691 / 40.283 = 0.59, inside the load noise        |
+
+Both runs passed (`ok`), as did `internal/settle/settletest`. The earlier times were taken at a load
+average near 36 to 38, so the ratios are context only: the count is the primary measure and the wall-time
+change is reported as "no change shown". The 143 is still far from the original target of a few real tests.
+
+### Further groups the numbers suggest
+
+None beyond what Phase 0 recorded. The 24 remaining `real:no-port-read` rows are: the G1 and G2 rows that
+need `RegistryNames` and `FileFacts` (4 moves, exactly at the 2-per-method bar; the operator's separate
+Phase 1 decision); the two Where rows that also need `VersionsOf` and a production guard in `WhereCtx`;
+the four removal-running rows that execute a real removal and stay real; and the doctor rows (G5, dropped:
+below 1 move per method). Phase 1 stays unapproved; the choice between the reduced set (4 of 143 real
+tests, 2.8 percent) and stopping here is the operator's.

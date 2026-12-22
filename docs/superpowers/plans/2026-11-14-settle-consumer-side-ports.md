@@ -684,8 +684,12 @@ table:
 Reducing the real tier remains a goal. The operator ruling of Phillip, 2026-12-10, verbatim: "not
 using a real store is a goal of these changes. if we have to keep a test with a real store in the
 short term, that is acceptable." The 149 is that short-term acceptance, not a new goal. Porting the
-reads behind the `real:no-port-read` rows, like a `CopyReader` port, would be a separate follow-up
-plan, not part of this one; commissioning it is the operator's call.
+reads behind the `real:no-port-read` rows, like a `CopyReader` port, was a separate follow-up plan,
+not part of this one: `docs/superpowers/plans/2026-12-18-settle-read-ports.md` (the read-ports plan).
+Its Phase 0 and Phase 3 ran on 2026-12-22 (Phillip, 2026-12-22, verbatim: "phase 0 and 3 for now"):
+the real count read 143 of 211 and the `real:no-port-read` rows fell from 31 to 24, with no port
+added. Phase 1 (the ports) is not approved. The measured numbers are in the "Read-ports Phase 3"
+section of the census.
 
 ## Risks
 
