@@ -178,8 +178,9 @@ Scanned areas, a closed list of four row types, all under the scope's `custom_co
     `home/programs`;
   - `nix-repo-base`: `capability-model/` and `pn-workspace-rules/` (plugins, top-level
     directories) and `modules/` (Go tools); it has no `packages/` or `claude-marketplace/`;
-  - `nix-ziprecruiter`: `claude-marketplace/`, `modules/` (hooks in the claude-code settings) and
-    `pkgs/`;
+  - the private work-deployment repository: its own `claude-marketplace/`, `modules/` (hooks in the
+    claude-code settings) and `pkgs/`; the deployment's scope configuration names it, never this
+    repository;
   - `nix-support-apps`: `packages/`;
   - skipped: `nix-overlay` (third-party packaging), `nix-personal`, `x`, and the skills, plugins
     and hooks of `hermes-home`, which belong to Hermes and not to Claude Code.
