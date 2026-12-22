@@ -208,6 +208,7 @@ func toSchemaIssue(iss *bdIssue, tracker string, asOf time.Time) *schema.Issue {
 		Owner:        iss.Owner,
 		Parent:       iss.Parent,
 		Deps:         deps,
+		CommentCount: iss.CommentCount,
 		AsOf:         asOf.Format(time.RFC3339),
 		Stale:        false,
 		CreatedAt:    iss.CreatedAt,

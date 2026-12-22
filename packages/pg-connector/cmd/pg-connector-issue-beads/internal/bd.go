@@ -70,10 +70,12 @@ type bdIssue struct {
 	Owner        string         `json:"owner,omitempty"`
 	Parent       string         `json:"parent,omitempty"`
 	Dependencies []bdDependency `json:"dependencies,omitempty"`
-	UpdatedAt    string         `json:"updated_at,omitempty"`
-	CreatedAt    string         `json:"created_at,omitempty"`
-	StartedAt    string         `json:"started_at,omitempty"`
-	ClosedAt     string         `json:"closed_at,omitempty"`
+	// CommentCount is bd's own comment_count, emitted by `bd list` and `bd show`.
+	CommentCount int    `json:"comment_count,omitempty"`
+	UpdatedAt    string `json:"updated_at,omitempty"`
+	CreatedAt    string `json:"created_at,omitempty"`
+	StartedAt    string `json:"started_at,omitempty"`
+	ClosedAt     string `json:"closed_at,omitempty"`
 	// LeaseExpiresAt is when the holder's claim lease runs out (bd 1.3.1
 	// `lease_expires_at`, RFC3339, present only on an in_progress bead).
 	LeaseExpiresAt string                     `json:"lease_expires_at,omitempty"`
@@ -162,8 +164,35 @@ func joinBDSetMetadataArgs(md map[string]string) []string {
 // ...) is redundant with what a caller would get from Show-ing that id
 // directly, so json.Unmarshal simply ignores those extra keys.
 type bdDependency struct {
-	ID             string `json:"id"`
-	DependencyType string `json:"dependency_type"`
+	ID             string
+	DependencyType string
+}
+
+// UnmarshalJSON decodes both shapes bd emits for one edge: `bd show --json`
+// writes a nested issue summary {id, dependency_type, ...}, while
+// `bd list --json` writes the raw edge row {issue_id, depends_on_id, type,
+// ...}. The list shape names the BLOCKER in depends_on_id and the dependent
+// in issue_id, so ID takes depends_on_id there. When both shapes name a
+// field, the show shape wins.
+func (d *bdDependency) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		ID             string `json:"id"`
+		DependencyType string `json:"dependency_type"`
+		DependsOnID    string `json:"depends_on_id"`
+		Type           string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	d.ID = raw.ID
+	if d.ID == "" {
+		d.ID = raw.DependsOnID
+	}
+	d.DependencyType = raw.DependencyType
+	if d.DependencyType == "" {
+		d.DependencyType = raw.Type
+	}
+	return nil
 }
 
 // joinBDLabels renders labels as the ONE `--labels` flag value bd's own

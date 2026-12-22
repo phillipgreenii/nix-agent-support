@@ -1,0 +1,31 @@
+{
+  "data": [
+    {
+      "id": "example-1",
+      "title": "Example blocked issue",
+      "status": "open",
+      "priority": 2,
+      "issue_type": "task",
+      "comment_count": 3,
+      "dependencies": [
+        {
+          "id": "example-2",
+          "title": "Example blocker",
+          "status": "in_progress",
+          "priority": 2,
+          "issue_type": "bug",
+          "dependency_type": "blocks"
+        },
+        {
+          "id": "example-3",
+          "title": "Example parent",
+          "status": "open",
+          "priority": 2,
+          "issue_type": "epic",
+          "dependency_type": "parent-child"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1
+}
