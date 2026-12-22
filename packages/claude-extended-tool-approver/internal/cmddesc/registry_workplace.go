@@ -449,6 +449,10 @@ var zrPjiraSchema = CommandSchema{
 			"--jql": literal1, "--limit": literal1,
 		}, PositionalSpec{}, StdoutContent),
 		"auth-status": zrPjiraLeaf("auth-status", nil, PositionalSpec{}, StdoutMetadata),
+		// link-types: GET /rest/api/3/issueLinkType, no arguments, JSON listing
+		// on stdout (pjira link-types --help, the verb's command definition in
+		// phillipg-nix-repo-base modules/jira/cmd/pjira/main.go; 2026-12-22).
+		"link-types": zrPjiraLeaf("link-types", nil, PositionalSpec{}, StdoutContent),
 		"comment": zrPjiraWriteLeaf("comment", nil,
 			PositionalSpec{Leading: []OperandRole{Literal, Message}}),
 		"create": zrPjiraWriteLeaf("create", map[string]FlagSpec{
@@ -458,6 +462,13 @@ var zrPjiraSchema = CommandSchema{
 		}, PositionalSpec{}),
 		"transition": zrPjiraWriteLeaf("transition", nil,
 			PositionalSpec{Leading: []OperandRole{Literal, Literal}}),
+		// link-create <KEY> <TYPE> <inward|outward> <OTHER-KEY> and
+		// link-delete <LINK-ID> (pjira link-create|link-delete --help, same
+		// command definitions; 2026-12-22): Jira writes like comment/create.
+		"link-create": zrPjiraWriteLeaf("link-create", nil,
+			PositionalSpec{Leading: []OperandRole{Literal, Literal, Literal, Literal}}),
+		"link-delete": zrPjiraWriteLeaf("link-delete", nil,
+			PositionalSpec{Leading: []OperandRole{Literal}}),
 	},
 }
 

@@ -178,7 +178,7 @@ func TestWorkplacePolicyJudgedWriteForms(t *testing.T) {
 		t.Errorf("gh pr edit: implicit remote effects = %v, want exactly {pr-edit github}", got)
 	}
 	pjira, _ := reg.Lookup("pjira")
-	for _, verb := range []string{"comment", "create", "transition"} {
+	for _, verb := range []string{"comment", "create", "transition", "link-create", "link-delete"} {
 		if got := effects(pjira.Subcommands[verb]); len(got) != 1 || !got["tracker-write jira"] {
 			t.Errorf("pjira %s: implicit remote effects = %v, want exactly {tracker-write jira}", verb, got)
 		}
@@ -188,12 +188,12 @@ func TestWorkplacePolicyJudgedWriteForms(t *testing.T) {
 			t.Errorf("pjira %s: --config must stay unmodeled on a write verb", verb)
 		}
 	}
-	for _, verb := range []string{"issue", "search", "auth-status"} {
+	for _, verb := range []string{"issue", "search", "auth-status", "link-types"} {
 		if _, ok := pjira.Subcommands[verb].Flags["--config"]; !ok {
 			t.Errorf("pjira %s: the read verbs keep --config", verb)
 		}
 	}
-	for _, verb := range []string{"issue", "search", "auth-status"} {
+	for _, verb := range []string{"issue", "search", "auth-status", "link-types"} {
 		if got := effects(pjira.Subcommands[verb]); len(got) != 1 || !got["read jira"] {
 			t.Errorf("pjira %s: implicit remote effects = %v, want exactly {read jira}", verb, got)
 		}

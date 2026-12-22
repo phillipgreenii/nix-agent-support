@@ -108,6 +108,7 @@ func TestWorkplacePluginCommands(t *testing.T) {
 		"pjira issue FINDEV-123",
 		"pjira search --jql 'assignee = currentUser()' --limit 20",
 		"pjira auth-status",
+		"pjira link-types",
 		// pg2-maars class D: existing operations only (push-lease, draft PR
 		// creation, tracker-write on beads).
 		"gh stack push",
@@ -153,6 +154,8 @@ func TestWorkplacePluginCommands(t *testing.T) {
 		"pjira comment ABC-123 'progress update'",
 		"pjira create --project ABC --type Task --summary 'a summary' --description 'a description'",
 		"pjira transition ABC-123 Done",
+		"pjira link-create ABC-1 Blocks outward ABC-2",
+		"pjira link-delete 10001",
 		"rc-publish . feature/foo 'a title' body.md",
 	}
 	for _, cmd := range approve {
@@ -203,6 +206,9 @@ func TestWorkplacePluginCommands(t *testing.T) {
 		"pjira transition ABC-123",
 		"pjira create --bogus x",
 		"pjira delete ABC-123",
+		"pjira link-create ABC-1 Blocks outward",
+		"pjira link-create --config pjira.toml ABC-1 Blocks outward ABC-2",
+		"pjira link-delete",
 		"rc-publish . feature/foo 'a title'",
 		"rc-publish . feature/foo 'a title' body.md --force",
 		// Class D shapes the scripts do not instruct.
