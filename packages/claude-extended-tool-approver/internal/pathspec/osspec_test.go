@@ -206,8 +206,16 @@ func TestOSFilesystemRootKind(t *testing.T) {
 	kinds := EffectiveKinds(nil)
 	wantFacets(t, kinds, "/", Unknown, Unknown, Forbidden)
 	// Only the root itself: /tmp and /etc keep their own verdicts.
-	if got := ResolveAccess(kinds, "/tmp/x").Delete.Result; got != Permitted {
-		t.Errorf("/tmp/x Delete = %s, want permitted", got)
+	// ResolveAccess takes symlink-resolved paths (/tmp is a symlink on
+	// macOS), and the probe name never needs to exist on disk, so the verdict
+	// cannot depend on stray host files such as a real /tmp/x.
+	tmpRoot := patheval.ResolveRealPath("/tmp")
+	if tmpRoot == "" {
+		t.Skip("cannot resolve /tmp")
+	}
+	probe := filepath.Join(tmpRoot, "ceta-osspec-nonexistent-probe")
+	if got := ResolveAccess(kinds, probe).Delete.Result; got != Permitted {
+		t.Errorf("%s Delete = %s, want permitted", probe, got)
 	}
 	if got := ResolveAccess(kinds, "/etc").Delete.Result; got != Unknown {
 		t.Errorf("/etc Delete = %s, want unknown", got)
