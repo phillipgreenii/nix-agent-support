@@ -14,24 +14,6 @@ func (e *env) cancelled() {
 
 func (e *env) running() { e.sett.cfg.Ctx = context.Background() }
 
-// An event-driven Wake examines nothing once the context is done.
-func TestWakeStopsBeforeEvaluatingWhenContextDone(t *testing.T) {
-	e := newEnvWith(t, false, func(e *env) { e.extra = func(c *Config) { c.Mode = ModeEvent } })
-	e.seed(3, time.Hour)
-	e.tick() // reconcile seeds the wake state
-	e.sett.TakeDirty()
-	e.write(e.transcript(), line(9), e.clk.Now(), true)
-	e.ingest(e.transcript())
-	e.cancelled()
-	st, err := e.sett.Wake(e.clk.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if st.Examined != 0 {
-		t.Fatalf("Wake examined %d Conversations under a cancelled context, want 0", st.Examined)
-	}
-}
-
 // Removal checks the context between candidates: a cancelled one removes
 // nothing and leaves the original file, and the next pass removes it.
 func TestRemoveStopsBetweenCandidatesWhenContextDone(t *testing.T) {

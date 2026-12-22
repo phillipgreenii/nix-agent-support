@@ -1,6 +1,7 @@
 package settle_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -84,5 +85,26 @@ func TestWakeReportsRunLockWaitInPhases(t *testing.T) {
 	}
 	if ph := e.sett.LastPhases(); ph.LockWait > 5*time.Millisecond {
 		t.Fatalf("uncontended wake lock wait %v", ph.LockWait)
+	}
+}
+
+// An event-driven Wake examines nothing once the context is done.
+func TestWakeStopsBeforeEvaluatingWhenContextDone(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e := newFakeEnv(t, time.Hour, orderOffset, func(c *settle.Config) {
+		c.Mode = settle.ModeEvent
+		c.Ctx = ctx
+	})
+	e.tick(t) // reconcile seeds the wake state
+	e.sett.TakeDirty()
+	e.sett.Dirty(orderFile, orderOffset+9)
+	cancel()
+	st, err := e.sett.Wake(e.clk.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Examined != 0 {
+		t.Fatalf("Wake examined %d Conversations under a cancelled context, want 0", st.Examined)
 	}
 }
