@@ -209,3 +209,38 @@ func TestPgConnector_RouterReadVerbs(t *testing.T) {
 		}
 	}
 }
+
+// TestPgConnector_CalendarReadVerbs pins the read-only calendar verbs (list with
+// each of its flags, and capabilities) to Approve, and keeps the cursor-writing
+// changes-ack, changes and unknown calendar verbs unclaimed.
+func TestPgConnector_CalendarReadVerbs(t *testing.T) {
+	approve := []string{
+		"pg-connector calendar list",
+		"pg-connector calendar list --start 2026-12-22T00:00:00Z --end 2026-12-23T00:00:00Z",
+		"pg-connector calendar list --backend pg-connector-calendar-x",
+		"pg-connector calendar list --calendar Work",
+		"pg-connector calendar list --output json",
+		"pg-connector --output json calendar list --start 2026-12-22T00:00:00Z",
+		"pg-connector calendar list --help",
+		"pg-connector calendar capabilities",
+		"pg-connector calendar capabilities --backend pg-connector-calendar-x",
+		"pg-connector calendar capabilities --output json",
+	}
+	for _, cmd := range approve {
+		if got := evalPgConnector(t, cmd); got.Decision != hookio.Approve {
+			t.Errorf("cmd %q: got %s (%s), want Approve", cmd, got.Decision, got.Reason)
+		}
+	}
+	for _, cmd := range []string{
+		"pg-connector calendar",
+		"pg-connector calendar changes-ack",
+		"pg-connector calendar changes-ack --backend x",
+		"pg-connector calendar changes",
+		"pg-connector calendar create",
+		"pg-connector calendar frobnicate",
+	} {
+		if got := evalPgConnector(t, cmd); got.Decision != hookio.NoOpinion {
+			t.Errorf("cmd %q: got %s (%s), want NoOpinion", cmd, got.Decision, got.Reason)
+		}
+	}
+}

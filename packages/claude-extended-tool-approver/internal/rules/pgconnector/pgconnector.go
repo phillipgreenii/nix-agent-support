@@ -116,6 +116,16 @@ var approvedRouterVerbs = map[string]bool{
 	"dispatches": true, "summary": true,
 }
 
+// approvedCalendarVerbs are the read-only `pg-connector calendar <verb>`
+// subcommands: `list` fans out a ListEvents query over the registered calendar
+// backends (flags --start, --end, --backend, --calendar, --output) and
+// `capabilities` reports each backend's capabilities. Neither changes a
+// calendar or a cursor. Deliberately NOT `changes`/`changes-ack` (the ack
+// writes a cursor) or any other calendar verb.
+var approvedCalendarVerbs = map[string]bool{
+	"list": true, "capabilities": true,
+}
+
 type Rule struct{}
 
 // New constructs the pg-connector rule. It takes no configuration: like
@@ -143,6 +153,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			return hookio.RuleResult{
 				Decision: hookio.Approve,
 				Reason:   "pg-connector router " + subcmd + ": read-only view of a work router's dispatch history",
+				Module:   r.Name(),
+			}, nil
+		}
+		if resource == "calendar" && approvedCalendarVerbs[subcmd] {
+			return hookio.RuleResult{
+				Decision: hookio.Approve,
+				Reason:   "pg-connector calendar " + subcmd + ": read-only view of calendar events/backend capabilities",
 				Module:   r.Name(),
 			}, nil
 		}
