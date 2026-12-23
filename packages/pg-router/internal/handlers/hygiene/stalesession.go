@@ -175,8 +175,15 @@ func worktreeSafeToCloseVerdict(ctx context.Context, open worktree.Opener, repoR
 		return true, "", false
 	}
 	branch, err := loc.CurrentBranch(ctx)
+	if errors.Is(err, gitclient.ErrDetachedHEAD) {
+		// A detached HEAD with no upstream has no branch to count against the
+		// canonical clone, so it is kept. That is a fact about the worktree's
+		// state (the fingerprint covers its HEAD and index), not a failed read,
+		// so it is definitive and the keep cache may remember it.
+		return false, "current branch unreadable (detached?): " + err.Error(), true
+	}
 	if err != nil {
-		return false, "current branch unreadable (detached?): " + err.Error(), false
+		return false, "current branch unreadable: " + err.Error(), false
 	}
 	root, err := open(ctx, repoRoot)
 	if err != nil {

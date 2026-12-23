@@ -149,6 +149,25 @@ func TestKeepCache_unreadableKeepIsNotRemembered(t *testing.T) {
 	}
 }
 
+// A detached HEAD with no upstream is kept as a fact about the worktree, so the
+// second walk skips it. It was the most common keep reason in the review pool
+// and was never remembered while it counted as an unreadable keep.
+func TestKeepCache_detachedHeadKeepIsRemembered(t *testing.T) {
+	f := newKeptFixture(t)
+	f.open.wm.dirty = nil
+	f.open.wm.hasUp = false
+	f.open.wm.branchErr = gitclient.ErrDetachedHEAD
+	if err := os.WriteFile(filepath.Join(f.cwd, ".git", "HEAD"), []byte("0123456789abcdef0123456789abcdef01234567\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if c := f.walk(); c.Examined != 1 || c.Kept != 1 {
+		t.Fatalf("first walk examined=%d kept=%d, want 1/1", c.Examined, c.Kept)
+	}
+	if c := f.walk(); c.Cached != 1 || c.Examined != 0 {
+		t.Errorf("second walk cached=%d examined=%d, want 1/0", c.Cached, c.Examined)
+	}
+}
+
 func TestKeepCache_notUsedWithoutAResumeSpec(t *testing.T) {
 	f := newKeptFixture(t)
 	for i := 0; i < 2; i++ {
