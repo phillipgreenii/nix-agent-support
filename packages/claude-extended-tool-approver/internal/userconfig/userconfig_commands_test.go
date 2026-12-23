@@ -84,3 +84,35 @@ func TestLoad_SSHPolicy(t *testing.T) {
 		t.Errorf("missing file must yield empty ssh policy, got %+v", got.SSH)
 	}
 }
+
+func TestLoad_RemotePaths(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	writeFile(t, p, `{"remotePaths":{"box":[{"prefix":"/var/log","category":"read-only"}],"*":[{"prefix":"/tmp","category":"read-only"}]}}`)
+	cfg := Load(p)
+	want := map[string][]RemotePathRule{
+		"box": {{Prefix: "/var/log", Category: "read-only"}},
+		"*":   {{Prefix: "/tmp", Category: "read-only"}},
+	}
+	if !reflect.DeepEqual(cfg.RemotePaths, want) {
+		t.Errorf("RemotePaths = %v, want %v", cfg.RemotePaths, want)
+	}
+}
+
+func TestLoad_RemotePathsAbsentEmptyMalformed(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"empty":     `{}`,
+		"emptymap":  `{"remotePaths":{}}`,
+		"malformed": `{"remotePaths":{"box":[{"prefix":`,
+		"wrongtype": `{"remotePaths":["x"]}`,
+	} {
+		p := filepath.Join(dir, name+".json")
+		writeFile(t, p, body)
+		if got := Load(p).RemotePaths; len(got) != 0 {
+			t.Errorf("%s: RemotePaths = %v, want none", name, got)
+		}
+	}
+	if got := Load(filepath.Join(dir, "missing.json")).RemotePaths; len(got) != 0 {
+		t.Errorf("missing file: RemotePaths = %v, want none", got)
+	}
+}

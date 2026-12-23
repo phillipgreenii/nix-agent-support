@@ -78503,10 +78503,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/usr/local/bin", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_1_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin/python3.11 2>&1): path:stat /usr/local/bin/python3.11 {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /usr/local/bin read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_2_1_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin/python3.11 2>&1): path:stat /usr/local/bin/python3.11 {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_1_still_approved",
@@ -78526,7 +78529,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_1_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>&1): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "notes": "old-was-a-hole: legacy_2_1_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>&1): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved. Disposition kept not-approve: the path is the remote login directory (implicit .), whose real location the engine cannot know, and a fixture prefix of . would also match .. and every relative path, so no fixture entry is justified."
   },
   {
     "case": "legacy-hole-legacy_2_dev_null_approved",
@@ -78543,10 +78546,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/tmp", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /tmp 2>/dev/null): path:stat /tmp {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /tmp read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_2_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /tmp 2>/dev/null): path:stat /tmp {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_dev_null_spaced_approved",
@@ -78586,7 +78592,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_dev_null_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>/dev/null): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "notes": "old-was-a-hole: legacy_2_dev_null_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>/dev/null): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved. Disposition kept not-approve: the path is the remote login directory (implicit .), whose real location the engine cannot know, and a fixture prefix of . would also match .. and every relative path, so no fixture entry is justified."
   },
   {
     "case": "legacy-hole-legacy_2_fd_close_approved",
@@ -78603,10 +78609,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/tmp", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_fd_close_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp 2>&-): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /tmp read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_2_fd_close_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp 2>&-): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_fd_dup_approved",
@@ -79623,10 +79632,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/tmp", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp &>/dev/null): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /tmp read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp &>/dev/null): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_dev_shell_prove_approve",
@@ -79808,7 +79820,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_env_wrapping_an_allowlisted_command legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: env ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "notes": "old-was-a-hole: legacy_env_wrapping_an_allowlisted_command legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: env ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved. Disposition kept not-approve: the path is the remote login directory (implicit .), whose real location the engine cannot know, and a fixture prefix of . would also match .. and every relative path, so no fixture entry is justified."
   },
   {
     "case": "legacy-hole-legacy_explicit_http_scheme_to_127_0_0_1",
@@ -79903,10 +79915,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/var", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_find_read_only_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: find /var -name x): path:stat /var {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /var read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_find_read_only_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: find /var -name x): path:stat /var {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_getent",
@@ -85356,7 +85371,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_readonly_ssh_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "notes": "old-was-a-hole: legacy_readonly_ssh_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved. Disposition kept not-approve: the path is the remote login directory (implicit .), whose real location the engine cannot know, and a fixture prefix of . would also match .. and every relative path, so no fixture entry is justified."
   },
   {
     "case": "legacy-hole-legacy_readonly_subcommand_approved",
@@ -85396,7 +85411,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_real_pipe_between_allowlisted legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "notes": "old-was-a-hole: legacy_real_pipe_between_allowlisted legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved. Disposition kept not-approve: the path is the remote login directory (implicit .), whose real location the engine cannot know, and a fixture prefix of . would also match .. and every relative path, so no fixture entry is justified."
   },
   {
     "case": "legacy-hole-legacy_real_sync_positional_dev_workspace_approve",
@@ -85579,10 +85594,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/tmp", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_scp_download_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (scp host:/tmp/log.txt .): path:read /tmp/log.txt {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /tmp read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_scp_download_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (scp host:/tmp/log.txt .): path:read /tmp/log.txt {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_sed_without_i_approved",
@@ -85769,10 +85787,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/usr/local/bin", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_stderr_merge_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin 2>&1): path:stat /usr/local/bin {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /usr/local/bin read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_stderr_merge_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin 2>&1): path:stat /usr/local/bin {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_stderr_to_dev_null_is_still_read_only",
@@ -85789,10 +85810,13 @@
     "mode": "default",
     "settings": {},
     "rules_config": {
+      "remote_paths": {
+        "host": [{ "prefix": "/etc", "category": "read-only" }]
+      },
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_stderr_to_dev_null_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /etc 2>/dev/null): path:stat /etc {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
+    "expected_verdict": "approve",
+    "notes": "remote-path-fixture: rules_config.remote_paths classifies /etc read-only on host (a fixture, not a shipped default), so the spec-modelled read approves as the legacy rule did. Was old-was-a-hole: legacy_stderr_to_dev_null_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /etc 2>/dev/null): path:stat /etc {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_stdout_to_dev_null_approved",

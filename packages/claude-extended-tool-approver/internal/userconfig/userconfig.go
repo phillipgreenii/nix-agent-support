@@ -103,6 +103,26 @@ type Config struct {
 		AllowedUsers         []string `json:"allowedUsers"`
 		PasswordFlagPatterns []string `json:"passwordFlagPatterns"`
 	} `json:"ssh"`
+
+	// RemotePaths is the USER-LAYER categorized remote-path override list
+	// (ADR 0142 item 3; same shape as evalcontract.Request.RemotePaths): keyed
+	// by ssh host name, or "*" for the any-other-host wildcard, each value an
+	// ordered list of {prefix, category} rules, first prefix match wins.
+	// Categories: read-only, writable, deletable, protected, secret; an
+	// unrecognised category matches nothing. This package hardcodes NO default:
+	// absent or empty means every remote path effect abstains, exactly as when
+	// the field did not exist. Read only from this user-level file (P7/P17),
+	// never from a repo's `.ceta/` layer, so a repository cannot classify its
+	// own remote paths.
+	RemotePaths map[string][]RemotePathRule `json:"remotePaths"`
+}
+
+// RemotePathRule is one categorized remote-path entry of Config.RemotePaths
+// (mirrors evalcontract.RemotePathRule; kept separate so this package stays a
+// dependency-free leaf).
+type RemotePathRule struct {
+	Prefix   string `json:"prefix"`
+	Category string `json:"category"`
 }
 
 // DefaultPath returns the new engine's user-level config file location,

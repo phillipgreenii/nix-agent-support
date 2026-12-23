@@ -48,6 +48,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/userconfig"
 )
 
 // activeSweptRoots parses the CETA_SWEPT_ROOTS wire form (cfg.SweptRoots, else
@@ -100,6 +101,27 @@ type RequestConfig struct {
 	// the default allowlist (knownenv.Names): non-nil REPLACES it.
 	EnvSnapshot   map[string]string
 	KnownEnvNames []string
+}
+
+// WithUserConfig returns cfg with the user-level categorized remote paths
+// (userconfig.Config.RemotePaths) filled in. A cfg that already carries
+// RemotePaths keeps them (the caller's explicit value wins, as a corpus row's
+// fixture does), and a nil or empty user config changes nothing at all, so a
+// caller that never has a user-level file behaves exactly as before.
+func (cfg RequestConfig) WithUserConfig(uc *userconfig.Config) RequestConfig {
+	if uc == nil || len(uc.RemotePaths) == 0 || cfg.RemotePaths != nil {
+		return cfg
+	}
+	rp := make(map[string][]evalcontract.RemotePathRule, len(uc.RemotePaths))
+	for host, rules := range uc.RemotePaths {
+		out := make([]evalcontract.RemotePathRule, len(rules))
+		for i, r := range rules {
+			out[i] = evalcontract.RemotePathRule{Prefix: r.Prefix, Category: r.Category}
+		}
+		rp[host] = out
+	}
+	cfg.RemotePaths = rp
+	return cfg
 }
 
 // vettedHosts is cfg.VettedHosts plus the names of every ssh-host target in

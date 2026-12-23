@@ -109,6 +109,13 @@ yet approve, for three independent reasons (items 1, 3, 6).
    Rejected by a spec.
 3. Items 3, 5 and 6 are operator decisions (recommendations above). Items 2 and 4 are implementation
    follow-ups that need no ruling beyond acceptance of this record.
+   Mechanism for item 3 (no default shipped): the user-level config file
+   (`userconfig.DefaultPath`) accepts `remotePaths`, keyed by host or `*`, each value an ordered list of
+   `{prefix, category}` rules; `RequestConfig.WithUserConfig` copies it into the request, an explicit
+   `RemotePaths` on the request wins, and an absent or empty file changes nothing. The live hook does not
+   call it yet: that wiring belongs to the cutover. The corpus supplies explicit `remote_paths` fixtures
+   on the `legacy-hole` ssh rows whose remote path is absolute and named (`/tmp`, `/var`, `/etc`,
+   `/usr/local/bin`); rows reading the implicit remote login directory stay not-approve.
 4. Cutover MUST NOT proceed until the expected-failing rows added with this record pass without their
    gap marker, and the 81 `family:legacy-ssh` corpus rows are re-graded with vetted hosts supplied.
 
