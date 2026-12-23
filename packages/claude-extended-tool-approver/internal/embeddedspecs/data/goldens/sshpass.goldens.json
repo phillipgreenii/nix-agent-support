@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "command": "sshpass",
+  "generatedAt": "2026-12-23",
+  "flags": {
+    "-P": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    },
+    "-d": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    },
+    "-e": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    },
+    "-f": {
+      "role": "key-material",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    },
+    "-p": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden (host-level operation blocked outright) whatever the flag"
+    }
+  },
+  "positionals": {
+    "verdict": "reject",
+    "policyBasis": "effectpolicy.RemoteMutation: the implicit privilege-escalation Remote effect is Forbidden whatever the operands"
+  }
+}

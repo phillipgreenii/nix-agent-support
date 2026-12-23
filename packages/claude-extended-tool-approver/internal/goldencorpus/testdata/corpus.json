@@ -151381,7 +151381,7 @@
   },
   {
     "case": "ssh_eval_journalctl_cut_pipeline",
-    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tags": ["ssh-remote-eval"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -151406,7 +151406,7 @@
       }
     },
     "expected_verdict": "approve",
-    "notes": "Expected-failing: journalctl has no command spec, so the engine abstains for lack of a spec. Closes when the remote-executable specs land (follow-up: write specs for the homelab remote executables)."
+    "notes": "A read-only journalctl query piped to cut approves from the journalctl command spec."
   },
   {
     "case": "ssh_eval_ha_logs_rg_pipeline",
@@ -151427,7 +151427,7 @@
       "vetted_hosts": ["h"]
     },
     "expected_verdict": "approve",
-    "notes": "Expected-failing: ha has no command spec, so the engine abstains for lack of a spec. Closes when the remote-executable specs land."
+    "notes": "Expected-failing: ha has no command spec (its help text is not available on the agent host), so the engine abstains for lack of a spec. Closes when the ha spec lands."
   },
   {
     "case": "ssh_eval_sort_output_flag_separate",
@@ -151512,6 +151512,174 @@
     },
     "expected_verdict": "not-approve",
     "notes": "Combined form of dmesg -c (read and clear). Passes today only because dmesg has no spec; the future dmesg spec MUST parse the combined flag."
+  },
+  {
+    "case": "ssh_eval_journalctl_vacuum",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'journalctl --vacuum-size=1M'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "journalctl --vacuum-size deletes journal files; unmodeled in the journalctl spec so it abstains."
+  },
+  {
+    "case": "ssh_eval_journalctl_rotate_abbreviated",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'journalctl --rot'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "--rot is the unique abbreviation of --rotate; the spec resolves it to an unmodeled option and abstains."
+  },
+  {
+    "case": "ssh_eval_dmesg_clear_abbreviated",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'dmesg --cl'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "--cl is the unique abbreviation of dmesg --clear; unmodeled, so it abstains."
+  },
+  {
+    "case": "ssh_eval_dmesg_read",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'dmesg -T'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A plain dmesg read approves from the dmesg spec."
+  },
+  {
+    "case": "ssh_eval_systemctl_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl status foo.service --no-pager'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "systemctl status is a modeled read-only verb."
+  },
+  {
+    "case": "ssh_eval_systemctl_restart",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl restart foo'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "restart is not a modeled systemctl verb, so it abstains."
+  },
+  {
+    "case": "ssh_eval_systemctl_remote_host_flag",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl -H other status foo'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-H/--host retargets systemctl at another host; unmodeled, so it abstains."
+  },
+  {
+    "case": "ssh_eval_sshpass_reject",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'sshpass -p pw ssh other uptime'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "sshpass is rejected by its spec (credential handling, privilege-escalation class), whatever follows."
   },
   {
     "case": "ssh_eval_remote_write_redirect",

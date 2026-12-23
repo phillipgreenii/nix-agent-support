@@ -26,7 +26,7 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remote executable (journalctl, dmesg, systemctl, ha, qm, ssacli, pvesh, ipmitool); today the engine abstains for lack of a spec"
+	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, qm, ssacli, pvesh, ipmitool); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
 	gapRemoteSec  = "follow-up: a remote secret-path read abstains (the remote path guard turns the Forbidden finding into Unknown); propose reject"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
@@ -40,7 +40,18 @@ var varLogReadOnly = map[string][]evalcontract.RemotePathRule{
 // spec flag parse caught -o, -uo, -C, -Tc or the redirect. They guard against a
 // future change that approves them once remote leaves are judged from specs.
 var sshRemoteEvalCases = []sshRemoteEvalCase{
-	{"journalctl_cut_pipeline", "ssh h 'journalctl -u x | cut -c1-200'", varLogReadOnly, "approve", gapNoSpec},
+	{"journalctl_cut_pipeline", "ssh h 'journalctl -u x | cut -c1-200'", varLogReadOnly, "approve", ""},
+	{"journalctl_vacuum", "ssh h 'journalctl --vacuum-size=1M'", varLogReadOnly, "not-approve", ""},
+	{"journalctl_rotate_abbreviated", "ssh h 'journalctl --rot'", varLogReadOnly, "not-approve", ""},
+	{"journalctl_flush", "ssh h 'journalctl --flush'", nil, "not-approve", ""},
+	{"dmesg_read", "ssh h 'dmesg -T'", nil, "approve", ""},
+	{"dmesg_clear_abbreviated", "ssh h 'dmesg --cl'", nil, "not-approve", ""},
+	{"systemctl_status", "ssh h 'systemctl status foo.service --no-pager'", nil, "approve", ""},
+	{"systemctl_is_active", "ssh h 'systemctl is-active foo'", nil, "approve", ""},
+	{"systemctl_restart", "ssh h 'systemctl restart foo'", nil, "not-approve", ""},
+	{"systemctl_reboot", "ssh h 'systemctl reboot'", nil, "not-approve", ""},
+	{"systemctl_remote_host_flag", "ssh h 'systemctl -H other status foo'", nil, "not-approve", ""},
+	{"sshpass_ssh", "ssh h 'sshpass -p pw ssh other uptime'", nil, "reject", ""},
 	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
 	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
 	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},

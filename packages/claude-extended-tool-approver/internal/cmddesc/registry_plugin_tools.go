@@ -1343,5 +1343,6 @@ func pluginToolSchemas() []CommandSchema {
 		uuidgenSchema, trSchema,
 	}
 	out = append(out, pluginSupportToolSchemas()...)
+	out = append(out, remoteExecSchemas()...)
 	return append(out, pluginScriptSchemas()...)
 }

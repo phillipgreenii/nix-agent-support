@@ -1,0 +1,126 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "sshpass",
+  "command": {
+    "name": "sshpass",
+    "provenance": "sshpass(1) man page (sshpass 1.10)",
+    "citations": {
+      "provenance": {
+        "source": "sshpass(1), NAME: \"sshpass - noninteractive ssh password provider\" (sshpass 1.10 man page)"
+      },
+      "stdin": {
+        "source": "sshpass(1), Options: \"If no option is given, sshpass reads the password from the standard input.\"; the reject effect does not depend on it"
+      },
+      "stdout": {
+        "source": "sshpass(1), DESCRIPTION: sshpass runs the command that follows its options and passes that command's output through; the reject effect does not depend on it"
+      },
+      "unknownFlag": {
+        "source": "sshpass(1), Options: the man page lists -p, -f, -d, -e, -P and -v; any other token is not documented, so the fail-closed default (insufficient) applies; the implicit privilege-escalation effect rejects the invocation regardless"
+      }
+    },
+    "flags": {
+      "-P": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-P Set the password prompt.\""
+        }
+      },
+      "-d": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-dnumber number is a file descriptor inherited by sshpass from the runner. The password is read from the open file descriptor.\""
+        }
+      },
+      "-e": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-e[env_var] The password is taken from an environment variable.\""
+        }
+      },
+      "-f": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "key-material"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-ffilename The password is the first line of the file filename.\""
+        }
+      },
+      "-p": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-ppassword The password is given on the command line.\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sshpass(1), Options: \"-v Be verbose.\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "sshpass(1), SYNOPSIS: \"sshpass [-ffilename|-dnum|-ppassword|-e[env_var]] [options] command arguments\""
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "remote",
+          "operation": "privilege-escalation"
+        },
+        "target": "host",
+        "citation": {
+          "source": "sshpass(1), DESCRIPTION: \"sshpass is a utility designed for running ssh using the mode referred to as keyboard-interactive password authentication, but in non-interactive mode\"; SECURITY CONSIDERATIONS: \"the -p option should be considered the least secure of all of sshpass's options\"; the ssh command rule rejects sshpass, so every invocation carries one implicit privilege-escalation Remote effect"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "positionalsEndOptions": true
+  }
+}

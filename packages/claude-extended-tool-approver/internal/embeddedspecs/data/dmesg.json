@@ -1,0 +1,642 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "dmesg",
+  "command": {
+    "name": "dmesg",
+    "provenance": "dmesg --help (util-linux 2.42.4)",
+    "citations": {
+      "provenance": {
+        "source": "dmesg --help (util-linux 2.42.4): \"Display or control the kernel ring buffer.\""
+      },
+      "stdin": {
+        "source": "dmesg --help: full text reviewed; it documents no standard-input consumption (-F/--file and -K/--kmsg-file name a file in place of the ring buffer)"
+      },
+      "stdout": {
+        "source": "dmesg --help: \"Display or control the kernel ring buffer.\" (output is the buffer text)"
+      },
+      "unknownFlag": {
+        "source": "full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so the fail-closed default (insufficient) applies; -C/--clear, -c/--read-clear, -D, -E and -n change the buffer or console state and are left unmodeled on purpose"
+      }
+    },
+    "flags": {
+      "--buffer-size": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-s, --buffer-size <size> buffer size to query the kernel ring buffer\""
+        }
+      },
+      "--color": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-L, --color[=<when>] colorize messages (auto, always or never)\""
+        }
+      },
+      "--ctime": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-T, --ctime show human-readable timestamp (may be inaccurate!)\""
+        }
+      },
+      "--decode": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-x, --decode decode facility and level to readable string\""
+        }
+      },
+      "--facility": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-f, --facility <list> restrict output to defined facilities\""
+        }
+      },
+      "--file": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-F, --file <file> use the file instead of the kernel log buffer\""
+        }
+      },
+      "--follow": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-w, --follow wait for new messages\""
+        }
+      },
+      "--follow-new": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-W, --follow-new wait and print only new messages\""
+        }
+      },
+      "--force-prefix": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-p, --force-prefix force timestamp output on each line of multi-line messages\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-h, --help display this help\""
+        }
+      },
+      "--human": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-H, --human human readable output\""
+        }
+      },
+      "--json": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-J, --json use JSON output format\""
+        }
+      },
+      "--kernel": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-k, --kernel display kernel messages\""
+        }
+      },
+      "--kmsg-file": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-K, --kmsg-file <file> use the file in kmsg format\""
+        }
+      },
+      "--level": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-l, --level <list> restrict output to defined levels\""
+        }
+      },
+      "--noescape": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"--noescape don't escape unprintable character\""
+        }
+      },
+      "--nopager": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-P, --nopager do not pipe output into a pager\""
+        }
+      },
+      "--notime": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-t, --notime don't show any timestamp with messages\""
+        }
+      },
+      "--raw": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-r, --raw print the raw message buffer\""
+        }
+      },
+      "--reltime": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-e, --reltime show local time and time delta in readable format\""
+        }
+      },
+      "--show-delta": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-d, --show-delta show time delta between printed messages\""
+        }
+      },
+      "--since": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"--since <time> display the lines since the specified time\""
+        }
+      },
+      "--syslog": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-S, --syslog force to use syslog(2) rather than /dev/kmsg\""
+        }
+      },
+      "--time-format": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"--time-format <format> show timestamp using the given format:\""
+        }
+      },
+      "--until": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"--until <time> display the lines until the specified time\""
+        }
+      },
+      "--userspace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-u, --userspace display userspace messages\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-V, --version display version\""
+        }
+      },
+      "-F": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-F, --file <file> use the file instead of the kernel log buffer\""
+        }
+      },
+      "-H": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-H, --human human readable output\""
+        }
+      },
+      "-J": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-J, --json use JSON output format\""
+        }
+      },
+      "-K": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-K, --kmsg-file <file> use the file in kmsg format\""
+        }
+      },
+      "-L": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-L, --color[=<when>] colorize messages (auto, always or never)\""
+        }
+      },
+      "-P": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-P, --nopager do not pipe output into a pager\""
+        }
+      },
+      "-S": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-S, --syslog force to use syslog(2) rather than /dev/kmsg\""
+        }
+      },
+      "-T": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-T, --ctime show human-readable timestamp (may be inaccurate!)\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-V, --version display version\""
+        }
+      },
+      "-W": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-W, --follow-new wait and print only new messages\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-d, --show-delta show time delta between printed messages\""
+        }
+      },
+      "-e": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-e, --reltime show local time and time delta in readable format\""
+        }
+      },
+      "-f": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-f, --facility <list> restrict output to defined facilities\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-h, --help display this help\""
+        }
+      },
+      "-k": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-k, --kernel display kernel messages\""
+        }
+      },
+      "-l": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-l, --level <list> restrict output to defined levels\""
+        }
+      },
+      "-p": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-p, --force-prefix force timestamp output on each line of multi-line messages\""
+        }
+      },
+      "-r": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-r, --raw print the raw message buffer\""
+        }
+      },
+      "-s": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-s, --buffer-size <size> buffer size to query the kernel ring buffer\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-t, --notime don't show any timestamp with messages\""
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-u, --userspace display userspace messages\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-w, --follow wait for new messages\""
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "dmesg --help: \"-x, --decode decode facility and level to readable string\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "dmesg --help synopsis: \"Usage: dmesg [options]\""
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

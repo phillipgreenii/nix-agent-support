@@ -97,6 +97,13 @@ var Exempt = map[string]bool{
 	// a bash builtin that shadows the util-linux binary (BSD kill on darwin).
 	// Evidence is cited per fact in data/{docker,vault,kill}.json.
 	"docker": true, "vault": true, "kill": true,
+	// Remote host-administration specs (cmddesc.remoteExecSchemas): journalctl and
+	// systemctl ship in systemd, dmesg in util-linux and sshpass on its own; none of
+	// them is put on the check sandbox PATH (systemd and sshpass do not exist on
+	// darwin), so there is no ONE pinned help text to hash. Evidence is the --help
+	// (journalctl, dmesg, systemctl) or man page (sshpass) text cited per fact in
+	// data/{journalctl,dmesg,systemctl,sshpass}.json.
+	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved
