@@ -85135,8 +85135,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_config legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm config 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_qm_config legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm config 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the qm command spec."
   },
   {
     "case": "legacy-hole-legacy_qm_list",
@@ -85155,8 +85155,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_list legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm list): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_qm_list legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm list): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the qm command spec."
   },
   {
     "case": "legacy-hole-legacy_qm_status",
@@ -85175,8 +85175,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm status 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_qm_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm status 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the qm command spec."
   },
   {
     "case": "legacy-hole-legacy_quoted_and_and",
@@ -153197,5 +153197,194 @@
     },
     "expected_verdict": "not-approve",
     "notes": "An append redirect to a real remote file is a write on an unclassified path, so the decision rule abstains -- missing capability: remote-path classification."
+  },
+  {
+    "case": "ssh_eval_qm_list",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm list is a modeled read-only subcommand (qm(1) manual page)."
+  },
+  {
+    "case": "ssh_eval_qm_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm status 203 --verbose'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm status is a modeled read-only subcommand."
+  },
+  {
+    "case": "ssh_eval_qm_config",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm config 203'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm config is a modeled read-only subcommand."
+  },
+  {
+    "case": "ssh_eval_qm_pending",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm pending 203'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm pending is a modeled read-only subcommand."
+  },
+  {
+    "case": "ssh_eval_qm_showcmd",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm showcmd 203 --pretty'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm showcmd is a modeled read-only subcommand."
+  },
+  {
+    "case": "ssh_eval_qm_stop",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm stop 203'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm stop changes VM state; unmodeled, so it abstains."
+  },
+  {
+    "case": "ssh_eval_qm_set",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm set 203 --cores 6'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm set changes VM configuration; unmodeled, so it abstains."
+  },
+  {
+    "case": "ssh_eval_qm_config_unknown_flag",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm config 203 --bogus'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A flag the manual page does not document stays insufficient."
+  },
+  {
+    "case": "ssh_eval_qm_guest_exec",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm guest exec 100 -- cat /var/log/foo'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm guest exec runs a command inside the guest; the engine has no child-argv shape for it, so it is unmodeled and abstains."
   }
 ]

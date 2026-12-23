@@ -1,0 +1,297 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "qm",
+  "command": {
+    "name": "qm",
+    "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1)",
+    "citations": {
+      "provenance": {
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), SYNOPSIS (\"version 9.3.1\")"
+      },
+      "stdin": {
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), the modeled subcommands document no option that reads standard input (only qm guest exec has --pass-stdin, which is unmodeled)"
+      },
+      "stdout": {
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), the modeled subcommands print their result to standard output"
+      },
+      "unknownFlag": {
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), only the subcommands list, status, config, pending and showcmd are modeled; every other qm command (including qm guest) is unmodeled and the fail-closed default (insufficient) applies"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command index: only list, status, config, pending and showcmd are modeled"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "config": {
+        "name": "config",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm config",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm config\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm config: no option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm config: \"Get the virtual machine configuration\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm config: only the options listed in the page's section for this command are modeled; anything else is not documented, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--current": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--current <boolean> (default = 0)  Get current values (instead of pending values).\" (qm config)"
+            }
+          },
+          "--snapshot": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--snapshot <string>  Fetch config values from given snapshot.\" (qm config, qm showcmd)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm config <vmid> [OPTIONS]\" \"Get the virtual machine configuration with pending configuration changes applied.\"; options: --current <boolean>, --snapshot <string>; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "list": {
+        "name": "list",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm list",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm list\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm list: no option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm list: \"Virtual machine index (per node).\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm list: only the options listed in the page's section for this command are modeled; anything else is not documented, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--full": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--full <boolean>  Determine the full status of active VMs.\" (qm list)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm list [OPTIONS]\" \"Virtual machine index (per node).\"; options: --full <boolean> \"Determine the full status of active VMs.\"; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "pending": {
+        "name": "pending",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm pending",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm pending\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm pending: no option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm pending: \"Get the virtual machine configuration with both current and pending values.\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm pending: only the options listed in the page's section for this command are modeled; anything else is not documented, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm pending <vmid>\" \"Get the virtual machine configuration with both current and pending values.\"; no options; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "showcmd": {
+        "name": "showcmd",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm showcmd",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm showcmd\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm showcmd: no option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm showcmd: \"Show command line which is used to start the VM (debug info).\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm showcmd: only the options listed in the page's section for this command are modeled; anything else is not documented, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--pretty": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--pretty <boolean> (default = 0)  Puts each option on a new line to enhance human readability\" (qm showcmd)"
+            }
+          },
+          "--snapshot": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--snapshot <string>  Fetch config values from given snapshot.\" (qm config, qm showcmd)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm showcmd <vmid> [OPTIONS]\" \"Show command line which is used to start the VM (debug info).\"; options: --pretty <boolean>, --snapshot <string>; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "status": {
+        "name": "status",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm status",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm status\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm status: no option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm status: \"Show VM status.\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm status: only the options listed in the page's section for this command are modeled; anything else is not documented, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--verbose": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"--verbose <boolean>  Verbose output format\" (qm status)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm status <vmid> [OPTIONS]\" \"Show VM status.\"; options: --verbose <boolean> \"Verbose output format\"; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

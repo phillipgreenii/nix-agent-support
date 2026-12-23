@@ -26,7 +26,7 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, qm, ssacli, pvesh, ipmitool); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
+	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli, pvesh, ipmitool); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -51,6 +51,15 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"systemctl_reboot", "ssh h 'systemctl reboot'", nil, "not-approve", ""},
 	{"systemctl_remote_host_flag", "ssh h 'systemctl -H other status foo'", nil, "not-approve", ""},
 	{"sshpass_ssh", "ssh h 'sshpass -p pw ssh other uptime'", nil, "reject", ""},
+	{"qm_list", "ssh h 'qm list'", nil, "approve", ""},
+	{"qm_status", "ssh h 'qm status 203'", nil, "approve", ""},
+	{"qm_config", "ssh h 'qm config 203'", nil, "approve", ""},
+	{"qm_pending", "ssh h 'qm pending 203'", nil, "approve", ""},
+	{"qm_showcmd", "ssh h 'qm showcmd 203 --pretty'", nil, "approve", ""},
+	{"qm_stop", "ssh h 'qm stop 203'", nil, "not-approve", ""},
+	{"qm_set", "ssh h 'qm set 203 --cores 6'", nil, "not-approve", ""},
+	{"qm_config_unknown_flag", "ssh h 'qm config 203 --bogus'", nil, "not-approve", ""},
+	{"qm_guest_exec_unmodeled", "ssh h 'qm guest exec 100 -- cat /var/log/foo'", nil, "not-approve", ""},
 	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
 	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
 	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},

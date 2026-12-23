@@ -102,8 +102,9 @@ var Exempt = map[string]bool{
 	// them is put on the check sandbox PATH (systemd and sshpass do not exist on
 	// darwin), so there is no ONE pinned help text to hash. Evidence is the --help
 	// (journalctl, dmesg, systemctl) or man page (sshpass) text cited per fact in
-	// data/{journalctl,dmesg,systemctl,sshpass}.json.
-	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true,
+	// data/{journalctl,dmesg,systemctl,sshpass}.json; qm is a Proxmox VE tool
+	// cited to the official manual page (data/qm.json).
+	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true, "qm": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved

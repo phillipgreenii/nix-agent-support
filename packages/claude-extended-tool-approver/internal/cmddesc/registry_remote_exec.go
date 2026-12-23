@@ -215,5 +215,46 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema}
+}
+
+// qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
+// official manual page https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE
+// 9.3.1). Only the read-only query subcommands are modeled: list, status,
+// config, pending and showcmd (each documented as a display/get command). Every
+// other subcommand (create, set, start, stop, shutdown, destroy, snapshot,
+// rollback, migrate, ...) is unmodeled and abstains, and so is `qm guest`
+// including `qm guest exec`: its trailing command runs inside the guest, which
+// needs a child-argv interpreter the engine does not have for it, so it is left
+// unmodeled rather than guessed. The page documents each boolean option as
+// `--opt <boolean>` without saying whether the value may be omitted, so a
+// boolean is modeled as optional-glued (`--full=1`); a detached value is read
+// as a further literal positional, which is harmless on a read-only query.
+func qmQuerySchema(verb string, flags map[string]FlagSpec) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm " + verb,
+		Flags:        flags,
+		Positionals:  PositionalSpec{Rest: Literal},
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+var qmSchema = CommandSchema{
+	Name:       "qm",
+	Provenance: "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1)",
+	Subcommands: map[string]CommandSchema{
+		"list":    qmQuerySchema("list", map[string]FlagSpec{"--full": literalOpt}),
+		"status":  qmQuerySchema("status", map[string]FlagSpec{"--verbose": literalOpt}),
+		"config":  qmQuerySchema("config", map[string]FlagSpec{"--current": literalOpt, "--snapshot": literal1}),
+		"pending": qmQuerySchema("pending", map[string]FlagSpec{}),
+		"showcmd": qmQuerySchema("showcmd", map[string]FlagSpec{"--pretty": literalOpt, "--snapshot": literal1}),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
 }
