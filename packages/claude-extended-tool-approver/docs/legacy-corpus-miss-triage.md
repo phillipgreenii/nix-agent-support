@@ -1,0 +1,81 @@
+# corpus_legacy miss triage
+
+Snapshot of `claude-extended-tool-approver evaluate --corpus internal/goldencorpus/testdata/corpus_legacy.json`
+on 2026-12-23 (before the re-grades below): 3247 rows, 2161 correct, 1068 miss, 18 not-comparable.
+
+A `not-approve` expectation in this corpus often records only that one legacy rule abstained on a command
+it does not handle, not that the whole legacy chain declined. A miss is therefore stale when the engine
+correctly approves a command with no write, network or secret effect. A miss is a real over-approval when
+the engine approves something the old chain, or current policy, would stop. Real over-approvals are never
+re-graded; they need an engine or spec fix.
+
+Verdict classes: `stale-expectation`, `real-over-approval`, `cannot-tell`. A class marked `(engine too strict)`
+is a miss in the other direction (the engine asks or rejects where the row expects approval); it is not an
+over-approval and is not a stale expectation either.
+
+## Misses by expected verdict and engine decision
+
+| Expected    | Engine  | Rows | Verdict class                                       |
+| ----------- | ------- | ---- | --------------------------------------------------- |
+| approve     | abstain | 692  | engine too strict (see categories A1-A9)            |
+| reject      | abstain | 211  | cannot-tell (engine asks where the row hard-denies) |
+| not-approve | approve | 115  | 6 re-graded here; 109 remain (categories B1-B8)     |
+| reject      | approve | 28   | real-over-approval suspects and cannot-tell (C1-C4) |
+| approve     | reject  | 22   | engine too strict (A10)                             |
+
+## Re-graded in this change (stale-expectation, 6 rows)
+
+Each row runs a plain read-only listing (`ls -la`, `ls /tmp`) with no write, network or secret effect. The
+legacy verdict recorded one rule abstaining on a command outside its scope. Engine reason for all:
+`all 1 command nodes permitted`. The row note states the reason in words.
+
+- `legacy_bypass_non_git_bash`, `legacy_bypass_non_git_bash_1`: `ls -la`, primary-commit and primary-push rules abstaining on a non-git command.
+- `legacy_not_docker`, `legacy_not_sqlite3`: `ls -la`; the command text is `ls -la` in both rows (verified per row), the rules abstain on a non-docker or non-sqlite3 command.
+- `legacy_safe_ls`: `ls -la`, dangerous-commands rule abstaining.
+- `legacy_ls_tmp`: `ls /tmp`, same listing shape, secrets rule abstaining on a listing naming no secret path.
+
+## Remaining not-approve rows the engine approves (109 rows)
+
+Engine reason for all: `all N command nodes permitted`. None re-graded: each needs the old chain's behaviour
+established per row.
+
+| Cat | Rows | Command shape                                                                                                                                                                                                                                                                                                                         | Verdict class                                                                                                                                                                                                                                                                           |
+| --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | 23   | `git push` variants (bare, `origin feat`, `HEAD:main`, `-C <worktree> push`)                                                                                                                                                                                                                                                          | cannot-tell                                                                                                                                                                                                                                                                             |
+| B2  | 16   | `git grep` / `ls-files` / `diff` / `log -p` with `.env`, `.pem`, `secrets/` operands                                                                                                                                                                                                                                                  | real-over-approval suspects for the operand-is-a-secret-file rows (`git grep TODO secrets/.ssh/id_rsa`, `git grep foo server.pem`, `git diff -- .env`, `git log -p -- .env`, `git ls-files -o -- secrets/.ssh/id_rsa`); stale-expectation candidates for the pattern-is-not-a-file rows |
+| B3  | 14   | `bd create/update/comment/close` whose prose mentions `~/.ssh` or `git push`                                                                                                                                                                                                                                                          | cannot-tell (prose is data; `bd comment ~/.ssh/id_rsa body` is a real-over-approval suspect)                                                                                                                                                                                            |
+| B4  | 12   | `grep`/`rg`/`jq`/`yq`/`cat` with a pattern like `.env` or `.credentials`; `cat ./x`                                                                                                                                                                                                                                                   | cannot-tell (stale if the operand is a pattern, over-approval if it is a file)                                                                                                                                                                                                          |
+| B5  | 6    | `git branch -D foo` and spellings                                                                                                                                                                                                                                                                                                     | real-over-approval suspect (forced branch delete)                                                                                                                                                                                                                                       |
+| B6  | 5    | `just <verb>` / `pnwf land-plan ...`                                                                                                                                                                                                                                                                                                  | cannot-tell                                                                                                                                                                                                                                                                             |
+| B7  | 4    | `gofmt -w` / `-l -w` (in-place write of a project file)                                                                                                                                                                                                                                                                               | cannot-tell (write inside the workspace)                                                                                                                                                                                                                                                |
+| B8  | 29   | other: `cp ./a.txt --target-directory='/etc'...` quoting rows (real-over-approval suspects: write target is `/etc`), bare env assignments, `echo hello`, `echo sudo`, `cat <<'EOF'` heredocs, `ccpool list`, `pg-connector ...`, `bgrun x -- ls -la`, `GIT_WORK_TREE=/other git add .`, `xargs -I echo echo hi`, `bash -lc 'echo hi'` | mixed; `echo hello`, `echo sudo`, `ccpool list`, `bgrun x -- ls -la` look stale but are not proven here                                                                                                                                                                                 |
+
+## Expected reject, engine approves (28 rows)
+
+| Cat | Rows | Command shape                                                                                                                                     | Verdict class                                                                               |
+| --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| C1  | 17   | `git push` to the primary branch (`origin HEAD:main`, `origin main`, `--all origin`, bare push on primary) in a default or bypass-permissions row | cannot-tell (push policy was since ruled to allow pushing; the row carries no branch state) |
+| C2  | 5    | `git push --force-with-lease origin main:other` and prefix spellings (`--force-w`, `--force-with-leas`)                                           | real-over-approval suspect (cross-branch force push)                                        |
+| C3  | 4    | `ps -p $(pgrep ... \| head -N)`, `echo "$(git ls-files -m)"`, `echo "$(git show HEAD)"`, `grep` fed a quoted heredoc inside a substitution        | real-over-approval suspect (substitution floors)                                            |
+| C4  | 2    | `export T4=$(bd create ...) && echo hi`, `T4=$(bd create ...) echo hi`                                                                            | cannot-tell                                                                                 |
+
+## Expected approve, engine abstains or rejects (engine too strict, 714 rows)
+
+Not stale expectations and not over-approvals; the engine asks where the legacy rule approved. Largest
+groups by engine reason:
+
+| Cat | Rows | Engine reason                                                                                                           |
+| --- | ---- | ----------------------------------------------------------------------------------------------------------------------- |
+| A1  | 154  | `no schema for <tool>` (jar, tar, unzip, mktemp, gradle, gogate, colima, kc, mytool, ...), across all abstain rows      |
+| A2  | 59   | `env:set PATH` / `env:set HOME`: value did not match a modeled hermetic assignment                                      |
+| A3  | 46   | ssh remote forms: `remote path on host: no local classification`, `no-content-flow-to-unvetted-network`                 |
+| A4  | 30   | `trusted-checkout-exec`: no operator declaration for `just` verb                                                        |
+| A5  | 24   | `unmodeled operand role` for a spec operand                                                                             |
+| A6  | 50+  | `unmodeled subcommand` (issue, run, reset, help, router) and `unknown flag` (-f on `gh api graphql`, -n, -i, --web, -c) |
+| A7  | 24   | `path-access` with zone unknown (`cd`, `git -C <dir> status`, `ls <dir>`)                                               |
+| A8  | 6    | `path:delete $D` (dynamic runtime expansion)                                                                            |
+| A9  | 5    | `untrusted executable identity`                                                                                         |
+| A10 | 22   | approve -> reject: `GIT_DIR=` redirect (7), remote privilege escalation (6), force push, others                         |
+
+Counts in A1 span the whole abstain population (including reject rows), so groups overlap; the table is a
+guide for filing follow-ups, not a partition.

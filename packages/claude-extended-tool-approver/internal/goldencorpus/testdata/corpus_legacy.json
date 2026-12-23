@@ -4174,8 +4174,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old primary-commit rule abstaining on a non-git command, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_bypass_non_git_bash_1",
@@ -4193,8 +4193,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old primary-push rule abstaining on a non-git command, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_bypass_non_push_git_fetch",
@@ -49935,8 +49935,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/secrets/secrets_test.go:TestRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old secrets rule abstaining on a listing that names no secret path, not that the whole chain declined. `ls /tmp` is a read-only listing of the scratch directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_malformed_arity_suffix_is_dropped",
@@ -51295,8 +51295,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old docker rule abstaining on a non-docker command, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_not_sqlite3",
@@ -51313,8 +51313,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old sqlite3 rule abstaining on a non-sqlite3 command, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_nullvalue_before_an_insert_on_a_read_only_path_still_declines",
@@ -54332,8 +54332,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestDangerousCommands (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/dangerouscmds/dangerouscmds_test.go:TestDangerousCommands (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: it recorded only the old dangerous-commands rule abstaining on a command it does not flag, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075). The row grades approve, as the sibling rows legacy_non_ssh_abstains, legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_safe_substitution_not_recursed",
