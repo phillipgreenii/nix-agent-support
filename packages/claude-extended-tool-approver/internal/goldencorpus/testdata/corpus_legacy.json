@@ -51223,8 +51223,8 @@
         "pubkeyauthentication=no"
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it. Legacy verdict not-approve is superseded: it recorded only that the old ssh rule abstains on a non-ssh command, not that the whole chain declined. `ls -la` is a read-only listing of the working directory with no write, network or secret effect, which the spec-driven engine permits on its own (ADR 0075); ADR 0142 judges ssh remote commands from specs and retires the ssh allowlist, so nothing about ssh gates a local `ls`. The row grades approve, as the sibling rows legacy_unrelated and legacy_not_assume do."
   },
   {
     "case": "legacy_non_vault_abstains",
