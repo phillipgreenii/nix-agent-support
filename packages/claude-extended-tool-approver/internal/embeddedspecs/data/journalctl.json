@@ -6,6 +6,9 @@
     "name": "journalctl",
     "provenance": "journalctl --help (systemd 262.2)",
     "citations": {
+      "longOptionPrefix": {
+        "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"journalctl\" option namespace of src/journal/journalctl.c plus man/journalctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+      },
       "provenance": {
         "source": "journalctl --help (systemd 262.2): \"Query the journal.\""
       },
@@ -973,6 +976,29 @@
     "stdin": "never",
     "stdout": "content",
     "unknownFlag": "insufficient",
-    "endOfOptions": true
+    "endOfOptions": true,
+    "longOptionPrefix": true,
+    "unmodeledLongFlags": [
+      "--machine",
+      "--image",
+      "--image-policy",
+      "--this-boot",
+      "--full",
+      "--interval",
+      "--verify-key",
+      "--force",
+      "--vacuum-size",
+      "--vacuum-files",
+      "--vacuum-time",
+      "--sync",
+      "--relinquish-var",
+      "--smart-relinquish-var",
+      "--flush",
+      "--rotate",
+      "--update-catalog",
+      "--setup-keys",
+      "--new-id128",
+      "--introspect-cli"
+    ]
   }
 }

@@ -9,9 +9,13 @@ import "strings"
 // 2.42.4, sshpass from sshpass 1.10 man page). Only the read-only query forms
 // are modeled: every flag or subcommand that clears, rotates, vacuums,
 // starts, stops or otherwise changes host state is left out, so it stays
-// insufficient (abstain), never inert. Long-option abbreviations
-// (`--cl` for `--clear`, `--rot` for `--rotate`) are not resolved: the unmodeled
-// token abstains, which is the fail-closed direction.
+// insufficient (abstain), never inert. Long-option abbreviations: journalctl
+// and dmesg enable LongOptionPrefix (their option parsers accept a unique
+// prefix) and list every long option they do not model in UnmodeledLongFlags,
+// so `--cl` (dmesg --clear) and `--rot` (journalctl --rotate) resolve to the
+// unmodeled option and abstain, and an ambiguous prefix stays unknown.
+// systemctl stays fail-closed: its long-option list has not been sourced, so
+// an abbreviated token abstains.
 
 // journalctlSchema: `journalctl [OPTION...] [MATCH...]` queries the journal.
 // The Commands group of its --help mixes queries with state changes; the
@@ -21,6 +25,14 @@ import "strings"
 // (-M, --image, --image-policy) are deliberately unmodeled. --cursor-file
 // "update[s] FILE" so it is a path-modify. -o/--output only picks the output
 // mode (a literal).
+//
+// LongOptionPrefix: journalctl parses with systemd's option parser, which
+// accepts a unique prefix of a long option (an exact name wins, an ambiguous
+// prefix is an error; src/shared/options.c). UnmodeledLongFlags is every
+// other long option of the "journalctl" namespace in src/journal/journalctl.c
+// (systemd main) plus the documented --full, so a prefix that is ambiguous
+// with, or resolves to, a state-changing option never resolves to a modeled
+// read.
 var journalctlSchema = CommandSchema{
 	Name:       "journalctl",
 	Provenance: "journalctl --help (systemd 262.2)",
@@ -70,17 +82,33 @@ var journalctlSchema = CommandSchema{
 		"--verify": inert, "--header": inert,
 		"--list-catalog": inert, "--dump-catalog": inert,
 	},
-	Positionals:  PositionalSpec{Rest: Literal},
-	Stdin:        StdinNever,
-	Stdout:       StdoutContent,
-	UnknownFlag:  UnknownFlagInsufficient,
-	EndOfOptions: true,
+	Positionals:      PositionalSpec{Rest: Literal},
+	Stdin:            StdinNever,
+	Stdout:           StdoutContent,
+	UnknownFlag:      UnknownFlagInsufficient,
+	EndOfOptions:     true,
+	LongOptionPrefix: true,
+	UnmodeledLongFlags: []string{
+		"--machine", "--image", "--image-policy", "--this-boot", "--full",
+		"--interval", "--verify-key", "--force",
+		"--vacuum-size", "--vacuum-files", "--vacuum-time",
+		"--sync", "--relinquish-var", "--smart-relinquish-var", "--flush",
+		"--rotate", "--update-catalog", "--setup-keys", "--new-id128",
+		"--introspect-cli",
+	},
 }
 
 // dmesgSchema: `dmesg [options]` displays the kernel ring buffer. -C/--clear
 // and -c/--read-clear clear it, -D/-E/-n change console printing: all left
 // unmodeled so they (and a combined spelling such as -Tc) stay insufficient.
 // -F/-K read a file in place of the ring buffer.
+//
+// LongOptionPrefix: dmesg uses getopt_long, which accepts a unique prefix of a
+// long option (an exact name wins; an ambiguous prefix is an error).
+// UnmodeledLongFlags is the rest of the longopts[] table of
+// sys-utils/dmesg.c (util-linux): --clear, --read-clear, --console-level,
+// --console-off, --console-on. So `--cl`/`--clea` resolve to --clear and
+// abstain, and `--c` (clear, color, console-*, ctime) is ambiguous and abstains.
 var dmesgSchema = CommandSchema{
 	Name:       "dmesg",
 	Provenance: "dmesg --help (util-linux 2.42.4)",
@@ -112,11 +140,13 @@ var dmesgSchema = CommandSchema{
 		"-h": inert, "--help": inert,
 		"-V": inert, "--version": inert,
 	},
-	Positionals:  PositionalSpec{Rest: Unmodeled},
-	Stdin:        StdinNever,
-	Stdout:       StdoutContent,
-	UnknownFlag:  UnknownFlagInsufficient,
-	EndOfOptions: true,
+	Positionals:        PositionalSpec{Rest: Unmodeled},
+	Stdin:              StdinNever,
+	Stdout:             StdoutContent,
+	UnknownFlag:        UnknownFlagInsufficient,
+	EndOfOptions:       true,
+	LongOptionPrefix:   true,
+	UnmodeledLongFlags: []string{"--clear", "--read-clear", "--console-level", "--console-off", "--console-on"},
 }
 
 // systemctlReadFlags are the systemctl options that only select or format a

@@ -6,6 +6,9 @@
     "name": "dmesg",
     "provenance": "dmesg --help (util-linux 2.42.4)",
     "citations": {
+      "longOptionPrefix": {
+        "source": "util-linux sys-utils/dmesg.c longopts[] (getopt_long, unique-prefix abbreviation); the long options not modeled here (--clear, --read-clear, --console-level, --console-off, --console-on) are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+      },
       "provenance": {
         "source": "dmesg --help (util-linux 2.42.4): \"Display or control the kernel ring buffer.\""
       },
@@ -637,6 +640,14 @@
     "stdin": "never",
     "stdout": "content",
     "unknownFlag": "insufficient",
-    "endOfOptions": true
+    "endOfOptions": true,
+    "longOptionPrefix": true,
+    "unmodeledLongFlags": [
+      "--clear",
+      "--read-clear",
+      "--console-level",
+      "--console-off",
+      "--console-on"
+    ]
   }
 }
