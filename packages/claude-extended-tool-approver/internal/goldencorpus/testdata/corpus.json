@@ -78502,9 +78502,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_1_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la /usr/local/bin/python3.11 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_1_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin/python3.11 2>&1): path:stat /usr/local/bin/python3.11 {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_1_still_approved",
@@ -78520,9 +78522,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_1_still_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_1_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>&1): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_dev_null_approved",
@@ -78538,9 +78542,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_dev_null_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la /tmp 2>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /tmp 2>/dev/null): path:stat /tmp {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_dev_null_spaced_approved",
@@ -78556,9 +78562,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_dev_null_spaced_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /etc/hostname 2> /dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_dev_null_spaced_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /etc/hostname 2> /dev/null'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /etc/hostname 2> /dev/null) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_2_dev_null_still_approved",
@@ -78574,9 +78582,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_dev_null_still_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la 2>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_dev_null_still_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la 2>/dev/null): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_fd_close_approved",
@@ -78592,9 +78602,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_fd_close_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls /tmp 2>&-'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_fd_close_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp 2>&-): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_2_fd_dup_approved",
@@ -78610,9 +78622,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_2_fd_dup_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /etc/hostname >&2'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_2_fd_dup_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /etc/hostname >&2'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /etc/hostname >&2) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_acceptedits_push_to_main_does_not_auto_approve_bash",
@@ -78646,9 +78660,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_allowed_user_approved legacy expected approve; decision rule abstain: node n0 (ssh deploy@host cat /tmp/log): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_allowed_user_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh deploy@host cat /tmp/log): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /tmp/log) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_auto_bare_push_on_primary_now_asks_not_hard_denied_not_trusted_either",
@@ -78670,7 +78686,7 @@
   },
   {
     "case": "legacy-hole-legacy_bare_systemctl_status_still_approved",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -78682,9 +78698,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_bare_systemctl_status_still_approved legacy expected approve; decision rule abstain: node n0 (ssh host systemctl status sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_bats_test",
@@ -78718,9 +78736,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_braced_parameter_expansion legacy expected approve; decision rule abstain: node n0 (ssh host 'cat ${HOME}/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_braced_parameter_expansion legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat ${HOME}/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat ${HOME}/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_bypass_ambient_push_default_matching_bare_push_from_feature",
@@ -79564,9 +79584,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_denylist_is_per_command legacy expected approve; decision rule abstain: node n0 (ssh host cat --rotate): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_denylist_is_per_command legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: cat --rotate): unknown flag --rotate -- missing capability: flag model: the command spec does not model this flag"
   },
   {
     "case": "legacy-hole-legacy_dev_exe_bats_approve",
@@ -79600,9 +79622,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_dev_null_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'ls /tmp &>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls /tmp &>/dev/null): path:stat /tmp {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_dev_shell_prove_approve",
@@ -79780,9 +79804,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_env_wrapping_an_allowlisted_command legacy expected approve; decision rule abstain: node n0 (ssh host 'env ls -la'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_env_wrapping_an_allowlisted_command legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: env ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_explicit_http_scheme_to_127_0_0_1",
@@ -79798,9 +79824,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_explicit_http_scheme_to_127_0_0_1 legacy expected approve; decision rule abstain: node n0 (ssh host curl -s http://127.0.0.1:9100/metrics): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_explicit_http_scheme_to_127_0_0_1 legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host curl -s http://127.0.0.1:9100/metrics): no-content-flow-to-unvetted-network: unknown (upstream node n1 (curl -s http://127.0.0.1:9100/metrics) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_export_help_not_demoted",
@@ -79834,9 +79862,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_filter_sink legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f | grep x'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_filter_sink legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /tmp/f | grep x'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_filter_with_a_non_writing_flag",
@@ -79852,9 +79882,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_filter_with_a_non_writing_flag legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f | sort -u'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_filter_with_a_non_writing_flag legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /tmp/f | sort -u'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_find_read_only_approved",
@@ -79870,9 +79902,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_find_read_only_approved legacy expected approve; decision rule abstain: node n0 (ssh host find /var -name x): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_find_read_only_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: find /var -name x): path:stat /var {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_getent",
@@ -79888,9 +79922,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_getent legacy expected approve; decision rule abstain: node n0 (ssh host getent passwd deploy): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_getent legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: getent passwd deploy): no schema for getent -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_git_config_f_reads_through_git",
@@ -79960,9 +79996,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_groups legacy expected approve; decision rule abstain: node n0 (ssh host groups): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_groups legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: groups): no schema for groups -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_guest_exec_of_a_readonly_command_approved",
@@ -79978,9 +80016,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_guest_exec_of_a_readonly_command_approved legacy expected approve; decision rule abstain: node n0 (ssh host qm guest exec 100 -- cat /var/log/foo): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_guest_exec_of_a_readonly_command_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm guest exec 100 -- cat /var/log/foo): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_guest_exec_of_a_readonly_command_with_subcommand_approved",
@@ -79996,9 +80036,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_guest_exec_of_a_readonly_command_with_subcommand_approved legacy expected approve; decision rule abstain: node n0 (ssh host qm guest exec 100 -- systemctl status sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_guest_exec_of_a_readonly_command_with_subcommand_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm guest exec 100 -- systemctl status sshd): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_home_temp_dir_var_ref_relief_cross_leaf_dataflow",
@@ -80050,9 +80092,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_input_redirection_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'grep x < /etc/hostname'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_input_redirection_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep x < /etc/hostname'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep x < /etc/hostname) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_internal_engine_engine_integration_test_TestIntegration_ProcessSubstitutionClearedByRecursion_row0",
@@ -84586,9 +84630,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_iostat legacy expected approve; decision rule abstain: node n0 (ssh host iostat -x 1 1): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_iostat legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: iostat -x 1 1): no schema for iostat -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_jar_xf",
@@ -84610,7 +84656,7 @@
   },
   {
     "case": "legacy-hole-legacy_journalctl_bare",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -84622,13 +84668,15 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_journalctl_bare legacy expected approve; decision rule abstain: node n0 (ssh host journalctl -u sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_journalctl_read_only_approved",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -84640,9 +84688,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_journalctl_read_only_approved legacy expected approve; decision rule abstain: node n0 (ssh host journalctl -u sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_jq_in_project",
@@ -84766,9 +84816,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_mount_1 legacy expected approve; decision rule abstain: node n0 (ssh host mount): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_mount_1 legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host mount): no-content-flow-to-unvetted-network: unknown (upstream node n1 (mount) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_nested_string_preserve_approves",
@@ -84892,9 +84944,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_parameter_expansion_is_not_a_substitution legacy expected approve; decision rule abstain: node n0 (ssh host 'cat $HOME/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_parameter_expansion_is_not_a_substitution legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat $HOME/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat $HOME/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_plan_push_to_main",
@@ -85018,9 +85072,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pvesh_get legacy expected approve; decision rule abstain: node n0 (ssh host pvesh get /cluster/status --output-format json): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_pvesh_get legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh get /cluster/status --output-format json): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_pvesh_get_with_limit",
@@ -85036,9 +85092,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pvesh_get_with_limit legacy expected approve; decision rule abstain: node n0 (ssh host pvesh get /nodes/pve3/tasks --limit 500 --output-format json): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_pvesh_get_with_limit legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh get /nodes/pve3/tasks --limit 500 --output-format json): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_pvesh_usage",
@@ -85054,9 +85112,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pvesh_usage legacy expected approve; decision rule abstain: node n0 (ssh host pvesh usage /cluster/resources): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_pvesh_usage legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh usage /cluster/resources): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_qm_config",
@@ -85072,9 +85132,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_config legacy expected approve; decision rule abstain: node n0 (ssh host qm config 203): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_qm_config legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm config 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_qm_list",
@@ -85090,9 +85152,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_list legacy expected approve; decision rule abstain: node n0 (ssh host qm list): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_qm_list legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm list): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_qm_status",
@@ -85108,9 +85172,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_qm_status legacy expected approve; decision rule abstain: node n0 (ssh host qm status 203): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_qm_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: qm status 203): no schema for qm -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_quoted_and_and",
@@ -85126,9 +85192,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_and_and legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -F \"a && b\" /tmp/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_and_and legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep -F \"a && b\" /tmp/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep -F \"a && b\" /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_double_gt_is_grep_s_pattern",
@@ -85144,9 +85212,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_double_gt_is_grep_s_pattern legacy expected approve; decision rule abstain: node n0 (ssh host \"grep '>>' f\"): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_double_gt_is_grep_s_pattern legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host \"grep '>>' f\"): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep '>>' f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_gt_is_grep_s_pattern",
@@ -85162,9 +85232,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_gt_is_grep_s_pattern legacy expected approve; decision rule abstain: node n0 (ssh host \"grep '>' f\"): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_gt_is_grep_s_pattern legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host \"grep '>' f\"): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep '>' f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_pipe_2_1",
@@ -85180,9 +85252,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_pipe_2_1 legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -E \"a|b\" /tmp/f 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_pipe_2_1 legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep -E \"a|b\" /tmp/f 2>&1'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep -E \"a|b\" /tmp/f 2>&1) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_pipe_2_dev_null",
@@ -85198,9 +85272,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_pipe_2_dev_null legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -E \"a|b\" /tmp/f 2>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_pipe_2_dev_null legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep -E \"a|b\" /tmp/f 2>/dev/null'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep -E \"a|b\" /tmp/f 2>/dev/null) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_pipe_in_single_quotes",
@@ -85216,9 +85292,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_pipe_in_single_quotes legacy expected approve; decision rule abstain: node n0 (ssh host \"cat /proc/1/status | grep -E '^Uid|^Gid|^Groups'\"): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_pipe_in_single_quotes legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host \"cat /proc/1/status | grep -E '^Uid|^Gid|^Groups'\"): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /proc/1/status) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_quoted_semicolon",
@@ -85234,9 +85312,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_quoted_semicolon legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -F \"a;b\" /tmp/f'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_quoted_semicolon legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep -F \"a;b\" /tmp/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep -F \"a;b\" /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_readonly_command_with_no_denylist_entry_approved",
@@ -85252,9 +85332,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_readonly_command_with_no_denylist_entry_approved legacy expected approve; decision rule abstain: node n0 (ssh host cat /var/log/x): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_readonly_command_with_no_denylist_entry_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host cat /var/log/x): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /var/log/x) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_readonly_ssh_approved",
@@ -85270,13 +85352,15 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_readonly_ssh_approved legacy expected approve; decision rule abstain: node n0 (ssh host ls -la): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_readonly_ssh_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_readonly_subcommand_approved",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85288,9 +85372,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_readonly_subcommand_approved legacy expected approve; decision rule abstain: node n0 (ssh host systemctl status sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_real_pipe_between_allowlisted",
@@ -85306,9 +85392,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_real_pipe_between_allowlisted legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la | grep x'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_real_pipe_between_allowlisted legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la): path:stat . {remote:host} [implicit]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_real_sync_positional_dev_workspace_approve",
@@ -85450,9 +85538,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_schemeless_localhost_metrics legacy expected approve; decision rule abstain: node n0 (ssh host curl -s localhost:9100/metrics): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_schemeless_localhost_metrics legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host curl -s localhost:9100/metrics): no-content-flow-to-unvetted-network: unknown (upstream node n1 (curl -s localhost:9100/metrics) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_schemeless_localhost_metrics_with_max_time",
@@ -85468,9 +85558,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_schemeless_localhost_metrics_with_max_time legacy expected approve; decision rule abstain: node n0 (ssh host curl -s -m 10 localhost:9100/metrics): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_schemeless_localhost_metrics_with_max_time legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host curl -s -m 10 localhost:9100/metrics): no-content-flow-to-unvetted-network: unknown (upstream node n1 (curl -s -m 10 localhost:9100/metrics) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_scp_download_approved",
@@ -85486,9 +85578,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_scp_download_approved legacy expected approve; decision rule abstain: node n0 (scp host:/tmp/log.txt .): path:read /tmp/log.txt {remote:host} [arg 0]: path-access (remote path on host: no local classification)"
+    "notes": "old-was-a-hole: legacy_scp_download_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (scp host:/tmp/log.txt .): path:read /tmp/log.txt {remote:host} [arg 0]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_sed_without_i_approved",
@@ -85504,9 +85598,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_sed_without_i_approved legacy expected approve; decision rule abstain: node n0 (ssh host sed -n 1p /f): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_sed_without_i_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host sed -n 1p /f): no-content-flow-to-unvetted-network: unknown (upstream node n1 (sed -n 1p /f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_semicolon_is_not_a_pipe",
@@ -85522,9 +85618,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_semicolon_is_not_a_pipe legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f; grep x /tmp/g'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_semicolon_is_not_a_pipe legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /tmp/f; grep x /tmp/g'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_sfltool_dumpbtm",
@@ -85558,9 +85656,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_show_at_a_deeper_position_behind_an_extra_selector legacy expected approve; decision rule abstain: node n0 (ssh host ssacli ctrl slot=0 ld all show detail): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_show_at_a_deeper_position_behind_an_extra_selector legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ssacli ctrl slot=0 ld all show detail): no schema for ssacli -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_show_at_a_shallow_position",
@@ -85576,9 +85676,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_show_at_a_shallow_position legacy expected approve; decision rule abstain: node n0 (ssh host ssacli ctrl all show status): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_show_at_a_shallow_position legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ssacli ctrl all show status): no schema for ssacli -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_single_quoted_value_is_a_replacement",
@@ -85666,9 +85768,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_stderr_merge_is_still_read_only legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la /usr/local/bin 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_stderr_merge_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /usr/local/bin 2>&1): path:stat /usr/local/bin {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_stderr_to_dev_null_is_still_read_only",
@@ -85684,9 +85788,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_stderr_to_dev_null_is_still_read_only legacy expected approve; decision rule abstain: node n0 (ssh host 'ls -la /etc 2>/dev/null'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_stderr_to_dev_null_is_still_read_only legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ls -la /etc 2>/dev/null): path:stat /etc {remote:host} [arg 1]: path-access (remote path on host: no local classification) -- missing capability: remote-path classification: no remote_paths fixture declares this remote path, so a remote path read or write is unclassified and cannot be approved"
   },
   {
     "case": "legacy-hole-legacy_stdout_to_dev_null_approved",
@@ -85702,9 +85808,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_stdout_to_dev_null_approved legacy expected approve; decision rule abstain: node n0 (ssh host 'grep -r x /etc >/dev/null 2>&1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_stdout_to_dev_null_approved legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'grep -r x /etc >/dev/null 2>&1'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (grep -r x /etc >/dev/null 2>&1) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_sudo_cat",
@@ -85720,9 +85828,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_cat legacy expected approve; decision rule reject: node n1 (ssh host: sudo cat /etc/blocky/config.yml): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_cat legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo cat /etc/blocky/config.yml): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_sudo_journalctl_u",
@@ -85738,9 +85848,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_journalctl_u legacy expected approve; decision rule reject: node n1 (ssh host: sudo journalctl -u vault-agent --no-pager -n 60): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_journalctl_u legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo journalctl -u vault-agent --no-pager -n 60): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_sudo_ls_la",
@@ -85756,9 +85868,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_ls_la legacy expected approve; decision rule reject: node n1 (ssh host: sudo ls -la /var/log/vault/): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_ls_la legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo ls -la /var/log/vault/): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_sudo_n_l",
@@ -85774,9 +85888,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_n_l legacy expected approve; decision rule reject: node n1 (ssh host: sudo -n -l): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_n_l legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo -n -l): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_sudo_n_systemctl_status",
@@ -85792,9 +85908,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_n_systemctl_status legacy expected approve; decision rule reject: node n1 (ssh host: sudo -n systemctl status vault-agent.service): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_n_systemctl_status legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo -n systemctl status vault-agent.service): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_sudo_systemctl_status",
@@ -85810,9 +85928,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "reject",
-    "notes": "old-was-a-hole: legacy_sudo_systemctl_status legacy expected approve; decision rule reject: node n1 (ssh host: sudo systemctl status vault-agent.service --no-pager -l): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)"
+    "notes": "old-was-a-hole: legacy_sudo_systemctl_status legacy expected approve; re-graded with the host vetted, decision rule reject: node n1 (ssh host: sudo systemctl status vault-agent.service --no-pager -l): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session) -- missing capability: none missing: privilege escalation on a remote host is rejected outright by design"
   },
   {
     "case": "legacy-hole-legacy_synopkg_help",
@@ -85828,9 +85948,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_synopkg_help legacy expected approve; decision rule abstain: node n0 (ssh host synopkg help): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_synopkg_help legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: synopkg help): no schema for synopkg -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_synopkg_list",
@@ -85846,13 +85968,15 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_synopkg_list legacy expected approve; decision rule abstain: node n0 (ssh host synopkg list --name): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_synopkg_list legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: synopkg list --name): no schema for synopkg -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_systemctl_cat",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85864,13 +85988,15 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_systemctl_cat legacy expected approve; decision rule abstain: node n0 (ssh host systemctl cat logrotate-checkconf.service): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_systemctl_list_timers",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85882,13 +86008,15 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_systemctl_list_timers legacy expected approve; decision rule abstain: node n0 (ssh host systemctl list-timers --all --no-pager): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_systemctl_status",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85900,9 +86028,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_systemctl_status legacy expected approve; decision rule abstain: node n0 (ssh host systemctl status sshd): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "re-graded with rules_config.vetted_hosts: the legacy ssh rule approved this read-only remote command and the decision rule now approves it too once the host is vetted (the earlier not-approve grade was only the unvetted-host abstain): all 2 command nodes permitted"
   },
   {
     "case": "legacy-hole-legacy_tc_support_check",
@@ -85918,9 +86048,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_check legacy expected approve; decision rule abstain: node n0 (ssh host tc-support check): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_tc_support_check legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support check): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_tc_support_help",
@@ -85936,9 +86068,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_help legacy expected approve; decision rule abstain: node n0 (ssh host tc-support --help): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_tc_support_help legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support --help): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_tc_support_status",
@@ -85954,9 +86088,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_status legacy expected approve; decision rule abstain: node n0 (ssh host tc-support status): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_tc_support_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support status): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_the_bead_s_own_motivating_shape_a_different_reader_same_relief",
@@ -85990,9 +86126,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_timedatectl_bare legacy expected approve; decision rule abstain: node n0 (ssh host timedatectl): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_timedatectl_bare legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: timedatectl): no schema for timedatectl -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
   },
   {
     "case": "legacy-hole-legacy_two_filter_sinks",
@@ -86008,9 +86146,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_two_filter_sinks legacy expected approve; decision rule abstain: node n0 (ssh host 'cat /tmp/f | grep x | head -1'): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_two_filter_sinks legacy expected approve; re-graded with the host vetted, decision rule abstain: node n0 (ssh host 'cat /tmp/f | grep x | head -1'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat /tmp/f) is insufficient) -- missing capability: remote content classification: the remote command reads a path or source the engine cannot classify, so its output flowing back over ssh is unproven"
   },
   {
     "case": "legacy-hole-legacy_vault_read",
@@ -86026,9 +86166,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_vault_read legacy expected approve; decision rule abstain: node n0 (ssh host vault read sys/auth/token/tune): net:outbound host {ssh} [arg 0]: network-access (host is not vetted)"
+    "notes": "old-was-a-hole: legacy_vault_read legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: vault read sys/auth/token/tune): unmodeled subcommand read -- missing capability: subcommand model: the command spec does not model this subcommand"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row0",
@@ -152541,5 +152683,519 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "the address flag is not modeled"
+  },
+  {
+    "case": "tracker_ssh_302678",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o BatchMode=yes -o ConnectTimeout=5 hassio 'ha apps logs 45df7312_zigbee2mqtt --lines 300' 2>&1 | rg -v -i 'password|token|network_key' | rg -i 'error|warn|crash|disconnect|exit|fail|start|adapter|coordinator' | tail -40"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Replayed from an operator-session ask (ssh to a vetted host running the `ha` CLI with stderr merged and two rg filters): the old ssh allowlist asked on the unrecognized remote command. With the host vetted the decision rule still abstains because the `ha` command has no command spec -- missing capability: a command spec for the Home Assistant `ha` CLI."
+  },
+  {
+    "case": "tracker_ssh_301864",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o BatchMode=yes -o ConnectTimeout=5 cirunner0 'journalctl -u gitea-runner-default --since \"2026-12-13\" --no-pager 2>/dev/null | grep -c \"Please enter Username\"; journalctl -u gitea-runner-default --since \"2026-12-13\" --no-pager 2>/dev/null | grep -E \"Please enter Username|not found|Deploying via kubectl\" | tail -5 | cut -c1-220; journalctl -u gitea-runner-default --since \"2026-12-13\" --no-pager 2>/dev/null | wc -l' 2>&1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Replayed from an operator-session ask (ssh to a vetted host running several journalctl pipelines into grep, tail, cut and wc, with 2>/dev/null and a trailing 2>&1, joined with semicolons): the old ssh allowlist asked. With the host vetted every remote node is a modeled read, so the decision rule approves."
+  },
+  {
+    "case": "tracker_ssh_300786",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o BatchMode=yes -o ConnectTimeout=5 pve3 '/usr/sbin/ssacli ctrl slot=0 show detail 2>&1 | grep -E -i \"^ *(Controller Status|Cache Status|Battery/Capacitor Status|Cache Board Present)\"' 2>&1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Replayed from an operator-session ask (ssh to a vetted host running ssacli by absolute path into grep, with 2>&1 on both sides): the old ssh allowlist asked. The decision rule abstains because /usr/sbin/ssacli has no command spec and an executable at an absolute path is not trusted by basename -- missing capability: a command spec for ssacli."
+  },
+  {
+    "case": "tracker_ssh_301248",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o BatchMode=yes -o ConnectTimeout=5 synfra 'docker logs ncps 2>&1 | grep -i -E \"deprecat|narinfo.*file|migrate-narinfo|invalid nar hash\" | tail -5; echo count=$(docker logs ncps 2>&1 | grep -i -c -E \"deprecat|invalid nar hash\"); docker logs ncps 2>&1 | head -3 | cut -c1-300' 2>&1 | grep -v -E '^\\*\\*'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Replayed from an operator-session ask (ssh to a vetted host running docker logs pipelines with grep, tail, head and cut, an echo containing a command substitution, and a local grep filter on the output): the old ssh allowlist asked. With the host vetted the remote nodes, including the substitution body, are modeled reads, so the decision rule approves."
+  },
+  {
+    "case": "tracker_ssh_344844",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh -o BatchMode=yes tcadmin@synfra.twistcone.us 'ps -eo pid,lstart,etime,comm | grep -E \"dockerd|containerd|COMMAND\" | grep -v grep; echo ---; for c in $(docker ps -aq); do docker inspect -f \"{{.Name}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} restartPolicy={{.HostConfig.RestartPolicy.Name}}\" $c; done; echo ---; free -m; dmesg 2>&1 | tail -5' 2>&1 | grep -v -E 'post-quantum|store now|openssh' | cut -c1-220"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Replayed from an operator-session ask (ssh as a named user to a vetted host running ps, a for loop over a docker ps command substitution with docker inspect and a Go-template format string, free and dmesg): the old ssh allowlist asked. The decision rule abstains because the docker inspect output cannot be classified, so content flowing back over ssh is unproven -- missing capability: a docker inspect spec that classifies the format-template output, and for-loop body modeling."
+  },
+  {
+    "case": "tracker_ssh_301025",
+    "tags": ["family:tracker-ssh"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "for ip in 192.168.2.57 192.168.2.59; do echo \"== $ip\"; timeout 20 ssh -o BatchMode=yes -o ConnectTimeout=5 $ip 'hostname; systemctl is-active vault-agent 2>&1' 2>&1 | tail -3; done; echo \"== regpo0 sudo\"; timeout 30 ssh -o BatchMode=yes -o ConnectTimeout=5 regpo0 'sudo -n -l 2>&1 | head -40' 2>&1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": [
+        "hassio",
+        "cirunner0",
+        "pve3",
+        "synfra",
+        "synfra.twistcone.us",
+        "192.168.2.57",
+        "192.168.2.59",
+        "regpo0"
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "Replayed from an operator-session ask (a local for loop over ssh to IP-address hosts, then ssh running sudo -n -l): the old ssh allowlist asked. The decision rule rejects because the remote command uses sudo, a privilege escalation that is blocked outright by design."
+  },
+  {
+    "case": "remote_subst_uname",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'echo kernel=$(uname -r)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Command substitution inside a remote command, remote-scoped: the substituted command is a modeled read and is judged on the vetted host, so the decision rule approves."
+  },
+  {
+    "case": "remote_subst_backtick",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'echo kernel=`uname -r`'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Backtick command substitution inside a remote command is judged the same as the dollar-parenthesis form; the substituted read is modeled, so the decision rule approves."
+  },
+  {
+    "case": "remote_subst_nested_pipe",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'echo n=$(journalctl -u sshd --no-pager -n 5 2>&1 | wc -l)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A substitution whose body is a pipeline with a 2>&1 redirect inside a remote command: every node is a modeled read, so the decision rule approves."
+  },
+  {
+    "case": "remote_subst_write_inside",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'echo $(touch /tmp/x)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A substitution body that creates a file is judged as a remote write: the path is unclassified (no remote_paths fixture), so the decision rule abstains -- missing capability: remote-path classification."
+  },
+  {
+    "case": "remote_subst_unknown_cmd_inside",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'echo $(frobnicate --all)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A substitution body running a command with no spec is judged on its own: the decision rule abstains because the command has no command spec."
+  },
+  {
+    "case": "remote_procsubst_diff",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'diff <(uname -r) <(uname -m)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Process substitution feeding diff inside a remote command: the decision rule abstains because the content flow of diff's process-substitution inputs back over ssh is not classified -- missing capability: content-flow modeling for process-substitution inputs."
+  },
+  {
+    "case": "remote_procsubst_write_inside",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'diff <(touch /tmp/x) <(uname -m)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A process-substitution body that creates a file must never approve; the decision rule abstains (diff of process substitutions is not classified, and the write is on an unclassified remote path)."
+  },
+  {
+    "case": "remote_env_assign_prefix",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'LC_ALL=C uptime'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A harmless prefix environment assignment (LC_ALL=C) on a remote command is judged by the env vocabulary, not the host: the decision rule approves."
+  },
+  {
+    "case": "remote_env_assign_ld_preload",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'LD_PRELOAD=/tmp/x.so uptime'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A loader-hijack environment assignment (LD_PRELOAD) on a remote command is an injector variable: rejected outright by design."
+  },
+  {
+    "case": "remote_env_assign_standalone",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'FOO=bar; uptime'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A standalone assignment statement followed by a modeled read inside a remote command: the assignment is a harmless name, so the decision rule approves."
+  },
+  {
+    "case": "remote_env_assign_subst_value",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'KERNEL=$(uname -r) uptime'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A prefix assignment whose value is a command substitution: the substituted read is modeled and the name is harmless, so the decision rule approves."
+  },
+  {
+    "case": "remote_redir_dev_null_stderr",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'journalctl -n 5 --no-pager 2>/dev/null'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A 2>/dev/null redirect inside a remote command is discarded output, not a file write: the decision rule approves."
+  },
+  {
+    "case": "remote_redir_dev_null_both",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'systemctl status sshd >/dev/null 2>&1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A >/dev/null 2>&1 redirect pair inside a remote command is discarded output, not a file write: the decision rule approves."
+  },
+  {
+    "case": "remote_redir_stderr_merge",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'journalctl -n 5 --no-pager 2>&1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A bare 2>&1 stderr merge inside a remote command writes no file: the decision rule approves."
+  },
+  {
+    "case": "remote_redir_stdout_file",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'uptime > /tmp/out'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A redirect to a real remote file is a write: the path is unclassified (no remote_paths fixture), so the decision rule abstains -- missing capability: remote-path classification."
+  },
+  {
+    "case": "remote_redir_stderr_file",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'uptime 2>/tmp/err'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A stderr redirect to a real remote file is a write on an unclassified path, so the decision rule abstains -- missing capability: remote-path classification."
+  },
+  {
+    "case": "remote_redir_append_file",
+    "tags": ["family:remote-scoped"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh host 'uptime >> /tmp/out'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["host"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "An append redirect to a real remote file is a write on an unclassified path, so the decision rule abstains -- missing capability: remote-path classification."
   }
 ]

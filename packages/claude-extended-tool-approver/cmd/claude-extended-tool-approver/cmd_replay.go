@@ -15,6 +15,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/asklog"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/shapereplay"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/shapes"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/trackeradapter"
 	"github.com/spf13/cobra"
 )
@@ -462,7 +463,7 @@ func runReplay(stdout, stderr io.Writer, o replayOpts) error {
 		return err
 	}
 
-	entries := buildReplay(shs, old, rep, shapereplay.New(), stderr)
+	entries := buildReplay(shs, old, rep, shapereplay.New().WithTargetSpec(loadUserTargetSpec(stderr)), stderr)
 
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
@@ -481,4 +482,26 @@ func runReplay(stdout, stderr io.Writer, o replayOpts) error {
 	_, _ = fmt.Fprintf(stderr, "wrote %s\n", out)
 	writeReplaySummary(stdout, entries, fixtureCoveredKeys(o.corpus, stderr))
 	return nil
+}
+
+// loadUserTargetSpec loads the user-level target-spec directory
+// (targetspec.DefaultUserDir) so replay vets the same ssh hosts the operator
+// listed as ssh-host targets. A missing directory is an empty lookup; a
+// load failure is reported on stderr and replay continues with no target
+// specs, exactly as before this directory was read.
+func loadUserTargetSpec(stderr io.Writer) *targetspec.Lookup {
+	dir, err := targetspec.DefaultUserDir()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "replay: target specs not loaded: %v\n", err)
+		return nil
+	}
+	lookup, _, invalid, err := targetspec.NewRepository(nil, dir, "").Load()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "replay: target specs not loaded: %v\n", err)
+		return nil
+	}
+	for _, inv := range invalid {
+		_, _ = fmt.Fprintf(stderr, "replay: target spec excluded as invalid: %v\n", inv)
+	}
+	return lookup
 }
