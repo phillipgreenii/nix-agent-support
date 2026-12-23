@@ -1,0 +1,71 @@
+{
+  "version": "v1",
+  "command": "pvesh",
+  "generatedAt": "2026-12-23",
+  "flags": {
+    "--output-format": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--human-readable": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--noborder": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--noheader": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--quiet": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--noproxy": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--command": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--returns": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--verbose": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "get <api_path in the closed list>": {
+      "role": "allowed-literal",
+      "verdict": "approve",
+      "policyBasis": "cmddesc allowedLiteralSets pvesh-read-api-path accepts the path; the only effect is the stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "get <any other api path>": {
+      "role": "allowed-literal",
+      "verdict": "not-approve",
+      "policyBasis": "a path outside the closed set (access/*, cluster/config, qemu/<id>/config, ...) or a runtime expansion makes the interpretation insufficient, so no EffectPolicy judges it (fail-closed abstain)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "usage: literal operand, no effect; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); get and ls operands are the allowed-literal entries above"
+  }
+}

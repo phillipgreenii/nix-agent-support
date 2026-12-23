@@ -1,0 +1,347 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pvesh",
+  "command": {
+    "name": "pvesh",
+    "provenance": "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1)",
+    "citations": {
+      "provenance": {
+        "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), SYNOPSIS (\"version 9.3.1\")"
+      },
+      "stdin": {
+        "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh: no documented option reads standard input"
+      },
+      "stdout": {
+        "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh: the result is printed to standard output (\"--output-format <json | json-pretty | text | yaml> (default = text)\")"
+      },
+      "unknownFlag": {
+        "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh: only the options listed on the page for this command are modeled; API-parameter options (e.g. --limit, -console) are per-path and not documented as pvesh options, so the fail-closed default (insufficient) applies; only get, ls and usage are modeled, create, set, delete and help are unmodeled"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command index: pvesh <get|ls|usage> <api_path>; only get, ls and usage are modeled"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "get": {
+        "name": "get",
+        "provenance": "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command pvesh get",
+        "citations": {
+          "provenance": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), section \"pvesh get\""
+          },
+          "stdin": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh get: no documented option reads standard input"
+          },
+          "stdout": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh get: the result is printed to standard output (\"--output-format <json | json-pretty | text | yaml> (default = text)\")"
+          },
+          "unknownFlag": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh get: only the options listed on the page for this command are modeled; API-parameter options (e.g. --limit, -console) are per-path and not documented as pvesh options, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--human-readable": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--human-readable <boolean> (default = 1)  Call output rendering functions to produce human readable text.\" (Format options) (pvesh get)"
+            }
+          },
+          "--noborder": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noborder <boolean> (default = 0)  Do not draw borders (for text format).\" (Format options) (pvesh get)"
+            }
+          },
+          "--noheader": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noheader <boolean> (default = 0)  Do not show column headers (for text format).\" (Format options) (pvesh get)"
+            }
+          },
+          "--noproxy": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noproxy <boolean>  Disable automatic proxying.\" (Common option for create, delete, get, ls, set) (pvesh get)"
+            }
+          },
+          "--output-format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--output-format <json | json-pretty | text | yaml> (default = text)  Output format.\" (Format options, applies to create, delete, get, ls, set) (pvesh get)"
+            }
+          },
+          "--quiet": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--quiet <boolean>  Suppress printing results.\" (Format options) (pvesh get)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "pvesh-read-api-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"pvesh get <api_path>\": the operand is a Proxmox API path, not a filesystem path. pvesh get can read any API path including ones that return secrets (access tickets, tokens, guest and cluster configuration) and the page does not classify paths, so the operand is modeled as a closed allowlist of inventory and status paths (cmddesc pveshReadAPIPath); any other path is insufficient"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "ls": {
+        "name": "ls",
+        "provenance": "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command pvesh ls",
+        "citations": {
+          "provenance": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), section \"pvesh ls\""
+          },
+          "stdin": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh ls: no documented option reads standard input"
+          },
+          "stdout": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh ls: the result is printed to standard output (\"--output-format <json | json-pretty | text | yaml> (default = text)\")"
+          },
+          "unknownFlag": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh ls: only the options listed on the page for this command are modeled; API-parameter options (e.g. --limit, -console) are per-path and not documented as pvesh options, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--human-readable": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--human-readable <boolean> (default = 1)  Call output rendering functions to produce human readable text.\" (Format options) (pvesh ls)"
+            }
+          },
+          "--noborder": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noborder <boolean> (default = 0)  Do not draw borders (for text format).\" (Format options) (pvesh ls)"
+            }
+          },
+          "--noheader": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noheader <boolean> (default = 0)  Do not show column headers (for text format).\" (Format options) (pvesh ls)"
+            }
+          },
+          "--noproxy": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--noproxy <boolean>  Disable automatic proxying.\" (Common option for create, delete, get, ls, set) (pvesh ls)"
+            }
+          },
+          "--output-format": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--output-format <json | json-pretty | text | yaml> (default = text)  Output format.\" (Format options, applies to create, delete, get, ls, set) (pvesh ls)"
+            }
+          },
+          "--quiet": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--quiet <boolean>  Suppress printing results.\" (Format options) (pvesh ls)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "pvesh-read-api-path"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"pvesh ls <api_path>\": the operand is a Proxmox API path, not a filesystem path. pvesh get can read any API path including ones that return secrets (access tickets, tokens, guest and cluster configuration) and the page does not classify paths, so the operand is modeled as a closed allowlist of inventory and status paths (cmddesc pveshReadAPIPath); any other path is insufficient"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "usage": {
+        "name": "usage",
+        "provenance": "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command pvesh usage",
+        "citations": {
+          "provenance": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), section \"pvesh usage\""
+          },
+          "stdin": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh usage: no documented option reads standard input"
+          },
+          "stdout": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh usage: the result is printed to standard output (\"--output-format <json | json-pretty | text | yaml> (default = text)\")"
+          },
+          "unknownFlag": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), pvesh usage: only the options listed on the page for this command are modeled; API-parameter options (e.g. --limit, -console) are per-path and not documented as pvesh options, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "--command": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--command <create | delete | get | set>  API command.\" (pvesh usage) (pvesh usage)"
+            }
+          },
+          "--returns": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--returns <boolean>  Including schema for returned data.\" (pvesh usage) (pvesh usage)"
+            }
+          },
+          "--verbose": {
+            "arity": "optional-glued",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"--verbose <boolean>  Verbose output format.\" (pvesh usage) (pvesh usage)"
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), the page's own example \"pvesh usage cluster/options -v\" (pvesh usage), the short spelling of --verbose (pvesh usage)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pvesh(1) manual page, https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), \"pvesh usage <api_path>  Print API usage information.\": the API path only selects which documentation is printed, no data is read"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

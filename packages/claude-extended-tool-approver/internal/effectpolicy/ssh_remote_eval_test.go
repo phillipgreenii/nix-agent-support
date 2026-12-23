@@ -26,7 +26,7 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli, pvesh); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
+	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -67,6 +67,13 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"ipmitool_chassis_power_off", "ssh h 'ipmitool chassis power off'", nil, "not-approve", ""},
 	{"ipmitool_raw", "ssh h 'ipmitool raw 0x06 0x01'", nil, "not-approve", ""},
 	{"ipmitool_remote_password", "ssh h 'ipmitool -I lanplus -H 10.0.0.5 -U a -P pw sensor list'", nil, "not-approve", ""},
+	{"pvesh_get_cluster_status", "ssh h 'pvesh get /cluster/status --output-format json'", nil, "approve", ""},
+	{"pvesh_ls_nodes", "ssh h 'pvesh ls /nodes'", nil, "approve", ""},
+	{"pvesh_usage", "ssh h 'pvesh usage /cluster/resources'", nil, "approve", ""},
+	{"pvesh_get_access_ticket", "ssh h 'pvesh get /access/ticket'", nil, "not-approve", ""},
+	{"pvesh_get_guest_config", "ssh h 'pvesh get /nodes/pve3/qemu/100/config'", nil, "not-approve", ""},
+	{"pvesh_get_api_param", "ssh h 'pvesh get /nodes/pve3/tasks --limit 500'", nil, "not-approve", ""},
+	{"pvesh_create", "ssh h 'pvesh create /nodes/pve3/qemu/100/status/stop'", nil, "not-approve", ""},
 	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
 	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
 	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},

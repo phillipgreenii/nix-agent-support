@@ -85075,8 +85075,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pvesh_get legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh get /cluster/status --output-format json): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_pvesh_get legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh get /cluster/status --output-format json): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the pvesh command spec."
   },
   {
     "case": "legacy-hole-legacy_pvesh_get_with_limit",
@@ -85115,8 +85115,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_pvesh_usage legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh usage /cluster/resources): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_pvesh_usage legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: pvesh usage /cluster/resources): no schema for pvesh -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the pvesh command spec."
   },
   {
     "case": "legacy-hole-legacy_qm_config",
@@ -153764,5 +153764,236 @@
     },
     "expected_verdict": "not-approve",
     "notes": "A flag the manual page does not document stays insufficient."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_cluster_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /cluster/status --output-format json'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "pvesh get of an inventory path from the closed list, with a documented format option (pvesh(1) manual page)."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_nodes",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /nodes'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "The manual page's own example."
+  },
+  {
+    "case": "ssh_eval_pvesh_ls_node_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh ls /nodes/pve3/status'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "pvesh ls of a listed node path."
+  },
+  {
+    "case": "ssh_eval_pvesh_usage",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh usage /cluster/resources'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "pvesh usage only prints API documentation."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_access_ticket",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /access/ticket'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "An API path outside the closed list: pvesh get can read secrets, so the operand abstains."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_guest_config",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /nodes/pve3/qemu/100/config'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Guest configuration is outside the closed path list."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_path_traversal",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /nodes/../access/users'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A dot-dot segment is not a node name."
+  },
+  {
+    "case": "ssh_eval_pvesh_get_unknown_api_param",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh get /nodes/pve3/tasks --limit 500 --output-format json'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "API-parameter options are per path and not documented as pvesh options, so they stay insufficient."
+  },
+  {
+    "case": "ssh_eval_pvesh_create",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh create /nodes/pve3/qemu/100/status/stop'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "create (POST) is unmodeled."
+  },
+  {
+    "case": "ssh_eval_pvesh_set",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh set /cluster/options --console html5'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "set (PUT) is unmodeled."
+  },
+  {
+    "case": "ssh_eval_pvesh_delete",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'pvesh delete /nodes/pve3/qemu/100'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "delete is unmodeled."
   }
 ]

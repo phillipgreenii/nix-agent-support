@@ -1,5 +1,7 @@
 package cmddesc
 
+import "strings"
+
 // Schemas for the host-administration executables a remote shell line reaches
 // over ssh (journalctl, dmesg, systemctl) and for sshpass, which the ssh
 // command rule rejects outright. Each is modeled from help text read on this
@@ -215,7 +217,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -315,6 +317,119 @@ var ipmitoolSchema = CommandSchema{
 		"sdr":     ipmitoolGroup("sdr", "list", "elist", "type", "get"),
 		"fru":     ipmitoolGroup("fru", "print"),
 		"chassis": ipmitoolGroup("chassis", "status"),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// pveshReadAPIPath judges the API path operand of `pvesh get` and `pvesh ls`.
+// The path is a Proxmox API path (/nodes/<node>/status), not a filesystem
+// path, so no path role can classify it, and `pvesh get` can read any API
+// path including ones that return secrets (access tickets, tokens, cluster
+// and guest configuration). The manual page (pvesh(1), Proxmox VE 9.3.1) does
+// not classify paths, so the only safe stance is a CLOSED list of inventory and
+// status paths: version, cluster/status, cluster/resources, cluster/tasks,
+// nodes, nodes/<node> and nodes/<node>/{status,version,time,tasks,qemu,lxc,
+// storage}. These are the paths the retired ssh allowlist's pvesh forms used
+// (cluster/status, nodes/<node>/tasks) plus the manual page's own `pvesh get
+// /nodes` example and sibling listings. Every other path (access/*,
+// cluster/config, cluster/backup, nodes/<node>/qemu/<id>/config, .../agent/*,
+// ...) is insufficient. A leading slash is optional, as in the manual page
+// examples; no trailing slash, `..`, expansion or glob is accepted; <node> is a
+// plain host label.
+func pveshReadAPIPath(tok string) bool {
+	segs := strings.Split(strings.TrimPrefix(tok, "/"), "/")
+	for _, s := range segs {
+		if s == "" {
+			return false
+		}
+	}
+	switch segs[0] {
+	case "version":
+		return len(segs) == 1
+	case "cluster":
+		return len(segs) == 2 && (segs[1] == "status" || segs[1] == "resources" || segs[1] == "tasks")
+	case "nodes":
+		switch len(segs) {
+		case 1:
+			return true
+		case 2:
+			return pveshNodeName(segs[1])
+		case 3:
+			switch segs[2] {
+			case "status", "version", "time", "tasks", "qemu", "lxc", "storage":
+				return pveshNodeName(segs[1])
+			}
+		}
+	}
+	return false
+}
+
+func pveshNodeName(s string) bool {
+	if len(s) > 63 || s[0] == '-' {
+		return false
+	}
+	for _, c := range s {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// pveshFormatFlags are the format options the manual page lists for get and
+// ls. Booleans are optional-glued, as for qm.
+func pveshFormatFlags() map[string]FlagSpec {
+	return map[string]FlagSpec{
+		"--output-format": literal1, "--human-readable": literalOpt,
+		"--noborder": literalOpt, "--noheader": literalOpt,
+		"--quiet": literalOpt, "--noproxy": literalOpt,
+	}
+}
+
+func pveshReadSchema(verb string) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command pvesh " + verb,
+		Flags:        pveshFormatFlags(),
+		Positionals:  PositionalSpec{Rest: AllowedLiteral("pvesh-read-api-path")},
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// pveshSchema: pvesh(1), the Proxmox VE API shell, modeled from the official
+// manual page https://pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1).
+// Modeled: get and ls (closed API path list, see pveshReadAPIPath, and the
+// documented format options) and usage (prints API documentation, reads no
+// data). create, set, delete, help and every API-parameter option (`--limit
+// 500`, `-console html5`) are unmodeled and abstain: the page documents API
+// parameters per path, not as pvesh options. `pvesh --help` is not documented
+// on the page, so it is not modeled.
+var pveshSchema = CommandSchema{
+	Name:       "pvesh",
+	Provenance: "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1)",
+	Subcommands: map[string]CommandSchema{
+		"get": pveshReadSchema("get"),
+		"ls":  pveshReadSchema("ls"),
+		"usage": {
+			Name:       "usage",
+			Provenance: "pvesh(1) manual page, pve.proxmox.com/pve-docs/pvesh.1.html (Proxmox VE 9.3.1), command pvesh usage",
+			Flags: map[string]FlagSpec{
+				"--command": literal1, "--returns": literalOpt, "--verbose": literalOpt, "-v": inert,
+			},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,

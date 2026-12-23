@@ -104,7 +104,7 @@ var Exempt = map[string]bool{
 	// (journalctl, dmesg, systemctl) or man page (sshpass) text cited per fact in
 	// data/{journalctl,dmesg,systemctl,sshpass}.json; qm is a Proxmox VE tool
 	// cited to the official manual page (data/qm.json).
-	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true, "qm": true, "ipmitool": true,
+	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true, "qm": true, "ipmitool": true, "pvesh": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved

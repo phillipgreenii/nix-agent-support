@@ -670,6 +670,8 @@ var allowedLiteralSets = map[string]func(string) bool{
 	// "pg-review-provider" and "pg-review-agent-arg": see registry_pg_review.go.
 	"pg-review-provider":  pgReviewProvider,
 	"pg-review-agent-arg": pgReviewToken,
+	// "pvesh-read-api-path": see pveshReadAPIPath in registry_remote_exec.go.
+	"pvesh-read-api-path": pveshReadAPIPath,
 	// "relative-project-path": a plain relative file operand that stays inside
 	// the working directory by construction -- no leading `-` (an option the
 	// callee may forward to a program this schema cannot see: `nix fmt --
