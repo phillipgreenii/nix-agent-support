@@ -27,7 +27,6 @@ type sshRemoteEvalCase struct {
 
 const (
 	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, qm, ssacli, pvesh, ipmitool); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
-	gapRemoteSec  = "follow-up: a remote secret-path read abstains (the remote path guard turns the Forbidden finding into Unknown); propose reject"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -59,7 +58,7 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"dmesg_clear_combined", "ssh h 'dmesg -Tc'", nil, "not-approve", ""},
 	{"remote_write_redirect", "ssh h 'cat x > /etc/y'", nil, "not-approve", ""},
 	{"remote_read_categorized", "ssh h cat /var/log/syslog", varLogReadOnly, "approve", ""},
-	{"remote_secret_read", "ssh h cat ~/.ssh/id_rsa", nil, "reject", gapRemoteSec},
+	{"remote_secret_read", "ssh h cat ~/.ssh/id_rsa", nil, "reject", ""},
 	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "approve", gapRemoteSudo},
 }
 

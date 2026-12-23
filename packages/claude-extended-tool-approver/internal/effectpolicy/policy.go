@@ -269,6 +269,14 @@ func (g remotePathGuard) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bo
 	if !ok || e.Kind != cmddesc.EffectPath || e.Remote == "" {
 		return finding, ok
 	}
+	// ADR 0142 item 4: a secret pattern is path-shaped and host-independent
+	// (unlike a zone), so a Forbidden finding for a path that matches one
+	// survives the guard and the remote read rejects. Every other remote
+	// finding still becomes Unknown. ClassifyStores keeps the ~/.ssh
+	// host-configuration files askable, as for a local read.
+	if finding.Verdict == Forbidden && secretpath.ClassifyStores(e.Path) != secretpath.NotSecret {
+		return finding, true
+	}
 	if override, matched := remotePathOverride(e, ctx); matched {
 		return override, true
 	}

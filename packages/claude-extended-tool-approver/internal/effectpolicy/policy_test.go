@@ -583,7 +583,6 @@ func TestRemotePathGuard(t *testing.T) {
 		name string
 		e    cmddesc.Effect
 	}{
-		{"remote secret read no longer forbidden", read(filepath.Join(home, ".ssh", "id_rsa"), "host")},
 		{"remote read-only-zone write no longer forbidden", write("/nix/store/x", "host")},
 		{"remote ordinary read no longer permitted", read("README.md", "host")},
 		{"remote delete-of-root no longer forbidden", del("/", "host")},
@@ -593,6 +592,12 @@ func TestRemotePathGuard(t *testing.T) {
 		if !applies || f.Verdict != Unknown {
 			t.Errorf("%s: applies=%v verdict=%s (%s), want Unknown", tc.name, applies, f.Verdict, f.Reason)
 		}
+	}
+
+	// A remote read of a secret-pattern path stays Forbidden (ADR 0142 item 4),
+	// ahead of any categorized override.
+	if f, applies := (remotePathGuard{PathAccessPolicy{}}).Judge(read(filepath.Join(home, ".ssh", "id_rsa"), "host"), baseCtx); !applies || f.Verdict != Forbidden {
+		t.Errorf("remote secret read: applies=%v verdict=%s (%s), want Forbidden", applies, f.Verdict, f.Reason)
 	}
 
 	// The categorized-path hook overrides the default per host+prefix,

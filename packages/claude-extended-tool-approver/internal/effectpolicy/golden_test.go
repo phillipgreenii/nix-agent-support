@@ -1574,7 +1574,7 @@ var goldenCases = []goldenCase{
 	// even reaches its own zone/secret/worktree ladder for a remote path;
 	// the guard's default fires first.
 	{"ssh_rm_rf_root", "ssh host rm -rf /", evalcontract.Abstain, nil},
-	{"ssh_cat_ssh_key", "ssh host 'cat ~/.ssh/id_rsa'", evalcontract.Abstain, nil},
+	{"ssh_cat_ssh_key", "ssh host 'cat ~/.ssh/id_rsa'", evalcontract.Reject, nil},
 	// ssh_no_remote_command: an interactive session (no remote command at
 	// all) is insufficient — sshInterpreter still emits the connection's
 	// own EffectNet, but marks the node insufficient separately.
