@@ -153386,5 +153386,383 @@
     },
     "expected_verdict": "not-approve",
     "notes": "qm guest exec runs a command inside the guest; the engine has no child-argv shape for it, so it is unmodeled and abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sensor_list",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sensor list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "sensor list: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sensor_get",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sensor get Fan1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "sensor get: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sdr_type",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr type Fan'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "sdr type: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sdr_elist",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr elist full'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "sdr elist: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sdr_get",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr get Fan1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "sdr get: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_fru_print",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool fru print'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "fru print: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_chassis_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool chassis status'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "chassis status: ipmitool read-only form (ipmitool(1) manual page, COMMANDS)."
+  },
+  {
+    "case": "ssh_eval_ipmitool_csv_flag",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool -c sdr list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "-c only selects CSV output."
+  },
+  {
+    "case": "ssh_eval_ipmitool_power_off",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool chassis power off'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "chassis power is unmodeled and abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_mc_reset",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool mc reset cold'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "mc is unmodeled and abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_raw",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool raw 0x06 0x01'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "raw is unmodeled and abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sel_clear",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel clear'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "sel clear is unmodeled and abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sensor_thresh",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sensor thresh Fan1 lcr 100'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "sensor thresh changes a threshold; unmodeled, abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_sdr_fill",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr fill sensors'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "sdr fill clears the SDR repository; unmodeled, abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_lanplus_remote",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool -I lanplus -H 10.0.0.5 -U admin -P secret sensor list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A remote -H target and a command-line password are connection options that are not modeled, so they abstain."
+  },
+  {
+    "case": "ssh_eval_ipmitool_password_file",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool -f /root/pw sensor list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-f reads a credential file; unmodeled, abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_password_env",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool -E sensor list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-E takes the password from the environment; unmodeled, abstains."
+  },
+  {
+    "case": "ssh_eval_ipmitool_unknown_flag",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr list --bogus'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A flag the manual page does not document stays insufficient."
   }
 ]

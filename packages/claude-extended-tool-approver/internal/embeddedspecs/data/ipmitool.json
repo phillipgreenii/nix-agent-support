@@ -1,0 +1,832 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "ipmitool",
+  "command": {
+    "name": "ipmitool",
+    "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23)",
+    "citations": {
+      "provenance": {
+        "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+      },
+      "stdin": {
+        "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), DESCRIPTION: no documented option reads standard input; the page documents only the listed options"
+      },
+      "stdout": {
+        "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), DESCRIPTION: results are printed"
+      },
+      "unknownFlag": {
+        "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+      }
+    },
+    "flags": {
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -V: \"Display version information.\""
+        }
+      },
+      "-c": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -h: \"Get basic usage help from the command line.\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), SYNOPSIS: ipmitool [ <options> ] <command> [ <sub-commands and sub-options> ]"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "chassis": {
+        "name": "chassis",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool chassis",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), chassis: no documented option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, chassis groups read-only subcommands that print their results"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), chassis: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), chassis; operands are sensor ids, sensor type names or SDR record types, all literal"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "status": {
+            "name": "chassis status",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool chassis status",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), chassis status: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, chassis: \"status\" \"Displays information regarding the high-level status of the system chassis and main power subsystem.\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), chassis status: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, chassis: \"status\" \"Displays information regarding the high-level status of the system chassis and main power subsystem.\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "fru": {
+        "name": "fru",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool fru",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), fru: no documented option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, fru groups read-only subcommands that print their results"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), fru: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), fru; operands are sensor ids, sensor type names or SDR record types, all literal"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "print": {
+            "name": "fru print",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool fru print",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), fru print: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, fru: \"print\" \"Read all Field Replaceable Unit (FRU) inventory data and extract such information as serial number, part number, asset tags...\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), fru print: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, fru: \"print\" \"Read all Field Replaceable Unit (FRU) inventory data and extract such information as serial number, part number, asset tags...\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "sdr": {
+        "name": "sdr",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr: no documented option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr groups read-only subcommands that print their results"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr; operands are sensor ids, sensor type names or SDR record types, all literal"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "elist": {
+            "name": "sdr elist",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr elist",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr elist: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"list | elist [<all|full|compact|event|mcloc|fru|generic>]\" elist also prints sensor number, entity id and instance"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr elist: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"list | elist [<all|full|compact|event|mcloc|fru|generic>]\" elist also prints sensor number, entity id and instance; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "get": {
+            "name": "sdr get",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr get",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr get: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"get <id> ... [<id>]\" \"Prints information for sensor data records specified by sensor id.\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr get: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"get <id> ... [<id>]\" \"Prints information for sensor data records specified by sensor id.\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "list": {
+            "name": "sdr list",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr list",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr list: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"list | elist [<all|full|compact|event|mcloc|fru|generic>]\" reads the Sensor Data Records and prints each sensor's name, reading and status"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr list: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"list | elist [<all|full|compact|event|mcloc|fru|generic>]\" reads the Sensor Data Records and prints each sensor's name, reading and status; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "type": {
+            "name": "sdr type",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr type",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr type: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"type [<sensor type>]\" \"display all records from the SDR Repository of a specific type\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sdr type: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"type [<sensor type>]\" \"display all records from the SDR Repository of a specific type\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "sensor": {
+        "name": "sensor",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sensor",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor: no documented option reads standard input; the page documents only the listed options"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sensor groups read-only subcommands that print their results"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor; operands are sensor ids, sensor type names or SDR record types, all literal"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "get": {
+            "name": "sensor get",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sensor get",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor get: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sensor: \"get <id> ... [<id>]\" \"Prints information for sensors specified by name.\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor get: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sensor: \"get <id> ... [<id>]\" \"Prints information for sensors specified by name.\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "list": {
+            "name": "sensor list",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sensor list",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), header and NAME section"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor list: no documented option reads standard input; the page documents only the listed options"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sensor: \"list\" \"Lists sensors and thresholds in a wide table format.\""
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), sensor list: only the options and subcommands named in the page's modeled read-only forms are modeled (the connection and credential options -I -H -p -U -P -E -f -a -A -C -k -K -y -Y -L -t -T -b -B -m -l -N -R -d -o -O -S -e -g -s -z are not modeled); anything else abstains, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -c: \"Present output in CSV (comma separated variable) format.\""
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), OPTIONS, -v: \"Increase verbose output level.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sensor: \"list\" \"Lists sensors and thresholds in a wide table format.\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      }
+    }
+  }
+}

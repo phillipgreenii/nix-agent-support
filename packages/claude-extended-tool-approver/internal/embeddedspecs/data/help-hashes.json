@@ -61,6 +61,7 @@
   "id": "4f161ec80c15d7e7364a6517fc1e17a41a051aceb9f0a4d707dc23fa95f79d2a",
   "impl-traces.sh": null,
   "integrate-branch-support": "677113afdfd3ece71c93dfc9a068e9c64b74ce7eac24e6341f34f03866c8d406",
+  "ipmitool": null,
   "journalctl": null,
   "jq": "5c898b31692462fc23bbab43036f3f56a701187c0292989d4d84ef1d47a3b11d",
   "just": "c4c755b262d9ba86ec18ca0727ad8d650452b5657b1fa1f6c00a6030cf943523",

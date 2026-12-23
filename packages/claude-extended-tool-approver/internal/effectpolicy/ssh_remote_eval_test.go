@@ -26,7 +26,7 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli, pvesh, ipmitool); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
+	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli, pvesh); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -60,6 +60,13 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"qm_set", "ssh h 'qm set 203 --cores 6'", nil, "not-approve", ""},
 	{"qm_config_unknown_flag", "ssh h 'qm config 203 --bogus'", nil, "not-approve", ""},
 	{"qm_guest_exec_unmodeled", "ssh h 'qm guest exec 100 -- cat /var/log/foo'", nil, "not-approve", ""},
+	{"ipmitool_sensor_list", "ssh h 'ipmitool sensor list'", nil, "approve", ""},
+	{"ipmitool_sdr_type", "ssh h 'ipmitool sdr type Fan'", nil, "approve", ""},
+	{"ipmitool_fru_print", "ssh h 'ipmitool fru print'", nil, "approve", ""},
+	{"ipmitool_chassis_status", "ssh h 'ipmitool chassis status'", nil, "approve", ""},
+	{"ipmitool_chassis_power_off", "ssh h 'ipmitool chassis power off'", nil, "not-approve", ""},
+	{"ipmitool_raw", "ssh h 'ipmitool raw 0x06 0x01'", nil, "not-approve", ""},
+	{"ipmitool_remote_password", "ssh h 'ipmitool -I lanplus -H 10.0.0.5 -U a -P pw sensor list'", nil, "not-approve", ""},
 	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
 	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
 	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},

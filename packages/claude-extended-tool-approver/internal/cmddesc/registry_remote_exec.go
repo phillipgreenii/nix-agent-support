@@ -215,7 +215,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -252,6 +252,69 @@ var qmSchema = CommandSchema{
 		"config":  qmQuerySchema("config", map[string]FlagSpec{"--current": literalOpt, "--snapshot": literal1}),
 		"pending": qmQuerySchema("pending", map[string]FlagSpec{}),
 		"showcmd": qmQuerySchema("showcmd", map[string]FlagSpec{"--pretty": literalOpt, "--snapshot": literal1}),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// ipmitoolSchema: ipmitool(1), modeled from the upstream manual page source
+// https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (read
+// 2026-12-23). The page carries no version string; its text mentions 1.8.18 as
+// an older release, so it describes a post-1.8.18 tree. Only these read-only
+// forms are modeled: sensor list|get, sdr list|elist|type|get, fru print and
+// chassis status. Everything else (power, mc, raw, user, lan, sel, sensor
+// thresh, sdr dump|fill, fru read|write|edit, chassis power|identify, ...) is
+// unmodeled and abstains.
+//
+// Of the global options only -v (verbosity), -c (CSV output), -h and -V are
+// modeled. The connection and credential options (-I, -H, -p, -U, -P, -E, -f,
+// -a, -A, -C, -k, -K, -y, -Y, -L, -t, -T, -b, -B, -m, -l, -N, -R, -d, -o, -O,
+// -S, -e, -g, -s, -z) are deliberately unmodeled: they choose a remote BMC,
+// put a password on the command line or read a credential file, so any of
+// them abstains rather than approves.
+func ipmitoolReadSchema(path string) CommandSchema {
+	return CommandSchema{
+		Name:         path,
+		Provenance:   "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool " + path,
+		Flags:        map[string]FlagSpec{"-v": inert, "-c": inert},
+		Positionals:  PositionalSpec{Rest: Literal},
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+func ipmitoolGroup(name string, verbs ...string) CommandSchema {
+	subs := make(map[string]CommandSchema, len(verbs))
+	for _, v := range verbs {
+		subs[v] = ipmitoolReadSchema(name + " " + v)
+	}
+	return CommandSchema{
+		Name:         name,
+		Provenance:   "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool " + name,
+		Flags:        map[string]FlagSpec{"-v": inert, "-c": inert},
+		Subcommands:  subs,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+var ipmitoolSchema = CommandSchema{
+	Name:       "ipmitool",
+	Provenance: "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23)",
+	Flags: map[string]FlagSpec{
+		"-v": inert, "-c": inert, "-h": inert, "-V": inert,
+	},
+	Subcommands: map[string]CommandSchema{
+		"sensor":  ipmitoolGroup("sensor", "list", "get"),
+		"sdr":     ipmitoolGroup("sdr", "list", "elist", "type", "get"),
+		"fru":     ipmitoolGroup("fru", "print"),
+		"chassis": ipmitoolGroup("chassis", "status"),
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,
