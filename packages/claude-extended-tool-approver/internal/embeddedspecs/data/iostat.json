@@ -1,0 +1,330 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "iostat",
+  "command": {
+    "name": "iostat",
+    "provenance": "iostat(1) manual page source, github.com/sysstat/sysstat man/iostat.in (master, page dated November 2026; Debian sysstat 12.7.5 rendering)",
+    "citations": {
+      "provenance": {
+        "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), TH header and comment line"
+      },
+      "stdin": {
+        "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), iostat reads no standard input: the SYNOPSIS lists only options, device, interval and count"
+      },
+      "stdout": {
+        "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), DESCRIPTION: the CPU and device utilization reports are printed to standard output; no option writes a file or runs a command (--debuginfo, debug builds only, \"Print debug output to stderr\")"
+      },
+      "unknownFlag": {
+        "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), only the options listed in the SYNOPSIS and OPTIONS are modeled; --debuginfo (debug builds only) and any undocumented flag keep the fail-closed default (insufficient)"
+      }
+    },
+    "flags": {
+      "--compact": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), --compact: \"Don't break the Device Utilization Report into sub-reports so that all the metrics get displayed\""
+        }
+      },
+      "--dec": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), --dec={ 0 | 1 | 2 }: \"Specify the number of decimal places to use (0 to 2, default value is 2).\""
+        }
+      },
+      "--human": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), --human: \"Print sizes in human readable format (e.g. 1.0k, 1.2M, etc.)\""
+        }
+      },
+      "--pretty": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), --pretty: \"Make the Device Utilization Report easier to read by a human.\""
+        }
+      },
+      "-G": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -G: \"Display statistics in gibibytes per second.\""
+        }
+      },
+      "-H": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -H: \"This option must be used with option -g and indicates that only global statistics for the group are to be displayed\""
+        }
+      },
+      "-N": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -N: \"Display the registered device mapper names for any device mapper devices.\""
+        }
+      },
+      "-U": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -U: \"Display timestamp (UTC - Coordinated Universal Time) in seconds from the epoch.\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -V: \"Print version number then exit.\""
+        }
+      },
+      "-c": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -c: \"Display the CPU utilization report.\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -d: \"Display the device utilization report.\""
+        }
+      },
+      "-f": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -f directory: \"Specify an alternative directory for iostat to read devices statistics.\" (read only; +f is the same option plus the standard kernel files and is left as a literal positional)"
+        }
+      },
+      "-g": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -g group_name: \"Display statistics for a group of devices.\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -h: \"This option is equivalent to specifying --human --pretty.\""
+        }
+      },
+      "-j": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -j { ID | LABEL | PATH | UUID | ... }: \"Display persistent device names.\""
+        }
+      },
+      "-k": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -k: \"Display statistics in kibibytes per second.\""
+        }
+      },
+      "-m": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -m: \"Display statistics in mebibytes per second.\""
+        }
+      },
+      "-o": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -o { JSON | NDJSON }: \"Display the statistics in JSON (JavaScript Object Notation) or NDJSON\" (output format only, not a file)"
+        }
+      },
+      "-p": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -p [ device[,...] | ALL ]: \"Display statistics for block devices and all their partitions that are used by the system.\" The optional device list is a detached literal positional; nothing is written"
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -s: \"Display a short (narrow) version of the report that should fit in 80 characters wide screens.\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -t: \"Print the time for each report displayed.\""
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -x: \"Display extended statistics.\""
+        }
+      },
+      "-y": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -y: \"Omit first report with statistics since system boot, if displaying multiple records at given interval.\""
+        }
+      },
+      "-z": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), -z: \"Tell iostat to omit output for any devices for which there was no activity during the sample period.\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "iostat(1) manual page source, https://github.com/sysstat/sysstat/blob/master/man/iostat.in (master, page dated November 2026, no version number; Debian sysstat 12.7.5 rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html), SYNOPSIS: [ device [...] | ALL ] [ interval [ count ] ]; \"The interval parameter specifies the amount of time in seconds between each report.\" interval and count are numeric literals"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

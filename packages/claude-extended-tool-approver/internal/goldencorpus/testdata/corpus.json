@@ -84633,8 +84633,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_iostat legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: iostat -x 1 1): no schema for iostat -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_iostat legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: iostat -x 1 1): no schema for iostat -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the iostat command spec."
   },
   {
     "case": "legacy-hole-legacy_jar_xf",
@@ -153995,5 +153995,110 @@
     },
     "expected_verdict": "not-approve",
     "notes": "delete is unmodeled."
+  },
+  {
+    "case": "ssh_eval_iostat_extended",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'iostat -x 1 1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "iostat report options and numeric interval and count (iostat(1) manual page)."
+  },
+  {
+    "case": "ssh_eval_iostat_device_json",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'iostat -dx -o JSON sda 2 3'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Device report, JSON output format, a device name and interval and count."
+  },
+  {
+    "case": "ssh_eval_iostat_alt_dir_secret",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'iostat -f /etc/shadow'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-f reads statistics from a directory, judged as a path read; a secret path is not approved."
+  },
+  {
+    "case": "ssh_eval_iostat_debuginfo",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'iostat --debuginfo'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A debug-build option the page marks as debug only stays insufficient."
+  },
+  {
+    "case": "ssh_eval_iostat_redirect",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'iostat -x > /tmp/o'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A shell redirect writes a file; not approved."
   }
 ]

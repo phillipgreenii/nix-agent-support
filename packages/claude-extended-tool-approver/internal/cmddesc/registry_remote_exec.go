@@ -217,7 +217,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -431,6 +431,37 @@ var pveshSchema = CommandSchema{
 			EndOfOptions: true,
 		},
 	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// iostatSchema: iostat(1) from the sysstat project, modeled from the manual
+// page source https://github.com/sysstat/sysstat/blob/master/man/iostat.in
+// (master, page dated November 2026; the page carries no version number; the
+// Debian rendering https://manpages.debian.org/unstable/sysstat/iostat.1.en.html
+// is sysstat 12.7.5). iostat writes its report to stdout and reads kernel
+// statistics: the page documents no option that writes a file or runs a
+// command (--debuginfo, a debug-build option, prints to stderr). Every
+// documented report option is modeled: the report selectors, unit and layout
+// switches are inert, -o, -g, -j and --dec take one literal, and -f takes a
+// directory that is read. `+f directory`, the optional device list of -p and
+// the trailing device, interval and count operands are literal positionals.
+// --debuginfo and any undocumented flag stay insufficient.
+var iostatSchema = CommandSchema{
+	Name:       "iostat",
+	Provenance: "iostat(1) manual page source, github.com/sysstat/sysstat man/iostat.in (master, page dated November 2026; Debian sysstat 12.7.5 rendering)",
+	Flags: map[string]FlagSpec{
+		"-c": inert, "-d": inert, "-h": inert, "-k": inert, "-m": inert, "-G": inert,
+		"-N": inert, "-s": inert, "-t": inert, "-U": inert, "-V": inert, "-x": inert,
+		"-y": inert, "-z": inert, "-H": inert, "-p": inert,
+		"--compact": inert, "--human": inert, "--pretty": inert,
+		"--dec": literal1,
+		"-f":    {Arity: ArityOne, Operand: PathRead},
+		"-j":    literal1, "-o": literal1, "-g": literal1,
+	},
+	Positionals:  PositionalSpec{Rest: Literal},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,
 	UnknownFlag:  UnknownFlagInsufficient,
