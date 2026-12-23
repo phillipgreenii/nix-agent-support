@@ -15,7 +15,7 @@ package cmddesc
 //     rule approved several of them by owner or by the command run inside the
 //     container; the decision rule has no positive permission for them.
 //   - vault verbs that return secret material or mint credentials (read,
-//     kv get, token lookup, login): reading a secret value into the session is
+//     kv get, token lookup (except -accessor), login): reading a secret value into the session is
 //     not positively permitted by any policy.
 //   - kill with a real signal: the target pid is not known to belong to this
 //     session; only the null signal (-0) is modeled.
@@ -98,9 +98,28 @@ func vaultReadVerb(provenance string, flags map[string]FlagSpec, rest OperandRol
 // vaultFormat is the one output option the modeled vault verbs share.
 var vaultFormat = map[string]FlagSpec{"-format": literal1, "--format": literal1, "-h": inert, "-help": inert, "--help": inert}
 
+// vaultTokenLookupAccessor models `vault token lookup -accessor ACCESSOR` only
+// (vault token lookup -h: with -accessor "the output will NOT include the
+// token"). Without -accessor the positional is a token, or absent (the session
+// token is printed), so the layout then needs two positionals: the first
+// (Unmodeled) is skipped only by -accessor, the last is the accessor, and any
+// extra positional is Unmodeled.
+func vaultTokenLookupAccessor() CommandSchema {
+	c := vaultReadVerb("vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token", mergeFlags(vaultFormat, map[string]FlagSpec{"-accessor": inert}), Unmodeled)
+	c.Positionals = PositionalSpec{
+		Leading:               []OperandRole{Unmodeled},
+		LeadingSkippedByFlags: []string{"-accessor"},
+		Trailing:              []OperandRole{Literal},
+		Rest:                  Unmodeled,
+	}
+	return c
+}
+
 // vaultSchema: status, version, the metadata listings (kv list, auth list,
-// secrets list, policy list, operator raft list-peers) and policy read. Secret
-// values (read, kv get), tokens (token lookup, login) and every write verb are
+// secrets list, policy list, operator raft list-peers), policy read, kv
+// metadata get (version metadata, never secret values) and token lookup
+// -accessor (token metadata with an empty id). Secret values (read, kv get),
+// tokens (token lookup without -accessor, login) and every write verb are
 // unmodeled.
 var vaultSchema = CommandSchema{
 	Name:         "vault",
@@ -119,6 +138,26 @@ var vaultSchema = CommandSchema{
 			EndOfOptions: true,
 			Subcommands: map[string]CommandSchema{
 				"list": withName("list", vaultReadVerb("vault kv list -h (Vault v1.21.4), this host 2026-11-28: Lists data from Vault's key-value store at the given path", mergeFlags(vaultFormat, map[string]FlagSpec{"-mount": literal1}), Literal)),
+				"metadata": {
+					Name:         "metadata",
+					Provenance:   "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23",
+					Flags:        map[string]FlagSpec{"-h": inert, "-help": inert, "--help": inert},
+					UnknownFlag:  UnknownFlagInsufficient,
+					EndOfOptions: true,
+					Subcommands: map[string]CommandSchema{
+						"get": withName("get", vaultReadVerb("vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name", mergeFlags(vaultFormat, map[string]FlagSpec{"-mount": literal1}), Literal)),
+					},
+				},
+			},
+		},
+		"token": {
+			Name:         "token",
+			Provenance:   "vault token -h (Vault v1.21.4), this host 2026-12-23",
+			Flags:        map[string]FlagSpec{"-h": inert, "-help": inert, "--help": inert},
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+			Subcommands: map[string]CommandSchema{
+				"lookup": withName("lookup", vaultTokenLookupAccessor()),
 			},
 		},
 		"auth": {

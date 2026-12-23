@@ -152069,5 +152069,309 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "kernel pseudo-file read facts (proc(5), null(4)); secret-bearing /proc and /dev entries stay unclassified"
+  },
+  {
+    "case": "vault_kv_metadata_get_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata get secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "metadata read, never secret values"
+  },
+  {
+    "case": "vault_kv_metadata_get_mount_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata get -mount=secret foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "metadata read with -mount"
+  },
+  {
+    "case": "vault_kv_metadata_get_format_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata get -format=json secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "metadata read with -format"
+  },
+  {
+    "case": "vault_kv_metadata_get_timeout_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "timeout 10 vault kv metadata get secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "metadata read under timeout"
+  },
+  {
+    "case": "vault_token_lookup_accessor_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup -accessor ACC"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "accessor lookup prints token metadata with an empty id"
+  },
+  {
+    "case": "vault_token_lookup_accessor_format_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup -accessor -format=json ACC"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "accessor lookup with -format"
+  },
+  {
+    "case": "vault_kv_metadata_put_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata put secret/foo max_versions=3"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "a write stays unmodeled"
+  },
+  {
+    "case": "vault_kv_metadata_patch_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata patch secret/foo max_versions=3"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "a write stays unmodeled"
+  },
+  {
+    "case": "vault_kv_metadata_delete_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata delete secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "a write stays unmodeled"
+  },
+  {
+    "case": "vault_kv_destroy_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv destroy -versions=1 secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "a write stays unmodeled"
+  },
+  {
+    "case": "vault_kv_metadata_get_address_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault kv metadata get -address=https://vault.example secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "the address flag is not modeled"
+  },
+  {
+    "case": "vault_addr_prefix_kv_metadata_get_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "VAULT_ADDR=https://vault.example vault kv metadata get secret/foo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "VAULT_ADDR would send the token to another host"
+  },
+  {
+    "case": "vault_token_lookup_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "prints the session token"
+  },
+  {
+    "case": "vault_token_lookup_format_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup -format=json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "no -accessor: prints the session token"
+  },
+  {
+    "case": "vault_token_lookup_positional_token_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup hvs.XXXX"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "a positional token, no -accessor"
+  },
+  {
+    "case": "vault_token_lookup_accessor_address_not_approve",
+    "tags": ["vault"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "vault token lookup -accessor -address=https://vault.example ACC"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "the address flag is not modeled"
   }
 ]

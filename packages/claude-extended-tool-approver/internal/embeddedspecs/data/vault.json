@@ -500,6 +500,202 @@
             "stdout": "content",
             "unknownFlag": "insufficient",
             "endOfOptions": true
+          },
+          "metadata": {
+            "name": "metadata",
+            "provenance": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23",
+            "citations": {
+              "provenance": {
+                "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (flag --help listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "vault kv metadata -h (Vault v1.21.4), this host 2026-12-23 (Usage line operands)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "subcommands": {
+              "get": {
+                "name": "get",
+                "provenance": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name",
+                "citations": {
+                  "provenance": {
+                    "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (top-level fact)"
+                  },
+                  "stdin": {
+                    "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (top-level fact)"
+                  },
+                  "stdout": {
+                    "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (top-level fact)"
+                  },
+                  "unknownFlag": {
+                    "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (top-level fact)"
+                  }
+                },
+                "flags": {
+                  "--format": {
+                    "arity": "one",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag --format listed in the Options section)"
+                    }
+                  },
+                  "--help": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag --help listed in the Options section)"
+                    }
+                  },
+                  "-format": {
+                    "arity": "one",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag -format listed in the Options section)"
+                    }
+                  },
+                  "-h": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag -h listed in the Options section)"
+                    }
+                  },
+                  "-help": {
+                    "arity": "none",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag -help listed in the Options section)"
+                    }
+                  },
+                  "-mount": {
+                    "arity": "one",
+                    "operand": {
+                      "kind": "literal"
+                    },
+                    "transform": {
+                      "kind": "none"
+                    },
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (flag -mount listed in the Options section)"
+                    }
+                  }
+                },
+                "positionals": {
+                  "rest": {
+                    "kind": "literal"
+                  },
+                  "restOverride": {
+                    "role": {
+                      "kind": "literal"
+                    }
+                  },
+                  "citation": {
+                    "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (Usage line operands)"
+                  }
+                },
+                "implicitEffects": [
+                  {
+                    "role": {
+                      "kind": "remote",
+                      "operation": "read"
+                    },
+                    "target": "vault-server",
+                    "citation": {
+                      "source": "vault kv metadata get -h (Vault v1.21.4), this host 2026-12-23: Retrieves the metadata from Vault's key-value store at the given key name (the verb queries server state and changes nothing)"
+                    }
+                  }
+                ],
+                "stdin": "never",
+                "stdout": "content",
+                "unknownFlag": "insufficient",
+                "endOfOptions": true
+              }
+            }
           }
         }
       },
@@ -1359,6 +1555,213 @@
         "stdout": "content",
         "unknownFlag": "insufficient",
         "endOfOptions": true
+      },
+      "token": {
+        "name": "token",
+        "provenance": "vault token -h (Vault v1.21.4), this host 2026-12-23",
+        "citations": {
+          "provenance": {
+            "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+          },
+          "stdin": {
+            "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+          },
+          "stdout": {
+            "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+          },
+          "unknownFlag": {
+            "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (top-level fact)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (flag --help listed in the Options section)"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (flag -h listed in the Options section)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (flag -help listed in the Options section)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "vault token -h (Vault v1.21.4), this host 2026-12-23 (Usage line operands)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "lookup": {
+            "name": "lookup",
+            "provenance": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token",
+            "citations": {
+              "provenance": {
+                "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (top-level fact)"
+              },
+              "stdin": {
+                "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (top-level fact)"
+              },
+              "stdout": {
+                "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (top-level fact)"
+              },
+              "unknownFlag": {
+                "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (top-level fact)"
+              }
+            },
+            "flags": {
+              "--format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag --format listed in the Options section)"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag --help listed in the Options section)"
+                }
+              },
+              "-accessor": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag -accessor in Command Options: \"Treat the argument as an accessor instead of a token. When this option is selected, the output will NOT include the token.\")"
+                }
+              },
+              "-format": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag -format listed in the Options section)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag -h listed in the Options section)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (flag -help listed in the Options section)"
+                }
+              }
+            },
+            "positionals": {
+              "leading": [
+                {
+                  "kind": "unmodeled"
+                }
+              ],
+              "leadingSkippedByFlags": ["-accessor"],
+              "rest": {
+                "kind": "unmodeled"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "trailing": [
+                {
+                  "kind": "literal"
+                }
+              ],
+              "citation": {
+                "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (Usage line operands)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "vault-server",
+                "citation": {
+                  "source": "vault token lookup -h (Vault v1.21.4), this host 2026-12-23: -accessor treats the argument as an accessor instead of a token; the output will NOT include the token (the verb queries server state and changes nothing)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
       },
       "version": {
         "name": "version",

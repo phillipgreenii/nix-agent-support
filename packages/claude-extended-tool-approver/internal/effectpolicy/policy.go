@@ -489,6 +489,12 @@ const (
 	// case and cmddesc.Effect.EnvGitInvoking's own doc comment for the
 	// git-invocation signal this depends on.
 	envVarGitLocating
+	// envVarVaultRedirect: the vault CLI reads the server address (and the
+	// agent or proxy it talks through) from these variables, so a prefix
+	// assignment sends the session's token to an arbitrary host, exactly as
+	// the -address flag does (which the vault schema leaves unmodeled and so
+	// abstains on). Unconditionally Unknown, whatever the leaf runs.
+	envVarVaultRedirect
 )
 
 // envVarClasses is the single allowlist map (Binding decision c: "Env:
@@ -509,6 +515,11 @@ var envVarClasses = map[string]envVarClass{
 
 	"GIT_DIR":        envVarGitLocating,
 	"GIT_INDEX_FILE": envVarGitLocating,
+
+	"VAULT_ADDR":       envVarVaultRedirect,
+	"VAULT_AGENT_ADDR": envVarVaultRedirect,
+	"VAULT_PROXY_ADDR": envVarVaultRedirect,
+	"VAULT_HTTP_PROXY": envVarVaultRedirect,
 }
 
 // persistentShellBehaviorVars (pg2-dbrsg) are variables whose value changes how
@@ -763,6 +774,8 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 	switch class {
 	case envVarInjector:
 		return Finding{Verdict: Forbidden, Reason: "injector variable (loader/exec hijack)"}, true
+	case envVarVaultRedirect:
+		return Finding{Verdict: Unknown, Reason: "vault address/proxy variable (" + e.EnvName + ") redirects where the vault CLI sends the session token, like the unmodeled -address flag"}, true
 	case envVarInjectorAsk:
 		return Finding{Verdict: Unknown, Reason: "injector-ask variable; live rule's verdict depends on value, which this slice does not model"}, true
 	case envVarGitLocating:
