@@ -16,7 +16,7 @@
         "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), the modeled subcommands print their result to standard output"
       },
       "unknownFlag": {
-        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), only the subcommands list, status, config, pending and showcmd are modeled; every other qm command (including qm guest) is unmodeled and the fail-closed default (insufficient) applies"
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), only the subcommands list, status, config, pending, showcmd and listsnapshot are modeled; every other qm command (including qm guest and its alias qm agent) is unmodeled and the fail-closed default (insufficient) applies"
       }
     },
     "positionals": {
@@ -29,7 +29,7 @@
         }
       },
       "citation": {
-        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command index: only list, status, config, pending and showcmd are modeled"
+        "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command index: only list, status, config, pending, showcmd and listsnapshot are modeled"
       }
     },
     "stdin": "never",
@@ -140,6 +140,41 @@
           },
           "citation": {
             "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm list [OPTIONS]\" \"Virtual machine index (per node).\"; options: --full <boolean> \"Determine the full status of active VMs.\"; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "listsnapshot": {
+        "name": "listsnapshot",
+        "provenance": "qm(1) manual page, pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), command qm listsnapshot",
+        "citations": {
+          "provenance": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), section \"qm listsnapshot\""
+          },
+          "stdin": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm listsnapshot: takes no options, so none reads standard input"
+          },
+          "stdout": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm listsnapshot: \"List all snapshots.\" prints to standard output"
+          },
+          "unknownFlag": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), qm listsnapshot: the page documents no options for this command, so any flag is undocumented and the fail-closed default (insufficient) applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "qm(1) manual page, https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE 9.3.1), \"qm listsnapshot <vmid>\" \"List all snapshots.\"; no options; the page documents <vmid> as \"<integer> (100 - 999999999) The (unique) ID of the VM.\""
           }
         },
         "stdin": "never",

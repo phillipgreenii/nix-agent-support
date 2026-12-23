@@ -253,7 +253,11 @@ func remoteExecSchemas() []CommandSchema {
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
 // official manual page https://pve.proxmox.com/pve-docs/qm.1.html (Proxmox VE
 // 9.3.1). Only the read-only query subcommands are modeled: list, status,
-// config, pending and showcmd (each documented as a display/get command). Every
+// config, pending, showcmd and listsnapshot (each documented as a display/get
+// command). `qm agent` (an alias for `qm guest cmd`) is deliberately unmodeled,
+// including `qm agent <vmid> ping`: the page lists ping beside shutdown,
+// suspend-* and fsfreeze-* under one "Execute QEMU Guest Agent commands"
+// description and never documents any of them as read-only. Every
 // other subcommand (create, set, start, stop, shutdown, destroy, snapshot,
 // rollback, migrate, ...) is unmodeled and abstains, and so is `qm guest`
 // including `qm guest exec`: its trailing command runs inside the guest, which
@@ -284,6 +288,8 @@ var qmSchema = CommandSchema{
 		"config":  qmQuerySchema("config", map[string]FlagSpec{"--current": literalOpt, "--snapshot": literal1}),
 		"pending": qmQuerySchema("pending", map[string]FlagSpec{}),
 		"showcmd": qmQuerySchema("showcmd", map[string]FlagSpec{"--pretty": literalOpt, "--snapshot": literal1}),
+		// qm listsnapshot <vmid>: "List all snapshots." and takes no options.
+		"listsnapshot": qmQuerySchema("listsnapshot", map[string]FlagSpec{}),
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,

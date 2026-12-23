@@ -153368,6 +153368,111 @@
     "notes": "qm showcmd is a modeled read-only subcommand."
   },
   {
+    "case": "ssh_eval_qm_listsnapshot",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm listsnapshot 203'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "qm listsnapshot is a modeled read-only subcommand (qm(1): List all snapshots)."
+  },
+  {
+    "case": "ssh_eval_qm_agent_ping_not_approve",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm agent 203 ping'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm agent is an alias for qm guest cmd; the page does not document ping as read-only, so it stays unmodeled."
+  },
+  {
+    "case": "ssh_eval_qm_agent_exec_not_approve",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm agent 203 exec ls'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm agent exec runs a command in the guest and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_qm_agent_file_write_not_approve",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm agent 203 file-write /tmp/x data'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm agent file-write writes into the guest and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_qm_agent_no_subcommand_not_approve",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'qm agent 203'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "qm agent without a documented subcommand is unmodeled."
+  },
+  {
     "case": "ssh_eval_qm_stop",
     "tags": ["ssh-remote-eval"],
     "tool_input": {
