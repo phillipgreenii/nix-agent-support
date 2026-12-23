@@ -105,6 +105,10 @@ var Exempt = map[string]bool{
 	// data/{journalctl,dmesg,systemctl,sshpass}.json; qm is a Proxmox VE tool
 	// cited to the official manual page (data/qm.json).
 	"journalctl": true, "dmesg": true, "systemctl": true, "sshpass": true, "qm": true, "ipmitool": true, "pvesh": true, "iostat": true,
+	// getent and groups ship in glibc and coreutils, timedatectl in systemd;
+	// tc-support is a homelab tool with no packaged binary. Evidence (help text,
+	// man pages, tc-support source lines) is cited per fact in data/<name>.json.
+	"getent": true, "groups": true, "timedatectl": true, "tc-support": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved

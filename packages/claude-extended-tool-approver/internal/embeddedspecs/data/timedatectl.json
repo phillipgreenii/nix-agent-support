@@ -1,0 +1,1021 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "timedatectl",
+  "command": {
+    "name": "timedatectl",
+    "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1)",
+    "citations": {
+      "provenance": {
+        "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\""
+      },
+      "stdin": {
+        "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+      },
+      "stdout": {
+        "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): the modeled verbs (status, show, timesync-status, show-timesync, list-timezones) print to standard output; the verbs that set state (set-time, set-timezone, set-local-rtc, set-ntp, ntp-servers, revert) stay unmodeled"
+      },
+      "unknownFlag": {
+        "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+      }
+    },
+    "flags": {
+      "--all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+        }
+      },
+      "--no-ask-password": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+        }
+      },
+      "--no-pager": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+        }
+      },
+      "--property": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+        }
+      },
+      "--value": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+        }
+      },
+      "-P": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+        }
+      },
+      "-p": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "list-timezones": {
+        "name": "list-timezones",
+        "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1), verb list-timezones",
+        "citations": {
+          "provenance": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\", command list-timezones"
+          },
+          "stdin": {
+            "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+          },
+          "stdout": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): verb list-timezones prints to standard output and changes no state (man COMMANDS: \"List available time zones, one per line\")"
+          },
+          "unknownFlag": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "--no-ask-password": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+            }
+          },
+          "--no-pager": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+            }
+          },
+          "--property": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          },
+          "--value": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+            }
+          },
+          "--version": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+            }
+          },
+          "-P": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show": {
+        "name": "show",
+        "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1), verb show",
+        "citations": {
+          "provenance": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\", command show"
+          },
+          "stdin": {
+            "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+          },
+          "stdout": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): verb show prints to standard output and changes no state (man COMMANDS: \"Show the same information as status, but in machine readable form\")"
+          },
+          "unknownFlag": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "--no-ask-password": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+            }
+          },
+          "--no-pager": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+            }
+          },
+          "--property": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          },
+          "--value": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+            }
+          },
+          "--version": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+            }
+          },
+          "-P": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show-timesync": {
+        "name": "show-timesync",
+        "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1), verb show-timesync",
+        "citations": {
+          "provenance": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\", command show-timesync"
+          },
+          "stdin": {
+            "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+          },
+          "stdout": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): verb show-timesync prints to standard output and changes no state (man COMMANDS: \"Show the same information as timesync-status, but in machine readable form\")"
+          },
+          "unknownFlag": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "--no-ask-password": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+            }
+          },
+          "--no-pager": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+            }
+          },
+          "--property": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          },
+          "--value": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+            }
+          },
+          "--version": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+            }
+          },
+          "-P": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "status": {
+        "name": "status",
+        "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1), verb status",
+        "citations": {
+          "provenance": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\", command status"
+          },
+          "stdin": {
+            "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+          },
+          "stdout": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): verb status prints to standard output and changes no state (man COMMANDS: \"Show current settings of the system clock and RTC\")"
+          },
+          "unknownFlag": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "--no-ask-password": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+            }
+          },
+          "--no-pager": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+            }
+          },
+          "--property": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          },
+          "--value": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+            }
+          },
+          "--version": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+            }
+          },
+          "-P": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "timesync-status": {
+        "name": "timesync-status",
+        "provenance": "timedatectl --help (systemd 262.2) and timedatectl(1), verb timesync-status",
+        "citations": {
+          "provenance": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host); `timedatectl --version` prints \"systemd 262 (262.2)\", command timesync-status"
+          },
+          "stdin": {
+            "source": "man SYNOPSIS \"timedatectl [OPTIONS...] {COMMAND}\": the modeled query verbs take no standard input"
+          },
+          "stdout": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): verb timesync-status prints to standard output and changes no state (man COMMANDS: \"Show current status of systemd-timesyncd.service(8)\")"
+          },
+          "unknownFlag": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host): only the query options of the Options list are modeled; -H/--host and -M/--machine (remote or container operation), --monitor (never returns) and --adjust-system-clock (set-local-rtc modifier) stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "--no-ask-password": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-ask-password  Do not prompt for password\"; man OPTIONS: \"Do not query the user for authentication for privileged operations.\" (the modeled verbs are queries and need none)"
+            }
+          },
+          "--no-pager": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--no-pager  Do not start a pager\"; man OPTIONS: \"--no-pager: Do not pipe output into a pager.\""
+            }
+          },
+          "--property": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          },
+          "--value": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--value  When showing properties, only print the value\"; man OPTIONS: \"--value: When printing properties with show-timesync, only print the value, and skip the property name and =\""
+            }
+          },
+          "--version": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"--version  Show package version\"; man OPTIONS: \"--version: Print a short version string and exit.\""
+            }
+          },
+          "-P": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-P NAME  Equivalent to --value --property=NAME\"; man OPTIONS: \"-P: Equivalent to --value --property=\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-a --all  Show all properties, including empty ones\"; man OPTIONS: \"-a, --all: ... show all properties regardless of whether they are set or not\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-h --help  Show this help\"; man OPTIONS: \"-h, --help: Print a short help text and exit.\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), Options list \"-p --property=NAME  Show only properties by this name\"; man OPTIONS: \"-p, --property=: ... limit display to certain properties as specified as argument\" (the argument is a property name, a literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "timedatectl --help (systemd 262.2, read on this host) and timedatectl(1) man page (man timedatectl on this host), "
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

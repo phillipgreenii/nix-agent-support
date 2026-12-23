@@ -580,6 +580,8 @@ func (st *interpState) rebaseUnderCommandDir(effects []Effect) []Effect {
 // is the security control, per the old engine's clearedConfigFlagPairs
 // rationale this table ports).
 var allowedLiteralSets = map[string]func(string) bool{
+	// "getent-read-database": see getentReadDatabase in registry_remote_exec.go.
+	"getent-read-database": getentReadDatabase,
 	// "git-inert-config-pair": the `-c <key>=<value>` pairs git runs with no
 	// way to name a program or path. Provenance per entry (ported from the
 	// old engine's clearedConfigFlagPairs, internal/rules/git, each with its

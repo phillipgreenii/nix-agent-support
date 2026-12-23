@@ -1,0 +1,324 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "tc-support",
+  "command": {
+    "name": "tc-support",
+    "provenance": "tc-support Go source, homelab development/tc-support/cmd/tc-support",
+    "citations": {
+      "provenance": {
+        "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go:12-16 rootCmd (Use \"tc-support\", Short \"NixOS machine support operations (deploy, status, check)\")"
+      },
+      "stdin": {
+        "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go and the status, check, reboot-required and space-report command definitions read no standard input (no os.Stdin use in status.go, spacereport.go or rebootrequired.go)"
+      },
+      "stdout": {
+        "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go:25-43: command output goes to stdout and errors to stderr; the modeled subcommands write no file"
+      },
+      "unknownFlag": {
+        "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go:12-16 rootCmd (Use \"tc-support\", Short \"NixOS machine support operations (deploy, status, check)\"): only the flags defined for this command are modeled; deploy, verdict, status/check --remote-machine (ssh to another host, status.go:60-62) and space-report --flake stay unmodeled and abstain"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), cobra adds --help (and -h) to every command; main.go:12-16 defines rootCmd (Use \"tc-support\") and no flag overrides it"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go:16 sets rootCmd Version, which makes cobra add a --version flag that prints the version and exits"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), cobra adds --help (and -h) to every command; main.go:12-16 defines rootCmd (Use \"tc-support\") and no flag overrides it"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), main.go:12-23: rootCmd declares no positional operand; every operand belongs to a subcommand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "check": {
+        "name": "check",
+        "provenance": "tc-support Go source, homelab development/tc-support/cmd/tc-support (cobra command definitions), subcommand check",
+        "citations": {
+          "provenance": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:37-51 checkCmd (Short \"Exit 0 if upgrade available, 1 if up-to-date, 2 if the check failed\")"
+          },
+          "stdin": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:192-216 runCheck reads no standard input"
+          },
+          "stdout": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:192-216 runCheck prints nothing on success and reports through exit codes 0, 1 and 2 (status.go:28-35)"
+          },
+          "unknownFlag": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:37-51 checkCmd (Short \"Exit 0 if upgrade available, 1 if up-to-date, 2 if the check failed\"): only the flags defined for this command are modeled; deploy, verdict, status/check --remote-machine (ssh to another host, status.go:60-62) and space-report --flake stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--ref": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:59 (status) and status.go:61 (check): StringVar(&statusRef, \"ref\", \"\", \"Git ref to check against (default: from config or 'main')\"); the value only selects the git ref in the flake URL passed to `nix flake metadata` (status.go:97-99, 138-152)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:37-51: checkCmd has no Args validator and runCheck (status.go:192) uses no positional"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "reboot-required": {
+        "name": "reboot-required",
+        "provenance": "tc-support Go source, homelab development/tc-support/cmd/tc-support (cobra command definitions), subcommand reboot-required",
+        "citations": {
+          "provenance": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:26-29 rebootRequiredCmd (Short \"Report whether a reboot is needed for the kernel, modules or params\"; Long begins \"Read-only.\")"
+          },
+          "stdin": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:50-75 runRebootRequired reads no standard input"
+          },
+          "stdout": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:65-70 writes the report (text or JSON) to cmd.OutOrStdout(); the Long text says \"Read-only. Compares the kernel, kernel-modules and kernel-params of /run/booted-system with /run/current-system\""
+          },
+          "unknownFlag": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:26-29 rebootRequiredCmd (Short \"Report whether a reboot is needed for the kernel, modules or params\"; Long begins \"Read-only.\"): only the flags defined for this command are modeled; deploy, verdict, status/check --remote-machine (ssh to another host, status.go:60-62) and space-report --flake stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:38: BoolVar(&rebootJSON, \"json\", false, \"Emit {required, reasons, since} as JSON\")"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), rebootrequired.go:26-29: no Args validator; runRebootRequired uses no positional"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "space-report": {
+        "name": "space-report",
+        "provenance": "tc-support Go source, homelab development/tc-support/cmd/tc-support (cobra command definitions), subcommand space-report",
+        "citations": {
+          "provenance": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:34-45 spaceReportCmd (Short \"Read-only estimate of download+unpack size vs free disk for a deploy\"; Long: \"Nothing is built, copied or deleted\")"
+          },
+          "stdin": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:85-158 runSpaceReport reads no standard input"
+          },
+          "stdout": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:135-140 writes the report (text or JSON) to cmd.OutOrStdout(); Long text: \"Nothing is built, copied or deleted\""
+          },
+          "unknownFlag": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:34-45 spaceReportCmd (Short \"Read-only estimate of download+unpack size vs free disk for a deploy\"; Long: \"Nothing is built, copied or deleted\"): only the flags defined for this command are modeled; deploy, verdict, status/check --remote-machine (ssh to another host, status.go:60-62) and space-report --flake stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:50: BoolVar(&spaceJSON, \"json\", false, \"Emit the report as JSON\")"
+            }
+          },
+          "--machine": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:49: StringVar(&spaceMachine, \"machine\", \"\", \"NixOS configuration name (default: local hostname)\"); the value names a flake configuration, a literal"
+            }
+          },
+          "--margin-floor-bytes": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:52: Int64Var(&spaceMarginFloor, \"margin-floor-bytes\", ..., \"Fixed safety allowance in bytes\"); a number, a literal"
+            }
+          },
+          "--margin-pct": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:51: IntVar(&spaceMarginPct, \"margin-pct\", ..., \"Proportional safety margin, percent\"); a number, a literal"
+            }
+          },
+          "--path": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:53: StringVar(&spacePath, \"path\", \"/\", \"Filesystem path whose free space is compared\"); availableBytes (spacereport.go:58-62) calls syscall.Statfs on it, a read-only stat, so modeled as path-read"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), spacereport.go:34-45: no Args validator; runSpaceReport (spacereport.go:85) uses no positional"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "status": {
+        "name": "status",
+        "provenance": "tc-support Go source, homelab development/tc-support/cmd/tc-support (cobra command definitions), subcommand status",
+        "citations": {
+          "provenance": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:16-26 statusCmd (Short \"Show current vs latest NixOS configuration revision\")"
+          },
+          "stdin": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:154-190 runStatus reads no standard input"
+          },
+          "stdout": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:175-187 prints the current and latest revision and a status line with fmt.Printf/Println; it runs `nix flake metadata --refresh` (status.go:97-99) to read the latest revision, which writes no user file"
+          },
+          "unknownFlag": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:16-26 statusCmd (Short \"Show current vs latest NixOS configuration revision\"): only the flags defined for this command are modeled; deploy, verdict, status/check --remote-machine (ssh to another host, status.go:60-62) and space-report --flake stay unmodeled and abstain"
+          }
+        },
+        "flags": {
+          "--ref": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:59 (status) and status.go:61 (check): StringVar(&statusRef, \"ref\", \"\", \"Git ref to check against (default: from config or 'main')\"); the value only selects the git ref in the flake URL passed to `nix flake metadata` (status.go:97-99, 138-152)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "tc-support Go source, homelab repo development/tc-support/cmd/tc-support (cobra commands; bin/tc-support builds and execs it), status.go:16-26: statusCmd has no Args validator and runStatus (status.go:154) uses no positional"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

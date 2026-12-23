@@ -247,7 +247,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -492,6 +492,164 @@ var iostatSchema = CommandSchema{
 		"-j":    literal1, "-o": literal1, "-g": literal1,
 	},
 	Positionals:  PositionalSpec{Rest: Literal},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// getentReadDatabase judges the database operand of getent. getent(1)
+// (man-pages 6.20) lists passwd, group, hosts, ahosts, ahostsv4, ahostsv6,
+// networks, protocols, rpc, services, initgroups, aliases, ethers, netgroup,
+// shadow and gshadow. shadow and gshadow return password hashes ("pass each
+// key in succession to getsgnam(3)", "setspent(3), getspent(3)") and must
+// never be approvable. The set is deliberately CLOSED to the name-service
+// databases that carry no credential: the account and group lookups (passwd
+// and group, the world-readable /etc/passwd and /etc/group data; the hash
+// lives in shadow), the host, network, protocol, rpc and service lookups, and
+// initgroups. aliases, ethers and netgroup are left out as unneeded rather
+// than known unsafe; any database a later glibc adds is excluded by
+// construction.
+func getentReadDatabase(tok string) bool {
+	switch tok {
+	case "passwd", "group", "initgroups",
+		"hosts", "ahosts", "ahostsv4", "ahostsv6",
+		"networks", "protocols", "rpc", "services":
+		return true
+	}
+	return false
+}
+
+// getentSchema: getent(1) from glibc 2.44, modeled from `getent --help` read
+// on this host and the man-pages 6.20 page
+// https://man7.org/linux/man-pages/man1/getent.1.html. The database is the
+// first positional (closed set, see getentReadDatabase); every later
+// positional is a lookup key. -s/--service overrides the NSS service a
+// database is read from (it can name another NSS module), so it is unmodeled
+// and abstains.
+var getentSchema = CommandSchema{
+	Name:       "getent",
+	Provenance: "getent --help (glibc 2.44) and getent(1) man-pages 6.20 (man7.org)",
+	Flags: map[string]FlagSpec{
+		"-A": inert, "--no-addrconfig": inert,
+		"-i": inert, "--no-idn": inert,
+		"-v": inert, "--verbose": inert,
+		"--help": inert, "--usage": inert,
+		"-V": inert, "--version": inert,
+	},
+	Positionals: PositionalSpec{
+		Leading:         []OperandRole{AllowedLiteral("getent-read-database")},
+		LeadingOptional: true,
+		Rest:            Literal,
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// groupsSchema: groups(1) from GNU coreutils 9.12, modeled from `groups --help`
+// and the groups(1) man page read on this host. It only prints group
+// memberships; its sole options are --help and --version and its operands are
+// user names.
+var groupsSchema = CommandSchema{
+	Name:       "groups",
+	Provenance: "groups --help (GNU coreutils 9.12) and groups(1) man page",
+	Flags: map[string]FlagSpec{
+		"--help": inert, "--version": inert,
+	},
+	Positionals:  PositionalSpec{Rest: Literal},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// timedatectlFlags are the timedatectl options that only select or format a
+// query, from `timedatectl --help` (systemd 262.2) and timedatectl(1).
+// -H/--host and -M/--machine (remote or container operation), --monitor (never
+// returns) and --adjust-system-clock are deliberately unmodeled.
+func timedatectlFlags() map[string]FlagSpec {
+	return map[string]FlagSpec{
+		"-h": inert, "--help": inert, "--version": inert,
+		"--no-pager": inert, "--no-ask-password": inert,
+		"-p": literal1, "--property": literal1,
+		"-P":      literal1,
+		"--value": inert,
+		"-a":      inert, "--all": inert,
+	}
+}
+
+func timedatectlQuerySchema(verb string) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "timedatectl --help (systemd 262.2) and timedatectl(1), verb " + verb,
+		Flags:        timedatectlFlags(),
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// timedatectlSchema models only the five read-only verbs: status (also the
+// implied default), show, timesync-status, show-timesync and list-timezones.
+// set-time, set-timezone, set-local-rtc, set-ntp, ntp-servers and revert change
+// host state and stay unmodeled subcommands, so they abstain.
+var timedatectlSchema = func() CommandSchema {
+	verbs := []string{"status", "show", "timesync-status", "show-timesync", "list-timezones"}
+	subs := make(map[string]CommandSchema, len(verbs))
+	for _, v := range verbs {
+		subs[v] = timedatectlQuerySchema(v)
+	}
+	return CommandSchema{
+		Name:         "timedatectl",
+		Provenance:   "timedatectl --help (systemd 262.2) and timedatectl(1)",
+		Flags:        timedatectlFlags(),
+		Subcommands:  subs,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}()
+
+// tcSupportQuerySchema is one read-only tc-support subcommand.
+func tcSupportQuerySchema(verb string, flags map[string]FlagSpec) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "tc-support Go source, homelab development/tc-support/cmd/tc-support (cobra command definitions), subcommand " + verb,
+		Flags:        flags,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// tcSupportSchema: tc-support, the homelab NixOS support tool, modeled from its
+// Go source (homelab development/tc-support/cmd/tc-support, cobra definitions;
+// bin/tc-support is a wrapper that builds and execs it). Only the subcommands
+// the source marks read-only are modeled: status and check (compare the running
+// configuration revision with the latest flake revision, ref via --ref),
+// reboot-required ("Read-only") and space-report ("Read-only ... Nothing is
+// built, copied or deleted"). deploy, verdict and the flags that reach out
+// (status/check --remote-machine, which runs ssh; space-report --flake) stay
+// unmodeled and abstain.
+var tcSupportSchema = CommandSchema{
+	Name:       "tc-support",
+	Provenance: "tc-support Go source, homelab development/tc-support/cmd/tc-support",
+	Flags:      map[string]FlagSpec{"-h": inert, "--help": inert, "--version": inert},
+	Subcommands: map[string]CommandSchema{
+		"status":          tcSupportQuerySchema("status", map[string]FlagSpec{"--ref": literal1}),
+		"check":           tcSupportQuerySchema("check", map[string]FlagSpec{"--ref": literal1}),
+		"reboot-required": tcSupportQuerySchema("reboot-required", map[string]FlagSpec{"--json": inert}),
+		"space-report": tcSupportQuerySchema("space-report", map[string]FlagSpec{
+			"--json": inert, "--machine": literal1,
+			"--margin-pct": literal1, "--margin-floor-bytes": literal1,
+			"--path": {Arity: ArityOne, Operand: PathRead},
+		}),
+	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,
 	UnknownFlag:  UnknownFlagInsufficient,

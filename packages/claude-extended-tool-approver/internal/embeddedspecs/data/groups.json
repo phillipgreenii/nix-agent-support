@@ -1,0 +1,66 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "groups",
+  "command": {
+    "name": "groups",
+    "provenance": "groups --help (GNU coreutils 9.12) and groups(1) man page",
+    "citations": {
+      "provenance": {
+        "source": "groups --help (GNU coreutils 9.12, read on this host) and groups(1) man page (man groups on this host); `groups --version` prints \"groups (GNU coreutils) 9.12\""
+      },
+      "stdin": {
+        "source": "groups --help: \"Usage: groups [OPTION]... [USERNAME]...\": user names are operands and groups reads no standard input"
+      },
+      "stdout": {
+        "source": "groups --help: \"Print group memberships for each USERNAME or, if no USERNAME is specified, for the current process\": the memberships go to standard output and no option writes a file"
+      },
+      "unknownFlag": {
+        "source": "groups --help lists only --help and --version; any other flag is undocumented and keeps the fail-closed default (insufficient)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "groups --help: \"--help  display this help and exit\"; man: \"--help display this help and exit\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "groups --help: \"--version  output version information and exit\"; man: \"--version output version information and exit\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "groups --help: \"Usage: groups [OPTION]... [USERNAME]...\" and man SYNOPSIS \"groups [OPTION]... [USERNAME]...\": each operand is a user name, a literal"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

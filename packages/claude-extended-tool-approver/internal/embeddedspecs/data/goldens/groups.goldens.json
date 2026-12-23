@@ -1,0 +1,21 @@
+{
+  "version": "v1",
+  "command": "groups",
+  "generatedAt": "2026-12-23",
+  "flags": {
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "literal user-name operands produce no effect; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+  }
+}

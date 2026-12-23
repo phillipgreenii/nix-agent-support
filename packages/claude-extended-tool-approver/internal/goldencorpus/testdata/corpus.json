@@ -22815,8 +22815,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=readlink|sub=|seq=readlink/>echo/>stat/>echo/>getent/>id/>grep/>echo/>readlink/>echo/>true/|flags=-c=%25y,-f,-o|paths=flag-like,system,word|env="
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=readlink|sub=|seq=readlink/>echo/>stat/>echo/>getent/>id/>grep/>echo/>readlink/>echo/>true/|flags=-c=%25y,-f,-o|paths=flag-like,system,word|env=; getent was the only unmodeled node and is now approved from the getent command spec."
   },
   {
     "case": "spec18-436285614c07",
@@ -24640,8 +24640,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=which|sub=|seq=which/>env/>rg/>getent/>head/|flags=-i|paths=word|env="
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=which|sub=|seq=which/>env/>rg/>getent/>head/|flags=-i|paths=word|env=; getent was the only unmodeled node and is now approved from the getent command spec."
   },
   {
     "case": "spec18-de033d012d79",
@@ -79940,8 +79940,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_getent legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: getent passwd deploy): no schema for getent -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_getent legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: getent passwd deploy): no schema for getent -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the getent command spec."
   },
   {
     "case": "legacy-hole-legacy_git_config_f_reads_through_git",
@@ -80014,8 +80014,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_groups legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: groups): no schema for groups -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_groups legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: groups): no schema for groups -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the groups command spec."
   },
   {
     "case": "legacy-hole-legacy_guest_exec_of_a_readonly_command_approved",
@@ -86075,8 +86075,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_check legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support check): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_tc_support_check legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support check): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the tc-support command spec."
   },
   {
     "case": "legacy-hole-legacy_tc_support_help",
@@ -86095,8 +86095,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_help legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support --help): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_tc_support_help legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support --help): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the tc-support command spec."
   },
   {
     "case": "legacy-hole-legacy_tc_support_status",
@@ -86115,8 +86115,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_tc_support_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support status): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_tc_support_status legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: tc-support status): no schema for tc-support -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the tc-support command spec."
   },
   {
     "case": "legacy-hole-legacy_the_bead_s_own_motivating_shape_a_different_reader_same_relief",
@@ -86154,7 +86154,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_timedatectl_bare legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: timedatectl): no schema for timedatectl -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "notes": "old-was-a-hole: legacy_timedatectl_bare legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: timedatectl): no schema for timedatectl -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled The timedatectl spec leaves the bare form (implied status) unmodeled: the engine cannot dispatch a no-argument default subcommand without also approving unmodeled verbs."
   },
   {
     "case": "legacy-hole-legacy_two_filter_sinks",
@@ -94800,8 +94800,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=getent|sub=|seq=cd/>getent/>getent/>echo/>git/grep>head/>git/grep>head/>git/log|flags=--oneline,-5,-i,-n,-n=controller.twistcone|paths=expansion,home,project,word|env="
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=getent|sub=|seq=cd/>getent/>getent/>echo/>git/grep>head/>git/grep>head/>git/log|flags=--oneline,-5,-i,-n,-n=controller.twistcone|paths=expansion,home,project,word|env=; getent was the only unmodeled node and is now approved from the getent command spec."
   },
   {
     "case": "spec14-55d328f65851",
@@ -154124,5 +154124,425 @@
     },
     "expected_verdict": "not-approve",
     "notes": "A shell redirect writes a file; not approved."
+  },
+  {
+    "case": "ssh_eval_getent_hosts_key",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent hosts git.example.test'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "hosts is in the closed getent database set; the key is a literal (getent(1) man-pages 6.20)."
+  },
+  {
+    "case": "ssh_eval_getent_group_key",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent group docker'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "group is in the closed getent database set."
+  },
+  {
+    "case": "ssh_eval_getent_ahostsv4",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent ahostsv4 example.test'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "ahostsv4 is in the closed getent database set."
+  },
+  {
+    "case": "ssh_eval_getent_shadow",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent shadow root'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "shadow returns password hashes and is outside the closed database set."
+  },
+  {
+    "case": "ssh_eval_getent_gshadow",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent gshadow wheel'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "gshadow returns group password hashes and is outside the closed database set."
+  },
+  {
+    "case": "ssh_eval_getent_shadow_enumerate",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent shadow'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Enumerating shadow is not approved."
+  },
+  {
+    "case": "ssh_eval_getent_service_override",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'getent -s files passwd root'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-s overrides the NSS service and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_groups_user",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'groups deploy'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "groups prints group memberships; the operand is a user name."
+  },
+  {
+    "case": "ssh_eval_groups_unknown_flag",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'groups --bogus'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "An undocumented flag stays insufficient."
+  },
+  {
+    "case": "ssh_eval_timedatectl_show_property",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl show -p Timezone'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "show with a property selector is a read-only query (timedatectl(1))."
+  },
+  {
+    "case": "ssh_eval_timedatectl_timesync_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl timesync-status'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "timesync-status is a read-only query (timedatectl(1))."
+  },
+  {
+    "case": "ssh_eval_timedatectl_list_timezones",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl list-timezones'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "list-timezones is a read-only listing (timedatectl(1))."
+  },
+  {
+    "case": "ssh_eval_timedatectl_set_timezone",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl set-timezone UTC'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "set-timezone changes host state and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_timedatectl_set_ntp",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl set-ntp false'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "set-ntp changes host state and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_timedatectl_remote_host",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'timedatectl -H other status'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "-H operates on another host and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_tc_support_reboot_required_json",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'tc-support reboot-required --json'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "reboot-required is documented Read-only in the tc-support source."
+  },
+  {
+    "case": "ssh_eval_tc_support_space_report_json",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'tc-support space-report --json'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "space-report is documented Read-only in the tc-support source."
+  },
+  {
+    "case": "ssh_eval_tc_support_check_ref",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'tc-support check --ref main'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "check compares revisions; --ref only selects the git ref."
+  },
+  {
+    "case": "ssh_eval_tc_support_status_remote_machine",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'tc-support status --remote-machine auto'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "--remote-machine runs ssh to another host and is unmodeled."
+  },
+  {
+    "case": "ssh_eval_tc_support_deploy",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'tc-support deploy --dry-run'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "deploy is unmodeled; it changes the machine."
   }
 ]

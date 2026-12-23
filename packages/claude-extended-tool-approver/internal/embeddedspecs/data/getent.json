@@ -1,0 +1,169 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "getent",
+  "command": {
+    "name": "getent",
+    "provenance": "getent --help (glibc 2.44) and getent(1) man-pages 6.20 (man7.org)",
+    "citations": {
+      "provenance": {
+        "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08); `getent --version` prints \"getent (GNU libc) 2.44\""
+      },
+      "stdin": {
+        "source": "man SYNOPSIS \"getent [option ...] database key ...\": the keys are command-line operands and getent reads no standard input"
+      },
+      "stdout": {
+        "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08): getent prints the matching database entries to standard output; no option in the help writes a file or runs a command"
+      },
+      "unknownFlag": {
+        "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08): only the options in `getent --help` are modeled; -s/--service (man OPTIONS \"Override all databases with the specified service\", which can select another NSS module) and the -? spelling stay unmodeled, as does any undocumented flag, so they keep the fail-closed default (insufficient)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-?, --help  Give this help list\"; man OPTIONS: \"--help / -?: Print a usage summary and exit.\""
+        }
+      },
+      "--no-addrconfig": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-A, --no-addrconfig  do not filter out unsupported IPv4/IPv6 addresses (with ahosts*)\""
+        }
+      },
+      "--no-idn": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-i, --no-idn  disable IDN encoding\"; man OPTIONS: \"--no-idn / -i: Disables IDN encoding in lookups for ahosts/getaddrinfo(3)\""
+        }
+      },
+      "--usage": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"--usage  Give a short usage message\"; man OPTIONS: \"--usage: Print a short usage summary and exit.\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-v, --verbose  print getaddrinfo error details\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-V, --version  Print program version\"; man OPTIONS: \"--version / -V: Print the version number, license, and disclaimer of warranty for getent.\""
+        }
+      },
+      "-A": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-A, --no-addrconfig  do not filter out unsupported IPv4/IPv6 addresses (with ahosts*)\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-V, --version  Print program version\"; man OPTIONS: \"--version / -V: Print the version number, license, and disclaimer of warranty for getent.\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-i, --no-idn  disable IDN encoding\"; man OPTIONS: \"--no-idn / -i: Disables IDN encoding in lookups for ahosts/getaddrinfo(3)\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "getent --help (glibc 2.44, read on this host) and getent(1) man-pages 6.20 https://man7.org/linux/man-pages/man1/getent.1.html (page foot: Linux man-pages 6.20 2026-02-08), help line \"-v, --verbose  print getaddrinfo error details\""
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "allowed-literal",
+          "set": "getent-read-database"
+        }
+      ],
+      "leadingOptional": true,
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "man SYNOPSIS \"getent [option ...] database key ...\": the first operand is the database (a closed literal set, see getentReadDatabase: passwd, group, initgroups, hosts, ahosts, ahostsv4, ahostsv6, networks, protocols, rpc, services) and the rest are lookup keys. The man DATABASES list names shadow (\"setspent(3), getspent(3)\") and gshadow (\"getsgnam(3)\"), the password-hash databases, which are deliberately outside the set; aliases, ethers and netgroup are left out as not needed"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

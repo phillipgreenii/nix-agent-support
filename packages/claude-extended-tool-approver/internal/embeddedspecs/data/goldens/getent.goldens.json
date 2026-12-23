@@ -1,0 +1,71 @@
+{
+  "version": "v1",
+  "command": "getent",
+  "generatedAt": "2026-12-23",
+  "flags": {
+    "-A": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--no-addrconfig": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-i": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--no-idn": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--verbose": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--usage": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-V": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "<database in the closed set>": {
+      "role": "allowed-literal",
+      "verdict": "approve",
+      "policyBasis": "cmddesc allowedLiteralSets getent-read-database accepts passwd, group, initgroups, hosts, ahosts, ahostsv4, ahostsv6, networks, protocols, rpc and services; the only effect is the stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "<shadow, gshadow or any other database>": {
+      "role": "allowed-literal",
+      "verdict": "not-approve",
+      "policyBasis": "a database outside the closed set (shadow and gshadow return password hashes) or a runtime expansion makes the interpretation insufficient, so no EffectPolicy judges it (fail-closed abstain)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "the database is a member of the closed set getent-read-database and keys are literals; the only effect is the stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+  }
+}
