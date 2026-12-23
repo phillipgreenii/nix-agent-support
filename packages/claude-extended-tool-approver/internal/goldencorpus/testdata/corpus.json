@@ -86178,7 +86178,7 @@
   },
   {
     "case": "legacy-hole-legacy_timedatectl_bare",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -86193,8 +86193,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_timedatectl_bare legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: timedatectl): no schema for timedatectl -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled The timedatectl spec leaves the bare form (implied status) unmodeled: the engine cannot dispatch a no-argument default subcommand without also approving unmodeled verbs."
+    "expected_verdict": "approve",
+    "notes": "legacy_timedatectl_bare expected approve and the engine now agrees: timedatectl(1) says \"If no command is specified, status is assumed\", and the spec models that implied status only for a zero-argument invocation (BareSubcommand), so set-timezone, set-ntp, set-time and unknown verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_two_filter_sinks",

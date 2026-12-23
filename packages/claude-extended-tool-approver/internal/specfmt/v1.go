@@ -164,6 +164,7 @@ type CommandSpecV1 struct {
 	Interpreter           string                   `json:"interpreter,omitempty"`
 	Subcommands           map[string]CommandSpecV1 `json:"subcommands,omitempty"`
 	DefaultSubcommand     string                   `json:"defaultSubcommand,omitempty"`
+	BareSubcommand        string                   `json:"bareSubcommand,omitempty"`
 	VerbFamily            string                   `json:"verbFamily,omitempty"`
 	DefaultVerb           string                   `json:"defaultVerb,omitempty"`
 }

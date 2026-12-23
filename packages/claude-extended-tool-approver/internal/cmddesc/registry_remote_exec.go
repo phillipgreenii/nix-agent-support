@@ -638,14 +638,17 @@ var timedatectlSchema = func() CommandSchema {
 		subs[v] = timedatectlQuerySchema(v)
 	}
 	return CommandSchema{
-		Name:         "timedatectl",
-		Provenance:   "timedatectl --help (systemd 262.2) and timedatectl(1)",
-		Flags:        timedatectlFlags(),
-		Subcommands:  subs,
-		Stdin:        StdinNever,
-		Stdout:       StdoutContent,
-		UnknownFlag:  UnknownFlagInsufficient,
-		EndOfOptions: true,
+		Name:        "timedatectl",
+		Provenance:  "timedatectl --help (systemd 262.2) and timedatectl(1)",
+		Flags:       timedatectlFlags(),
+		Subcommands: subs,
+		// timedatectl(1): "If no command is specified, status is assumed".
+		// Zero-argument only, so set-* and unknown verbs never reach status.
+		BareSubcommand: "status",
+		Stdin:          StdinNever,
+		Stdout:         StdoutContent,
+		UnknownFlag:    UnknownFlagInsufficient,
+		EndOfOptions:   true,
 	}
 }()
 

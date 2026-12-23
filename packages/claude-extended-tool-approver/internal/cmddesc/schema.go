@@ -791,6 +791,16 @@ type CommandSchema struct {
 	// than consumed (yq's implicit `eval`, slice 3n). Empty means an
 	// unknown key is an unmodeled subcommand (git's shape).
 	DefaultSubcommand string
+	// BareSubcommand names the Subcommands entry the program implies when it
+	// is invoked with NO arguments at all (timedatectl(1): "If no command is
+	// specified, status is assumed"). It is deliberately narrower than
+	// DefaultSubcommand: it applies only to a zero-argument invocation, so an
+	// unmodeled verb (`timedatectl set-timezone UTC`) never becomes a
+	// positional of the default and stays an unmodeled subcommand, and a
+	// flags-only invocation (`timedatectl --no-pager`) keeps abstaining.
+	// Empty means a bare invocation has no subcommand given. Ignored when
+	// DefaultSubcommand is set.
+	BareSubcommand string
 	// VerbFamily is the ARGV-SHAPED build-tool VERB-DISPATCH shape (tc-8og1
 	// item 3 sub-slice 4; tc-vn5z Q4, ruled 2026-09-08: "reuse interpreter_
 	// subcommand.go's recursion... for argv-shaped children"). Non-empty

@@ -1016,6 +1016,7 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       }
-    }
+    },
+    "bareSubcommand": "status"
   }
 }

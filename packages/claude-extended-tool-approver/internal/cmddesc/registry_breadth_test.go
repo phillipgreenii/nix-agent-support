@@ -3,6 +3,8 @@ package cmddesc
 import (
 	"reflect"
 	"testing"
+
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
 )
 
 // TestBreadthSchemasAreRegistryOnly is the data-only proof for slice 3n:
@@ -154,5 +156,42 @@ func TestDefaultSubcommand(t *testing.T) {
 	noDefault.DefaultSubcommand = ""
 	if in := run("y .a f.yaml", noDefault); in.Sufficient {
 		t.Error("without DefaultSubcommand, a non-key first positional must be an unmodeled subcommand")
+	}
+}
+
+// TestBareSubcommand: BareSubcommand dispatches only a zero-argument
+// invocation to the implied subcommand; an unmodeled verb, a flags-only
+// invocation and a verb with operands never reach it, and the same schema
+// without BareSubcommand abstains on the bare form.
+func TestBareSubcommand(t *testing.T) {
+	sub := CommandSchema{Name: "status", Stdin: StdinNever, Stdout: StdoutContent, UnknownFlag: UnknownFlagInsufficient, EndOfOptions: true}
+	schema := CommandSchema{
+		Name:           "tool",
+		Flags:          map[string]FlagSpec{"--no-pager": inert},
+		Subcommands:    map[string]CommandSchema{"status": sub},
+		BareSubcommand: "status",
+		Stdin:          StdinNever,
+		Stdout:         StdoutContent,
+		UnknownFlag:    UnknownFlagInsufficient,
+		EndOfOptions:   true,
+	}
+	run := func(s CommandSchema, args ...string) Interpretation {
+		return interpretSubcommand(cmdparse.ParsedCommand{Executable: "tool", Args: args}, s, Context{})
+	}
+	if got := run(schema); !got.Sufficient {
+		t.Errorf("bare invocation must dispatch to the implied subcommand: %+v", got)
+	}
+	for _, args := range [][]string{{"set-timezone", "UTC"}, {"set-ntp", "false"}, {"frobnicate"}, {"--no-pager"}, {"status", "x"}} {
+		if args[0] == "status" {
+			continue // a modeled verb dispatches normally
+		}
+		if got := run(schema, args...); got.Sufficient {
+			t.Errorf("%v must abstain, got %+v", args, got)
+		}
+	}
+	noBare := schema
+	noBare.BareSubcommand = ""
+	if got := run(noBare); got.Sufficient {
+		t.Errorf("without BareSubcommand the bare form must abstain: %+v", got)
 	}
 }

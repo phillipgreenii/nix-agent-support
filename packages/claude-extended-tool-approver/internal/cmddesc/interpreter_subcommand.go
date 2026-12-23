@@ -39,40 +39,53 @@ func interpretSubcommand(leaf cmdparse.ParsedCommand, schema CommandSchema, ctx 
 			st = &interpState{schema: schema, leaf: leaf, ctx: ctx, flagsSeen: map[string]bool{}, scanned: true}
 		}
 	}
-	if subIdx < 0 {
-		if helpOnlyInvocation(leaf, schema) {
-			// `pb gate --help`, `git --version`: the group prints its usage or
-			// version text and exits. Nothing else is run or touched.
-			st.effects = append(st.effects, Effect{Kind: EffectStdio, Stream: StreamStdout, Metadata: true})
+	var (
+		name      string
+		start     int
+		subSchema CommandSchema
+		ok        bool
+	)
+	if subIdx < 0 && len(leaf.Args) == 0 && schema.BareSubcommand != "" && schema.DefaultSubcommand == "" {
+		// Zero arguments: the program itself implies the named subcommand with
+		// no operands. Only this exact shape qualifies (see BareSubcommand).
+		name = schema.BareSubcommand
+		subSchema, ok = schema.Subcommands[name]
+	} else {
+		if subIdx < 0 {
+			if helpOnlyInvocation(leaf, schema) {
+				// `pb gate --help`, `git --version`: the group prints its usage or
+				// version text and exits. Nothing else is run or touched.
+				st.effects = append(st.effects, Effect{Kind: EffectStdio, Stream: StreamStdout, Metadata: true})
+				return st.result()
+			}
+			st.fail("no subcommand given")
 			return st.result()
 		}
-		st.fail("no subcommand given")
-		return st.result()
-	}
-	if leaf.ArgIsLiveExpansion(subIdx) {
-		st.fail("subcommand token at arg %d is a runtime expansion", subIdx)
-		return st.result()
-	}
-	name := leaf.Args[subIdx]
-	start := subIdx + 1 // first arg handed to the subcommand
-	subSchema, ok := schema.Subcommands[name]
-	if !ok && schema.DefaultSubcommand != "" {
-		// The first positional is not a subcommand key: it is the default
-		// subcommand's own first positional (yq's bare `yq '.a' f.yaml` is
-		// `yq eval '.a' f.yaml`), so it is handed down, not consumed.
-		name = schema.DefaultSubcommand
+		if leaf.ArgIsLiveExpansion(subIdx) {
+			st.fail("subcommand token at arg %d is a runtime expansion", subIdx)
+			return st.result()
+		}
+		name = leaf.Args[subIdx]
+		start = subIdx + 1 // first arg handed to the subcommand
 		subSchema, ok = schema.Subcommands[name]
-		start = subIdx
-		if ok && reflect.DeepEqual(subSchema.Flags, schema.Flags) {
-			// The parent and the default subcommand share ONE flag table (yq's
-			// flags are accepted before or after the subcommand word), so the
-			// subcommand owns the WHOLE argv: scanning the global flags at the
-			// parent AND handing down only the tail would hide a global flag
-			// from the subcommand (`yq --from-file x.yml data.yml` read `data.yml`
-			// as the expression and dropped its file read; found by Phase 2f,
-			// tc-o14i5.3.6). The parent contributes nothing of its own.
-			start = 0
-			st = &interpState{schema: schema, leaf: leaf, ctx: ctx, flagsSeen: map[string]bool{}, scanned: true}
+		if !ok && schema.DefaultSubcommand != "" {
+			// The first positional is not a subcommand key: it is the default
+			// subcommand's own first positional (yq's bare `yq '.a' f.yaml` is
+			// `yq eval '.a' f.yaml`), so it is handed down, not consumed.
+			name = schema.DefaultSubcommand
+			subSchema, ok = schema.Subcommands[name]
+			start = subIdx
+			if ok && reflect.DeepEqual(subSchema.Flags, schema.Flags) {
+				// The parent and the default subcommand share ONE flag table (yq's
+				// flags are accepted before or after the subcommand word), so the
+				// subcommand owns the WHOLE argv: scanning the global flags at the
+				// parent AND handing down only the tail would hide a global flag
+				// from the subcommand (`yq --from-file x.yml data.yml` read `data.yml`
+				// as the expression and dropped its file read; found by Phase 2f,
+				// tc-o14i5.3.6). The parent contributes nothing of its own.
+				start = 0
+				st = &interpState{schema: schema, leaf: leaf, ctx: ctx, flagsSeen: map[string]bool{}, scanned: true}
+			}
 		}
 	}
 	if !ok {

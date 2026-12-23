@@ -380,6 +380,7 @@ func fromSchema(s cmddesc.CommandSchema, citations map[string]Citation, prefix s
 		PositionalsEndOptions: s.PositionalsEndOptions,
 		Interpreter:           s.Interpreter,
 		DefaultSubcommand:     s.DefaultSubcommand,
+		BareSubcommand:        s.BareSubcommand,
 		VerbFamily:            s.VerbFamily,
 		DefaultVerb:           s.DefaultVerb,
 	}
@@ -464,6 +465,7 @@ func ToSchema(c CommandSpecV1) (cmddesc.CommandSchema, error) {
 		PositionalsEndOptions: c.PositionalsEndOptions,
 		Interpreter:           c.Interpreter,
 		DefaultSubcommand:     c.DefaultSubcommand,
+		BareSubcommand:        c.BareSubcommand,
 		VerbFamily:            c.VerbFamily,
 		DefaultVerb:           c.DefaultVerb,
 	}
