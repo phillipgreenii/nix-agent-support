@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: diff #lt;(ssh h docker ps -aq) #lt;(ssh h docker ps -q)"]
+    subgraph sg_s0["#lt;(ssh h docker ps -aq)"]
+        n1["command: ssh h docker ps -aq"]
+    end
+    subgraph sg_s1["#lt;(ssh h docker ps -q)"]
+        n2["command: ssh h docker ps -q"]
+    end
+    n1 -->|"substitution: #lt;(ssh h docker ps -aq)"| n0
+    n2 -->|"substitution: #lt;(ssh h docker ps -q)"| n0

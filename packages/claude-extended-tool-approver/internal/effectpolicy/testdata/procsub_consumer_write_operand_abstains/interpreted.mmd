@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: tee #lt;(git rev-parse HEAD)<br/>- path:truncate /dev/fd/63 (dynamic) [arg 0]<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>mark=insufficient: path:truncate /dev/fd/63 (dynamic) [arg 0]: path-access (path is a runtime expansion)"]
+    n2[/"file: /dev/fd/63 (dynamic)"/]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n1["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n3[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n1 -->|"reads: read"| n3
+    n0 -->|"writes: truncate"| n2

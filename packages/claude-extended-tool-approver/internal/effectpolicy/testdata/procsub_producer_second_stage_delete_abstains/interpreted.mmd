@@ -1,0 +1,18 @@
+flowchart LR
+    n0["command: diff #lt;(git rev-parse HEAD; rm -rf /etc/x) #lt;(git rev-parse HEAD)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(git rev-parse HEAD; rm -rf /etc/x)"]
+        n1["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n2["command: rm -rf /etc/x<br/>- path:delete /etc/x [arg 1]<br/>mark=insufficient: path:delete /etc/x [arg 1]: path-access (no workspace declaration matched)"]
+        n4[/"file: .git"/]
+        n5[/"file: /etc/x"/]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n3["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n6[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(git rev-parse HEAD; rm -rf /etc/x)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD; rm -rf /etc/x)"| n0
+    n3 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n1 -->|"reads: read"| n4
+    n3 -->|"reads: read"| n6
+    n2 -->|"writes: delete"| n5

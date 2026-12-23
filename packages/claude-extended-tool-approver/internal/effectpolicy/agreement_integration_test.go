@@ -322,6 +322,14 @@ type spikeLooserEntry struct {
 // per-row root cause (read from both engines' source, no verdict changed on
 // either side to make these agree).
 // sdAstGrepLooserCause is the shared Cause of the sd and ast-grep register rows.
+// procSubLooserCause: the live per-command rule chain abstains on any
+// process substitution; the effect graph judges each producer as its own
+// command and drops only the consumer's fabricated /dev/fd read, so an
+// approvable producer set approves. Intended direction of the new engine;
+// every secret, write, network or unmodeled producer still does not approve.
+const procSubLooserCause = "process-substitution inputs are modeled as content flow from each producer node " +
+	"(effectgraph.dropProcSubInputOperands); the live rule chain has no rule for them and abstains"
+
 const sdAstGrepLooserCause = "pg2-ve5xen: sd and ast-grep are classified only by the schema registry; " +
 	"the legacy rule chain has no rule for them (NoOpinion), by design (registry-only scope)."
 
@@ -331,11 +339,14 @@ var knownSpikeLooser = map[string]spikeLooserEntry{
 	// into safecmds.go, which would bypass the schema's -p/-U logic), so the live
 	// engine abstains where the schema approves a read-class or workspace-write
 	// shape. This is the intended direction of the new engine, not a regression.
-	"sd_stdin":                {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"sd_inplace_readme":       {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"sd_preview_readme":       {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"ast_grep_run_search":     {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"ast_grep_update_no_path": {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"procsub_diff_two_producers_approves":        {Class: "looser-than-abstain", Cause: procSubLooserCause},
+	"procsub_diff_ssh_producers_vetted_approves": {Class: "looser-than-abstain", Cause: procSubLooserCause},
+	"procsub_remote_producers_approve":           {Class: "looser-than-abstain", Cause: procSubLooserCause},
+	"sd_stdin":                                   {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"sd_inplace_readme":                          {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"sd_preview_readme":                          {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"ast_grep_run_search":                        {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"ast_grep_update_no_path":                    {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
 	"bash_c_cat_readme": {
 		Class: "looser-than-abstain",
 		Cause: "spike recurses into a bare top-level `bash -c` and approves once the " +

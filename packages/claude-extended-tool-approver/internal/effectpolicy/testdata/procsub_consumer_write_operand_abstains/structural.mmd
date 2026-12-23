@@ -1,0 +1,6 @@
+flowchart LR
+    n0["command: tee #lt;(git rev-parse HEAD)"]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n1["command: git rev-parse HEAD"]
+    end
+    n1 -->|"substitution: #lt;(git rev-parse HEAD)"| n0

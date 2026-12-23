@@ -1,0 +1,22 @@
+flowchart LR
+    n0["command: diff #lt;(ssh h docker ps -aq) #lt;(ssh h docker ps -q)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(ssh h docker ps -aq)"]
+        n1["command: ssh h docker ps -aq<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=permitted"]
+        subgraph sg_s0_s2["ssh h"]
+            n3["command: docker ps -aq<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=permitted"]
+        end
+    end
+    subgraph sg_s1["#lt;(ssh h docker ps -q)"]
+        n2["command: ssh h docker ps -q<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=permitted"]
+        subgraph sg_s1_s3["ssh h"]
+            n4["command: docker ps -q<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=permitted"]
+        end
+    end
+    n1 -->|"substitution: #lt;(ssh h docker ps -aq)"| n0
+    n2 -->|"substitution: #lt;(ssh h docker ps -q)"| n0
+    n3 -->|"executes: ssh h"| n1
+    n4 -->|"executes: ssh h"| n2
+    n1 -->|"flow: stdout-#gt;argv"| n0
+    n2 -->|"flow: stdout-#gt;argv"| n0
+    n3 -->|"flow: child stdout-#gt;stdout"| n1
+    n4 -->|"flow: child stdout-#gt;stdout"| n2

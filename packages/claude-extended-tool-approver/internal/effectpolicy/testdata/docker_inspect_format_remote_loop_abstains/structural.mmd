@@ -1,0 +1,2 @@
+flowchart LR
+    n0["command: ssh h 'for c in $(docker ps -aq); do docker inspect -f #quot;{{.Name}} exit={{.State.ExitCode}}#quot; $c; done'"]

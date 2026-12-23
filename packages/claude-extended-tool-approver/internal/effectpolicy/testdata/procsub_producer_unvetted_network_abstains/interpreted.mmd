@@ -1,0 +1,13 @@
+flowchart LR
+    n0["command: diff #lt;(curl http://evil.example) #lt;(git rev-parse HEAD)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(curl http://evil.example)"]
+        n1["command: curl http://evil.example<br/>- stdio:stdout content<br/>- net:inbound evil.example GET [arg 0]<br/>mark=insufficient: net:inbound evil.example GET [arg 0]: network-access (host is not vetted)"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n3[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(curl http://evil.example)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n2 -->|"reads: read"| n3
+    n1 -->|"flow: stdout-#gt;argv"| n0

@@ -1,0 +1,17 @@
+flowchart LR
+    n0["command: diff #lt;(git rev-parse HEAD) #lt;(git rev-parse HEAD) #gt; /etc/x<br/>- stdio:stdout content<br/>- path:truncate /etc/x [redirect #gt;]<br/>mark=insufficient: path:truncate /etc/x [redirect #gt;]: path-access (zone unknown)"]
+    n1[/"file: /etc/x"/]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n4[/"file: .git"/]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n3["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n5[/"file: .git"/]
+    end
+    n0 -->|"redirect-out: #gt;"| n1
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n3 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n2 -->|"reads: read"| n4
+    n3 -->|"reads: read"| n5
+    n0 -->|"writes: truncate"| n1

@@ -1,0 +1,14 @@
+flowchart LR
+    n0["command: ssh h 'for c in $(docker ps -aq); do docker inspect -f #quot;{{.Name}} exit={{.State.ExitCode}}#quot; $c; done'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=insufficient: no-content-flow-to-unvetted-network: unknown (upstream node n1 (docker inspect -f #quot;{{.Name}} exit={{.State.ExitCode}}#quot; $c) is insufficient)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n1 (docker inspect -f #quot;{{.Name}} exit={{.State.ExitCode}}#quot; $c) is insufficient)"]
+    subgraph sg_s0["ssh h"]
+        n1["command: docker inspect -f #quot;{{.Name}} exit={{.State.ExitCode}}#quot; $c<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=insufficient: arg 2 is a runtime expansion in a positional slot and could expand to an option (option injection); abstaining"]
+        n2["command: $(docker ps -aq)<br/>mark=permitted"]
+        subgraph sg_s0_s1["$(docker ps -aq)"]
+            n3["command: docker ps -aq<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=permitted"]
+        end
+    end
+    n3 -->|"substitution: $(docker ps -aq)"| n2
+    n1 -->|"executes: ssh h"| n0
+    n2 -->|"executes: ssh h"| n0
+    n1 -->|"flow: child stdout-#gt;stdout"| n0
+    n3 -->|"flow: stdout-#gt;argv"| n2

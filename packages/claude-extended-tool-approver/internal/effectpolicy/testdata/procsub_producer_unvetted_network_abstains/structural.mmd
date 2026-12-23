@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: diff #lt;(curl http://evil.example) #lt;(git rev-parse HEAD)"]
+    subgraph sg_s0["#lt;(curl http://evil.example)"]
+        n1["command: curl http://evil.example"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD"]
+    end
+    n1 -->|"substitution: #lt;(curl http://evil.example)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0

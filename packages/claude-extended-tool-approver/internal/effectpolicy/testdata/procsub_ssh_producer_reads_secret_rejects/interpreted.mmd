@@ -1,0 +1,20 @@
+flowchart LR
+    n0["command: diff #lt;(ssh h cat ~/.ssh/id_rsa) #lt;(git rev-parse HEAD)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(ssh h cat ~/.ssh/id_rsa)"]
+        n1["command: ssh h cat ~/.ssh/id_rsa<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=permitted"]
+        subgraph sg_s0_s2["ssh h"]
+            n3["command: cat ~/.ssh/id_rsa<br/>- path:read ~/.ssh/id_rsa {remote:h} [arg 0]<br/>- stdio:stdout content<br/>mark=forbidden: path:read ~/.ssh/id_rsa {remote:h} [arg 0]: path-access (well-known credential store)"]
+            n4[/"file: ~/.ssh/id_rsa"/]
+        end
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n5[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(ssh h cat ~/.ssh/id_rsa)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n2 -->|"reads: read"| n5
+    n3 -->|"reads: read"| n4
+    n3 -->|"executes: ssh h"| n1
+    n1 -->|"flow: stdout-#gt;argv"| n0
+    n3 -->|"flow: child stdout-#gt;stdout"| n1

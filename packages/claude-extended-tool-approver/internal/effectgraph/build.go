@@ -787,6 +787,8 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 		}
 	}
 
+	effects = dropProcSubInputOperands(leaf, effects)
+
 	// Working-directory threading (see interpretRange): re-base relative
 	// path effects against this leaf's effective CWD when it differs from
 	// the request's, or make them Dynamic when that CWD is unknown.
@@ -849,6 +851,52 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 	n := &b.g.Nodes[i]
 	n.Effects, n.Mark, n.MarkReason = effects, mark, markReason
 	return chdir
+}
+
+// procSubOperand is the placeholder cmdparse fabricates for a process
+// substitution inside an argument word (cmdparse's unexported
+// procSubFabricatedOperand). The consumer sees a /dev/fd/N path; its real
+// content is whatever the producer emits.
+const procSubOperand = "/dev/fd/63"
+
+// dropProcSubInputOperands models a process-substitution INPUT (`<(producer)`)
+// as a content-flow edge instead of an unclassifiable path read.
+//
+// The consumer's operand is the fabricated /dev/fd/63 path. Judged as a path
+// it is a runtime expansion, which abstains every `diff <(a) <(b)`. But the
+// operand reads exactly what the producer writes to stdout, and the producer
+// is its own Command node: judged by every policy like any other command, and
+// already wired to the consumer by the substitution edge, which deriveFlows
+// turns into a stdout->argv Flow edge. So a secret read, a network call or an
+// unmodeled command inside the producer is still caught on the producer node,
+// and the flow policy still sees the producer's reads upstream of a consumer
+// that is a network sink.
+//
+// Only a READ of the exact fabricated path is dropped, and at most once per
+// input substitution the leaf holds. A write or read-write operand
+// (`tee <(x)`), an output substitution (`>(x)`), a path that merely contains
+// the placeholder, and any surplus operand all keep their Dynamic effect and
+// stay abstained: nothing becomes more permissive than the producer's own
+// content justifies.
+func dropProcSubInputOperands(leaf cmdparse.ParsedCommand, effects []cmddesc.Effect) []cmddesc.Effect {
+	budget := 0
+	for _, s := range leaf.Substitutions {
+		if s.Kind == cmdparse.SubstProcessIn {
+			budget++
+		}
+	}
+	if budget == 0 {
+		return effects
+	}
+	kept := effects[:0:0]
+	for _, e := range effects {
+		if budget > 0 && e.Kind == cmddesc.EffectPath && e.Dynamic && e.Access == cmddesc.AccessRead && e.Path == procSubOperand {
+			budget--
+			continue
+		}
+		kept = append(kept, e)
+	}
+	return kept
 }
 
 // child turns one child invocation into nodes in a new scope labelled by its

@@ -1,0 +1,18 @@
+flowchart LR
+    n0["command: diff #lt;(ssh h docker ps -aq) #lt;(git rev-parse HEAD)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(ssh h docker ps -aq)"]
+        n1["command: ssh h docker ps -aq<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=insufficient: net:outbound h {ssh} [arg 0]: network-access (host is not vetted)<br/>graph: no-content-flow-to-unvetted-network: unknown (content flows to unvetted host h)"]
+        subgraph sg_s0_s2["ssh h"]
+            n3["command: docker ps -aq<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=permitted"]
+        end
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n4[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(ssh h docker ps -aq)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n2 -->|"reads: read"| n4
+    n3 -->|"executes: ssh h"| n1
+    n1 -->|"flow: stdout-#gt;argv"| n0
+    n3 -->|"flow: child stdout-#gt;stdout"| n1

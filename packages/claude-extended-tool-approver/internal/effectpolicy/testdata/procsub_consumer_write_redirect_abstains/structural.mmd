@@ -1,0 +1,12 @@
+flowchart LR
+    n0["command: diff #lt;(git rev-parse HEAD) #lt;(git rev-parse HEAD) #gt; /etc/x"]
+    n1[/"file: /etc/x"/]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n3["command: git rev-parse HEAD"]
+    end
+    n0 -->|"redirect-out: #gt;"| n1
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n3 -->|"substitution: #lt;(git rev-parse HEAD)"| n0

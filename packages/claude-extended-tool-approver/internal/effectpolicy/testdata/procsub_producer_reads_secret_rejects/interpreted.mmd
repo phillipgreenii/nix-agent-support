@@ -1,0 +1,15 @@
+flowchart LR
+    n0["command: diff #lt;(cat ~/.ssh/id_rsa) #lt;(git rev-parse HEAD)<br/>- stdio:stdout content<br/>mark=permitted"]
+    subgraph sg_s0["#lt;(cat ~/.ssh/id_rsa)"]
+        n1["command: cat ~/.ssh/id_rsa<br/>- path:read ~/.ssh/id_rsa [arg 0]<br/>- stdio:stdout content<br/>mark=forbidden: path:read ~/.ssh/id_rsa [arg 0]: path-access (well-known credential store)"]
+        n3[/"file: ~/.ssh/id_rsa"/]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD<br/>- path:read .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+        n4[/"file: .git"/]
+    end
+    n1 -->|"substitution: #lt;(cat ~/.ssh/id_rsa)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n1 -->|"reads: read"| n3
+    n2 -->|"reads: read"| n4
+    n1 -->|"flow: stdout-#gt;argv"| n0

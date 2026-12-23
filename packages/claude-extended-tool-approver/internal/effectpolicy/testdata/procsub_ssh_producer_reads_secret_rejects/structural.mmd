@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: diff #lt;(ssh h cat ~/.ssh/id_rsa) #lt;(git rev-parse HEAD)"]
+    subgraph sg_s0["#lt;(ssh h cat ~/.ssh/id_rsa)"]
+        n1["command: ssh h cat ~/.ssh/id_rsa"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse HEAD)"]
+        n2["command: git rev-parse HEAD"]
+    end
+    n1 -->|"substitution: #lt;(ssh h cat ~/.ssh/id_rsa)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse HEAD)"| n0

@@ -1,0 +1,10 @@
+flowchart LR
+    n0["command: diff #lt;(git rev-parse HEAD) #lt;(git rev-parse --abbrev-ref HEAD)"]
+    subgraph sg_s0["#lt;(git rev-parse HEAD)"]
+        n1["command: git rev-parse HEAD"]
+    end
+    subgraph sg_s1["#lt;(git rev-parse --abbrev-ref HEAD)"]
+        n2["command: git rev-parse --abbrev-ref HEAD"]
+    end
+    n1 -->|"substitution: #lt;(git rev-parse HEAD)"| n0
+    n2 -->|"substitution: #lt;(git rev-parse --abbrev-ref HEAD)"| n0
