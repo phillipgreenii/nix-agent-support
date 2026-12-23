@@ -2,6 +2,7 @@ package targetspec
 
 import (
 	"io/fs"
+	"sort"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/specfmt"
 )
@@ -94,4 +95,20 @@ func (l *Lookup) Class(name string, kind TargetKind) (TargetClass, bool) {
 	}
 	class, ok := l.targets[specfmt.TargetKey{Kind: kind, Name: name}]
 	return class, ok
+}
+
+// Names returns the sorted names of every listed target of kind, whatever its
+// class. A nil Lookup returns nil.
+func (l *Lookup) Names(kind TargetKind) []string {
+	if l == nil {
+		return nil
+	}
+	var names []string
+	for k := range l.targets {
+		if k.Kind == kind {
+			names = append(names, k.Name)
+		}
+	}
+	sort.Strings(names)
+	return names
 }

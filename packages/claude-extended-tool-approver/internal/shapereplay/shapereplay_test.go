@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 )
 
 func has(l []string, s string) bool {
@@ -138,5 +140,28 @@ func TestReplayRewritePrefixHonoursPathBoundaries(t *testing.T) {
 	want := `cat /T/a /ws/repo2/b "/T" /ws/repo.git`
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestReplayTargetSpecSSHHostIsVetted(t *testing.T) {
+	_, proj, home := fixtureTree(t)
+	dir := filepath.Join(home, "targets")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	spec := `{"version":"v1","kind":"target","name":"box.example.com","target":{"targetKind":"ssh-host","class":"trusted-dev","citation":{"source":"test"}}}`
+	if err := os.WriteFile(filepath.Join(dir, "box.json"), []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lookup, _, invalid, err := targetspec.NewRepository(nil, dir, "").Load()
+	if err != nil || len(invalid) != 0 {
+		t.Fatalf("load: err=%v invalid=%v", err, invalid)
+	}
+	in := Input{ToolName: "Bash", ToolInputJSON: `{"command":"ssh user@box.example.com true"}`, CWD: proj}
+	if res := New().Replay(in); !strings.Contains(res.Reason, "not vetted") {
+		t.Fatalf("control: want not-vetted reason, got %+v", res)
+	}
+	if res := New().WithTargetSpec(lookup).Replay(in); strings.Contains(res.Reason, "not vetted") {
+		t.Fatalf("ssh-host target-spec entry must vet the host, got %+v", res)
 	}
 }

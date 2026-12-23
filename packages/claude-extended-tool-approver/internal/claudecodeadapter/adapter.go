@@ -47,6 +47,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 )
 
 // activeSweptRoots parses the CETA_SWEPT_ROOTS wire form (cfg.SweptRoots, else
@@ -72,8 +73,12 @@ func activeSweptRoots(cfg RequestConfig) []sweptroots.Root {
 // hook binary, a CLI, a test), never data a hook payload itself carries, so
 // they are kept on a separate type rather than folded into HookInput.
 type RequestConfig struct {
-	ProjectRoot             string
-	VettedHosts             []string
+	ProjectRoot string
+	VettedHosts []string
+	// TargetSpec is the merged P8 target-spec lookup. Every listed ssh-host
+	// target of ANY class becomes a vetted host ("vetted means known, not
+	// trusted": the class still gates mutation). Nil adds none.
+	TargetSpec              *targetspec.Lookup
 	RemoteLifecycle         map[string]string
 	KubeContexts            map[string]evalcontract.KubeContextRule
 	KubeContextDefaultAllow []string
@@ -97,6 +102,16 @@ type RequestConfig struct {
 	KnownEnvNames []string
 }
 
+// vettedHosts is cfg.VettedHosts plus the names of every ssh-host target in
+// cfg.TargetSpec, without mutating cfg.VettedHosts.
+func vettedHosts(cfg RequestConfig) []string {
+	ssh := cfg.TargetSpec.Names(targetspec.TargetKindSSHHost)
+	if len(ssh) == 0 {
+		return cfg.VettedHosts
+	}
+	return append(append([]string{}, cfg.VettedHosts...), ssh...)
+}
+
 // request builds the evalcontract.Request shell shared by both the Bash and
 // the file-tool paths: every RequestConfig field plus the HookInput's own
 // CWD. Command is left unset here — BuildBashRequest is the one caller that
@@ -106,7 +121,7 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 	return evalcontract.Request{
 		CWD:                     input.CWD,
 		ProjectRoot:             cfg.ProjectRoot,
-		VettedHosts:             cfg.VettedHosts,
+		VettedHosts:             vettedHosts(cfg),
 		RemoteLifecycle:         cfg.RemoteLifecycle,
 		KubeContexts:            cfg.KubeContexts,
 		KubeContextDefaultAllow: cfg.KubeContextDefaultAllow,

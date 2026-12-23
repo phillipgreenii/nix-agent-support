@@ -196,3 +196,22 @@ func TestRepository_P6RollbackFixture(t *testing.T) {
 		t.Fatalf("Class(prod-k8s) = %q, found=%v, want production", class, found)
 	}
 }
+
+func TestLookup_NamesFiltersByKindAcrossClassesSorted(t *testing.T) {
+	userDir := t.TempDir()
+	writeSpecFile(t, userDir, "b.json", targetSpec("b.example.com", TargetKindSSHHost, TargetClassProduction))
+	writeSpecFile(t, userDir, "a.json", targetSpec("a.example.com", TargetKindSSHHost, TargetClassTrustedDev))
+	writeSpecFile(t, userDir, "k.json", targetSpec("kctx", TargetKindKubeContext, TargetClassTrustedDev))
+	lookup, _, _, err := NewRepository(nil, userDir, "").Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := lookup.Names(TargetKindSSHHost)
+	if len(got) != 2 || got[0] != "a.example.com" || got[1] != "b.example.com" {
+		t.Fatalf("Names(ssh-host) = %v, want [a.example.com b.example.com]", got)
+	}
+	var nilLookup *Lookup
+	if nilLookup.Names(TargetKindSSHHost) != nil {
+		t.Fatal("nil Lookup must report no names")
+	}
+}

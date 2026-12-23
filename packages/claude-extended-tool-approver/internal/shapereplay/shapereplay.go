@@ -47,6 +47,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 )
 
 // State dimensions a verdict can depend on, in the order they are reported.
@@ -86,6 +87,9 @@ type Replayer struct {
 	reg           cmddesc.Registry
 	policies      []effectpolicy.Policy
 	graphPolicies []effectpolicy.GraphPolicy
+	// targets is the optional P8 target-spec lookup whose ssh-host entries
+	// become vetted hosts; nil means none.
+	targets *targetspec.Lookup
 }
 
 // New builds a Replayer exactly as evaluate --corpus builds its engine.
@@ -112,7 +116,7 @@ func (r *Replayer) evalOnce(in Input, projectRoot string) (evalcontract.Response
 		CWD:            in.CWD,
 		PermissionMode: in.PermissionMode,
 	}
-	cfg := claudecodeadapter.RequestConfig{ProjectRoot: projectRoot}
+	cfg := claudecodeadapter.RequestConfig{ProjectRoot: projectRoot, TargetSpec: r.targets}
 	return claudecodeadapter.Evaluate(hi, cfg, r.reg, r.policies, r.graphPolicies)
 }
 
@@ -273,4 +277,11 @@ func rewritePrefix(s, old, repl string) string {
 func isNameByte(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ||
 		c == '.' || c == '_' || c == '-'
+}
+
+// WithTargetSpec sets the target-spec lookup on r and returns r; every
+// ssh-host target in it is a vetted host in replays.
+func (r *Replayer) WithTargetSpec(l *targetspec.Lookup) *Replayer {
+	r.targets = l
+	return r
 }
