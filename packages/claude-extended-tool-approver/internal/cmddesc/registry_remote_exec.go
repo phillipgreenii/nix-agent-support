@@ -14,8 +14,8 @@ import "strings"
 // prefix) and list every long option they do not model in UnmodeledLongFlags,
 // so `--cl` (dmesg --clear) and `--rot` (journalctl --rotate) resolve to the
 // unmodeled option and abstain, and an ambiguous prefix stays unknown.
-// systemctl stays fail-closed: its long-option list has not been sourced, so
-// an abbreviated token abstains.
+// systemctl enables it too (systemd's option parser accepts a unique prefix);
+// see systemctlUnmodeledLongFlags.
 
 // journalctlSchema: `journalctl [OPTION...] [MATCH...]` queries the journal.
 // The Commands group of its --help mixes queries with state changes; the
@@ -149,6 +149,31 @@ var dmesgSchema = CommandSchema{
 	UnmodeledLongFlags: []string{"--clear", "--read-clear", "--console-level", "--console-off", "--console-on"},
 }
 
+// systemctlUnmodeledLongFlags is every long option of systemctl this schema
+// does not model. systemctl parses with systemd's option parser, which accepts
+// a unique prefix of a long option (an exact name wins, an ambiguous prefix is
+// an error; src/shared/options.c). The list is the "systemctl" option
+// namespace of src/systemctl/systemctl.c (v262 plus main, so --vendor and
+// --wait-timeout are included) together with the common macros it expands
+// (--host, --machine, --introspect-cli) and the --log-level/--log-target
+// options man/systemctl.xml documents, minus the modeled read-only options in
+// systemctlReadFlags. Every state-changing option (--force, --now, --runtime,
+// --global, --signal, --kill-*, --no-reload, --root, --image, --host, ...) is
+// here, so an abbreviation of one resolves to it and abstains, and a prefix
+// shared with a modeled read option stays ambiguous.
+var systemctlUnmodeledLongFlags = []string{
+	"--boot-loader-entry", "--boot-loader-menu", "--capsule", "--check-inhibitors",
+	"--drop-in", "--dry-run", "--fail", "--firmware-setup", "--force", "--global",
+	"--host", "--ignore-dependencies", "--ignore-inhibitors", "--image",
+	"--image-policy", "--introspect-cli", "--irreversible", "--job-mode",
+	"--kernel-cmdline", "--kernel-cmdline-reuse", "--kill-subgroup", "--kill-value",
+	"--kill-whom", "--log-level", "--log-target", "--machine", "--marked",
+	"--message", "--mkdir", "--no-block", "--no-legend", "--no-reload", "--now",
+	"--no-wall", "--preset-mode", "--read-only", "--reboot-argument", "--root",
+	"--runtime", "--show-transaction", "--signal", "--stdin", "--timestamp",
+	"--vendor", "--verbose", "--wait", "--wait-timeout", "--what", "--when",
+}
+
 // systemctlReadFlags are the systemctl options that only select or format a
 // query, taken from `systemctl --help` (systemd 262.2). -H/--host, -M,
 // -C, --root, --image, --force, --now, --runtime, --global, --signal and the
@@ -180,14 +205,16 @@ func systemctlReadFlags() map[string]FlagSpec {
 
 func systemctlQuerySchema(verb string) CommandSchema {
 	return CommandSchema{
-		Name:         verb,
-		Provenance:   "systemctl --help (systemd 262.2), verb " + verb,
-		Flags:        systemctlReadFlags(),
-		Positionals:  PositionalSpec{Rest: Literal},
-		Stdin:        StdinNever,
-		Stdout:       StdoutContent,
-		UnknownFlag:  UnknownFlagInsufficient,
-		EndOfOptions: true,
+		Name:               verb,
+		Provenance:         "systemctl --help (systemd 262.2), verb " + verb,
+		Flags:              systemctlReadFlags(),
+		Positionals:        PositionalSpec{Rest: Literal},
+		Stdin:              StdinNever,
+		Stdout:             StdoutContent,
+		UnknownFlag:        UnknownFlagInsufficient,
+		EndOfOptions:       true,
+		LongOptionPrefix:   true,
+		UnmodeledLongFlags: systemctlUnmodeledLongFlags,
 	}
 }
 
@@ -207,14 +234,16 @@ var systemctlSchema = func() CommandSchema {
 		subs[v] = systemctlQuerySchema(v)
 	}
 	return CommandSchema{
-		Name:         "systemctl",
-		Provenance:   "systemctl --help (systemd 262.2)",
-		Flags:        systemctlReadFlags(),
-		Subcommands:  subs,
-		Stdin:        StdinNever,
-		Stdout:       StdoutContent,
-		UnknownFlag:  UnknownFlagInsufficient,
-		EndOfOptions: true,
+		Name:               "systemctl",
+		Provenance:         "systemctl --help (systemd 262.2)",
+		Flags:              systemctlReadFlags(),
+		Subcommands:        subs,
+		Stdin:              StdinNever,
+		Stdout:             StdoutContent,
+		UnknownFlag:        UnknownFlagInsufficient,
+		EndOfOptions:       true,
+		LongOptionPrefix:   true,
+		UnmodeledLongFlags: systemctlUnmodeledLongFlags,
 	}
 }()
 
