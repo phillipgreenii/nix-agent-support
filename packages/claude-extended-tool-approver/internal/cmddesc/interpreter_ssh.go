@@ -62,21 +62,21 @@ func (st *interpState) sshConnection(hostOp pendingOp, remoteWords []pendingOp) 
 		}
 	}
 	// Direction is OUTBOUND, mirroring curl's own upload treatment (slice
-	// 3b's curlInterpreter): NetworkAccess (effectpolicy/policy.go) never
-	// Permits an outbound effect, vetted host or not — "an upload needs
-	// explicit consent in this slice". An ssh session can carry LOCAL
+	// 3b's curlInterpreter): effectpolicy.NetworkAccess never Permits an
+	// outbound effect from an unmarked producer, vetted host or not. An ssh
+	// session can carry LOCAL
 	// content out (piped into its stdin — see sshSchema's Stdin: StdinAlways
 	// doc comment and NoContentFlowToUnvettedNetwork's own upstream walk),
 	// so Outbound is the SAFE direction, not merely the literal one: judging
 	// it Inbound (like curl's read-only GET) would let a genuine
 	// `cat secret | ssh host 'cat > file'` upload sail past the one graph
-	// policy built to catch exactly this shape. One documented consequence
-	// (recorded on the golden cases, not a bug): because Outbound is never
-	// Permitted, NO top-level `ssh HOST ...` invocation can ever reach a
-	// full Approve in this slice, host vetted or not — the top-level
-	// Decision for every ssh golden case tops out at Abstain (or Reject, if
-	// some OTHER effect in the graph is Forbidden), which is squarely inside
-	// the operator's own "abstain for paths by default" ruling.
+	// policy built to catch exactly this shape. The exception is the
+	// NetProducer "ssh" mark set below: NetworkAccess Permits that
+	// connection once the host is vetted (isVettedConnectionProducer), and
+	// the content flowing across it is still judged by the path and graph
+	// policies. So a top-level `ssh HOST ...` CAN reach Approve when the
+	// host is vetted and every other effect is Permitted; otherwise it
+	// stays Abstain (or Reject if some OTHER effect is Forbidden).
 	st.effects = append(st.effects, Effect{
 		Kind: EffectNet, Direction: NetOutbound, Host: host, Dynamic: dynamic,
 		Source: fmt.Sprintf("arg %d", hostOp.idx),
