@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -692,4 +692,150 @@ var tcSupportSchema = CommandSchema{
 	Stdout:       StdoutContent,
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
+}
+
+// haProvenance names the evidence for the ha schema: the public source of the
+// Home Assistant CLI, https://github.com/home-assistant/cli (cmd/root.go,
+// cmd/host.go addLogsFlags, cmd/{apps,core,supervisor,host}_{logs,info,stats}.go,
+// cmd/info.go, master branch, read 2026-12-24). No ha binary exists on the
+// agent host, so no help text was captured; every fact is cited to a cobra
+// definition in that source.
+const haProvenance = "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24)"
+
+// haGlobalFlags are the root.go persistent flags that only shape output:
+// --raw-json "Output raw JSON from the API", --no-progress "Disable the
+// progress spinner" and --log-level "Log level (defaults to warn)". --config,
+// --endpoint, --api-token and --hass-source change which file, socket or
+// credential the CLI uses and stay unmodeled.
+func haGlobalFlags() map[string]FlagSpec {
+	return map[string]FlagSpec{
+		"--raw-json": inert, "--no-progress": inert, "--log-level": literal1,
+	}
+}
+
+func haWith(extra map[string]FlagSpec) map[string]FlagSpec {
+	f := haGlobalFlags()
+	for k, v := range extra {
+		f[k] = v
+	}
+	return f
+}
+
+// haLogsFlags are addLogsFlags (cmd/host.go): --lines/-n, --boot/-b and
+// --verbose/-v. --follow/-f never returns and stays unmodeled.
+func haLogsFlags() map[string]FlagSpec {
+	return haWith(map[string]FlagSpec{
+		"--lines": literal1, "-n": literal1,
+		"--boot": literal1, "-b": literal1,
+		"--verbose": inert, "-v": inert,
+	})
+}
+
+// haLeaf is one read-only ha leaf command. slugArg is true for the apps
+// commands, whose cobra Use is "<verb> [slug]".
+func haLeaf(name string, flags map[string]FlagSpec, slugArg bool) CommandSchema {
+	c := CommandSchema{
+		Name:         name,
+		Provenance:   haProvenance + ", command " + name,
+		Flags:        flags,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+	if slugArg {
+		c.Positionals = PositionalSpec{Rest: Literal}
+	}
+	return c
+}
+
+// haVerbs builds the read-only verbs of one group, each under the aliases the
+// CLI source declares.
+func haVerbs(slugArg bool, logsFlags map[string]FlagSpec) map[string]CommandSchema {
+	subs := map[string]CommandSchema{}
+	for _, n := range []string{"logs", "log", "lg"} {
+		subs[n] = haLeaf(n, logsFlags, slugArg)
+	}
+	for _, n := range []string{"info", "in", "inf"} {
+		subs[n] = haLeaf(n, haGlobalFlags(), slugArg)
+	}
+	for _, n := range []string{"stats", "stat", "status", "st"} {
+		subs[n] = haLeaf(n, haGlobalFlags(), slugArg)
+	}
+	return subs
+}
+
+func haGroup(name string, subs map[string]CommandSchema) CommandSchema {
+	return CommandSchema{
+		Name:         name,
+		Provenance:   haProvenance + ", group " + name,
+		Flags:        haGlobalFlags(),
+		Subcommands:  subs,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// haSchema models only read-only ha forms: `ha info`, and logs/info/stats for
+// apps (aliases app, addons, addon), core, supervisor and host (plus
+// `ha host logs boots|identifiers` and `ha host logs --identifier`). Every
+// other verb (start, stop, restart, update, options, reload, reboot, rebuild,
+// ...) stays an unmodeled subcommand and abstains. host has no stats verb and
+// os, whose subcommands were not read, is not modeled.
+var haSchema = func() CommandSchema {
+	appsSubs := haVerbs(true, haLogsFlags())
+	coreSubs := haVerbs(false, haLogsFlags())
+	supSubs := haVerbs(false, haLogsFlags())
+	hostSubs := map[string]CommandSchema{}
+	// host logs/boots/identifiers are one leaf: boots and identifiers are an
+	// optional closed-set first operand (a nested subcommand could not combine
+	// with the logs flags or with a bare `ha host logs`).
+	hostLogs := haLeaf("logs", haWith(map[string]FlagSpec{
+		"--lines": literal1, "-n": literal1, "--boot": literal1, "-b": literal1,
+		"--verbose": inert, "-v": inert, "--identifier": literal1, "-t": literal1,
+	}), false)
+	hostLogs.Positionals = PositionalSpec{
+		Leading:         []OperandRole{AllowedLiteral("ha-host-logs-listing")},
+		LeadingOptional: true,
+	}
+	for _, n := range []string{"logs", "log", "lg"} {
+		hostSubs[n] = hostLogs
+	}
+	for _, n := range []string{"info", "in", "inf"} {
+		hostSubs[n] = haLeaf(n, haGlobalFlags(), false)
+	}
+	top := map[string]CommandSchema{
+		"info":       haLeaf("info", haGlobalFlags(), false),
+		"core":       haGroup("core", coreSubs),
+		"supervisor": haGroup("supervisor", supSubs),
+		"host":       haGroup("host", hostSubs),
+	}
+	for _, n := range []string{"apps", "app", "addons", "addon"} {
+		top[n] = haGroup(n, appsSubs)
+	}
+	return CommandSchema{
+		Name:         "ha",
+		Provenance:   haProvenance,
+		Flags:        haGlobalFlags(),
+		Subcommands:  top,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}()
+
+// haHostLogsListing accepts the two listing subcommands of `ha host logs`
+// and their aliases: boots (list-boots, lb, "Show all boot IDs by offset") and
+// identifiers (ids, list-identifiers, li, "Show all syslog identifiers"),
+// cmd/host_logs_boots.go and cmd/host_logs_identifiers.go in
+// github.com/home-assistant/cli; both are GETs under host/logs.
+func haHostLogsListing(tok string) bool {
+	switch tok {
+	case "boots", "list-boots", "lb", "identifiers", "ids", "list-identifiers", "li":
+		return true
+	}
+	return false
 }

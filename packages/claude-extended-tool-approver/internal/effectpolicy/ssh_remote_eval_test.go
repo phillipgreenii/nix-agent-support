@@ -26,7 +26,8 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remaining remote executables (ha, ssacli); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
+	gapNoSpec     = "follow-up: write command specs for the remaining remote executable (ssacli); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
+	gapRemoteRg   = "follow-up: a piped remote rg (any producer, e.g. journalctl | rg) is insufficient because rg's implicit read of \".\" is judged as a remote path; the ha spec is not the cause"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -139,7 +140,20 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"tc_support_check_ref", "ssh h 'tc-support check --ref main'", nil, "approve", ""},
 	{"tc_support_status_remote_machine", "ssh h 'tc-support status --remote-machine auto'", nil, "not-approve", ""},
 	{"tc_support_deploy", "ssh h 'tc-support deploy --dry-run'", nil, "not-approve", ""},
-	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapNoSpec},
+	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapRemoteRg},
+	{"ha_logs_cut_pipeline", "ssh h 'ha apps logs foo | cut -c1-200'", nil, "approve", ""},
+	{"ha_info", "ssh h 'ha info'", nil, "approve", ""},
+	{"ha_core_logs_lines", "ssh h 'ha core logs --lines 100'", nil, "approve", ""},
+	{"ha_supervisor_info", "ssh h 'ha supervisor info'", nil, "approve", ""},
+	{"ha_host_logs_identifier", "ssh h 'ha host logs -t NetworkManager -n 50'", nil, "approve", ""},
+	{"ha_host_logs_boots", "ssh h 'ha host logs boots'", nil, "approve", ""},
+	{"ha_apps_stats", "ssh h 'ha addons stats core_ssh'", nil, "approve", ""},
+	{"ha_core_restart", "ssh h 'ha core restart'", nil, "not-approve", ""},
+	{"ha_apps_rebuild", "ssh h 'ha apps rebuild local_x --force'", nil, "not-approve", ""},
+	{"ha_logs_follow", "ssh h 'ha core logs --follow'", nil, "not-approve", ""},
+	{"ha_logs_api_token", "ssh h 'ha core logs --api-token x'", nil, "not-approve", ""},
+	{"ha_host_logs_bare", "ssh h 'ha host logs'", nil, "approve", ""},
+	{"ha_host_logs_other_word", "ssh h 'ha host logs reboot'", nil, "not-approve", ""},
 	{"sort_output_flag_separate", "ssh h 'sort -o /x y'", nil, "not-approve", ""},
 	{"sort_output_flag_combined", "ssh h 'sort -uo /x y'", nil, "not-approve", ""},
 	{"dmesg_clear", "ssh h 'dmesg -C'", nil, "not-approve", ""},

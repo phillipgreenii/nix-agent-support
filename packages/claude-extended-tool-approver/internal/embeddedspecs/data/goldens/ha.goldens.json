@@ -1,0 +1,66 @@
+{
+  "version": "v1",
+  "command": "ha",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "--raw-json": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--no-progress": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--log-level": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--lines": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-n": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--boot": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-b": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--verbose": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--identifier": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-t": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "app slugs and the closed ha-host-logs-listing set (boots, identifiers and aliases) are literals; the only effect is the stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+  }
+}

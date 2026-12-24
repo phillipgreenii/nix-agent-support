@@ -109,6 +109,9 @@ var Exempt = map[string]bool{
 	// tc-support is a homelab tool with no packaged binary. Evidence (help text,
 	// man pages, tc-support source lines) is cited per fact in data/<name>.json.
 	"getent": true, "groups": true, "timedatectl": true, "tc-support": true,
+	// ha is the Home Assistant OS CLI (no packaged binary on the agent host);
+	// facts are cited to github.com/home-assistant/cli cmd/ source in data/ha.json.
+	"ha": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved
