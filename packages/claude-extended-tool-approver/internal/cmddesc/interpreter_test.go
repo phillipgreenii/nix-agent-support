@@ -325,7 +325,7 @@ func TestRegistryNames(t *testing.T) {
 		"umount", "mount", "mkfs.ext2", "mkfs.ext3", "mkfs.ext4", "mkfs.xfs", "mkfs.btrfs",
 		"mkfs.vfat", "mkfs.fat", "mkfs.ntfs", "mkfs.exfat", "mkfs.f2fs")
 	// Archive, temp-file and host-probe specs (registry_hostprobe_tools.go).
-	want = append(want, "tar", "mktemp", "unzip", "jar", "sysctl", "xxd", "strings")
+	want = append(want, "tar", "mktemp", "unzip", "jar", "sysctl", "xxd", "strings", "prove", "pre-commit")
 	// Phase 4 infrastructure specs (registry_infra.go).
 	want = append(want, "docker", "vault", "kill", "terraform")
 	// Phase 4 build-tool specs (registry_buildtools.go).

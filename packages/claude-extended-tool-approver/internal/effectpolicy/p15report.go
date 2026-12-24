@@ -553,6 +553,8 @@ var markerExecProbes = []struct{ path, probe string }{
 	{"bats", "bats tests/"},
 	{"perl", "perl script.pl"},
 	{"python3", "python3 script.py"},
+	{"prove", "prove -v t/foo.t"},
+	{"pre-commit run", "pre-commit run --all-files"},
 	{"darwin-rebuild build", "darwin-rebuild build --flake .#host"},
 	{"nix print-dev-env", "nix print-dev-env .#default"},
 	{"nixos-rebuild build", "nixos-rebuild build --flake .#host"},

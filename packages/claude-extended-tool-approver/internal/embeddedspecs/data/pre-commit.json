@@ -1,0 +1,259 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pre-commit",
+  "command": {
+    "name": "pre-commit",
+    "provenance": "pre-commit --help (pre-commit 4.5.1), this host 2026-12-24",
+    "citations": {
+      "provenance": {
+        "source": "pre-commit --version / --help header on this host, 2026-12-24"
+      },
+      "stdin": {
+        "source": "pre-commit --help synopsis: \"pre-commit [-h] [-V] {autoupdate,clean,...,run,...} ...\" (no stdin operand is documented)"
+      },
+      "stdout": {
+        "source": "pre-commit --help: test or hook results are printed to stdout"
+      },
+      "unknownFlag": {
+        "source": "pre-commit --help lists only the options modeled here; any other option is unmodeled and fails closed"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pre-commit --help: \"-h, --help            show this help message and exit\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pre-commit --help: \"-V, --version         show program's version number and exit\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pre-commit --help: \"usage: pre-commit [-h] [-V]\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pre-commit --help: \"usage: pre-commit [-h] [-V]\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "pre-commit --help synopsis: \"pre-commit [-h] [-V] {autoupdate,clean,...,run,...} ...\""
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "run": {
+        "name": "run",
+        "provenance": "pre-commit run --help (pre-commit 4.5.1), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "pre-commit run --version / --help header on this host, 2026-12-24"
+          },
+          "stdin": {
+            "source": "pre-commit run --help synopsis: \"pre-commit run [-h] [--color ...] [-c CONFIG] [--verbose] [--all-files | --files ...] [hook]\" (no stdin operand is documented)"
+          },
+          "stdout": {
+            "source": "pre-commit run --help: test or hook results are printed to stdout"
+          },
+          "unknownFlag": {
+            "source": "pre-commit run --help lists only the options modeled here; any other option is unmodeled and fails closed"
+          }
+        },
+        "flags": {
+          "--all-files": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"[--verbose] [--all-files | --files [FILES ...]]\""
+            }
+          },
+          "--color": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"usage: pre-commit run [-h] [--color {auto,always,never}] [-c CONFIG]\""
+            }
+          },
+          "--fail-fast": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"[--show-diff-on-failure] [--fail-fast]\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"-h, --help            show this help message and exit\""
+            }
+          },
+          "--show-diff-on-failure": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"[--show-diff-on-failure] [--fail-fast]\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"[--verbose] [--all-files | --files [FILES ...]]\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"--all-files, -a       Run on all the files in the repo.\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"usage: pre-commit run [-h] [--color {auto,always,never}] [-c CONFIG]\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pre-commit run --help: \"--verbose, -v\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pre-commit run --help synopsis: \"pre-commit run [-h] [--color ...] [-c CONFIG] [--verbose] [--all-files | --files ...] [hook]\""
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "pre-commit",
+            "unlessFlags": ["-h", "--help"],
+            "citation": {
+              "source": "pre-commit run --help: run executes the hooks of .pre-commit-config.yaml, which may rewrite fixed files"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".",
+            "unlessFlags": ["-h", "--help"],
+            "citation": {
+              "source": "pre-commit run --help: run executes the hooks of .pre-commit-config.yaml, which may rewrite fixed files"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

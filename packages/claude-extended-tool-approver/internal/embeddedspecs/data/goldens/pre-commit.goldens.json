@@ -1,0 +1,86 @@
+{
+  "version": "v1",
+  "command": "pre-commit",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-V": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    }
+  },
+  "positionals": {
+    "verdict": "not-approve",
+    "policyBasis": "no schema: the bare pre-commit command has no positional; only the run subcommand is modeled and every other subcommand fails closed (abstain)"
+  },
+  "subcommands": {
+    "run": {
+      "flags": {
+        "--all-files": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "--color": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "--fail-fast": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "--help": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "--show-diff-on-failure": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "--verbose": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "-a": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "-h": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        },
+        "-v": {
+          "role": "literal",
+          "verdict": "approve",
+          "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+        }
+      },
+      "positionals": {
+        "verdict": "context-dependent",
+        "policyBasis": "a hook id is a literal (inert); the implicit effects are an exec judged by effectpolicy.TrustedCheckoutExec and a path-modify of the working directory judged by effectpolicy.PathAccessPolicy (permitted inside a writable zone, rejected in the nix store, abstains elsewhere)"
+      }
+    }
+  }
+}

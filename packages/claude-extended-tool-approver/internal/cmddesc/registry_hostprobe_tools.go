@@ -231,5 +231,79 @@ var stringsSchema = CommandSchema{
 
 // hostprobeToolSchemas lists the schemas this file adds to DefaultRegistry().
 func hostprobeToolSchemas() []CommandSchema {
-	return []CommandSchema{tarSchema, mktempSchema, unzipSchema, jarSchema, sysctlSchema, xxdSchema, stringsSchema}
+	return []CommandSchema{tarSchema, mktempSchema, unzipSchema, jarSchema, sysctlSchema, xxdSchema, stringsSchema, proveSchema, preCommitSchema}
+}
+
+// proveSchema: Perl `prove --help` (TAP::Harness v3.50). Test files named on
+// the command line are executed by the harness, so the schema carries an
+// implicit Exec, like bats. Only the output, ordering and parallelism switches
+// are modeled. -e/--exec (names the interpreter), --harness, --formatter,
+// --source, -M, -P, -I (module and plugin loading), -a/--archive and
+// --state/--statefile/--rc (write or read named files) stay unmodeled flags
+// and abstain.
+var proveSchema = CommandSchema{
+	Name:       "prove",
+	Provenance: "prove --help (TAP::Harness v3.50, Perl v5.42.3), this host 2026-12-24",
+	Flags: map[string]FlagSpec{
+		"-v": inert, "--verbose": inert, "-l": inert, "--lib": inert,
+		"-b": inert, "--blib": inert, "-s": inert, "--shuffle": inert,
+		"-c": inert, "--color": inert, "--nocolor": inert,
+		"--count": inert, "--nocount": inert, "-D": inert, "--dry": inert,
+		"-f": inert, "--failures": inert, "-o": inert, "--comments": inert,
+		"--ignore-exit": inert, "-m": inert, "--merge": inert,
+		"-r": inert, "--recurse": inert, "--reverse": inert,
+		"-q": inert, "--quiet": inert, "-Q": inert, "--QUIET": inert,
+		"-p": inert, "--parse": inert, "--directives": inert,
+		"--timer": inert, "--trap": inert, "--normalize": inert,
+		"-T": inert, "-t": inert, "-W": inert, "-w": inert,
+		"--norc": inert,
+		"-j":     literal1, "--jobs": literal1, "--ext": literal1,
+		"-h": inert, "--help": inert, "-V": inert, "--version": inert,
+	},
+	Positionals: PositionalSpec{Rest: PathRead},
+	ImplicitEffects: []ImplicitEffect{
+		{Role: Exec, Target: "prove", UnlessFlags: []string{"-D", "--dry", "-h", "--help", "-V", "--version"}},
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// preCommitSchema: `pre-commit --help` and `pre-commit run --help`
+// (pre-commit 4.5.1). Only `run` is modeled: it runs the hooks the checkout's
+// .pre-commit-config.yaml names (an implicit Exec) and may rewrite the files
+// the hooks fix (an implicit PathModify of the working directory, judged
+// against the path zones). The config override -c, --files, ref and stage
+// options are unmodeled and abstain, as is every other subcommand (install,
+// autoupdate, clean, gc, try-repo and uninstall change hooks, config or the
+// cache).
+var preCommitSchema = CommandSchema{
+	Name:         "pre-commit",
+	Provenance:   "pre-commit --help (pre-commit 4.5.1), this host 2026-12-24",
+	Flags:        map[string]FlagSpec{"-h": inert, "--help": inert, "-V": inert, "--version": inert},
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+	Subcommands: map[string]CommandSchema{
+		"run": {
+			Name:       "run",
+			Provenance: "pre-commit run --help (pre-commit 4.5.1), this host 2026-12-24",
+			Flags: map[string]FlagSpec{
+				"-a": inert, "--all-files": inert,
+				"-v": inert, "--verbose": inert,
+				"--show-diff-on-failure": inert, "--fail-fast": inert,
+				"--color": literal1,
+				"-h":      inert, "--help": inert,
+			},
+			Positionals: PositionalSpec{Rest: Literal},
+			ImplicitEffects: []ImplicitEffect{
+				{Role: Exec, Target: "pre-commit", UnlessFlags: []string{"-h", "--help"}},
+				{Role: PathModify, Target: ".", UnlessFlags: []string{"-h", "--help"}},
+			},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+	},
 }

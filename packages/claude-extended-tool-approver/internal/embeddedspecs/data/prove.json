@@ -1,0 +1,618 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "prove",
+  "command": {
+    "name": "prove",
+    "provenance": "prove --help (TAP::Harness v3.50, Perl v5.42.3), this host 2026-12-24",
+    "citations": {
+      "provenance": {
+        "source": "prove --version / --help header on this host, 2026-12-24"
+      },
+      "stdin": {
+        "source": "prove --help synopsis: \"prove [options] [files or directories]\" (no stdin operand is documented)"
+      },
+      "stdout": {
+        "source": "prove --help: test or hook results are printed to stdout"
+      },
+      "unknownFlag": {
+        "source": "prove --help lists only the options modeled here; any other option is unmodeled and fails closed"
+      }
+    },
+    "flags": {
+      "--QUIET": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-Q,  --QUIET           Only print summary results.\""
+        }
+      },
+      "--blib": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-b,  --blib            Add 'blib/lib' and 'blib/arch' to the path for\""
+        }
+      },
+      "--color": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-c,  --color           Colored test output (default).\""
+        }
+      },
+      "--comments": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-o,  --comments        Show comments.\""
+        }
+      },
+      "--count": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--count           Show the X/Y test count when not verbose\""
+        }
+      },
+      "--directives": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--directives      Only show results with TODO or SKIP directives.\""
+        }
+      },
+      "--dry": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-D   --dry             Dry run. Show test that would have run.\""
+        }
+      },
+      "--ext": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--ext             Set the extension for tests (default '.t')\""
+        }
+      },
+      "--failures": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-f,  --failures        Show failed tests.\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-h,  --help            Display this help\""
+        }
+      },
+      "--ignore-exit": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--ignore-exit     Ignore exit status from test scripts.\""
+        }
+      },
+      "--jobs": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-j,  --jobs N          Run N test jobs in parallel (try 9.)\""
+        }
+      },
+      "--lib": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-l,  --lib             Add 'lib' to the path for your tests (-Ilib).\""
+        }
+      },
+      "--merge": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-m,  --merge           Merge test scripts' STDERR with their STDOUT.\""
+        }
+      },
+      "--nocolor": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--nocolor         Do not color test output.\""
+        }
+      },
+      "--nocount": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--nocount         Disable the X/Y test count.\""
+        }
+      },
+      "--norc": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--norc            Don't process default .proverc\""
+        }
+      },
+      "--normalize": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--normalize       Normalize TAP output in verbose output\""
+        }
+      },
+      "--parse": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-p,  --parse           Show full list of TAP parse errors, if any.\""
+        }
+      },
+      "--quiet": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-q,  --quiet           Suppress some test output while running tests.\""
+        }
+      },
+      "--recurse": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-r,  --recurse         Recursively descend into directories.\""
+        }
+      },
+      "--reverse": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--reverse         Run the tests in reverse order.\""
+        }
+      },
+      "--shuffle": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-s,  --shuffle         Run the tests in random order.\""
+        }
+      },
+      "--timer": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--timer           Print elapsed time after each test.\""
+        }
+      },
+      "--trap": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"--trap            Trap Ctrl-C and print summary on interrupt.\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-v,  --verbose         Print all test lines.  Also sets TEST_VERBOSE\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-V,  --version         Display the version\""
+        }
+      },
+      "-D": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-D   --dry             Dry run. Show test that would have run.\""
+        }
+      },
+      "-Q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-Q,  --QUIET           Only print summary results.\""
+        }
+      },
+      "-T": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-T                     Enable tainting checks.\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-V,  --version         Display the version\""
+        }
+      },
+      "-W": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-W                     Enable fatal warnings.\""
+        }
+      },
+      "-b": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-b,  --blib            Add 'blib/lib' and 'blib/arch' to the path for\""
+        }
+      },
+      "-c": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-c,  --color           Colored test output (default).\""
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-f,  --failures        Show failed tests.\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-h,  --help            Display this help\""
+        }
+      },
+      "-j": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-j,  --jobs N          Run N test jobs in parallel (try 9.)\""
+        }
+      },
+      "-l": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-l,  --lib             Add 'lib' to the path for your tests (-Ilib).\""
+        }
+      },
+      "-m": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-m,  --merge           Merge test scripts' STDERR with their STDOUT.\""
+        }
+      },
+      "-o": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-o,  --comments        Show comments.\""
+        }
+      },
+      "-p": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-p,  --parse           Show full list of TAP parse errors, if any.\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-q,  --quiet           Suppress some test output while running tests.\""
+        }
+      },
+      "-r": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-r,  --recurse         Recursively descend into directories.\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-s,  --shuffle         Run the tests in random order.\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-t                     Enable tainting warnings.\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-v,  --verbose         Print all test lines.  Also sets TEST_VERBOSE\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "prove --help: \"-w                     Enable warnings.\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "prove --help synopsis: \"prove [options] [files or directories]\""
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "prove",
+        "unlessFlags": ["-D", "--dry", "-h", "--help", "-V", "--version"],
+        "citation": {
+          "source": "prove --help: test files named on the command line are run by the harness"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
