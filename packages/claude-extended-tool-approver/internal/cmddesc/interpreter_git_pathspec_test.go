@@ -105,3 +105,94 @@ func TestGitPathspecLiveOperandsStayInert(t *testing.T) {
 		}
 	}
 }
+
+// pathEffectsOf returns the path effects (path text, dynamic) a command's
+// operands produce, in order, excluding implicit ones.
+func pathEffectsOf(t *testing.T, cmd, exe string) []struct {
+	Path    string
+	Dynamic bool
+} {
+	t.Helper()
+	schema, ok := DefaultRegistry().Lookup(exe)
+	if !ok {
+		t.Fatalf("%s not registered", exe)
+	}
+	got := GenericInterpreter{}.Interpret(leaf(t, cmd), schema, Context{})
+	var out []struct {
+		Path    string
+		Dynamic bool
+	}
+	for _, e := range got.Effects {
+		if e.Kind == EffectPath && e.Source != "implicit" {
+			out = append(out, struct {
+				Path    string
+				Dynamic bool
+			}{e.Path, e.Dynamic})
+		}
+	}
+	return out
+}
+
+// TestMixedQuotedPathOperandsResolveLikeTheShell pins that a path word with
+// mixed quoting is judged as the path the shell resolves it to, never as a
+// relative name that still carries its quote characters, and that a word whose
+// quoting cannot be resolved exactly is dynamic (the evaluator then abstains).
+func TestMixedQuotedPathOperandsResolveLikeTheShell(t *testing.T) {
+	cases := []struct {
+		cmd, exe string
+		path     string
+		dynamic  bool
+	}{
+		{"touch ''/etc/x", "touch", "/etc/x", false},
+		{"cat ''/etc/shadow", "cat", "/etc/shadow", false},
+		{"cat ''.env", "cat", ".env", false},
+		{"cat '.e'nv", "cat", ".env", false},
+		{`cat ""/etc/passwd`, "cat", "/etc/passwd", false},
+		{"cat '/etc'/passwd", "cat", "/etc/passwd", false},
+		{"cp ./a.txt --target-directory=''/etc/''", "cp", "/etc/", false},
+		{"cp ./a.txt --target-directory='/etc/'", "cp", "/etc/", false},
+		{`cp ./a.txt --target-directory="/etc/"`, "cp", "/etc/", false},
+		{"cp ./a.txt --target-directory='/etc'\"'\"'/passwd'", "cp", "/etc'/passwd", false},
+		{"cp ./a.txt --target-directory='/etc/'x'/etc/'", "cp", "/etc/x/etc/", false},
+		// Controls: plain and whole-wrapped words are unchanged.
+		{"cat README.md", "cat", "README.md", false},
+		{"cat 'sub dir/x'", "cat", "sub dir/x", false},
+		{"cp ./a.txt --target-directory=sub/", "cp", "sub/", false},
+		// Unresolvable quoting is dynamic.
+		{`cat "a'b"`, "cat", "a'b", true},
+		{`cat a\ b`, "cat", `a\ b`, true},
+	}
+	for _, tc := range cases {
+		effs := pathEffectsOf(t, tc.cmd, tc.exe)
+		if len(effs) == 0 {
+			t.Errorf("%q: no path effect", tc.cmd)
+			continue
+		}
+		last := effs[len(effs)-1]
+		if last.Path != tc.path || last.Dynamic != tc.dynamic {
+			t.Errorf("%q: path %q dynamic=%v, want %q dynamic=%v", tc.cmd, last.Path, last.Dynamic, tc.path, tc.dynamic)
+		}
+	}
+}
+
+func TestResolveQuotePairs(t *testing.T) {
+	cases := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"plain", "plain", true},
+		{"''/etc/x", "/etc/x", true},
+		{`a"b c"d`, "ab cd", true},
+		{"'a'\"b\"", "ab", true},
+		{"'unbalanced", "", false},
+		{`"unbalanced`, "", false},
+		{`back\slash`, "", false},
+		{`"has $x"`, "", false},
+	}
+	for _, tc := range cases {
+		got, ok := resolveQuotePairs(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("resolveQuotePairs(%q) = %q,%v want %q,%v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}

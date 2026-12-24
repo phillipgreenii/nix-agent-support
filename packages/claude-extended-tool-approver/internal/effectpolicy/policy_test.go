@@ -365,6 +365,8 @@ func TestEnvAssignmentPolicy_GitLocating(t *testing.T) {
 	}{
 		{"GIT_DIR on a git-invoking leaf is forbidden", set("GIT_DIR", true), Forbidden},
 		{"GIT_INDEX_FILE on a git-invoking leaf is forbidden", set("GIT_INDEX_FILE", true), Forbidden},
+		{"GIT_WORK_TREE on a git-invoking leaf is forbidden", set("GIT_WORK_TREE", true), Forbidden},
+		{"GIT_WORK_TREE on a non-git-invoking leaf is permitted", set("GIT_WORK_TREE", false), Permitted},
 		{"GIT_DIR on a non-git-invoking leaf is permitted (tc-j0aa)", set("GIT_DIR", false), Permitted},
 		{"GIT_INDEX_FILE on a non-git-invoking leaf is permitted (tc-j0aa)", set("GIT_INDEX_FILE", false), Permitted},
 	}
