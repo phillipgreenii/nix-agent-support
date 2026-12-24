@@ -180,6 +180,9 @@ func citationsFor(schema cmddesc.CommandSchema, prefix string, cite specfmt.Cita
 	if schema.LongOptionPrefix {
 		out[prefix+"longOptionPrefix"] = cite
 	}
+	if schema.BareSubcommand != "" {
+		out[prefix+"bareSubcommand"] = cite
+	}
 	if schema.Interpreter != "" {
 		out[prefix+"interpreter"] = cite
 	}

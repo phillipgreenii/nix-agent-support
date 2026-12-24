@@ -137,6 +137,7 @@ const (
 	citationKeyInterpreter      = "interpreter"
 	citationKeyNumericCount     = "numericCount"
 	citationKeyLongOptionPrefix = "longOptionPrefix"
+	citationKeyBareSubcommand   = "bareSubcommand"
 )
 
 // CommandSpecV1 is the v1 on-disk serialization of cmddesc.CommandSchema —

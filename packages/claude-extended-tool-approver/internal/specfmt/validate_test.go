@@ -250,3 +250,16 @@ func TestValidate_SubcommandUnknownInterpreterRejected(t *testing.T) {
 		t.Fatalf("Validate(subcommand) = %v, want an unknown-interpreter error", err)
 	}
 }
+
+func TestValidate_BareSubcommandRequiresCitation(t *testing.T) {
+	s := validCommandSpec()
+	s.Command.BareSubcommand = "status"
+	err := Validate(s)
+	if err == nil || !strings.Contains(err.Error(), `missing citation for "bareSubcommand"`) {
+		t.Fatalf("Validate = %v, want a missing bareSubcommand citation error", err)
+	}
+	s.Command.Citations[citationKeyBareSubcommand] = cite("timedatectl(1): status is assumed")
+	if err := Validate(s); err != nil {
+		t.Fatalf("Validate with citation = %v, want nil", err)
+	}
+}

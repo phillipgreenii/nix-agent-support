@@ -6,6 +6,9 @@
     "name": "systemctl",
     "provenance": "systemctl --help (systemd 262.2)",
     "citations": {
+      "longOptionPrefix": {
+        "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+      },
       "provenance": {
         "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\""
       },
@@ -17,9 +20,6 @@
       },
       "unknownFlag": {
         "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-      },
-      "longOptionPrefix": {
-        "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
       }
     },
     "flags": {
@@ -461,11 +461,66 @@
     "stdout": "content",
     "unknownFlag": "insufficient",
     "endOfOptions": true,
+    "longOptionPrefix": true,
+    "unmodeledLongFlags": [
+      "--boot-loader-entry",
+      "--boot-loader-menu",
+      "--capsule",
+      "--check-inhibitors",
+      "--drop-in",
+      "--dry-run",
+      "--fail",
+      "--firmware-setup",
+      "--force",
+      "--global",
+      "--host",
+      "--ignore-dependencies",
+      "--ignore-inhibitors",
+      "--image",
+      "--image-policy",
+      "--introspect-cli",
+      "--irreversible",
+      "--job-mode",
+      "--kernel-cmdline",
+      "--kernel-cmdline-reuse",
+      "--kill-subgroup",
+      "--kill-value",
+      "--kill-whom",
+      "--log-level",
+      "--log-target",
+      "--machine",
+      "--marked",
+      "--message",
+      "--mkdir",
+      "--no-block",
+      "--no-legend",
+      "--no-reload",
+      "--now",
+      "--no-wall",
+      "--preset-mode",
+      "--read-only",
+      "--reboot-argument",
+      "--root",
+      "--runtime",
+      "--show-transaction",
+      "--signal",
+      "--stdin",
+      "--timestamp",
+      "--vendor",
+      "--verbose",
+      "--wait",
+      "--wait-timeout",
+      "--what",
+      "--when"
+    ],
     "subcommands": {
       "cat": {
         "name": "cat",
         "provenance": "systemctl --help (systemd 262.2), verb cat",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"cat PATTERN… Show files and drop-ins of specified units\""
           },
@@ -477,9 +532,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -978,6 +1030,9 @@
         "name": "get-default",
         "provenance": "systemctl --help (systemd 262.2), verb get-default",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"get-default Get the name of the default target\""
           },
@@ -989,9 +1044,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -1490,6 +1542,9 @@
         "name": "is-active",
         "provenance": "systemctl --help (systemd 262.2), verb is-active",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"is-active PATTERN… Check whether units are active\""
           },
@@ -1501,9 +1556,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -2002,6 +2054,9 @@
         "name": "is-enabled",
         "provenance": "systemctl --help (systemd 262.2), verb is-enabled",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"is-enabled UNIT… Check whether unit files are enabled\""
           },
@@ -2013,9 +2068,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -2514,6 +2566,9 @@
         "name": "is-failed",
         "provenance": "systemctl --help (systemd 262.2), verb is-failed",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"is-failed [PATTERN…] Check whether units are failed or system is in\""
           },
@@ -2525,9 +2580,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -3026,6 +3078,9 @@
         "name": "is-system-running",
         "provenance": "systemctl --help (systemd 262.2), verb is-system-running",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"is-system-running Check whether system is fully running\""
           },
@@ -3037,9 +3092,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -3538,6 +3590,9 @@
         "name": "list-automounts",
         "provenance": "systemctl --help (systemd 262.2), verb list-automounts",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-automounts List automount units currently in memory, ordered\""
           },
@@ -3549,9 +3604,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -4050,6 +4102,9 @@
         "name": "list-dependencies",
         "provenance": "systemctl --help (systemd 262.2), verb list-dependencies",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-dependencies Recursively show units which are required or\""
           },
@@ -4061,9 +4116,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -4562,6 +4614,9 @@
         "name": "list-jobs",
         "provenance": "systemctl --help (systemd 262.2), verb list-jobs",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-jobs [PATTERN…] List jobs\""
           },
@@ -4573,9 +4628,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -5074,6 +5126,9 @@
         "name": "list-machines",
         "provenance": "systemctl --help (systemd 262.2), verb list-machines",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-machines List local containers and host\""
           },
@@ -5085,9 +5140,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -5586,6 +5638,9 @@
         "name": "list-paths",
         "provenance": "systemctl --help (systemd 262.2), verb list-paths",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-paths [PATTERN…] List path units currently in memory, ordered by\""
           },
@@ -5597,9 +5652,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -6098,6 +6150,9 @@
         "name": "list-sockets",
         "provenance": "systemctl --help (systemd 262.2), verb list-sockets",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-sockets List socket units currently in memory, ordered by\""
           },
@@ -6109,9 +6164,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -6610,6 +6662,9 @@
         "name": "list-timers",
         "provenance": "systemctl --help (systemd 262.2), verb list-timers",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-timers List timer units currently in memory, ordered by\""
           },
@@ -6621,9 +6676,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -7122,6 +7174,9 @@
         "name": "list-unit-files",
         "provenance": "systemctl --help (systemd 262.2), verb list-unit-files",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"list-unit-files List installed unit files\""
           },
@@ -7133,9 +7188,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -7634,6 +7686,9 @@
         "name": "list-units",
         "provenance": "systemctl --help (systemd 262.2), verb list-units",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"[list-units List units currently in memory\""
           },
@@ -7645,9 +7700,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -8146,6 +8198,9 @@
         "name": "show",
         "provenance": "systemctl --help (systemd 262.2), verb show",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"show Show properties of one or more units/jobs or the\""
           },
@@ -8157,9 +8212,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -8658,6 +8710,9 @@
         "name": "show-environment",
         "provenance": "systemctl --help (systemd 262.2), verb show-environment",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"show-environment Dump environment\""
           },
@@ -8669,9 +8724,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -9170,6 +9222,9 @@
         "name": "status",
         "provenance": "systemctl --help (systemd 262.2), verb status",
         "citations": {
+          "longOptionPrefix": {
+            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
+          },
           "provenance": {
             "source": "systemctl --help (systemd 262.2): \"Query or send control commands to the system manager.\"; verb: \"status Show runtime status of one or more units\""
           },
@@ -9181,9 +9236,6 @@
           },
           "unknownFlag": {
             "source": "full option and verb listing reviewed; it documents no behavior for an unrecognized or unmodeled flag or verb, so the fail-closed default (insufficient) applies; every verb that starts, stops, enables, masks, edits, kills or reboots is left unmodeled on purpose, as are -H/--host and -M/--machine (they retarget the command)"
-          },
-          "longOptionPrefix": {
-            "source": "systemd src/shared/options.c (unique-prefix match of a long option, exact name wins, ambiguous prefix is an error) and the \"systemctl\" option namespace of src/systemctl/systemctl.c (v262 and main) plus man/systemctl.xml; the long options not modeled here are listed as unmodeledLongFlags so an abbreviation resolving to or ambiguous with them never approves"
           }
         },
         "flags": {
@@ -9678,58 +9730,6 @@
           "--when"
         ]
       }
-    },
-    "longOptionPrefix": true,
-    "unmodeledLongFlags": [
-      "--boot-loader-entry",
-      "--boot-loader-menu",
-      "--capsule",
-      "--check-inhibitors",
-      "--drop-in",
-      "--dry-run",
-      "--fail",
-      "--firmware-setup",
-      "--force",
-      "--global",
-      "--host",
-      "--ignore-dependencies",
-      "--ignore-inhibitors",
-      "--image",
-      "--image-policy",
-      "--introspect-cli",
-      "--irreversible",
-      "--job-mode",
-      "--kernel-cmdline",
-      "--kernel-cmdline-reuse",
-      "--kill-subgroup",
-      "--kill-value",
-      "--kill-whom",
-      "--log-level",
-      "--log-target",
-      "--machine",
-      "--marked",
-      "--message",
-      "--mkdir",
-      "--no-block",
-      "--no-legend",
-      "--no-reload",
-      "--now",
-      "--no-wall",
-      "--preset-mode",
-      "--read-only",
-      "--reboot-argument",
-      "--root",
-      "--runtime",
-      "--show-transaction",
-      "--signal",
-      "--stdin",
-      "--timestamp",
-      "--vendor",
-      "--verbose",
-      "--wait",
-      "--wait-timeout",
-      "--what",
-      "--when"
-    ]
+    }
   }
 }

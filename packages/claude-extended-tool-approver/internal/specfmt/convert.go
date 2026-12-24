@@ -390,6 +390,9 @@ func fromSchema(s cmddesc.CommandSchema, citations map[string]Citation, prefix s
 	if s.LongOptionPrefix {
 		out.Citations[citationKeyLongOptionPrefix] = citations[prefix+citationKeyLongOptionPrefix]
 	}
+	if s.BareSubcommand != "" {
+		out.Citations[citationKeyBareSubcommand] = citations[prefix+citationKeyBareSubcommand]
+	}
 	if s.Interpreter != "" {
 		out.Citations[citationKeyInterpreter] = citations[prefix+citationKeyInterpreter]
 	}

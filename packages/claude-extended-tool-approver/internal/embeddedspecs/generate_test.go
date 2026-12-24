@@ -225,3 +225,36 @@ func TestCommittedDataMatchesGenerator(t *testing.T) {
 		}
 	}
 }
+
+// TestGeneratedSpecsMatchCommittedData: a no-op regeneration (the same path
+// CETA_EMBEDDEDSPECS_WRITE takes) must marshal every committed data file
+// byte-for-byte, so write mode never drifts a file (it once reordered
+// systemctl.json) and every bareSubcommand fact keeps its real citation.
+func TestGeneratedSpecsMatchCommittedData(t *testing.T) {
+	prior, err := LoadSpecs(dataDir)
+	if err != nil {
+		t.Fatalf("LoadSpecs: %v", err)
+	}
+	got, err := BuildSpecsPreserving(cmddesc.DefaultRegistry(), prior)
+	if err != nil {
+		t.Fatalf("BuildSpecsPreserving: %v", err)
+	}
+	for name, sp := range got {
+		want, err := os.ReadFile(dataDir + "/" + filenameFor(name))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		have, err := marshalSpec(sp)
+		if err != nil {
+			t.Errorf("%s: marshal: %v", name, err)
+			continue
+		}
+		if string(have) != string(want) {
+			t.Errorf("%s: regenerated output differs from committed %s (run CETA_EMBEDDEDSPECS_WRITE=1 go test ./internal/embeddedspecs -run TestGenerate and commit)", name, filenameFor(name))
+		}
+		if sp.Command.BareSubcommand != "" && isThinCitation(sp.Command.Citations["bareSubcommand"]) {
+			t.Errorf("%s: bareSubcommand citation is thin", name)
+		}
+	}
+}
