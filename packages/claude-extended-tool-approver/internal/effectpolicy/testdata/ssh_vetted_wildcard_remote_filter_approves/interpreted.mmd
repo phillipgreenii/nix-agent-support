@@ -1,0 +1,15 @@
+flowchart LR
+    n0["command: ssh host 'cat /tmp/f | grep x'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound host {ssh} [arg 0]<br/>mark=permitted"]
+    subgraph sg_s0["ssh host"]
+        n1["command: cat /tmp/f<br/>- path:read /tmp/f {remote:host} [arg 0]<br/>- stdio:stdout content<br/>mark=permitted"]
+        n2["command: grep x<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>mark=permitted"]
+        n3[/"file: /tmp/f"/]
+    end
+    n1 -->|"pipe"| n2
+    n1 -->|"reads: read"| n3
+    n1 -->|"executes: ssh host"| n0
+    n2 -->|"executes: ssh host"| n0
+    n0 -->|"flow: stdin-#gt;child stdin"| n2
+    n1 -->|"flow: child stdout-#gt;stdout"| n0
+    n1 -->|"flow: stdout-#gt;stdin"| n2
+    n2 -->|"flow: child stdout-#gt;stdout"| n0

