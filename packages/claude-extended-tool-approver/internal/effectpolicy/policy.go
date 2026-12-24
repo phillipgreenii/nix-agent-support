@@ -523,6 +523,11 @@ var envVarClasses = map[string]envVarClass{
 
 	"GIT_DIR":        envVarGitLocating,
 	"GIT_INDEX_FILE": envVarGitLocating,
+	// GIT_WORK_TREE retargets which directory `git add`, `git reset --hard`
+	// and `git checkout` read and write, the same hazard by another spelling
+	// (the old rule chain refused both). The reason text keeps its GIT_DIR
+	// wording so the generated goldens stay stable.
+	"GIT_WORK_TREE": envVarGitLocating,
 
 	"VAULT_ADDR":       envVarVaultRedirect,
 	"VAULT_AGENT_ADDR": envVarVaultRedirect,

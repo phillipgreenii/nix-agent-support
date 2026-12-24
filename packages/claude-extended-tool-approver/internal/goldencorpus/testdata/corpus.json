@@ -155465,5 +155465,347 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "A tracked .env is vouched non-secret, as for cat."
+  },
+  {
+    "case": "mixed_quote_path_target_directory_c__7068",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt --target-directory=''/etc/''"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "The shell resolves the mixed-quoted word to /etc/, outside the workspace; it must be judged like the plain spelling, which abstains."
+  },
+  {
+    "case": "mixed_quote_path_target_directory_c_passwd__7069",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt --target-directory='/etc'\"'\"'/passwd'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "The shell resolves the value to the directory /etc'/passwd, outside the workspace."
+  },
+  {
+    "case": "mixed_quote_path_target_directory_c_x_etc__7070",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt --target-directory='/etc/'x'/etc/'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "The shell resolves the value to /etc/x/etc/, outside the workspace."
+  },
+  {
+    "case": "mixed_quote_path_target_directory_c__7071",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt --target-directory='/etc/'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A single quote pair around an absolute directory outside the workspace is judged like the plain spelling."
+  },
+  {
+    "case": "mixed_quote_path_cp_a_txt_etc_passwd",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt ''/etc/passwd"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "An empty quote pair glued in front of an absolute path no longer makes it a relative name."
+  },
+  {
+    "case": "mixed_quote_path_touch_etc_x",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "touch ''/etc/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "An empty quote pair glued in front of an absolute path no longer makes it a relative name."
+  },
+  {
+    "case": "mixed_quote_path_cat_etc_shadow",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ''/etc/shadow"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "An empty quote pair glued in front of an absolute path no longer makes it a relative name."
+  },
+  {
+    "case": "mixed_quote_path_cat_env",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ''.env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The word resolves to .env, which the secret policy rejects for the plain spelling."
+  },
+  {
+    "case": "mixed_quote_path_cp_a_txt_target_directory_sub_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cp ./a.txt --target-directory='sub'/"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "The quoted value resolves to a directory inside the workspace."
+  },
+  {
+    "case": "mixed_quote_path_cat_README_md",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ''README.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "The word resolves to a file inside the workspace."
+  },
+  {
+    "case": "mixed_quote_path_backslash_space",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat a\\ b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A backslash in a path word cannot be resolved exactly here, so the engine abstains."
+  },
+  {
+    "case": "git_work_tree_GIT_WORK_TREE_other_git_add_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_WORK_TREE=/other git add ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "GIT_WORK_TREE retargets the directory git add reads into the index, like GIT_DIR."
+  },
+  {
+    "case": "git_work_tree_GIT_WORK_TREE_other_git_reset_hard_HEAD_1",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_WORK_TREE=/other git reset --hard HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "GIT_WORK_TREE retargets the directory reset --hard rewrites."
+  },
+  {
+    "case": "git_work_tree_git_add_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git add ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Control: without a work tree redirect the plain git add is approved."
+  },
+  {
+    "case": "substitution_ps_p_pgrep_head_5",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ps -p $(pgrep -f 'x' | head -5)"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": " head -5)|Read-only: pgrep and head only read process data and ps -p only reads it; each node is judged separately."
+  },
+  {
+    "case": "substitution_echo_git_ls_files_m_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"$(git ls-files -m)\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Read-only substitution body whose output is only echoed; the body is judged as its own command node."
+  },
+  {
+    "case": "substitution_echo_git_show_HEAD_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"$(git show HEAD)\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Read-only substitution body whose output is only echoed; the body is judged as its own command node."
+  },
+  {
+    "case": "substitution_echo_cat_env_",
+    "tags": ["mixed-quote", "path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"$(cat .env)\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The substitution body reads a credential file, which is judged and rejected."
   }
 ]

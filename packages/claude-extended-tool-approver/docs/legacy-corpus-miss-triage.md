@@ -19,9 +19,9 @@ over-approval and is not a stale expectation either.
 | ----------- | ------- | ---- | --------------------------------------------------- |
 | approve     | abstain | 692  | engine too strict (see categories A1-A9)            |
 | reject      | abstain | 211  | cannot-tell (engine asks where the row hard-denies) |
-| not-approve | approve | 115  | 6 re-graded here; 109 remain (categories B1-B8)     |
-| reject      | approve | 28   | real-over-approval suspects and cannot-tell (C1-C4) |
-| approve     | reject  | 22   | engine too strict (A10)                             |
+| not-approve | approve | 89   | remaining after the fixes below (categories B1-B8)  |
+| reject      | approve | 24   | real-over-approval suspects and cannot-tell (C1-C4) |
+| approve     | reject  | 23   | engine too strict (A10)                             |
 
 ## Re-graded in this change (stale-expectation, 6 rows)
 
@@ -34,7 +34,7 @@ legacy verdict recorded one rule abstaining on a command outside its scope. Engi
 - `legacy_safe_ls`: `ls -la`, dangerous-commands rule abstaining.
 - `legacy_ls_tmp`: `ls /tmp`, same listing shape, secrets rule abstaining on a listing naming no secret path.
 
-## Remaining not-approve rows the engine approves (109 rows)
+## Remaining not-approve rows the engine approves (the B1-B8 snapshot, before the resolutions below)
 
 Engine reason for all: `all N command nodes permitted`. None re-graded: each needs the old chain's behaviour
 established per row.
@@ -71,7 +71,41 @@ x main`) names no path. A tracked credential-format file is vouched non-secret, 
 `bd comment ~/.ssh/id_rsa body` is not a secret read: the operand is an issue id and the rest is prose, and bd opens
 a file only for `--file` and `--body-file`, which already reject.
 
-## Expected reject, engine approves (28 rows)
+## B8 resolution: mixed-quoted path operands and `GIT_WORK_TREE`
+
+Both were real over-approvals, fixed in the engine.
+
+Cause 1, quoting: the lowering strips quotes only when the whole word is wrapped in one quote character, so a
+mixed-quoted word (`''/etc/passwd`, `'/etc'/passwd`, `--target-directory=''/etc/''`) reached the path model with its
+quote characters still in it. It no longer began with `/`, so it classified as a relative name inside the working
+directory: `touch ''/etc/x`, `cat ''/etc/shadow` and the `cp ./a.txt --target-directory=''/etc/''` rows were approved
+while the plain spelling asked. The same held for any quoted absolute path glued to its flag
+(`--target-directory='/etc/'`).
+
+Fix: the path operand is now resolved the way the shell resolves it (each balanced quote pair removed, its text kept,
+a value glued to its flag unwrapped first) before the zone and secret policies judge it. A word whose quoting cannot be
+resolved exactly (an unbalanced quote, a backslash) is a runtime expansion for the policy and abstains. `cat ''.env` is
+rejected like `cat .env`, and a quoted path inside the workspace still approves. Three `cp --target-directory` rows are
+now correct without a re-grade (their `not-approve` expectation stands).
+
+Cause 2, `GIT_WORK_TREE`: only `GIT_DIR` and `GIT_INDEX_FILE` were refused on a git leaf. `GIT_WORK_TREE=/other git add .`
+reads another directory into the index, and `GIT_WORK_TREE=/other git reset --hard` rewrites it (that row only abstained
+because `reset` has no schema). Fix: `GIT_WORK_TREE` joins the repo-locating variables refused for a git-invoking leaf
+(the reason text still names `GIT_DIR/GIT_INDEX_FILE`). Side effect: `GIT_WORK_TREE=/other git show HEAD`, which the old
+chain approved as read-only, now rejects like its `GIT_DIR` sibling (a new member of category A10, not re-graded).
+
+New regression rows are in `corpus.json` (cases starting `mixed_quote_path_`, `git_work_tree_` and `substitution_`).
+
+## C3 resolution: substitution rows re-graded (4 rows)
+
+Verdict class: `stale-expectation`. The old chain floored a substitution it could not clear; the engine judges each node
+of the substitution as its own command, so the verdict follows the body. Re-graded to approve, each with its reason in
+the row note: `ps -p $(pgrep -f 'x' | head -5)`, `echo "$(git ls-files -m)"`, `echo "$(git show HEAD)"` and
+`echo "$(grep foo <<'EOF' ... EOF)"` (all read-only, no write, network or secret effect). Controls that stay refused:
+`echo "$(cat .env)"` rejects, and `kill $(pgrep -f x | head -5)` abstains. The two `bd create` substitution rows (C4) and
+the cross-branch force pushes (C2) were not part of this review.
+
+## Expected reject, engine approves (28 rows at the snapshot, before the resolutions above)
 
 | Cat | Rows | Command shape                                                                                                                                     | Verdict class                                                                               |
 | --- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

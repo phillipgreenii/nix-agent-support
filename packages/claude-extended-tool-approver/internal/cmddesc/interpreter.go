@@ -330,6 +330,61 @@ func (st *interpState) resolve() {
 	}
 }
 
+// pathToken returns the path text and liveness for a path operand. The lowering
+// strips quotes only when the WHOLE word is wrapped in one quote character, so a
+// mixed-quoted word (an empty quote pair glued in front of a path, a quoted
+// prefix followed by plain text, or a quote pair inside a word) keeps its quote
+// characters and, written that way, no longer starts with `/`: read as a plain
+// relative name it would classify inside the working directory while the shell
+// resolves it elsewhere. Such a word is therefore resolved here the way the
+// shell does (each quote pair removed, its text kept), so the evaluator judges
+// the path the command will really touch. A value glued to its flag
+// (`--target-directory='/etc/'`) is unwrapped first. A word whose quoting cannot
+// be resolved exactly (an unbalanced quote, a backslash) is reported live, so
+// the evaluator abstains instead of judging the wrong text.
+func (st *interpState) pathToken(op pendingOp, live bool) (string, bool) {
+	tok := op.tok
+	if op.flag != "" && op.idx < len(st.leaf.Args) && st.leaf.Args[op.idx] != tok {
+		tok = cmdparse.UnwrapGluedQuotes(tok)
+	}
+	if live || !strings.ContainsAny(tok, "'\"\\") {
+		return tok, live
+	}
+	if resolved, ok := resolveQuotePairs(tok); ok {
+		return resolved, false
+	}
+	return tok, true
+}
+
+// resolveQuotePairs removes each balanced single- or double-quote pair from a
+// word and keeps the text between them, as the shell does for a word with no
+// expansion in it. ok is false for an unbalanced quote or any backslash, whose
+// meaning depends on the quoting context this text no longer records.
+func resolveQuotePairs(tok string) (string, bool) {
+	if strings.ContainsRune(tok, '\\') {
+		return "", false
+	}
+	var b strings.Builder
+	for i := 0; i < len(tok); i++ {
+		c := tok[i]
+		if c != '\'' && c != '"' {
+			b.WriteByte(c)
+			continue
+		}
+		end := strings.IndexByte(tok[i+1:], c)
+		if end < 0 {
+			return "", false
+		}
+		inner := tok[i+1 : i+1+end]
+		if c == '"' && strings.ContainsAny(inner, "$`") {
+			return "", false
+		}
+		b.WriteString(inner)
+		i += end + 1
+	}
+	return b.String(), true
+}
+
 // operand emits the effect for one operand under the given role.
 func (st *interpState) operand(op pendingOp, role OperandRole) {
 	source := fmt.Sprintf("arg %d", op.idx)
@@ -341,11 +396,12 @@ func (st *interpState) operand(op pendingOp, role OperandRole) {
 			return
 		}
 		st.pathOps++
+		ptok, plive := st.pathToken(op, live)
 		st.effects = append(st.effects, Effect{
 			Kind:           EffectPath,
-			Path:           op.tok,
+			Path:           ptok,
 			Access:         role.pathAccess(),
-			Dynamic:        live,
+			Dynamic:        plive,
 			Source:         source,
 			FromPositional: op.positional,
 			GCRoot:         role.GCRoot,

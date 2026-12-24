@@ -430,8 +430,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_JobPollPidSourceShape (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_JobPollPidSourceShape (legacy RuleChain-era table test). Re-graded to approve: the command is `ps -p` fed by `pgrep | head -5`, all read-only (ps only reads process data, pgrep and head only read), and the engine judges each node of the substitution separately (`all 3 command nodes permitted`). The old reject only recorded the job-poll rule refusing a pid source of more than one pid, which matters for kill-like consumers; `kill $(pgrep -f x | head -5)` still abstains."
   },
   {
     "case": "legacy_abstaining_body_still_reaches_the_fallback",
@@ -10419,8 +10419,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_FsmonitorReachingGitReadsApprove (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_FsmonitorReachingGitReadsApprove (legacy RuleChain-era table test). Re-graded to approve: `echo \"$(git ls-files -m)\"` lists modified tracked file names and echoes them, with no write, network or secret effect, and the engine judges the substitution body as its own node (`all 2 command nodes permitted`); a substitution body reading a credential file, `echo \"$(cat .env)\"`, is still rejected. The old reject was the legacy chain flooring every substitution it could not clear."
   },
   {
     "case": "legacy_git_ls_files_o_with_a_secret_pathspec_is_not_a_read",
@@ -10637,8 +10637,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test). Re-graded to approve: `echo \"$(git show HEAD)\"` reads a commit and echoes it, with no write, network or secret effect, and the engine judges the substitution body as its own node (`all 2 command nodes permitted`). The old reject was the legacy chain flooring every substitution it could not clear."
   },
   {
     "case": "legacy_git_status_env_is_not_covered_by_the_ls_files_carve_out",
@@ -52868,8 +52868,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test). Re-graded to approve: `grep foo` reads only its quoted heredoc on stdin, with no file, write, network or secret effect, and the engine judges the substitution body as its own node (`all 2 command nodes permitted`). The old reject was the legacy chain flooring a substitution whose reader was not on its allowlist."
   },
   {
     "case": "legacy_quoted_pipe_1_file",
