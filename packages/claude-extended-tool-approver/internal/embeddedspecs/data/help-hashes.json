@@ -158,6 +158,7 @@
   "set": null,
   "sftp": null,
   "sh": "87a7e94d7fab4c8a154799e7bb24d1b2092b85bd992d56b43dd8128ecc230959",
+  "shellcheck": "9e087ec8dea4c1bb176a932926d21fe32679efbb9a03af327ae5ee861d790e4e",
   "shift": null,
   "shutdown": null,
   "sleep": "7f015a87d1698a503523a2217d2ff358ca3264b7b9595588ea1dea696117e217",

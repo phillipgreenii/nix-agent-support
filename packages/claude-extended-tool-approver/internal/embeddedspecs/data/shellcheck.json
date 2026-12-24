@@ -1,0 +1,391 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "shellcheck",
+  "command": {
+    "name": "shellcheck",
+    "provenance": "ShellCheck 0.11.0, shellcheck --help and shellcheck(1)",
+    "citations": {
+      "provenance": {
+        "source": "shellcheck --version: \"ShellCheck - shell script analysis tool / version: 0.11.0\""
+      },
+      "stdin": {
+        "source": "man shellcheck(1), OPTIONS: \"FILES... One or more script files to check, or \\\"-\\\" for standard input.\"; shellcheck --help synopsis \"shellcheck [OPTIONS...] FILES...\""
+      },
+      "stdout": {
+        "source": "man shellcheck(1), FORMATS: results are printed to standard output in the chosen format (tty, gcc, checkstyle, diff, json, json1, quiet); \"diff\" only prints a patch (\"Can be piped to git apply or patch -p1\"), it never edits files"
+      },
+      "unknownFlag": {
+        "source": "shellcheck --help and man shellcheck(1) OPTIONS reviewed in full; the documented flags are all modeled, so any other flag is unreviewed and the fail-closed default (insufficient) applies"
+      }
+    },
+    "flags": {
+      "--check-sourced": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -a, --check-sourced \"Emit warnings in sourced files\""
+        }
+      },
+      "--color": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -C[WHEN], --color[=WHEN] \"Use color (auto, always, never)\""
+        }
+      },
+      "--enable": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -o check1,check2.., --enable=check1,check2.. \"List of optional checks to enable (or 'all')\""
+        }
+      },
+      "--exclude": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -e CODE1,CODE2.., --exclude=CODE1,CODE2.. \"Exclude types of warnings\""
+        }
+      },
+      "--extended-analysis": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: --extended-analysis=bool \"Perform dataflow analysis (default true)\""
+        }
+      },
+      "--external-sources": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -x, --external-sources \"Allow 'source' outside of FILES\" (read-only following of source statements)"
+        }
+      },
+      "--format": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -f FORMAT, --format=FORMAT \"Output format (checkstyle, diff, gcc, json, json1, quiet, tty)\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: --help \"Show this usage summary and exit\""
+        }
+      },
+      "--include": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -i CODE1,CODE2.., --include=CODE1,CODE2.. \"Consider only given types of warnings\""
+        }
+      },
+      "--list-optional": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: --list-optional \"List checks disabled by default\""
+        }
+      },
+      "--norc": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: --norc \"Don't look for .shellcheckrc files\""
+        }
+      },
+      "--rcfile": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: --rcfile=RCFILE \"Prefer the specified configuration file over searching for one\" (a file shellcheck reads)"
+        }
+      },
+      "--severity": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -S SEVERITY, --severity=SEVERITY \"Minimum severity of errors to consider (error, warning, info, style)\""
+        }
+      },
+      "--shell": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -s SHELLNAME, --shell=SHELLNAME \"Specify dialect (sh, bash, dash, ksh, busybox)\""
+        }
+      },
+      "--source-path": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -P SOURCEPATHS, --source-path=SOURCEPATHS \"Specify path when looking for sourced files\" (search directories only, no file is written)"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -V, --version \"Print version information\""
+        }
+      },
+      "--wiki-link-count": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -W NUM, --wiki-link-count=NUM \"The number of wiki links to show, when applicable\""
+        }
+      },
+      "-C": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -C[WHEN], --color[=WHEN] \"Use color (auto, always, never)\""
+        }
+      },
+      "-P": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -P SOURCEPATHS, --source-path=SOURCEPATHS \"Specify path when looking for sourced files\" (search directories only, no file is written)"
+        }
+      },
+      "-S": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -S SEVERITY, --severity=SEVERITY \"Minimum severity of errors to consider (error, warning, info, style)\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -V, --version \"Print version information\""
+        }
+      },
+      "-W": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -W NUM, --wiki-link-count=NUM \"The number of wiki links to show, when applicable\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -a, --check-sourced \"Emit warnings in sourced files\""
+        }
+      },
+      "-e": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -e CODE1,CODE2.., --exclude=CODE1,CODE2.. \"Exclude types of warnings\""
+        }
+      },
+      "-f": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -f FORMAT, --format=FORMAT \"Output format (checkstyle, diff, gcc, json, json1, quiet, tty)\""
+        }
+      },
+      "-i": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -i CODE1,CODE2.., --include=CODE1,CODE2.. \"Consider only given types of warnings\""
+        }
+      },
+      "-o": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -o check1,check2.., --enable=check1,check2.. \"List of optional checks to enable (or 'all')\""
+        }
+      },
+      "-s": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -s SHELLNAME, --shell=SHELLNAME \"Specify dialect (sh, bash, dash, ksh, busybox)\""
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "shellcheck --help: -x, --external-sources \"Allow 'source' outside of FILES\" (read-only following of source statements)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "stdinToken": "-",
+      "citation": {
+        "source": "shellcheck --help: \"Usage: shellcheck [OPTIONS...] FILES...\"; man shellcheck(1), FILES...: \"One or more script files to check, or \\\"-\\\" for standard input.\""
+      }
+    },
+    "stdin": "when-no-path-operands",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
