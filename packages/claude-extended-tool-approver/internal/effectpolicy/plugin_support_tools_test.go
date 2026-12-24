@@ -109,6 +109,14 @@ var supportToolForms = []supportToolForm{
 	{"bgrun x -- bash -c 'pg-router pause'", evalcontract.Abstain, "the same through bash -c"},
 	{"bgrun x -- bgkill other-job", evalcontract.Abstain, "the wrapped bgkill is judged"},
 
+	// ---- a binding survives commands that cannot write a variable, and reaches subshell bodies ----
+	{"WT=<ROOT>\ncd /tmp\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Approve, ""},
+	{"WT=<ROOT>; echo hi; bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Approve, ""},
+	{"WT=<ROOT>\n(bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\")", evalcontract.Approve, ""},
+	{"WT=<ROOT>\neval 'WT=/etc'\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "an intervening eval may rewrite the variable"},
+	{"(WT=<ROOT>); bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "a closed subshell's binding is gone"},
+	{"WT=<ROOT>\nfor d in a; do bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"; WT=/etc; done", evalcontract.Abstain, "a later iteration sees the loop body's own rewrite"},
+
 	// ---- the variable is resolved only where the text proves its value ----
 	{"WT=<ROOT> bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "a PREFIX assignment is applied after the outer shell expands $WT, so the script really reads an empty value"},
 	{"WT=<ROOT>\nbgrun x -- bash -c 'cd $WT && integrate-branch-support --prek-branch-diff'", evalcontract.Abstain, "single-quoted: the child shell reads its own environment, where WT is not exported"},
@@ -127,8 +135,8 @@ var supportToolForms = []supportToolForm{
 	{"WT=<ROOT> &\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "a backgrounded assignment runs in a subshell"},
 	{"WT=<ROOT> | cat\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "a pipeline stage assigns in a subshell"},
 	{"WT=<ROOT>\nWT[0]=/etc\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "an array-element write is a data leaf this seam does not model"},
-	{"WT=<ROOT>\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\" | cat", evalcontract.Abstain, "a consumer in a pipeline stage is outside the straight line"},
-	{"WT=<ROOT>\nfor d in a; do bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"; done", evalcontract.Abstain, "a consumer in a loop body is outside the straight line"},
+	{"WT=<ROOT>\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\" | cat", evalcontract.Approve, ""},
+	{"WT=<ROOT>\nfor d in a; do bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"; done", evalcontract.Approve, ""},
 	{"WT=<ROOT>\nf() { bgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"; }\nWT=/etc\nf", evalcontract.Abstain, "a function body reads the variable at call time"},
 	{"WT='<ROOT> x'\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "a value with whitespace is not spliced"},
 	{"export WT=<ROOT>\nbgrun x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Abstain, "only plain assignments precede the consumer"},

@@ -2455,6 +2455,31 @@ type ParsedCommand struct {
 	OnSpine    bool
 	AlwaysRuns bool
 
+	// SpineChain and RegionAlways generalize OnSpine/AlwaysRuns to the nested
+	// regions a straight-line reader can still follow (StraightLineVars): the
+	// top-level statement list (region 0), the body of a `( ... )` subshell, and
+	// the body of a `for NAME in WORDS` loop. SpineChain is the region ids from
+	// the outermost to the innermost region of which this leaf is a `&&`/`||`
+	// spine call (or a pipeline stage call), each region itself reached through
+	// the spine of its parent; nil when the leaf is not such a call (it sits in
+	// an `if`/`while`/`case`/`{ }`/function, is backgrounded or negated, or was
+	// hand-built). RegionAlways is the leftmost-operand fact of AlwaysRuns, but
+	// relative to the INNERMOST region: the leaf certainly runs, in order, within
+	// it. Region ids are per-lowering and only comparable within one leaf list.
+	SpineChain   []int
+	RegionAlways bool
+
+	// LoopRegions are the ids of every enclosing `for`/`select` loop body, and
+	// LoopVarNames the iteration variables those loops assign (plus REPLY for
+	// `select`), outermost first. Unlike LoopVars, LoopVarNames is stamped even
+	// when the word list is not literal, because a straight-line reader must
+	// know the name was rewritten, not what it was rewritten to. InFuncBody is
+	// true for a leaf lowered inside a function declaration, which makes every
+	// later call of an unknown name a possible variable write.
+	LoopRegions  []int
+	LoopVarNames []string
+	InFuncBody   bool
+
 	// Data classifies a command-less DATA leaf (pg2-dbrsg): which construct the
 	// lowering reduced to "Raw text that may hold a substitution, but no command".
 	// DataNone (the zero value) means this is NOT a data leaf — it is a command

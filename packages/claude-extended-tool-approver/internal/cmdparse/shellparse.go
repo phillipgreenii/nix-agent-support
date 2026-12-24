@@ -173,6 +173,7 @@ func ParseShell(command string) ShellParse {
 	}
 	lw := &lowering{src: command, pipeSeq: -1}
 	lw.markSpine(file.Stmts)
+	lw.markRegions(file.Stmts)
 	lw.lowerStmtsFresh(file.Stmts)
 	// Word-list and other DATA leaves are appended LAST, mirroring Parse: the
 	// heredoc leftover net there attaches an unclaimed extent to the LAST leaf, and
@@ -441,6 +442,84 @@ type lowering struct {
 	// never saw it). Only the export variant is recorded.
 	declSpine  map[*syntax.DeclClause]bool
 	declAlways map[*syntax.DeclClause]bool
+	// regionChain / regionAlways are markRegions' per-call stamps
+	// (ParsedCommand.SpineChain / RegionAlways); regionOf maps a `for` node to
+	// its region id; regionSeq mints ids (0 is the top-level region).
+	regionChain  map[*syntax.CallExpr][]int
+	regionAlways map[*syntax.CallExpr]bool
+	regionOf     map[*syntax.ForClause]int
+	regionSeq    int
+	// loopRegionStack / loopNameStack / funcDepth mirror the open for loops and
+	// function declarations for appendLeaf (ParsedCommand.LoopRegions,
+	// LoopVarNames, InFuncBody).
+	loopRegionStack []int
+	loopNameStack   []string
+	funcDepth       int
+}
+
+func (lw *lowering) newRegion() int {
+	lw.regionSeq++
+	return lw.regionSeq
+}
+
+// markRegions is markSpine generalized to nested regions (see
+// ParsedCommand.SpineChain): it follows the `&&`/`||` spine of each statement
+// list, descends into a plain `( ... )` subshell and into a `for NAME in ...`
+// loop body (each a new region), and records pipeline stage calls as spine
+// calls that do not always run. A backgrounded, coprocess or negated statement
+// contributes nothing, exactly as in markSpine.
+func (lw *lowering) markRegions(stmts []*syntax.Stmt) {
+	lw.regionChain = map[*syntax.CallExpr][]int{}
+	lw.regionAlways = map[*syntax.CallExpr]bool{}
+	if lw.regionOf == nil {
+		lw.regionOf = map[*syntax.ForClause]int{}
+	}
+	var walk func(st *syntax.Stmt, always bool, chain []int)
+	var walkList func(list []*syntax.Stmt, chain []int)
+	var pipe func(st *syntax.Stmt, chain []int)
+	pipe = func(st *syntax.Stmt, chain []int) {
+		switch cmd := st.Cmd.(type) {
+		case *syntax.CallExpr:
+			lw.regionChain[cmd] = chain
+		case *syntax.BinaryCmd:
+			if cmd.Op == syntax.Pipe || cmd.Op == syntax.PipeAll {
+				pipe(cmd.X, chain)
+				pipe(cmd.Y, chain)
+			}
+		}
+	}
+	walk = func(st *syntax.Stmt, always bool, chain []int) {
+		switch cmd := st.Cmd.(type) {
+		case *syntax.CallExpr:
+			lw.regionChain[cmd] = chain
+			lw.regionAlways[cmd] = always
+		case *syntax.BinaryCmd:
+			switch cmd.Op {
+			case syntax.AndStmt, syntax.OrStmt:
+				walk(cmd.X, always, chain)
+				walk(cmd.Y, false, chain)
+			case syntax.Pipe, syntax.PipeAll:
+				pipe(st, chain)
+			}
+		case *syntax.Subshell:
+			walkList(cmd.Stmts, append(append([]int(nil), chain...), lw.newRegion()))
+		case *syntax.ForClause:
+			if _, ok := cmd.Loop.(*syntax.WordIter); ok && !cmd.Select {
+				id := lw.newRegion()
+				lw.regionOf[cmd] = id
+				walkList(cmd.Do, append(append([]int(nil), chain...), id))
+			}
+		}
+	}
+	walkList = func(list []*syntax.Stmt, chain []int) {
+		for _, st := range list {
+			if st == nil || st.Background || st.Coprocess || st.Negated {
+				continue
+			}
+			walk(st, true, chain)
+		}
+	}
+	walkList(stmts, []int{0})
 }
 
 // markSpine records, for each top-level statement of stmts that is neither
@@ -519,6 +598,11 @@ func (lw *lowering) spanOf(from, to syntax.Pos) sourceSpan {
 func (lw *lowering) appendLeaf(leaf ParsedCommand, span sourceSpan) {
 	leaf.SubshellScope = append([]int(nil), lw.scopePath...)
 	leaf.InLoop = lw.loopDepth > 0
+	leaf.InFuncBody = lw.funcDepth > 0
+	if len(lw.loopRegionStack) > 0 {
+		leaf.LoopRegions = append([]int(nil), lw.loopRegionStack...)
+		leaf.LoopVarNames = append([]string(nil), lw.loopNameStack...)
+	}
 	if len(lw.guardStack) > 0 {
 		leaf.AndGuardChains = append([]int(nil), lw.guardStack...)
 	}
@@ -969,12 +1053,26 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 		// open only while this ONE loop's body is being lowered, not for
 		// leaves before or after it.
 		name, values, ok := lw.lowerLoop(cmd.Loop)
+		regionID, hasRegion := lw.regionOf[cmd]
+		if !hasRegion {
+			regionID = lw.newRegion()
+		}
+		nameMark := len(lw.loopNameStack)
+		if wi, isWI := cmd.Loop.(*syntax.WordIter); isWI && wi.Name != nil {
+			lw.loopNameStack = append(lw.loopNameStack, wi.Name.Value)
+		}
+		if cmd.Select {
+			lw.loopNameStack = append(lw.loopNameStack, "REPLY")
+		}
+		lw.loopRegionStack = append(lw.loopRegionStack, regionID)
 		if ok {
 			lw.loopVarStack = append(lw.loopVarStack, LoopVarBinding{Name: name, Values: values})
 		}
 		lw.loopDepth++
 		lw.lowerStmtList(cmd.Do, pid, idx)
 		lw.loopDepth--
+		lw.loopRegionStack = lw.loopRegionStack[:len(lw.loopRegionStack)-1]
+		lw.loopNameStack = lw.loopNameStack[:nameMark]
 		if ok {
 			lw.loopVarStack = lw.loopVarStack[:len(lw.loopVarStack)-1]
 		}
@@ -998,7 +1096,9 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 		// surrogate it is judged anyway: nothing here can know whether it is called.
 		// It is a fresh chain scope of its own (pg2-70g51), like any other nested body.
 		if cmd.Body != nil {
+			lw.funcDepth++
 			lw.lowerStmt(cmd.Body, lw.nextPipelineID(), 0, lw.startChain(cmd.Body))
+			lw.funcDepth--
 		}
 		lw.emitCompoundRedirs(st, pid, idx, chain)
 
@@ -1197,6 +1297,8 @@ func (lw *lowering) lowerCall(st *syntax.Stmt, cmd *syntax.CallExpr, pid, idx, c
 		AndChainID:    chain,
 		OnSpine:       lw.spine[cmd],
 		AlwaysRuns:    lw.always[cmd],
+		SpineChain:    lw.regionChain[cmd],
+		RegionAlways:  lw.regionAlways[cmd],
 	}
 	// LEADING ASSIGNMENTS land in CallExpr.Assigns; the `env FOO=1 cmd` form lands
 	// in Args and is consumed by unwrapExecPrefix below. The lowering MUST NOT
@@ -2469,6 +2571,8 @@ func lowerSubtree(src string, stmts []*syntax.Stmt) []ParsedCommand {
 		return nil
 	}
 	lw := &lowering{src: src, pipeSeq: -1}
+	lw.markSpine(stmts)
+	lw.markRegions(stmts)
 	lw.lowerStmtsFresh(stmts)
 	return append(lw.leaves, lw.dataLeaves...)
 }

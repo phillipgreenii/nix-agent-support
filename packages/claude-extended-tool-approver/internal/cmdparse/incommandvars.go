@@ -2,6 +2,7 @@ package cmdparse
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 )
@@ -133,6 +134,12 @@ func OverlayVars(base, local map[string]string) map[string]string {
 // leaf about to be judged: it is EXCLUSIVE, which is what keeps a leaf's own prefix
 // assignments out of its own expansions.
 func InCommandVars(leaves []ParsedCommand, before int) map[string]string {
+	return inCommandVarsSeeded(nil, leaves, before)
+}
+
+// inCommandVarsSeeded is InCommandVars starting from `seed`, the bindings an
+// enclosing shell had when this leaf list (a substitution body) was forked.
+func inCommandVarsSeeded(seed map[string]string, leaves []ParsedCommand, before int) map[string]string {
 	if before > len(leaves) {
 		before = len(leaves)
 	}
@@ -150,6 +157,12 @@ func InCommandVars(leaves []ParsedCommand, before int) map[string]string {
 		targetScope = leaves[before].SubshellScope
 	}
 	var vars map[string]string
+	if len(seed) > 0 {
+		vars = make(map[string]string, len(seed))
+		for k, v := range seed {
+			vars[k] = v
+		}
+	}
 	for i := 0; i < before; i++ {
 		if knownScope && !scopeVisible(leaves[i].SubshellScope, targetScope) {
 			// The writer's subshell has already CLOSED by the time leaf `before` runs
@@ -1125,57 +1138,202 @@ func safeSubstitutionSkeleton(ev EnvAssignment) (string, bool) {
 }
 
 // StraightLineVars returns the shell variables that leaf `at` of `leaves` can rely
-// on, mapped to LITERAL values — the strict sibling of InCommandVars (bead
-// pg2-niyyq), for a caller that REWRITES text with the value rather than judging a
-// path against it, where "probably this value" is not good enough: nil is returned
-// unless the whole expression BEFORE the leaf is plain, unconditional assignments.
+// on, mapped to LITERAL values: the strict sibling of InCommandVars, for a caller
+// that REWRITES text with the value rather than judging a path against it, where
+// "probably this value" is not good enough. nil is returned unless bash would
+// certainly have bound every returned name to exactly that literal by the time the
+// leaf's own words are expanded.
 //
-// InCommandVars is deliberately tolerant: it reads a literal assignment wherever it
-// sits, whether or not the control flow guarantees it ran, and it does not model
-// `unset`, `read`, a loop variable, or an array-element write. A path-judging rule
-// can live with that. A rewrite cannot — approving the text `cd /a && x` on the
-// strength of `WT=/a` when bash would really run `cd && x` (WT unset, or reassigned
-// by a construct this seam cannot see) approves a command that was never judged.
+// InCommandVars is deliberately tolerant (it reads a literal assignment wherever it
+// sits). A rewrite cannot be: approving `cd /a && x` on the strength of `WT=/a`
+// when bash would really run `cd && x` approves a command that was never judged.
+// Every one of these MUST hold, else nil:
 //
-// So every one of these MUST hold, else nil:
+//   - the leaf is a spine call (SpineChain): a `&&`/`||`-list call or pipeline
+//     stage of the top-level statements, of a `( ... )` subshell body, or of a
+//     `for NAME in WORDS` body, each region itself reached along a spine;
+//   - nothing in the expression is a function declaration, and the only DATA leaf
+//     is an inert `for` word list (a `case` subject, `[[ ]]`, `(( ))` or an
+//     array-element write can write a variable by a path this seam does not model);
+//   - every earlier leaf in the leaf's own shell (not a closed subshell or a
+//     pipeline stage, whose writes bash never applies here) cannot write a shell
+//     variable: it is a command that is not a variable-writing builtin
+//     (variableNeutral: the deny-list is every bash builtin except cd, echo, true,
+//     false, :, pwd, test, [ and printf without -v), or a bare assignment
+//     statement that is an always-running spine call of the leaf's own region or
+//     an enclosing one, so it certainly ran before the leaf and is not conditional;
+//   - when the leaf sits in a `for` body, a variable-writing leaf after it in the
+//     same body cannot reach it through a second iteration: names such leaves
+//     assign are dropped, and the loop's own iteration variables always are.
 //
-//   - the leaf is OnSpine (a top-level `&&`/`||`-list call, in the main shell's own
-//     scope: no subshell, pipeline stage, compound body, function or substitution);
-//   - no leaf of the expression is a DATA leaf (a `for` word list, `((` `))`, `[[`
-//     `]]`, an array-element assignment, a `case` subject): each can write a
-//     variable by a path this seam does not model, and data leaves are appended to
-//     the END of the leaf list, so an earlier-position scan would miss them;
-//   - every leaf BEFORE it is AlwaysRuns and a bare assignment statement (no
-//     executable, argument, redirection, heredoc or substitution), so no earlier
-//     command can have written, unset or reread a variable, and no assignment is
-//     conditional.
-//
-// The map then holds only the literal assignments (literalAssignedValue); a later
-// non-literal write to a name drops it, exactly as in InCommandVars. A PREFIX
-// assignment (`WT=/x bgrun ...`) is a leaf with an executable, so it never binds —
-// and bash expands the command's own words BEFORE applying it, so that is correct.
+// An unconditional `if true; then R=/abs; fi` assignment, one made in a closed
+// subshell or only in a loop body and read after it, and a value rewritten by a
+// non-literal assignment therefore stay unbound. A binding survives `cd`, but a
+// RELATIVE value does not (it would resolve against the directory the cd left).
+// A PREFIX assignment (`WT=/x bgrun ...`) is a leaf with an executable, so it never
+// binds, and bash expands the command's own words BEFORE applying it.
 func StraightLineVars(leaves []ParsedCommand, at int) map[string]string {
-	if at < 0 || at >= len(leaves) || !leaves[at].OnSpine {
+	return StraightLineVarsSeeded(nil, leaves, at)
+}
+
+// StraightLineVarsSeeded is StraightLineVars for a leaf list that runs in a forked
+// copy of an enclosing shell (a `$(...)` or process-substitution body): seed holds
+// the enclosing shell's StraightLineVars at the substitution's own leaf, which the
+// body inherits; its own assignments then apply on top.
+func StraightLineVarsSeeded(seed map[string]string, leaves []ParsedCommand, at int) map[string]string {
+	if at < 0 || at >= len(leaves) || len(leaves[at].SpineChain) == 0 {
 		return nil
 	}
+	c := leaves[at]
 	for _, l := range leaves {
-		if l.Data != DataNone {
+		if l.InFuncBody {
+			return nil
+		}
+		if l.Data != DataNone && (l.Data != DataWordList || assignsInExpansion(l.Raw)) {
 			return nil
 		}
 	}
+	sawCD := false
 	for i := 0; i < at; i++ {
 		l := leaves[i]
-		if !l.AlwaysRuns || l.Executable != "" || len(l.Args) > 0 || len(l.Redirections) > 0 ||
-			l.HasHeredoc || len(l.Heredocs) > 0 || len(l.ProcessSubstitutions) > 0 ||
-			len(l.Substitutions) > 0 || len(l.EnvVars) == 0 {
+		if l.Data != DataNone || !scopeVisible(l.SubshellScope, c.SubshellScope) || inMultiStagePipeline(leaves, i) {
+			continue
+		}
+		if !variableNeutral(l) {
 			return nil
 		}
+		if l.Executable == "" && len(l.EnvVars) > 0 && (!spinePrefix(l.SpineChain, c.SpineChain) || !l.RegionAlways) {
+			return nil // a conditional or compound-body assignment
+		}
+		if l.Executable == "cd" {
+			sawCD = true
+		}
 	}
-	vars := InCommandVars(leaves, at)
+	written := map[string]bool{}
+	if len(c.LoopRegions) > 0 {
+		for j := at + 1; j < len(leaves); j++ {
+			l := leaves[j]
+			if l.Data != DataNone || !sharesLoop(l.LoopRegions, c.LoopRegions) ||
+				!scopeVisible(l.SubshellScope, c.SubshellScope) || inMultiStagePipeline(leaves, j) {
+				continue
+			}
+			if !variableNeutral(l) {
+				return nil
+			}
+			if l.Executable == "" {
+				for _, ev := range l.EnvVars {
+					written[ev.Name] = true
+				}
+			}
+			if l.Executable == "cd" {
+				sawCD = true
+			}
+		}
+	}
+	vars := inCommandVarsSeeded(seed, leaves, at)
+	for name := range written {
+		delete(vars, name)
+	}
+	for _, l := range leaves {
+		for _, name := range l.LoopVarNames {
+			delete(vars, name)
+		}
+	}
+	if sawCD {
+		for name, v := range vars {
+			if !strings.HasPrefix(v, "/") {
+				delete(vars, name)
+			}
+		}
+	}
 	if len(vars) == 0 {
 		return nil
 	}
 	return vars
+}
+
+func spinePrefix(a, b []int) bool {
+	if len(a) > len(b) {
+		return false
+	}
+	for i, id := range a {
+		if b[i] != id {
+			return false
+		}
+	}
+	return true
+}
+
+func sharesLoop(a, b []int) bool {
+	for _, x := range a {
+		for _, y := range b {
+			if x == y {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// bashBuiltins is every bash builtin (compgen -b) that cannot be proven
+// harmless to a straight-line reader, which is all of them except the ones in
+// harmlessBuiltins. Anything NOT in this set and not a keyword is an external
+// program (or a function, which InFuncBody rules out), and a child process cannot
+// change the shell's variables.
+var bashBuiltins = map[string]bool{}
+
+var harmlessBuiltins = map[string]bool{":": true, "[": true, "cd": true, "echo": true, "false": true, "pwd": true, "test": true, "true": true, "printf": true}
+
+func init() {
+	for _, b := range strings.Fields(". : [ alias bg bind break builtin caller cd command compgen complete compopt continue declare dirs disown echo enable eval exec exit export false fc fg getopts hash help history jobs kill let local logout mapfile popd printf pushd pwd read readarray readonly return set shift shopt source suspend test times trap true type typeset ulimit umask unalias unset wait") {
+		bashBuiltins[b] = true
+	}
+}
+
+var assignInExpansion = regexp.MustCompile(`\$\{[!#]?[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?:?=`)
+
+// assignsInExpansion reports whether text can assign a variable through an
+// expansion: `${x:=v}`, `${x=v}` or arithmetic (`$((x=1))`, `$[x=1]`).
+func assignsInExpansion(text string) bool {
+	return strings.Contains(text, "$((") || strings.Contains(text, "$[") || assignInExpansion.MatchString(text)
+}
+
+// variableNeutral reports whether a leaf certainly cannot change a variable of
+// the shell that runs it, other than by a plain assignment statement (which
+// InCommandVars reads): see StraightLineVars.
+func variableNeutral(l ParsedCommand) bool {
+	if assignsInExpansion(l.Raw) {
+		return false
+	}
+	for _, r := range l.Redirections {
+		if strings.Contains(r.Operator, "{") { // {fd}> assigns the named variable
+			return false
+		}
+	}
+	if l.Executable == "" {
+		return len(l.Args) == 0
+	}
+	e := l.Executable
+	if harmlessBuiltins[e] {
+		if e == "printf" {
+			for _, a := range l.Args {
+				if strings.HasPrefix(a, "-v") {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	for i := 0; i < len(e); i++ {
+		ch := e[i]
+		switch {
+		case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z', ch >= '0' && ch <= '9':
+		case ch == '_', ch == '.', ch == '/', ch == '+', ch == '@', ch == '%', ch == ':', ch == ',', ch == '=', ch == '-':
+		default:
+			return false // a dynamic or quoted executable word
+		}
+	}
+	return !bashBuiltins[e]
 }
 
 // StraightLineSafeValue reports whether a variable value may be spliced into a word

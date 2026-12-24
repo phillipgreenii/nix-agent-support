@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
@@ -62,6 +63,12 @@ type builder struct {
 	// outside cmddesc that distinguishes the two child shapes, and it keys on
 	// the dialect data, never on a command name.
 	execDialect map[string]string
+	// subParent maps a substitution's scope ID to the Command node ID of the
+	// leaf the substitution belongs to. A substitution body is a forked copy of
+	// that leaf's shell, so it inherits the straight-line variables the parent
+	// leaf had (cmdparse.StraightLineVarsSeeded); a `bash -c` child scope is
+	// absent from it and inherits nothing, its variables not being exported.
+	subParent map[string]string
 	// baseCWD is the request's working directory. A leaf whose effective
 	// CWD (after a preceding cd in its list, slice 3o) differs from it has
 	// its relative path effects re-based to absolute paths, so the policies'
@@ -325,6 +332,10 @@ func substitutionKey(s cmdparse.Substitution) string {
 func (b *builder) substitution(s cmdparse.Substitution, parentID, parentScope string) {
 	label := substitutionLabel(s)
 	child := b.newScope(parentScope, label)
+	if b.subParent == nil {
+		b.subParent = map[string]string{}
+	}
+	b.subParent[child] = parentID
 	start := len(b.g.Nodes)
 	b.leaves(s.Leaves, child)
 	for i := start; i < len(b.g.Nodes); i++ {
@@ -394,6 +405,18 @@ func (b *builder) interpretRange(start, end int, reg cmddesc.Registry, ctx cmdde
 			scopeLeaves[n.Scope] = append(scopeLeaves[n.Scope], *n.Leaf)
 		}
 	}
+	var varsFor func(i int) map[string]string
+	varsFor = func(i int) map[string]string {
+		var seed map[string]string
+		if pid, ok := b.subParent[b.g.Nodes[i].Scope]; ok {
+			if pi, err := strconv.Atoi(strings.TrimPrefix(pid, "n")); err == nil {
+				if _, in := leafIndex[pi]; in && pi != i {
+					seed = varsFor(pi)
+				}
+			}
+		}
+		return cmdparse.StraightLineVarsSeeded(seed, scopeLeaves[b.g.Nodes[i].Scope], leafIndex[i])
+	}
 	for i := start; i < end; i++ {
 		n := b.g.Nodes[i]
 		if n.Kind != NodeCommand {
@@ -403,7 +426,7 @@ func (b *builder) interpretRange(start, end int, reg cmddesc.Registry, ctx cmdde
 		state := lookupCWD(states, n.Scope, n.Leaf.SubshellScope, ctx.CWD)
 		nodeCtx := ctx
 		nodeCtx.CWD = state.cwd
-		nodeCtx.Vars = cmdparse.StraightLineVars(scopeLeaves[n.Scope], leafIndex[i])
+		nodeCtx.Vars = varsFor(i)
 		nodeCtx.EnvVars = cmdparse.InCommandEnvVars(scopeLeaves[n.Scope], leafIndex[i])
 		state.exec = tracker.at(i)
 		chdir := b.interpret(i, reg, nodeCtx, chain, state)
