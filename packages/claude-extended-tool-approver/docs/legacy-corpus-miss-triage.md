@@ -328,3 +328,17 @@ is `just check` after the end-of-options marker, and `just -nq check` / `just -q
 all of which just accepts; the legacy allowlist refused them only because it matched whole tokens. Bare `just`,
 `just -f check`, `just --justfile lint-rules` and `just -f /repo/justfile` still approve (no recipe is dispatched) and remain
 visible misses.
+
+## gh run rerun: keep abstaining (decision recorded, pending operator review)
+
+The legacy rule approved `gh run rerun <numeric-id>` only after a live gh/git lookup proved the run belongs to the current
+branch. The offline engine cannot make that lookup, so the 6 `corpus_legacy` rows stay graded not-approve (abstain).
+Options considered: (A) keep abstaining, (B) approve any numeric run id on the current repo, (C) add an engine-side
+resolver fact for the current branch's runs.
+
+Applied: option A. This applies the decision bead's recommendation pending operator review; it is NOT an operator ruling.
+A is the status-quo, fail-closed choice: it loosens no approval and costs only the convenience of confirming each rerun.
+B would widen policy (re-executing CI on a run from another branch) and C needs new resolver machinery; revisit B only
+after an operator ruling that reruns are acceptable on any branch. Guards: the `gh run rerun` rows in
+`internal/effectpolicy/gh_forms_test.go`. The 15 REST draft-PR POST rows remain governed by the separate open gh
+write-forms decision.
