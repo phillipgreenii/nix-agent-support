@@ -36128,8 +36128,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/configenv_test.go:TestGit_ConfigEnvInjection_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/configenv_test.go:TestGit_ConfigEnvInjection_DoesNotOverreach (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row6",
@@ -40736,8 +40736,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRedirectedContext (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRedirectedContext (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigRedirectedContext_row1",
@@ -41474,8 +41474,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row1",
@@ -41492,8 +41492,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row2",
@@ -41510,8 +41510,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row3",
@@ -41528,8 +41528,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row4",
@@ -41546,8 +41546,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_GitDirReadOnly_Approve (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row0",
@@ -45128,8 +45128,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/programenv_test.go:TestGit_ProgramEnvVar_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/programenv_test.go:TestGit_ProgramEnvVar_DoesNotOverreach (legacy RuleChain-era table test). Re-graded to reject: a GIT_DIR or GIT_WORK_TREE assignment redirects which repository git reads, so the engine refuses every git leaf under it, read-only verbs included (a redirect can aim git show or git log at another repository's contents, and the target here, /other, is in no declared zone). Applies the decision bead's recommended option A pending operator review; this is not an operator ruling."
   },
   {
     "case": "legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row0",

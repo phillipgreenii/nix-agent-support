@@ -342,3 +342,24 @@ B would widen policy (re-executing CI on a run from another branch) and C needs 
 after an operator ruling that reruns are acceptable on any branch. Guards: the `gh run rerun` rows in
 `internal/effectpolicy/gh_forms_test.go`. The 15 REST draft-PR POST rows remain governed by the separate open gh
 write-forms decision.
+
+## Read-only git verbs under a repo-redirecting variable (8 rows)
+
+Decision: keep rejecting every git leaf that carries `GIT_DIR`, `GIT_WORK_TREE`,
+`GIT_INDEX_FILE`, `GIT_COMMON_DIR` or `GIT_OBJECT_DIRECTORY`, read-only verbs
+included. This applies the decision's recommended option (A) pending operator
+review; it is not an operator ruling.
+
+Reason: the redirect can aim `git show` or `git log` at any repository, including
+one holding secrets, and the legacy rows all target `/other`, which no declared zone
+covers, so a zone-aware variant (approve read-only verbs only for a known readable
+target) would reject them too. It would add engine logic for little gain over A.
+
+- 8 rows re-graded from approve to reject, reason in each row's note:
+  `GIT_DIR=/other git log`, `git diff`, `git status`, `git config --get user.email`,
+  `GIT_WORK_TREE=/other git show HEAD`, `GIT_DIR=/other GIT_WORK_TREE=/other git blame file.go`
+  (and the two further `git log` copies). Mutating verbs under the same variables stay
+  rejected by both engines.
+- Engine fix: `GIT_COMMON_DIR` and `GIT_OBJECT_DIRECTORY` were missing from the
+  git-locating class in `effectpolicy` and are now refused on a git-invoking leaf like
+  the others. Guard: `TestEnvAssignmentPolicy_GitLocating`.

@@ -552,6 +552,10 @@ var envVarClasses = map[string]envVarClass{
 	// (the old rule chain refused both). The reason text keeps its GIT_DIR
 	// wording so the generated goldens stay stable.
 	"GIT_WORK_TREE": envVarGitLocating,
+	// GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY relocate the shared ref store
+	// and the object database, so they locate the repository the same way.
+	"GIT_COMMON_DIR":       envVarGitLocating,
+	"GIT_OBJECT_DIRECTORY": envVarGitLocating,
 
 	"VAULT_ADDR":       envVarVaultRedirect,
 	"VAULT_AGENT_ADDR": envVarVaultRedirect,
