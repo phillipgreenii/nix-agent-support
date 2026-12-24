@@ -6480,8 +6480,7 @@
                   };
                   # command -> owning home/programs feature ("-" = not owned by a
                   # programs.<f> feature: pn comes from repo-base's phillipgreenii.pn,
-                  # pg-go-mutate from phillipgreenii.pg-go-mutate, bash-language-server
-                  # from no module in this repo).
+                  # and pg-go-mutate from phillipgreenii.pg-go-mutate).
                   binaryOwners = pkgs.writeText "binary-owners" ''
                     bd beads
                     pb pb
@@ -6501,7 +6500,7 @@
                     pg-go-mutate -
                     pg-gwm pg-gwm
                     pg-desk pg-desk
-                    bash-language-server -
+                    bash-language-server bash-language-server
                     wtdone wtdone hard
                     wtaudit wtaudit hard
                     wtnew wtnew hard
@@ -20994,6 +20993,20 @@
                 pkgs.runCommand "test-worktree-tools-switch" { } ''
                   ${lib.optionalString (r.failures != [ ]) ''
                     echo "worktree tools switch eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
+              # bash-lsp switch: bash-language-server defaults from claude-code and the bash-lsp
+              # plugin requires it (eval cases in tests/bash-lsp-switch.nix).
+              test-bash-lsp-switch =
+                let
+                  r = import ./tests/bash-lsp-switch.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-bash-lsp-switch" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "bash-lsp switch eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
                     exit 1
                   ''}
                   touch $out

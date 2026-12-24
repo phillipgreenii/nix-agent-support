@@ -3,6 +3,7 @@
   "description": "Bash/Shell language server for code intelligence",
   "version": "1.0.0",
   "defaultEnabled": true,
+  "requires": ["bash-language-server"],
   "lspServers": {
     "bash": {
       "command": "bash-language-server",

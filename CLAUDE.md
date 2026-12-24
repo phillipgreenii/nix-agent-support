@@ -783,9 +783,14 @@ Verified against Claude Code 2.1.186:
   `mkDefault`); either also turns off the pb plugin and pgd's beads component, and
   `claude-code.marketplaces.overrides` cannot turn those back on; turn off one plugin only with
   `claude-code.marketplaces.overrides."<plugin>" = false`. On a new machine beads stays off unless
-  it is enabled. `test-bundle-beads-switch` covers the switch, the chain and the veto. `bash-lsp` and `pg-go-mutate` declare no
-  `requires` because no `programs.<f>` feature owns `bash-language-server` or `pg-go-mutate`
-  (owner `-` in the check's `binaryOwners`).
+  it is enabled. `test-bundle-beads-switch` covers the switch, the chain and the veto. `pg-go-mutate` declares no
+  `requires` because no `programs.<f>` feature owns it (owner `-` in the check's `binaryOwners`).
+- **bash-lsp requires `bash-language-server`.** `phillipgreenii.programs.bash-language-server.enable`
+  (`home/programs/bash-language-server`, default `claude-code.enable`) installs the package, and the
+  `bash-lsp` plugin `requires` it, so the plugin is never on while its binary is missing. Veto with
+  `phillipgreenii.programs.bash-language-server.enable = false`, which also turns the plugin off. The
+  nix-personal neovim `shell` language flag installs the same package into neovim's own wrapper only (not
+  onto PATH); the two sources are independent. `test-bash-lsp-switch` covers the switch.
 - **Worktree tools: one toggle, plugins require the exact tool.** `phillipgreenii.programs.worktree-tools.enable`
   (`home/programs/worktree-tools`, default `claude-code.enable`) turns on `wtnew`, `wtdone` and `wtaudit`
   at `lib.mkDefault true`; the `worktree-tools` capability leaf sets only that toggle. Opt out with

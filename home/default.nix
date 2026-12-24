@@ -13,6 +13,7 @@
     ./programs/ollama
     ./programs/opencode
     ./programs/tuicr
+    ./programs/bash-language-server
     ./programs/neovim-claude
     ./programs/cmux-claude
     ./programs/claude-tool-tracker
