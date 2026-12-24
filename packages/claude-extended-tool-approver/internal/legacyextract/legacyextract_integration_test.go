@@ -205,7 +205,8 @@ func TestLegacyPnwfRowsGradeAgainstMarkerDirectory(t *testing.T) {
 // are graded inside a real repository: every row of the gitdir rule's tests,
 // every row of the two engine integration tests that guard .git metadata, and
 // the primarycommit and primarypush rows whose old stub resolver was
-// canonMain(); no other row.
+// canonMain(), and the just-verb buildtools rows, whose fixture carries the
+// project justfile as a git file; no other row.
 func TestLegacyRowsRunInsideARepositoryOnlyWhereTheOldTestDid(t *testing.T) {
 	res, err := Run(repoRoot)
 	if err != nil {
@@ -229,6 +230,9 @@ func TestLegacyRowsRunInsideARepositoryOnlyWhereTheOldTestDid(t *testing.T) {
 				want = true
 				gitMetaRows++
 			}
+		}
+		if isJustVerbTestRow(r) {
+			want = true
 		}
 		if r.CWDPathState.GitRepo != want {
 			t.Errorf("case %q: git_repo = %v, want %v", r.Case, r.CWDPathState.GitRepo, want)
