@@ -30,6 +30,13 @@ func gitMetaReadonly(name, help string, flags map[string]FlagSpec) CommandSchema
 	}
 }
 
+// withGitPathspecs makes a schema's positionals revisions-or-pathspecs (see
+// KindGitPathspec) so a secret-named operand reaches the path policy.
+func withGitPathspecs(s CommandSchema) CommandSchema {
+	s.Positionals = PositionalSpec{Rest: GitPathspec}
+	return s
+}
+
 // gitContentReadonly builds a schema whose output can carry file or blob
 // content (the implicit read is the working tree, as for show and diff).
 func gitContentReadonly(name, help string, flags map[string]FlagSpec) CommandSchema {
@@ -52,16 +59,16 @@ func diffPlumbingFlags() map[string]FlagSpec {
 	}
 }
 
-var gitBlameSchema = gitContentReadonly("blame", "git blame -h", map[string]FlagSpec{
+var gitBlameSchema = withGitPathspecs(gitContentReadonly("blame", "git blame -h", map[string]FlagSpec{
 	"-b": inert, "-f": inert, "--show-name": inert, "-n": inert, "--show-number": inert,
 	"-p": inert, "--porcelain": inert, "--line-porcelain": inert,
 	"-t": inert, "-l": inert, "-s": inert, "-e": inert, "--show-email": inert, "-w": inert,
 	"-L": literal1, "--root": inert, "--incremental": inert,
-})
+}))
 
-var gitCatFileSchema = gitContentReadonly("cat-file", "git cat-file -h", map[string]FlagSpec{
+var gitCatFileSchema = withGitPathspecs(gitContentReadonly("cat-file", "git cat-file -h", map[string]FlagSpec{
 	"-e": inert, "-p": inert, "-t": inert, "-s": inert,
-})
+}))
 
 var gitCheckAttrSchema = gitContentReadonly("check-attr", "git check-attr -h", map[string]FlagSpec{
 	"-a": inert, "--all": inert, "--cached": inert,
@@ -89,22 +96,22 @@ var gitDescribeSchema = gitMetaReadonly("describe", "git describe -h", map[strin
 	"--always": inert, "--dirty": literalOpt, "--broken": literalOpt,
 })
 
-var gitDiffFilesSchema = gitContentReadonly("diff-files", "git diff-files -h", diffPlumbingFlags())
+var gitDiffFilesSchema = withGitPathspecs(gitContentReadonly("diff-files", "git diff-files -h", diffPlumbingFlags()))
 
-var gitDiffIndexSchema = gitContentReadonly("diff-index", "git diff-index -h", func() map[string]FlagSpec {
+var gitDiffIndexSchema = withGitPathspecs(gitContentReadonly("diff-index", "git diff-index -h", func() map[string]FlagSpec {
 	f := diffPlumbingFlags()
 	f["--cached"] = inert
 	return f
-}())
+}()))
 
-var gitDiffTreeSchema = gitContentReadonly("diff-tree", "git diff-tree -h", func() map[string]FlagSpec {
+var gitDiffTreeSchema = withGitPathspecs(gitContentReadonly("diff-tree", "git diff-tree -h", func() map[string]FlagSpec {
 	f := diffPlumbingFlags()
 	f["-r"] = inert
 	f["-t"] = inert
 	f["--no-commit-id"] = inert
 	f["--root"] = inert
 	return f
-}())
+}()))
 
 var gitForEachRefSchema = gitMetaReadonly("for-each-ref", "git for-each-ref -h", map[string]FlagSpec{
 	"--count": literal1, "--format": literal1, "--sort": literal1,
@@ -158,7 +165,7 @@ var gitVerifyTagSchema = gitMetaReadonly("verify-tag", "git verify-tag -h", map[
 
 // git whatchanged is a deprecated alias for `git log --raw --no-merges`
 // (git help whatchanged); it takes log's revision/pathspec positionals.
-var gitWhatchangedSchema = gitMetaReadonly("whatchanged", "git help whatchanged (usage block of git whatchanged -h)", map[string]FlagSpec{})
+var gitWhatchangedSchema = withGitPathspecs(gitMetaReadonly("whatchanged", "git help whatchanged (usage block of git whatchanged -h)", map[string]FlagSpec{}))
 
 func gitReadonlySubcommands() map[string]CommandSchema {
 	return map[string]CommandSchema{

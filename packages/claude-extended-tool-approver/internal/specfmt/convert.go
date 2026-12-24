@@ -10,11 +10,11 @@ import (
 // CALLING that method over every known constant so the two directions can
 // never drift apart (there is exactly one place, cmddesc/schema.go, that
 // spells "path-read" etc.). KindLiteral..KindGitRefspec are contiguous
-// iota values in cmddesc (verified 2026-10-11 against schema.go; KindPathStat is the last; packets tc-o14i5.3.5 and tc-o14i5.3.10 appended the config/exec-source and push roles), so the
+// iota values in cmddesc (verified 2026-10-11 against schema.go; KindGitPathspec is the last; packets tc-o14i5.3.5 and tc-o14i5.3.10 appended the config/exec-source and push roles), so the
 // range loop below visits every one of them.
 var roleKindByName = func() map[string]cmddesc.RoleKind {
 	m := make(map[string]cmddesc.RoleKind)
-	for k := cmddesc.KindLiteral; k <= cmddesc.KindPathStat; k++ {
+	for k := cmddesc.KindLiteral; k <= cmddesc.KindGitPathspec; k++ {
 		m[k.String()] = k
 	}
 	return m

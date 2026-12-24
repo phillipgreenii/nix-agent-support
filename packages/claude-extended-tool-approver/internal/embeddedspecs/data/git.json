@@ -674,7 +674,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -1012,7 +1012,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -2734,7 +2734,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "flags": ["--no-index"],
@@ -2963,7 +2963,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -3203,7 +3203,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -3479,7 +3479,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -4664,8 +4664,15 @@
           }
         },
         "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "leadingSkippedByFlags": ["-e"],
+          "leadingOptional": true,
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -5028,7 +5035,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -5245,7 +5252,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -8363,7 +8370,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {
@@ -9588,7 +9595,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "literal"
+            "kind": "git-pathspec"
           },
           "restOverride": {
             "role": {

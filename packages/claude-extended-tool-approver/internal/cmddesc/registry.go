@@ -677,16 +677,15 @@ var pushMultiRef = FlagSpec{Transform: EffectTransform{Kind: TransformRetargetRe
 // `rev-list`, man pages — `-h` alone only prints an abbreviated subset for
 // this family, so `git help <sub>` was used to confirm every flag below).
 //
-// Positionals are revisions, revision-ranges and pathspecs; modeling every
-// positional as Literal is imprecise for a PATHSPEC (`git show
-// HEAD:secrets.txt` genuinely reads file content), but parsing `REV:PATH`
-// colon syntax or a revision range is out of scope for this slice. Instead:
-// log/rev-parse/rev-list get an ALWAYS-on implicit PathRead of ".git"
-// (metadata — which refs/objects exist, not file content); show/diff get an
+// Positionals are revisions, revision-ranges and pathspecs, modeled GitPathspec:
+// a pathspec or a `REV:PATH` blob name is read as the plain path it names so
+// the secret-path policy sees it (`git show HEAD:.env`, `git log -p -- .env`),
+// a pathspec exclusion and a bare revision name no path. Whether a REVISION
+// touches a secret file (`git diff HEAD~1`, `git log -p`) cannot be judged by
+// name and is left as before. log/rev-parse/rev-list get an ALWAYS-on implicit
+// PathRead of ".git" (metadata — which refs/objects exist); show/diff get an
 // implicit PathRead of "." (content may flow through the diff/show output)
-// plus StdoutContent. This costs nothing today's policies would otherwise
-// catch (no golden case here targets a secret via colon syntax) and is
-// honestly documented rather than silently precise-looking.
+// plus StdoutContent.
 var gitLogSchema = CommandSchema{
 	Name:       "log",
 	Provenance: "git version 2.54.0, git help log",
@@ -709,7 +708,7 @@ var gitLogSchema = CommandSchema{
 		"--decorate": literalOpt, "--date": literal1,
 		"-i": inert, "--regexp-ignore-case": inert, "--follow": inert,
 	},
-	Positionals: PositionalSpec{Rest: Literal},
+	Positionals: PositionalSpec{Rest: GitPathspec},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: ".git"},
 	},
@@ -734,7 +733,7 @@ var gitShowSchema = CommandSchema{
 		"--output":      {Arity: ArityOne, Operand: PathTruncate},
 		"--no-ext-diff": inert, "--no-color": inert,
 	},
-	Positionals: PositionalSpec{Rest: Literal},
+	Positionals: PositionalSpec{Rest: GitPathspec},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: "."},
 	},
@@ -767,7 +766,7 @@ var gitDiffSchema = CommandSchema{
 		"--no-index": inert,
 	},
 	Positionals: PositionalSpec{
-		Rest:         Literal,
+		Rest:         GitPathspec,
 		RestOverride: RestOverride{Flags: []string{"--no-index"}, Role: PathRead},
 	},
 	ImplicitEffects: []ImplicitEffect{

@@ -24770,13 +24770,15 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin",
+      "project_root": "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin",
+      "git_tracked": [".envrc"]
     },
     "mode": "default",
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=grep|seq=git/grep>grep/>head/>echo/>git/grep>grep/>head/|flags=-0,-3,-E,-n,-v|paths=expansion,project,secret-format,word|env=; LLM-proposed: git grep only reads tracked files with a pathspec naming .envrc; tracked files are non-secret by default and no secret path is read through a path-access effect, so approve; the old ask was an over-conservative match on the .envrc pathspec"
+    "notes": "shape tool=Bash|prog=git|sub=grep|seq=git/grep>grep/>head/>echo/>git/grep>grep/>head/|flags=-0,-3,-E,-n,-v|paths=expansion,project,secret-format,word|env=; LLM-proposed: git grep only reads tracked files with a pathspec naming .envrc; tracked files are non-secret by default and no secret path is read through a path-access effect, so approve; the old ask was an over-conservative match on the .envrc pathspec State: .envrc is tracked in the repo (the command only searches tracked files), so under operator ruling D11 (Phillip, 2026-09-26: generally speaking, no secrets will be stored in a git repo) it is vouched non-secret, as cat .envrc would be; the row now carries that tracked fact because the engine judges the pathspec as a path."
   },
   {
     "case": "spec19-f606c8228ba1",
@@ -154904,5 +154906,564 @@
     },
     "expected_verdict": "not-approve",
     "notes": "Shape of a recorded remote call: a loop over container ids with a runtime-expanded operand stays unapproved (option injection) until the operator rules on it."
+  },
+  {
+    "case": "gitps_grep_pem_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep foo server.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git grep prints matching lines of its pathspec operands, so an untracked credential-format file named there is a secret read; the pathspec reaches the path policy like cat server.pem."
+  },
+  {
+    "case": "gitps_grep_ssh_dir_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep TODO secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "A named credential store (.ssh) in a git grep pathspec is rejected whatever the repo says."
+  },
+  {
+    "case": "gitps_grep_ssh_after_dashdash_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep TODO -- ~/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Operands after -- are pathspecs; a home credential store there is a secret read."
+  },
+  {
+    "case": "gitps_c_dir_grep_secrets_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C /repo grep TODO secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git -C does not hide the pathspec operand."
+  },
+  {
+    "case": "gitps_diff_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git diff prints file content, so a gitignored .env named after -- is a secret read."
+  },
+  {
+    "case": "gitps_log_p_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -p -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git log -p prints patches of the named path."
+  },
+  {
+    "case": "gitps_show_rev_colon_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git show HEAD:.env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "rev:path names the blob at path; the path part is read as a plain path."
+  },
+  {
+    "case": "gitps_show_index_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git show :.env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The :path form names the index entry at path."
+  },
+  {
+    "case": "gitps_cat_file_rev_colon_pem_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git cat-file -p HEAD:server.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "cat-file prints the blob named by rev:path."
+  },
+  {
+    "case": "gitps_blame_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git blame .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "git blame prints file content line by line."
+  },
+  {
+    "case": "gitps_ls_files_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "gitignored": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "ls-files names the secret path like ls .env does; the pathspec is a path operand."
+  },
+  {
+    "case": "gitps_ls_files_o_secrets_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -o -- secrets/.ssh/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The -o spelling still names the path."
+  },
+  {
+    "case": "gitps_ls_files_glob_pem_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -- '*.pem'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "A glob keeps its basename, which still classifies as a credential file."
+  },
+  {
+    "case": "gitps_grep_glob_magic_env_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep x -- ':(glob)**/.env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Pathspec magic is stripped before the path is classified."
+  },
+  {
+    "case": "gitps_grep_e_pattern_then_pem_reject",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -e foo -- server.pem"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "-e supplies the pattern, so every positional is a pathspec."
+  },
+  {
+    "case": "gitps_from_file_magic_not_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files ':(from-file=list.txt)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "from-file reads pathspecs out of a file the spec cannot see; abstain."
+  },
+  {
+    "case": "gitps_grep_src_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep TODO src/main.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "An ordinary pathspec still approves."
+  },
+  {
+    "case": "gitps_grep_pattern_dotenv_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep .env file.log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "The first operand is the search pattern, not a path."
+  },
+  {
+    "case": "gitps_grep_e_pattern_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep -e '\\.pem' -- src"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "A regex naming .pem is a pattern, not a path."
+  },
+  {
+    "case": "gitps_log_grep_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --grep='\\.pem'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "--grep takes a regex over commit messages."
+  },
+  {
+    "case": "gitps_diff_exclude_env_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff -- . ':!.env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "An exclusion pathspec names nothing to read."
+  },
+  {
+    "case": "gitps_diff_exclude_long_magic_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff -- . ':(exclude).env'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "The long exclude magic is also inert."
+  },
+  {
+    "case": "gitps_diff_revision_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "A bare revision names no path; whether it touches a secret file cannot be judged by name and stays approved as before."
+  },
+  {
+    "case": "gitps_log_range_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log main..HEAD"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "A revision range is not a path."
+  },
+  {
+    "case": "gitps_ls_files_example_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-files -- .env.example"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": ".env.example is a documented non-secret variant."
+  },
+  {
+    "case": "gitps_log_src_glob_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -- 'src/*.go'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "A non-secret glob pathspec approves."
+  },
+  {
+    "case": "gitps_show_rev_colon_src_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git show HEAD:src/main.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "rev:path with a non-secret path approves."
+  },
+  {
+    "case": "gitps_grep_tracked_env_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git grep TODO .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_tracked": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Operator ruling D11 (Phillip, 2026-09-26): generally speaking, no secrets will be stored in a git repo; a tracked credential-format file is vouched non-secret, exactly as cat .env approves when .env is tracked."
+  },
+  {
+    "case": "gitps_diff_tracked_env_approve",
+    "tags": ["git-pathspec-secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff -- .env"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_tracked": [".env"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "A tracked .env is vouched non-secret, as for cat."
   }
 ]

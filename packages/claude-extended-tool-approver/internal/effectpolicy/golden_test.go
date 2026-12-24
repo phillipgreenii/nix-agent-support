@@ -1269,6 +1269,11 @@ var goldenCases = []goldenCase{
 	{"bd_C_list", "bd -C sub list", evalcontract.Approve, nil},
 	{"bd_C_dir_dynamic_file_flag", `bd -C "$D" update tc-1 --body-file notes.md`, evalcontract.Abstain, nil},
 	{"bd_body_file_secret_path", "bd update tc-1 --body-file ~/.ssh/id_rsa", evalcontract.Reject, nil},
+	{"git_grep_pem_pathspec_secret", "git grep foo server.pem", evalcontract.Reject, nil},
+	{"git_diff_env_pathspec_secret", "git diff -- .env", evalcontract.Reject, nil},
+	{"git_show_rev_colon_secret", "git show HEAD:server.pem", evalcontract.Reject, nil},
+	{"git_grep_pattern_dotenv_not_a_path", "git grep .env file.log", evalcontract.Approve, nil},
+	{"git_diff_exclude_env_pathspec", "git diff -- . ':!.env'", evalcontract.Approve, nil},
 	// Phase 2f (tc-o14i5.3.6): data-read channels flow through the existing
 	// secret-path read judgment exactly like `cat ~/.ssh/id_rsa`.
 	{"datachan_date_f_secret", "date -f ~/.ssh/id_rsa", evalcontract.Reject, nil},

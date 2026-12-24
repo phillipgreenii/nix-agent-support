@@ -50,6 +50,27 @@ established per row.
 | B7  | 4    | `gofmt -w` / `-l -w` (in-place write of a project file)                                                                                                                                                                                                                                                                               | cannot-tell (write inside the workspace)                                                                                                                                                                                                                                                |
 | B8  | 29   | other: `cp ./a.txt --target-directory='/etc'...` quoting rows (real-over-approval suspects: write target is `/etc`), bare env assignments, `echo hello`, `echo sudo`, `cat <<'EOF'` heredocs, `ccpool list`, `pg-connector ...`, `bgrun x -- ls -la`, `GIT_WORK_TREE=/other git add .`, `xargs -I echo echo hi`, `bash -lc 'echo hi'` | mixed; `echo hello`, `echo sudo`, `ccpool list`, `bgrun x -- ls -la` look stale but are not proven here                                                                                                                                                                                 |
 
+## B2 resolution: git history verbs and secret pathspecs
+
+Cause: the git specs modeled every positional of `grep`, `diff`, `log`, `show`, `blame`, `cat-file`, `ls-files`
+and the diff plumbing verbs as an inert literal, so a pathspec or `rev:path` operand naming `.env`, `*.pem` or
+`secrets/.ssh/id_rsa` never became a path read and the secret policy never saw it (`cat .env` rejected, `git grep
+foo .env` approved).
+
+Fix: a new `git-pathspec` operand role. A pathspec or a `rev:path` blob name is read as the plain path it names,
+pathspec magic (`:(glob)`, `:/`, `:0:`) is stripped, an exclusion (`:!x`, `:^x`, `:(exclude)x`) names nothing to
+read, `:(from-file=F)` abstains, and a runtime-expanded operand stays inert (the integrate-branch plugin instructs `git log -- `; `f=.env; git log -p -- ""` is therefore not judged). The `git grep`
+pattern (first operand, or the `-e` value) stays a literal.
+
+Result for the 16 B2 rows: 10 now reject (the secret operand is judged like `cat`), 6 are re-graded to approve
+(five `git grep` rows whose `.env` or `\.pem|\.key` text is the search pattern, and `git log --grep=...`), each
+with the reason in its row note.
+
+Not judged by name, unchanged: a revision that touches a secret file (`git diff HEAD~1`, `git log -p`, `git grep
+x main`) names no path. A tracked credential-format file is vouched non-secret, as for `cat` (operator ruling D11).
+`bd comment ~/.ssh/id_rsa body` is not a secret read: the operand is an issue id and the rest is prose, and bd opens
+a file only for `--file` and `--body-file`, which already reject.
+
 ## Expected reject, engine approves (28 rows)
 
 | Cat | Rows | Command shape                                                                                                                                     | Verdict class                                                                               |

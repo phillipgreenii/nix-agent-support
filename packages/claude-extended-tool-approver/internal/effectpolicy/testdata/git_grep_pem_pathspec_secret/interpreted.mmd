@@ -1,0 +1,6 @@
+flowchart LR
+    n0["command: git grep foo server.pem<br/>- path:read server.pem [arg 1]<br/>- path:read . [implicit]<br/>- stdio:stdout content<br/>mark=forbidden: path:read server.pem [arg 1]: path-access (well-known credential store)"]
+    n1[/"file: server.pem"/]
+    n2[/"file: ."/]
+    n0 -->|"reads: read"| n1
+    n0 -->|"reads: read"| n2

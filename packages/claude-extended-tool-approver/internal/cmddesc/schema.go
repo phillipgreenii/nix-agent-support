@@ -174,6 +174,16 @@ const (
 	// stat, du, readlink, realpath); see AccessStat. Appended last so no
 	// existing role value shifts.
 	KindPathStat
+	// KindGitPathspec is an operand of a read-only git history verb that may be
+	// a revision, a `rev:path` blob name or a pathspec (git itself decides by
+	// looking at the object store and the working tree, which a spec cannot).
+	// It is inert unless it names a path: a pathspec exclusion (`:!x`, `:^x`,
+	// `:(exclude)x`) is inert, any other pathspec or `rev:path` blob name is
+	// read as the plain path it names, so the secret-path policy sees it. A
+	// bare revision (`main`, `HEAD~2`) reads as a relative path that does not
+	// classify as a secret and costs nothing. Appended last so no existing role
+	// value shifts.
+	KindGitPathspec
 )
 
 // String returns the deterministic role name used in labels and reasons.
@@ -235,6 +245,8 @@ func (k RoleKind) String() string {
 		return "exec-remote"
 	case KindGitRefspec:
 		return "git-refspec"
+	case KindGitPathspec:
+		return "git-pathspec"
 	default:
 		return "role-invalid"
 	}
@@ -295,6 +307,10 @@ var (
 
 // GitRefspec returns the role of a `git push` refspec operand that refines
 // the EffectRemote whose Operation is op (see KindGitRefspec).
+// GitPathspec is the role of a git history verb operand that is a revision, a
+// `rev:path` blob name or a pathspec (see KindGitPathspec).
+var GitPathspec = OperandRole{Kind: KindGitPathspec}
+
 func GitRefspec(op string) OperandRole { return OperandRole{Kind: KindGitRefspec, Operation: op} }
 
 // OptionPair returns the role for a key/value operand resolved through the

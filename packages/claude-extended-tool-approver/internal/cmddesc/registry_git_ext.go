@@ -137,7 +137,7 @@ var gitLsFilesSchema = CommandSchema{
 		"-z": inert, "--exclude-standard": inert,
 		"--error-unmatch": inert, "--full-name": inert,
 	},
-	Positionals: PositionalSpec{Rest: Literal},
+	Positionals: PositionalSpec{Rest: GitPathspec},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: "."},
 	},
@@ -178,7 +178,15 @@ var gitGrepSchema = CommandSchema{
 		"-A":         literal1, "-B": literal1, "-C": literal1,
 		"-m": literal1, "--max-count": literal1,
 	},
-	Positionals: PositionalSpec{Rest: Literal},
+	Positionals: PositionalSpec{
+		// The first positional is the search pattern unless -e named one; the rest
+		// are trees and pathspecs (git grep [<options>] [-e] <pattern> [<rev>...]
+		// [[--] <path>...]).
+		Leading:               []OperandRole{Literal},
+		LeadingSkippedByFlags: []string{"-e"},
+		LeadingOptional:       true,
+		Rest:                  GitPathspec,
+	},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: "."},
 	},

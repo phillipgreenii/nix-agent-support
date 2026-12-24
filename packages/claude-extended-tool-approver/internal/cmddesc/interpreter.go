@@ -368,6 +368,8 @@ func (st *interpState) operand(op pendingOp, role OperandRole) {
 		st.allowedLiteral(role, op.tok, live, source)
 	case role.Kind == KindGitRefspec:
 		st.gitRefspec(role, op.tok, live, source)
+	case role.Kind == KindGitPathspec:
+		st.gitPathspec(op, live, source)
 	case isSourceRole(role.Kind):
 		st.sourceOperand(op, role, live, source)
 	case role.Kind == KindLiteral, role.Kind == KindMessage:
@@ -1231,4 +1233,109 @@ func isNumericCountFlag(tok string) bool {
 		}
 	}
 	return true
+}
+
+// gitPathspec emits the effect of one KindGitPathspec operand: a read of the
+// path the operand names, or nothing when it names none. git decides whether
+// a word is a revision or a pathspec by looking at the repository, which a
+// spec cannot, so the rules are lexical and fail toward the plain-path
+// reading:
+//
+//   - after `--` the operand is a pathspec, never a revision;
+//   - a pathspec's leading magic is stripped (`:(glob)x`, `:(top,icase)x`,
+//     `:/x`, `:0:x`, `:x`); an exclusion (`:!x`, `:^x`, `:(exclude)x`) names
+//     nothing to read and is inert; `:(from-file=F)` reads pathspecs out of a
+//     file and is insufficient; an unterminated `:(` is read as a plain path;
+//   - before `--` (or with none) a `rev:path` word names the blob at path, so
+//     the text after the first `:` is the path; a word without `:` is read as
+//     a plain relative path, which a bare revision (`main`, `HEAD~2`) never
+//     classifies as a secret;
+//   - a runtime expansion stays inert apart from the option injection check:
+//     `git log $(git merge-base a b)..b` is an ordinary revision and the
+//     integrate-branch plugin instructs `git log -- $X`. A secret reached only
+//     through an expansion (`f=.env; git log -p -- "$f"`) is therefore not
+//     judged here.
+//
+// A glob (`*.pem`, `**/.env`) is left in the path text: the secret
+// classifier is lexical, so the basename or component still names the secret.
+// The revision form (`git diff HEAD~1`, `git log -p`) names no path and is not
+// judged by file name here.
+func (st *interpState) gitPathspec(op pendingOp, live bool, source string) {
+	tok := op.tok
+	if live {
+		if st.liveOptionRisk(op, live) {
+			st.fail("%s is a runtime expansion in a positional slot and could expand to an option (option injection); abstaining", source)
+		}
+		return
+	}
+	p := tok
+	switch {
+	case strings.HasPrefix(tok, ":"):
+		rest, exclude, fromFile, ok := gitPathspecMagic(tok)
+		switch {
+		case ok && fromFile:
+			st.fail("pathspec %q at %s reads pathspecs from a file; abstaining", tok, source)
+			return
+		case ok && exclude:
+			return
+		case ok:
+			p = rest
+		}
+	case !op.afterOpts && !live:
+		if i := strings.Index(tok, ":"); i > 0 {
+			p = tok[i+1:]
+		}
+	}
+	if p == "" {
+		return
+	}
+	st.pathOps++
+	st.effects = append(st.effects, Effect{
+		Kind:           EffectPath,
+		Path:           p,
+		Access:         AccessRead,
+		Dynamic:        live,
+		Source:         source,
+		FromPositional: op.positional,
+	})
+}
+
+// gitPathspecMagic splits a pathspec that starts with `:` into its path and
+// whether the magic excludes it or reads pathspecs from a file. ok is false
+// for an unterminated `:(` group, which the caller reads as a plain path.
+// Source: gitglossary(7) "pathspec": `:(magic,...)path`, the short forms `:/`,
+// `:!` and `:^`, and the `:` that ends the short form.
+func gitPathspecMagic(tok string) (rest string, exclude, fromFile, ok bool) {
+	body := tok[1:]
+	if strings.HasPrefix(body, "(") {
+		end := strings.Index(body, ")")
+		if end < 0 {
+			return "", false, false, false
+		}
+		for _, w := range strings.Split(body[1:end], ",") {
+			switch {
+			case w == "exclude":
+				exclude = true
+			case strings.HasPrefix(w, "from-file="):
+				fromFile = true
+			}
+		}
+		return body[end+1:], exclude, fromFile, true
+	}
+	i := 0
+	for i < len(body) && strings.IndexByte("!^/", body[i]) >= 0 {
+		if body[i] != '/' {
+			exclude = true
+		}
+		i++
+	}
+	body = body[i:]
+	// `:0:path` and `:2:path` name an index stage; the bare `:path` index form
+	// and the short-magic terminator `::` leave the path after the colon.
+	if len(body) >= 2 && body[0] >= '0' && body[0] <= '3' && body[1] == ':' {
+		body = body[2:]
+	} else if strings.HasPrefix(body, ":") {
+		body = body[1:]
+	}
+	return body, exclude, false, true
 }
