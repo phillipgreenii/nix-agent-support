@@ -191,3 +191,43 @@ func TestPathStateFixtureMaterializesGitFiles(t *testing.T) {
 		t.Error("a git_files path escaping the repo must be rejected")
 	}
 }
+
+// TestLinkedWorktreesMaterializeAndExpand pins the linked_worktrees fact: each
+// declared path becomes a directory whose .git is a file, the cwd below one maps
+// below it, and the command text is rewritten onto it (look-alikes untouched).
+func TestLinkedWorktreesMaterializeAndExpand(t *testing.T) {
+	wt := "/home/u/ws/repo/.worktrees/x"
+	tree, err := PathStateFixture{CWD: "/home/u/ws", LinkedWorktrees: []string{wt}}.MaterializeTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Cleanup()
+	if tree.CWD != "/home/u/ws" {
+		t.Errorf("cwd outside every worktree changed: %q", tree.CWD)
+	}
+	got := tree.Expand("cd " + wt + " && git commit; ls " + wt + "/sub " + wt + "y")
+	dir := tree.Mapped[0][1]
+	if want := "cd " + dir + " && git commit; ls " + dir + "/sub " + wt + "y"; got != want {
+		t.Errorf("Expand = %q, want %q", got, want)
+	}
+	if info, err := os.Lstat(filepath.Join(dir, ".git")); err != nil || info.IsDir() {
+		t.Errorf(".git must be a file: %v %v", info, err)
+	}
+	inner, err := PathStateFixture{CWD: wt + "/a/b", LinkedWorktrees: []string{wt}}.MaterializeTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inner.Cleanup()
+	if want := filepath.Join(inner.Mapped[0][1], "a/b"); inner.CWD != want {
+		t.Errorf("cwd = %q, want %q", inner.CWD, want)
+	}
+	for _, fx := range []PathStateFixture{
+		{CWD: "/r", LinkedWorktrees: []string{"rel/x"}},
+		{CWD: "/r", LinkedWorktrees: []string{wt}, GitRepo: true},
+	} {
+		if tr, err := fx.MaterializeTree(); err == nil {
+			tr.Cleanup()
+			t.Errorf("%+v: want an error", fx)
+		}
+	}
+}

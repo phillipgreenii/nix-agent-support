@@ -86373,7 +86373,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.1"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -86442,7 +86445,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-mxc0v"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -86604,7 +86610,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -86764,7 +86773,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/pgwf-design-doc-erratum"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/pgwf-design-doc-erratum",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/pgwf-design-doc-erratum"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -86833,7 +86845,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-repo-base/.worktrees/tc-i4tdu"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -86856,7 +86871,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.4"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -89935,7 +89953,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/repo-relative-bin"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90007,7 +90028,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-dmw9x"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90794,7 +90818,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-czab2"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90840,7 +90867,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-zpn9c"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90886,7 +90916,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-7sku7"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90933,7 +90966,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-i5ydu"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -90956,7 +90992,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.14"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91094,7 +91133,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-28t21"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91117,7 +91159,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.3"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91231,7 +91276,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-a4uyg"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91346,7 +91394,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.7"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91368,7 +91419,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-4ol9t"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -91682,7 +91736,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-9wo6z"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -94653,7 +94710,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-rvdq9"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -94699,7 +94759,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-1lmua"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -94928,7 +94991,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-mldn3.7"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -94974,7 +95040,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-sozcw"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -94997,7 +95066,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/infrastructure/containers/forgejo/repo-mirror"
+      "cwd": "/home/tcadmin/workspace/homelab/infrastructure/containers/forgejo/repo-mirror",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-a44l5"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95020,7 +95092,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.8"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95270,7 +95345,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-5ndv0"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95293,7 +95371,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-7kqc8"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95316,7 +95397,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.2"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95339,7 +95423,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-ir4en"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95361,7 +95448,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-lx4nn"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95383,7 +95473,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": ["/home/tcadmin/workspace/bb/.worktrees/tc-hyij5.14"]
     },
     "mode": "default",
     "settings": {},
@@ -95428,7 +95519,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-tuk8n"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -95496,7 +95590,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-s4698"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -97100,7 +97197,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -97596,7 +97696,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-1d72z"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -97619,7 +97722,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.11"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -97664,7 +97770,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.13"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -97756,7 +97865,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv/packages/pg-wi-flow"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv/packages/pg-wi-flow",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -98076,7 +98188,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-repo-base/.worktrees/tc-3rz5o"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -98099,7 +98214,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-1lmua"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -98420,7 +98538,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/users-memos-miniflux-groups/infrastructure/users/phillipgreenii"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/users-memos-miniflux-groups/infrastructure/users/phillipgreenii",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/users-memos-miniflux-groups"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -98950,7 +99071,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-uahty"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/tc-uahty",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-uahty"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -99090,7 +99214,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/remove-synology-ups-monitoring"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/remove-synology-ups-monitoring",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/remove-synology-ups-monitoring"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -99114,7 +99241,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-qepyv"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -99138,7 +99268,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-fyfbl"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-fyfbl",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-fyfbl"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -99162,7 +99295,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-gfh-harness-path"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-gfh-harness-path",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-gfh-harness-path"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100527,7 +100663,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-owjik"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100549,7 +100688,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.2"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100571,7 +100713,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-6jlbv"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100594,7 +100739,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100617,7 +100765,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-8alf0.5"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100661,7 +100812,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-t6h3s"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100705,7 +100859,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-2k1b7"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100727,7 +100884,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": ["/home/tcadmin/workspace/homelab/.worktrees/tc-m2rw"]
     },
     "mode": "default",
     "settings": {},
@@ -100749,7 +100907,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-lx4nn"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100839,7 +101000,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-2k1o8"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100861,7 +101025,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-pu5qj"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100930,7 +101097,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-ys2l8.4"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -100997,7 +101167,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-9ddu3.1.20"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101042,7 +101215,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-o9z0d"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101111,7 +101287,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab"
+      "cwd": "/home/tcadmin/workspace/homelab",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-ftcte"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101158,7 +101337,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-1lmua"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101206,7 +101388,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/fix-pgwf-next-id-scope"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101229,7 +101414,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-w08kk"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -101253,7 +101441,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-6fw03"
+      "cwd": "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-6fw03",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-6fw03"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -102131,7 +102322,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/envrc-homelab-bin"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/envrc-homelab-bin",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/envrc-homelab-bin"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -112591,7 +112785,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-czab2"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -112818,7 +113015,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-h4334"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -112863,7 +113063,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/tc-xj7s7"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -121914,7 +122117,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace"
+      "cwd": "/home/tcadmin/workspace",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/nix-agent-support/.worktrees/tc-tce2q"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -128558,7 +128764,10 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/remove-roundcube-dovecot"
+      "cwd": "/home/tcadmin/workspace/homelab/.worktrees/remove-roundcube-dovecot",
+      "linked_worktrees": [
+        "/home/tcadmin/workspace/homelab/.worktrees/remove-roundcube-dovecot"
+      ]
     },
     "mode": "default",
     "settings": {},
@@ -155807,5 +156016,44 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "The substitution body reads a credential file, which is judged and rejected."
+  },
+  {
+    "case": "git_commit_canonical_primary_abstains",
+    "tags": ["d3", "git-commit"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m \"feat: change\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Negative control for the linked_worktrees rows (spec14-*): the same commit with the cwd a canonical clone on its primary branch (git_repo materialises HEAD on main) abstains (ruling D3), while the identical command from a linked worktree approves."
+  },
+  {
+    "case": "git_commit_linked_worktree_approves",
+    "tags": ["d3", "git-commit"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m \"feat: change\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo/.worktrees/feature",
+      "linked_worktrees": ["/repo/.worktrees/feature"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Positive counterpart of git_commit_canonical_primary_abstains: a commit from a linked worktree (its .git is a file) is not the canonical clone's primary, so ruling D3 does not apply."
   }
 ]

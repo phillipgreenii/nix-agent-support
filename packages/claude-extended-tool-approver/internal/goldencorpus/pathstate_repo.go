@@ -228,3 +228,53 @@ func sortedKeys(m map[string]string) []string {
 	sort.Strings(keys)
 	return keys
 }
+
+// materializeLinkedWorktrees builds the throwaway tree for a row naming
+// LinkedWorktrees: one directory per declared path whose .git is a gitdir file
+// (a linked worktree), and the CWD mapped onto the declared path that holds it.
+// ProjectRoot follows the CWD mapping when it is itself under a declared path.
+func (fx PathStateFixture) materializeLinkedWorktrees(none MarkerTree) (MarkerTree, error) {
+	if fx.needsRepo() || len(fx.WorkspaceMarkers) > 0 {
+		return none, fmt.Errorf("linked_worktrees cannot be combined with git or workspace-marker facts")
+	}
+	for _, w := range fx.LinkedWorktrees {
+		if !filepath.IsAbs(w) || filepath.Clean(w) != w || w == "/" {
+			return none, fmt.Errorf("linked worktree %q must be a clean absolute path", w)
+		}
+	}
+	base, err := os.MkdirTemp("/tmp", "ceta-corpus-wt-")
+	if err != nil {
+		return none, fmt.Errorf("creating the linked worktrees: %w", err)
+	}
+	t := MarkerTree{CWD: fx.CWD, ProjectRoot: fx.ProjectRoot, Home: fx.Home, Cleanup: func() { _ = os.RemoveAll(base) }}
+	for i, w := range fx.LinkedWorktrees {
+		dir := filepath.Join(base, fmt.Sprintf("wt%d", i))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+		gitdir := "gitdir: " + filepath.Join(base, "main.git", "worktrees", fmt.Sprintf("wt%d", i)) + "\n"
+		if err := os.WriteFile(filepath.Join(dir, ".git"), []byte(gitdir), 0o644); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+		t.Mapped = append(t.Mapped, [2]string{w, dir})
+	}
+	under := func(p string) string {
+		for _, m := range t.Mapped {
+			if rel, err := filepath.Rel(m[0], p); err == nil && rel != ".." && !strings.HasPrefix(rel, "../") {
+				return filepath.Join(m[1], rel)
+			}
+		}
+		return p
+	}
+	t.CWD = under(fx.CWD)
+	if t.CWD != fx.CWD {
+		if err := os.MkdirAll(t.CWD, 0o755); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+	}
+	t.ProjectRoot = under(fx.ProjectRoot)
+	return t, nil
+}

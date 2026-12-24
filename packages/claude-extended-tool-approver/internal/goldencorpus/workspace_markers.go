@@ -51,7 +51,10 @@ type MarkerTree struct {
 	// throwaway repo that carries them. A row without git_files keeps the
 	// narrow .git-only mapping.
 	WholeRoot bool
-	Cleanup   func()
+	// Mapped lists declared-path to throwaway-directory pairs (linked worktrees);
+	// Expand rewrites every whole-path occurrence of a declared path.
+	Mapped  [][2]string
+	Cleanup func()
 }
 
 // Expand replaces the directory tokens in s (a no-op for a row without
@@ -63,6 +66,9 @@ func (t MarkerTree) Expand(s string) string {
 		} else {
 			s = expandSyntheticRoot(s, t.SyntheticRoot+"/.git", t.RepoRoot+"/.git")
 		}
+	}
+	for _, m := range t.Mapped {
+		s = expandSyntheticRoot(s, m[0], m[1])
 	}
 	if t.Set == "" {
 		return s
@@ -83,6 +89,9 @@ func (t MarkerTree) Expand(s string) string {
 // A consumer that replays the row's command MUST pass it through Expand.
 func (fx PathStateFixture) MaterializeTree() (MarkerTree, error) {
 	none := MarkerTree{CWD: fx.CWD, ProjectRoot: fx.ProjectRoot, Home: fx.Home, Cleanup: func() {}}
+	if len(fx.LinkedWorktrees) > 0 {
+		return fx.materializeLinkedWorktrees(none)
+	}
 	if len(fx.WorkspaceMarkers) == 0 {
 		if fx.needsRepo() {
 			return fx.materializeRepo(none)

@@ -188,6 +188,16 @@ type PathStateFixture struct {
 	// (bead pg2-xj975); the tokens {{WORKSPACE_SET}} and {{WORKSPACE_BARE}} in a
 	// row's command expand to the two directories. Ignored without markers.
 	WorkspaceCWD string `json:"workspace_cwd,omitempty"`
+	// LinkedWorktrees names absolute paths (as written in CWD or in the row's
+	// command text) that PathStateFixture.MaterializeTree creates as linked git
+	// worktrees: a throwaway directory whose .git is a gitdir FILE, not a
+	// directory. The CWD and every literal occurrence of such a path in the
+	// command text are rewritten onto it (a path below it maps below it), so a row
+	// recorded from a linked worktree (a commit there is not a commit on the
+	// canonical clone's primary branch, ruling D3) grades the same on every host.
+	// It cannot be combined with the git-repo or workspace-marker facts. The
+	// canonical-clone counterpart is a row with git_repo true.
+	LinkedWorktrees []string `json:"linked_worktrees,omitempty"`
 }
 
 // SettingsFixture is the "settings fixture" field: the operator's Claude
