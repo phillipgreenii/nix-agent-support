@@ -28486,8 +28486,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ghstack/ghstack_test.go:TestGhStack_Unstack_Remote_Ask (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ghstack/ghstack_test.go:TestGhStack_Unstack_Remote_Ask (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-04): a command a skill instructs is auto-approved; `gh stack unstack` without --local (the same operation as --local=false, which gh parses as a false boolean) is the instructed form and RemoteMutation permits the stack-unstack operation. The engine now parses --local=false as a boolean value, so it is exactly the plain remote unstack."
   },
   {
     "case": "legacy_internal_rules_git_askpass_test_TestGit_AskPass_ReadsAndNeighboursAreUntouched_row0",

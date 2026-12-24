@@ -3,6 +3,7 @@ package cmddesc
 import (
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
@@ -88,7 +89,11 @@ var interpreters = map[string]Interpreter{
 	"xargs": xargsInterpreter{},
 	"curl":  curlInterpreter{},
 	"yq":    yqInterpreter{},
-	"find":  findInterpreter{},
+	// gh api: read-vs-write classification by method, fields and GraphQL
+	// document - see interpreter_ghapi.go.
+	"gh-api":       ghAPIInterpreter{},
+	"gh-run-rerun": ghRunRerunInterpreter{},
+	"find":         findInterpreter{},
 	// slice 3y (tc-lc8f item 4f; tc-vn5z item 3): kubectl's own bespoke
 	// dispatch (context capture), the `-f -` stdin special case, and cp's
 	// local/remote positional split — see interpreter_kubectl.go.
@@ -480,7 +485,7 @@ func optionsAllInert(s CommandSchema) bool {
 		if f.Transform.Kind != TransformNone {
 			return false
 		}
-		if f.Arity != ArityNone && !effectFree(f.Operand) {
+		if f.Arity != ArityNone && f.Arity != ArityBool && !effectFree(f.Operand) {
 			return false
 		}
 		for _, r := range f.Operands {
@@ -922,6 +927,14 @@ func (st *interpState) flag(tok string, i int) (int, bool) {
 			continue
 		}
 		glued := rest[pos+1:]
+		if spec.Arity == ArityBool {
+			// `-d=false` (pflag's =-glued short): the value follows an "=".
+			if strings.HasPrefix(glued, "=") {
+				return st.applyFlag(name, spec, i, glued[1:], true)
+			}
+			st.applyFlag(name, spec, i, "", false)
+			continue
+		}
 		if glued == "" && spec.Arity == ArityOne {
 			return st.applyFlag(name, spec, i, "", false)
 		}
@@ -994,6 +1007,9 @@ func (st *interpState) gluedFlag(tok string) (FlagSpec, string, string, bool) {
 // applyFlag records a modeled flag (spelling seen, transform) and its operand
 // per arity — the glued value, the next arg, or none.
 func (st *interpState) applyFlag(name string, spec FlagSpec, i int, glued string, hasGlued bool) (int, bool) {
+	if spec.Arity == ArityBool {
+		return st.applyBoolFlag(name, spec, i, glued, hasGlued)
+	}
 	st.flagsSeen[name] = true
 	st.transforms = append(st.transforms, spec.Transform)
 	switch spec.Arity {
@@ -1037,6 +1053,50 @@ func (st *interpState) applyFlag(name string, spec FlagSpec, i int, glued string
 		st.fail("flag %s has unsupported arity %d", name, spec.Arity)
 		return 0, false
 	}
+}
+
+// applyBoolFlag records an ArityBool flag. No value (or a true value) is the
+// flag being set: the spelling is seen and its transform applies. A false value
+// UNSETS it: the spelling, and every alias spelling carrying the same non-empty
+// Transform (`-d`/`--draft`), is forgotten along with its earlier transforms,
+// so the last occurrence wins as in the command's own parser. Anything that is
+// not a boolean literal, or a runtime expansion, fails closed.
+func (st *interpState) applyBoolFlag(name string, spec FlagSpec, i int, glued string, hasGlued bool) (int, bool) {
+	on := true
+	if hasGlued {
+		if st.leaf.ArgIsLiveExpansion(i) {
+			st.fail("flag %s value at arg %d is a runtime expansion", name, i)
+			return 0, false
+		}
+		v, err := strconv.ParseBool(glued)
+		if err != nil {
+			st.fail("flag %s takes true or false, not %q", name, glued)
+			return 0, false
+		}
+		on = v
+	}
+	if on {
+		st.flagsSeen[name] = true
+		st.transforms = append(st.transforms, spec.Transform)
+		return 0, true
+	}
+	delete(st.flagsSeen, name)
+	if spec.Transform.Kind == TransformNone {
+		return 0, true
+	}
+	for alias, as := range st.schema.Flags {
+		if as.Transform == spec.Transform {
+			delete(st.flagsSeen, alias)
+		}
+	}
+	kept := st.transforms[:0:0]
+	for _, t := range st.transforms {
+		if t != spec.Transform {
+			kept = append(kept, t)
+		}
+	}
+	st.transforms = kept
+	return 0, true
 }
 
 func (st *interpState) unknownFlag(tok string) (int, bool) {

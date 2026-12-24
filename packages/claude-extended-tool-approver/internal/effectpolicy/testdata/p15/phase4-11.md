@@ -10,6 +10,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --cache: `gh api --cache x repos/o/r/tags`
 - flag --header: `gh api --header x repos/o/r/tags`
 - flag --help: `gh api --help repos/o/r/tags`
+- flag --hostname: `gh api --hostname x repos/o/r/tags`
 - flag --include: `gh api --include repos/o/r/tags`
 - flag --jq: `gh api --jq x repos/o/r/tags`
 - flag --paginate: `gh api --paginate repos/o/r/tags`
@@ -211,16 +212,24 @@ Each row is one spec fact probed through the real engine (default registry and p
 
 - gh api (plain invocation): `gh api repos/o/r/tags` => **approve**
 - flag --cache: `gh api --cache x repos/o/r/tags` => **approve**
+- flag --field: `gh api --field x repos/o/r/tags` => **abstain**
 - flag --header: `gh api --header x repos/o/r/tags` => **approve**
 - flag --help: `gh api --help repos/o/r/tags` => **approve**
+- flag --hostname: `gh api --hostname x repos/o/r/tags` => **approve**
 - flag --include: `gh api --include repos/o/r/tags` => **approve**
+- flag --input: `gh api --input x repos/o/r/tags` => **abstain**
 - flag --jq: `gh api --jq x repos/o/r/tags` => **approve**
+- flag --method: `gh api --method x repos/o/r/tags` => **abstain**
 - flag --paginate: `gh api --paginate repos/o/r/tags` => **approve**
 - flag --preview: `gh api --preview x repos/o/r/tags` => **approve**
+- flag --raw-field: `gh api --raw-field x repos/o/r/tags` => **abstain**
 - flag --silent: `gh api --silent repos/o/r/tags` => **approve**
 - flag --slurp: `gh api --slurp repos/o/r/tags` => **approve**
 - flag --template: `gh api --template x repos/o/r/tags` => **approve**
+- flag -F: `gh api -F x repos/o/r/tags` => **abstain**
 - flag -H: `gh api -H x repos/o/r/tags` => **approve**
+- flag -X: `gh api -X x repos/o/r/tags` => **abstain**
+- flag -f: `gh api -f x repos/o/r/tags` => **abstain**
 - flag -i: `gh api -i repos/o/r/tags` => **approve**
 - flag -p: `gh api -p x repos/o/r/tags` => **approve**
 - flag -q: `gh api -q x repos/o/r/tags` => **approve**

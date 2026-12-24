@@ -19,6 +19,32 @@
         "source": "gh --help: full option listing reviewed; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
       }
     },
+    "flags": {
+      "--repo": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gh  --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\"; accepted on the root command too because the legacy gh rule allowed a repository flag before the command path (internal/rules/ghstack/ghstack_test.go: TestGhStack_GlobalFlagBeforeCommandPath), gh run --help"
+        }
+      },
+      "-R": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gh  --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format\"; accepted on the root command too because the legacy gh rule allowed a repository flag before the command path (internal/rules/ghstack/ghstack_test.go: TestGhStack_GlobalFlagBeforeCommandPath), gh run --help"
+        }
+      }
+    },
     "positionals": {
       "rest": {
         "kind": "literal"
@@ -39,8 +65,11 @@
     "subcommands": {
       "api": {
         "name": "api",
-        "provenance": "gh api --help (gh 2.105.0), this host 2026-11-28",
+        "provenance": "gh api --help (gh 2.108.0), this host 2026-12-24",
         "citations": {
+          "interpreter": {
+            "source": "gh api --help (gh 2.108.0): \"The default HTTP request method is `GET` normally and `POST` if any parameters were added. Override the method with `--method`.\" and \"`graphql` to access the GitHub API v4\"; read-vs-write by method, fields, --input and the GraphQL document is classified by the gh-api interpreter (internal/cmddesc/interpreter_ghapi.go)"
+          },
           "provenance": {
             "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit provenance wording in the reviewed text; classified from the documented synopsis in this same help output)"
           },
@@ -67,6 +96,18 @@
               "source": "gh api (gh 2.105.0) --help: \"--cache duration                        Cache the response, e.g. '3600s', '60m', '1h'\""
             }
           },
+          "--field": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-F, --field key=value  Add a typed parameter in key=value format (use \"@<path>\" or \"@-\" to read value from file or stdin)\""
+            }
+          },
           "--header": {
             "arity": "one",
             "operand": {
@@ -91,8 +132,20 @@
               "source": "gh api (gh 2.105.0) --help: flag --help is listed in the reviewed option text of the same help output (gh api <endpoint> [flags])"
             }
           },
+          "--hostname": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"--hostname string  The GitHub hostname for the request (default \"github.com\")\""
+            }
+          },
           "--include": {
-            "arity": "none",
+            "arity": "bool",
             "operand": {
               "kind": "literal"
             },
@@ -101,6 +154,18 @@
             },
             "citation": {
               "source": "gh api (gh 2.105.0) --help: flag --include is listed in the reviewed option text of the same help output (gh api <endpoint> [flags])"
+            }
+          },
+          "--input": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"--input file  The file to use as body for the HTTP request (use \"-\" to read from standard input)\""
             }
           },
           "--jq": {
@@ -115,8 +180,20 @@
               "source": "gh api (gh 2.105.0) --help: \"-q, --jq string                             Query to select values from the response using jq syntax\""
             }
           },
+          "--method": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-X, --method string  The HTTP method for the request (default \"GET\")\""
+            }
+          },
           "--paginate": {
-            "arity": "none",
+            "arity": "bool",
             "operand": {
               "kind": "literal"
             },
@@ -139,8 +216,20 @@
               "source": "gh api (gh 2.105.0) --help: \"or `--preview corsair --preview scarlet-witch`.\""
             }
           },
+          "--raw-field": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-f, --raw-field key=value  Add a string parameter in key=value format\""
+            }
+          },
           "--silent": {
-            "arity": "none",
+            "arity": "bool",
             "operand": {
               "kind": "literal"
             },
@@ -152,7 +241,7 @@
             }
           },
           "--slurp": {
-            "arity": "none",
+            "arity": "bool",
             "operand": {
               "kind": "literal"
             },
@@ -175,6 +264,18 @@
               "source": "gh api (gh 2.105.0) --help: \"-t, --template string                       Format JSON output using a Go template; see 'gh help formatting'\""
             }
           },
+          "-F": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-F, --field key=value  Add a typed parameter in key=value format (use \"@<path>\" or \"@-\" to read value from file or stdin)\""
+            }
+          },
           "-H": {
             "arity": "one",
             "operand": {
@@ -187,8 +288,32 @@
               "source": "gh api (gh 2.105.0) --help: \"-H, --header key:value                      Add a HTTP request header in key:value format\""
             }
           },
+          "-X": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-X, --method string  The HTTP method for the request (default \"GET\")\""
+            }
+          },
+          "-f": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh api --help (gh 2.108.0): \"-f, --raw-field key=value  Add a string parameter in key=value format\""
+            }
+          },
           "-i": {
-            "arity": "none",
+            "arity": "bool",
             "operand": {
               "kind": "literal"
             },
@@ -249,22 +374,11 @@
             "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit positionals wording in the reviewed text; classified from the documented synopsis in this same help output)"
           }
         },
-        "implicitEffects": [
-          {
-            "role": {
-              "kind": "remote",
-              "operation": "read"
-            },
-            "target": "github",
-            "citation": {
-              "source": "gh api (gh 2.105.0) --help: \"gh api <endpoint> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
-            }
-          }
-        ],
         "stdin": "never",
         "stdout": "content",
         "unknownFlag": "insufficient",
-        "endOfOptions": true
+        "endOfOptions": true,
+        "interpreter": "gh-api"
       },
       "auth": {
         "name": "auth",
@@ -930,6 +1044,151 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "status": {
+            "name": "status",
+            "provenance": "gh issue status --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh issue status --help (gh 2.108.0): \"USAGE gh issue status [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "view": {
             "name": "view",
             "provenance": "gh issue view --help (gh 2.105.0), this host 2026-11-28",
@@ -1398,7 +1657,7 @@
                 }
               },
               "--draft": {
-                "arity": "none",
+                "arity": "bool",
                 "operand": {
                   "kind": "literal"
                 },
@@ -1409,6 +1668,30 @@
                 },
                 "citation": {
                   "source": "gh pr create --help: \"-d, --draft Mark pull request as a draft\""
+                }
+              },
+              "--dry-run": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"--dry-run[=true|false]  Print details instead of creating the PR. May still push git changes.\""
+                }
+              },
+              "--editor": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-e, --editor[=true|false]  Skip prompts and open the text editor to write the title and body in. The first line is the title and the remaining text is the body.\""
                 }
               },
               "--fill": {
@@ -1555,6 +1838,20 @@
                   "source": "gh pr create --help: \"A prompt will also ask for the title and the body of the pull request. Use `--title` and\""
                 }
               },
+              "--web": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-web"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-w, --web[=true|false]  Open the web browser to create a pull request\""
+                }
+              },
               "-B": {
                 "arity": "one",
                 "operand": {
@@ -1628,7 +1925,7 @@
                 }
               },
               "-d": {
-                "arity": "none",
+                "arity": "bool",
                 "operand": {
                   "kind": "literal"
                 },
@@ -1639,6 +1936,18 @@
                 },
                 "citation": {
                   "source": "gh pr create --help: \"-d, --draft Mark pull request as a draft\""
+                }
+              },
+              "-e": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-e, --editor[=true|false]  Skip prompts and open the text editor to write the title and body in. The first line is the title and the remaining text is the body.\""
                 }
               },
               "-f": {
@@ -1711,6 +2020,20 @@
                 },
                 "citation": {
                   "source": "gh pr create --help: \"-t, --title string Title for the pull request\""
+                }
+              },
+              "-w": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-web"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-w, --web[=true|false]  Open the web browser to create a pull request\""
                 }
               }
             },
@@ -2431,6 +2754,483 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "new": {
+            "name": "create",
+            "provenance": "gh pr create --help, this host 2026-10-05",
+            "citations": {
+              "provenance": {
+                "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--assignee": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-a, --assignee login  Assign people by their login. Use \"@me\" to self-assign.\""
+                }
+              },
+              "--base": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-B, --base branch  The branch into which you want your code merged\""
+                }
+              },
+              "--body": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-b, --body string  Body for the pull request\""
+                }
+              },
+              "--body-file": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-F, --body-file file  Read body text from file (use \"-\" to read from standard input)\""
+                }
+              },
+              "--draft": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-draft"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-d, --draft[=true|false]  Mark pull request as a draft\""
+                }
+              },
+              "--dry-run": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"--dry-run[=true|false]  Print details instead of creating the PR. May still push git changes.\""
+                }
+              },
+              "--editor": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-e, --editor[=true|false]  Skip prompts and open the text editor to write the title and body in. The first line is the title and the remaining text is the body.\""
+                }
+              },
+              "--fill": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-f, --fill[=true|false]  Use commit info for title and body\""
+                }
+              },
+              "--fill-first": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"--fill-first[=true|false]  Use first commit info for title and body\""
+                }
+              },
+              "--fill-verbose": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"--fill-verbose[=true|false]  Use commits msg+body for description\""
+                }
+              },
+              "--head": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-H, --head branch  The branch that contains commits for your pull request (default [current branch])\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-l, --label name  Add labels by name\""
+                }
+              },
+              "--milestone": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-m, --milestone name  Add the pull request to a milestone by name\""
+                }
+              },
+              "--no-maintainer-edit": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"--no-maintainer-edit[=true|false]  Disable maintainer's ability to modify pull request\""
+                }
+              },
+              "--project": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-p, --project title  Add the pull request to projects by title\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--reviewer": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-r, --reviewer handle  Request reviews from people or teams by their handle\""
+                }
+              },
+              "--title": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-t, --title string  Title for the pull request\""
+                }
+              },
+              "--web": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-web"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-w, --web[=true|false]  Open the web browser to create a pull request\""
+                }
+              },
+              "-B": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-B, --base branch  The branch into which you want your code merged\""
+                }
+              },
+              "-F": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-F, --body-file file  Read body text from file (use \"-\" to read from standard input)\""
+                }
+              },
+              "-H": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-H, --head branch  The branch that contains commits for your pull request (default [current branch])\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-a": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-a, --assignee login  Assign people by their login. Use \"@me\" to self-assign.\""
+                }
+              },
+              "-b": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-b, --body string  Body for the pull request\""
+                }
+              },
+              "-d": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-draft"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-d, --draft[=true|false]  Mark pull request as a draft\""
+                }
+              },
+              "-e": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-e, --editor[=true|false]  Skip prompts and open the text editor to write the title and body in. The first line is the title and the remaining text is the body.\""
+                }
+              },
+              "-f": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-f, --fill[=true|false]  Use commit info for title and body\""
+                }
+              },
+              "-l": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-l, --label name  Add labels by name\""
+                }
+              },
+              "-m": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-m, --milestone name  Add the pull request to a milestone by name\""
+                }
+              },
+              "-p": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-p, --project title  Add the pull request to projects by title\""
+                }
+              },
+              "-r": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-r, --reviewer handle  Request reviews from people or teams by their handle\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-t, --title string  Title for the pull request\""
+                }
+              },
+              "-w": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "retarget-remote",
+                  "from": "pr-create",
+                  "to": "pr-create-web"
+                },
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"-w, --web[=true|false]  Open the web browser to create a pull request\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "unmodeled"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "pr-create"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh pr new --help (gh 2.108.0): \"USAGE gh pr create [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "ready": {
             "name": "ready",
             "provenance": "gh pr ready --help, this host 2026-10-05",
@@ -2474,7 +3274,7 @@
                 }
               },
               "--undo": {
-                "arity": "none",
+                "arity": "bool",
                 "operand": {
                   "kind": "literal"
                 },
@@ -3297,6 +4097,1859 @@
                 "target": "github",
                 "citation": {
                   "source": "gh release (gh 2.105.0) --help: \"gh release <command> [flags]\" (no explicit 0 wording in the reviewed text; classified from the documented synopsis in this same help output)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "repo": {
+        "name": "repo",
+        "provenance": "gh repo --help, gh repo view|list --help (gh 2.108.0), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "gh repo --help (gh 2.108.0): \"USAGE gh repo <command> [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+          },
+          "stdin": {
+            "source": "gh repo --help (gh 2.108.0): \"USAGE gh repo <command> [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+          },
+          "stdout": {
+            "source": "gh repo --help (gh 2.108.0): \"USAGE gh repo <command> [flags]\" (the command prints its result to standard output)"
+          },
+          "unknownFlag": {
+            "source": "gh repo --help (gh 2.108.0): \"USAGE gh repo <command> [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh repo --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh repo --help (gh 2.108.0): \"USAGE gh repo <command> [flags]\" (positional operands as in the usage synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "gh repo list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--archived": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--archived[=true|false]  Show only archived repositories\""
+                }
+              },
+              "--fork": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--fork[=true|false]  Show only forks\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-l, --language string  Filter by primary coding language\""
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-L, --limit int  Maximum number of repositories to list (default 30)\""
+                }
+              },
+              "--no-archived": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--no-archived[=true|false]  Omit archived repositories\""
+                }
+              },
+              "--source": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--source[=true|false]  Show only non-forks\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "--topic": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--topic strings  Filter by topic\""
+                }
+              },
+              "--visibility": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"--visibility string  Filter by repository visibility: {public|private|internal}\""
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-L, --limit int  Maximum number of repositories to list (default 30)\""
+                }
+              },
+              "-l": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-l, --language string  Filter by primary coding language\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh repo list --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "ls": {
+            "name": "list",
+            "provenance": "gh repo list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--archived": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--archived[=true|false]  Show only archived repositories\""
+                }
+              },
+              "--fork": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--fork[=true|false]  Show only forks\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--language": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-l, --language string  Filter by primary coding language\""
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-L, --limit int  Maximum number of repositories to list (default 30)\""
+                }
+              },
+              "--no-archived": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--no-archived[=true|false]  Omit archived repositories\""
+                }
+              },
+              "--source": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--source[=true|false]  Show only non-forks\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "--topic": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--topic strings  Filter by topic\""
+                }
+              },
+              "--visibility": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"--visibility string  Filter by repository visibility: {public|private|internal}\""
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-L, --limit int  Maximum number of repositories to list (default 30)\""
+                }
+              },
+              "-l": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-l, --language string  Filter by primary coding language\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh repo ls --help (gh 2.108.0): \"USAGE gh repo list [<owner>] [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "view": {
+            "name": "view",
+            "provenance": "gh repo view --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--branch": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-b, --branch string  View a specific branch of the repository\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "-b": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-b, --branch string  View a specific branch of the repository\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh repo view --help (gh 2.108.0): \"USAGE gh repo view [<repository>] [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "run": {
+        "name": "run",
+        "provenance": "gh run --help, gh run list|view|rerun --help (gh 2.108.0), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "gh run --help (gh 2.108.0): \"USAGE gh run <command> [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+          },
+          "stdin": {
+            "source": "gh run --help (gh 2.108.0): \"USAGE gh run <command> [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+          },
+          "stdout": {
+            "source": "gh run --help (gh 2.108.0): \"USAGE gh run <command> [flags]\" (the command prints its result to standard output)"
+          },
+          "unknownFlag": {
+            "source": "gh run --help (gh 2.108.0): \"USAGE gh run <command> [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh run --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+            }
+          },
+          "--repo": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh run --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          },
+          "-R": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh run --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh run --help (gh 2.108.0): \"USAGE gh run <command> [flags]\" (positional operands as in the usage synopsis)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "list": {
+            "name": "list",
+            "provenance": "gh run list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--all": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-a, --all[=true|false]  Include disabled workflows\""
+                }
+              },
+              "--branch": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-b, --branch string  Filter runs by branch\""
+                }
+              },
+              "--commit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-c, --commit SHA  Filter runs by the SHA of the commit\""
+                }
+              },
+              "--created": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"--created date  Filter runs by the date it was created\""
+                }
+              },
+              "--event": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-e, --event event  Filter runs by which event triggered the run\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-L, --limit int  Maximum number of runs to fetch (default 20)\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--status": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-s, --status string  Filter runs by status: {queued|completed|in_progress|requested|waiting|pending|action_required|cancelled|failure|neutral|skipped|stale|startup_failure|success|timed_out}\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "--user": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-u, --user string  Filter runs by user who triggered the run\""
+                }
+              },
+              "--workflow": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-w, --workflow string  Filter runs by workflow\""
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-L, --limit int  Maximum number of runs to fetch (default 20)\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-a": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-a, --all[=true|false]  Include disabled workflows\""
+                }
+              },
+              "-b": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-b, --branch string  Filter runs by branch\""
+                }
+              },
+              "-c": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-c, --commit SHA  Filter runs by the SHA of the commit\""
+                }
+              },
+              "-e": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-e, --event event  Filter runs by which event triggered the run\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-s": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-s, --status string  Filter runs by status: {queued|completed|in_progress|requested|waiting|pending|action_required|cancelled|failure|neutral|skipped|stale|startup_failure|success|timed_out}\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "-u": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-u, --user string  Filter runs by user who triggered the run\""
+                }
+              },
+              "-w": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"-w, --workflow string  Filter runs by workflow\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh run list --help (gh 2.108.0): \"USAGE gh run list [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "ls": {
+            "name": "list",
+            "provenance": "gh run list --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--all": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-a, --all[=true|false]  Include disabled workflows\""
+                }
+              },
+              "--branch": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-b, --branch string  Filter runs by branch\""
+                }
+              },
+              "--commit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-c, --commit SHA  Filter runs by the SHA of the commit\""
+                }
+              },
+              "--created": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"--created date  Filter runs by the date it was created\""
+                }
+              },
+              "--event": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-e, --event event  Filter runs by which event triggered the run\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--limit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-L, --limit int  Maximum number of runs to fetch (default 20)\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--status": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-s, --status string  Filter runs by status: {queued|completed|in_progress|requested|waiting|pending|action_required|cancelled|failure|neutral|skipped|stale|startup_failure|success|timed_out}\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "--user": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-u, --user string  Filter runs by user who triggered the run\""
+                }
+              },
+              "--workflow": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-w, --workflow string  Filter runs by workflow\""
+                }
+              },
+              "-L": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-L, --limit int  Maximum number of runs to fetch (default 20)\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-a": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-a, --all[=true|false]  Include disabled workflows\""
+                }
+              },
+              "-b": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-b, --branch string  Filter runs by branch\""
+                }
+              },
+              "-c": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-c, --commit SHA  Filter runs by the SHA of the commit\""
+                }
+              },
+              "-e": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-e, --event event  Filter runs by which event triggered the run\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-s": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-s, --status string  Filter runs by status: {queued|completed|in_progress|requested|waiting|pending|action_required|cancelled|failure|neutral|skipped|stale|startup_failure|success|timed_out}\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "-u": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-u, --user string  Filter runs by user who triggered the run\""
+                }
+              },
+              "-w": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"-w, --workflow string  Filter runs by workflow\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh run ls --help (gh 2.108.0): \"USAGE gh run list [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "rerun": {
+            "name": "rerun",
+            "provenance": "gh run rerun --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "interpreter": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" and \"Rerun an entire run, only failed jobs, or a specific job from a run\"; without a <run-id> gh prompts interactively, so the gh-run-rerun interpreter (internal/cmddesc/interpreter_ghapi.go) requires exactly one numeric run id"
+              },
+              "provenance": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--debug": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-d, --debug[=true|false]  Rerun with debug logging\""
+                }
+              },
+              "--failed": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"--failed[=true|false]  Rerun only failed jobs, including dependencies\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--job": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-j, --job string  Rerun a specific job ID from a run, including dependencies\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-d": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-d, --debug[=true|false]  Rerun with debug logging\""
+                }
+              },
+              "-j": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"-j, --job string  Rerun a specific job ID from a run, including dependencies\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "run-rerun"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh run rerun --help (gh 2.108.0): \"USAGE gh run rerun [<run-id>] [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "gh-run-rerun"
+          },
+          "view": {
+            "name": "view",
+            "provenance": "gh run view --help (gh 2.105.0), this host 2026-11-28",
+            "citations": {
+              "provenance": {
+                "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+              },
+              "stdin": {
+                "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+              },
+              "stdout": {
+                "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (the command prints its result to standard output)"
+              },
+              "unknownFlag": {
+                "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+              }
+            },
+            "flags": {
+              "--attempt": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-a, --attempt uint  The attempt number of the workflow run\""
+                }
+              },
+              "--exit-status": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"--exit-status[=true|false]  Exit with non-zero status if run failed\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+                }
+              },
+              "--job": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-j, --job string  View a specific job ID from a run\""
+                }
+              },
+              "--jq": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "--json": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"--json fields  Output JSON with the specified fields\""
+                }
+              },
+              "--log": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"--log[=true|false]  View full log for either a run or specific job\""
+                }
+              },
+              "--log-failed": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"--log-failed[=true|false]  View the log for any failed steps in a run or specific job\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "--verbose": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-v, --verbose[=true|false]  Show job steps\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-a": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-a, --attempt uint  The attempt number of the workflow run\""
+                }
+              },
+              "-j": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-j, --job string  View a specific job ID from a run\""
+                }
+              },
+              "-q": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-q, --jq expression  Filter JSON output using a jq expression\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-t, --template string  Format JSON output using a Go template; see \"gh help formatting\"\""
+                }
+              },
+              "-v": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"-v, --verbose[=true|false]  Show job steps\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (positional operands as in the usage synopsis)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh run view --help (gh 2.108.0): \"USAGE gh run view [<run-id>] [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
                 }
               }
             ],
@@ -4651,6 +7304,30 @@
             },
             "citation": {
               "source": "gh stack --help: \"-h, --help help for stack\""
+            }
+          },
+          "--repo": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh stack: the gh-stack extension is not installed on this host, so no --help text exists to quote; modeled from the legacy gh stack rule test inventory (internal/rules/ghstack/ghstack_test.go: TestGhStack_ReadOnlyNavigation_Approve, TestGhStack_GlobalFlagBeforeCommandPath, TestGhStack_Unstack_Local_Approve) and gh stack --help (\"gh stack is available as an official extension\", gh 2.108.0); flag --repo"
+            }
+          },
+          "-R": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh stack: the gh-stack extension is not installed on this host, so no --help text exists to quote; modeled from the legacy gh stack rule test inventory (internal/rules/ghstack/ghstack_test.go: TestGhStack_ReadOnlyNavigation_Approve, TestGhStack_GlobalFlagBeforeCommandPath, TestGhStack_Unstack_Local_Approve) and gh stack --help (\"gh stack is available as an official extension\", gh 2.108.0); flag -R"
             }
           },
           "-h": {
@@ -6047,7 +8724,7 @@
                 }
               },
               "--local": {
-                "arity": "none",
+                "arity": "bool",
                 "operand": {
                   "kind": "literal"
                 },
@@ -6235,6 +8912,18 @@
                   "source": "gh stack view --help: \"--json Output stack data as JSON\""
                 }
               },
+              "--short": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh stack view: the gh-stack extension is not installed on this host, so no --help text exists to quote; modeled from the legacy gh stack rule test inventory (internal/rules/ghstack/ghstack_test.go: TestGhStack_ReadOnlyNavigation_Approve, TestGhStack_GlobalFlagBeforeCommandPath, TestGhStack_Unstack_Local_Approve) and gh stack --help (\"gh stack is available as an official extension\", gh 2.108.0); flag --short"
+                }
+              },
               "-h": {
                 "arity": "none",
                 "operand": {
@@ -6279,6 +8968,115 @@
             "endOfOptions": true
           }
         }
+      },
+      "status": {
+        "name": "status",
+        "provenance": "gh status --help (gh 2.108.0), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (help text read from the installed gh binary on this host, 2026-12-24)"
+          },
+          "stdin": {
+            "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (no stdin option is documented for this command, so it never reads standard input)"
+          },
+          "stdout": {
+            "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (the command prints its result to standard output)"
+          },
+          "unknownFlag": {
+            "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (a flag not listed in FLAGS/INHERITED FLAGS is not modeled and stays insufficient)"
+          }
+        },
+        "flags": {
+          "--exclude": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"-e, --exclude strings  Comma separated list of repos to exclude in owner/name format\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"--help[=true|false]  Show help for command\""
+            }
+          },
+          "--org": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"-o, --org string  Report status within an organization\""
+            }
+          },
+          "-e": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"-e, --exclude strings  Comma separated list of repos to exclude in owner/name format\""
+            }
+          },
+          "-o": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"-o, --org string  Report status within an organization\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (positional operands as in the usage synopsis)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "read"
+            },
+            "target": "github",
+            "citation": {
+              "source": "gh status --help (gh 2.108.0): \"USAGE gh status [flags]\" (the command performs this remote operation on GitHub without a flag naming it)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
       }
     }
   }

@@ -395,7 +395,7 @@ func TestPluginToolSpotChecks(t *testing.T) {
 		}
 	}
 	insufficient := []string{
-		"pg-ccaudit ingest", "pg-ccaudit query q -db /tmp/x", "launchctl bootout x", "gh pr merge 1", "gh pr ready --undo=false 1",
+		"pg-ccaudit ingest", "pg-ccaudit query q -db /tmp/x", "launchctl bootout x", "gh pr merge 1", "gh pr ready --undo=maybe 1",
 		"gh pr view 1 --web", "pn workspace push --no-verify", "pn workspace workforest remove --force b",
 		"pn workspace doctor --fix", "pn workspace workforest remove b", "prek run -c /tmp/evil.toml", "pg-hooks run pre-commit -- --config x", "bats --formatter /tmp/e t",
 		"nix build github:evil/x", "nix build --impure .#x", "nix flake update --commit-lock-file", "rg --pre /tmp/e x",

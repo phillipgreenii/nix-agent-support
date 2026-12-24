@@ -1,0 +1,101 @@
+{
+  "version": "v1",
+  "command": "gh",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "gh api -X/--method": {
+      "role": "literal",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: a non-GET/HEAD method makes the gh-api interpreter emit operation \"mutate\" (Unknown: remote resource mutation requires consent), never a read"
+    },
+    "gh api -f/--raw-field, -F/--field": {
+      "role": "literal",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: a body field without an explicit GET (gh defaults to POST) or a GraphQL mutation makes the gh-api interpreter emit operation \"mutate\" (Unknown: remote resource mutation requires consent), never a read"
+    },
+    "gh api --input": {
+      "role": "path-read",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy judges the body-file read; effectpolicy.RemoteMutation: a request body makes the request a write (operation \"mutate\", Unknown)"
+    },
+    "gh api --hostname": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: the gh-api interpreter keeps the request a read of github (operation \"read\", Permitted) unless a write-making flag decides otherwise"
+    },
+    "gh api -X GET / --method GET with -f": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: the gh-api interpreter keeps the request a read of github (operation \"read\", Permitted) unless a write-making flag decides otherwise"
+    },
+    "gh api graphql -f query=<read-only document>": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: the gh-api interpreter keeps the request a read of github (operation \"read\", Permitted) unless a write-making flag decides otherwise"
+    },
+    "gh api graphql -f query=<document with a mutation>": {
+      "role": "literal",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: a mutation operation or a pull-request mutation root field makes the gh-api interpreter emit operation \"mutate\" (Unknown: remote resource mutation requires consent), never a read"
+    },
+    "gh pr create -w/--web": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: --web retargets pr-create to pr-create-web (Permitted: the CLI only opens the browser create page)"
+    },
+    "gh pr create --web=false": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: cancelling --web leaves pr-create, Forbidden (non-draft create, draft-first landing ruling)"
+    },
+    "gh pr create -d/--draft[=true]": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: retargets pr-create to pr-create-draft (Permitted)"
+    },
+    "gh pr create --draft=false": {
+      "role": "literal",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: cancels the draft retarget, leaving pr-create (Forbidden)"
+    },
+    "gh pr create --dry-run, -e/--editor": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: no effect of their own; the create operation stays whatever --draft/--web make it"
+    },
+    "gh pr ready --undo[=true]": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: retargets mutate to pr-ready-undo (Permitted)"
+    },
+    "gh pr ready --undo=false": {
+      "role": "literal",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: cancels the retarget, leaving mutate (Unknown)"
+    },
+    "gh run rerun <run-id>": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: operation run-rerun on github (Permitted)"
+    },
+    "gh run list|view, gh repo view|list, gh status, gh issue status": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: operation read on github (Permitted)"
+    },
+    "gh stack unstack --local[=true]": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: retargets stack-unstack to read (Permitted)"
+    },
+    "gh -R/--repo (any position)": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; it only selects the repository the read applies to"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "literal positionals (endpoint, run id, repository) produce no effect of their own; the verb's implicit remote operation is judged by effectpolicy.RemoteMutation"
+  }
+}

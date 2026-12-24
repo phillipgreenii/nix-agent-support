@@ -485,6 +485,16 @@ const (
 	// VALUE`, `--rawfile NAME FILE`). A glued value is an error, as is
 	// running out of argv before every operand is supplied (slice 3n).
 	ArityN
+	// ArityBool: a boolean flag that also accepts a glued explicit value
+	// (`--draft`, `--draft=true`, `--draft=0`): the Go flag-package/pflag shape
+	// gh help prints as `--draft[=true|false]`. The value is parsed with
+	// strconv.ParseBool; a false value cancels every earlier occurrence of the
+	// flag (and of any alias spelling that carries the same non-empty
+	// Transform), so `--undo --undo=false` is NOT an undo, exactly as the
+	// parser's last-wins rule treats it. A separate next token is never the
+	// value, and a value that is not a boolean literal or a runtime expansion
+	// makes the interpretation insufficient.
+	ArityBool
 )
 
 // FlagSpec is the schema entry for one flag spelling. Operand is the role of

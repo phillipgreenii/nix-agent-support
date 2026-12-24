@@ -53,7 +53,8 @@ var ghIssueSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
-		"view": ghReadVerb("issue", "view", ghJSONFlags, []string{"-c", "--comments"}),
+		"view":   ghReadVerb("issue", "view", ghJSONFlags, []string{"-c", "--comments"}),
+		"status": ghReadVerb("issue", "status", ghJSONFlags, nil),
 		"list": ghReadVerb("issue", "list", append([]string{
 			"-a", "--assignee", "-A", "--author", "-l", "--label", "-L", "--limit", "--mention",
 			"-m", "--milestone", "-S", "--search", "-s", "--state", "--type", "--app",
@@ -101,28 +102,110 @@ var ghSearchSchema = CommandSchema{
 	},
 }
 
-// ghAPISchema: `gh api <endpoint>` as a GET read. The method flag -X/--method,
-// the body flags -f/-F/--raw-field/--field and --input, --hostname (another
-// host) and --verbose (prints request headers) are absent, so any of them is an
-// unknown flag and abstains: a request body or a non-GET method is never
-// approved by this schema. A GraphQL call needs -f/-F to carry a query, so it
-// abstains too.
+// ghAPISchema: `gh api <endpoint>`. Whether the request reads or writes depends
+// on its method, its parameters and (for `graphql`) its document, so the
+// "gh-api" interpreter (interpreter_ghapi.go) classifies it and emits the one
+// remote effect itself: a GET/HEAD, or a GraphQL document that only holds
+// queries, is a "read" of github; anything else (`-X POST`, `-f`/`-F` without an
+// explicit GET, `--input`, a mutation) is "mutate", which abstains. Flags from
+// `gh api --help` (gh 2.108.0): -X/--method, -f/--raw-field, -F/--field and
+// --input are modeled so a write is RECOGNISED as one; --hostname selects the
+// GitHub host. --verbose (prints request headers, which can carry the token)
+// and --allow-escape-sequences stay unmodeled and abstain.
 var ghAPISchema = CommandSchema{
-	Name:       "api",
-	Provenance: "gh api --help (gh 2.105.0), this host 2026-11-28",
+	Name:        "api",
+	Provenance:  "gh api --help (gh 2.108.0), this host 2026-12-24",
+	Interpreter: "gh-api",
 	Flags: map[string]FlagSpec{
 		"-q": literal1, "--jq": literal1, "-t": literal1, "--template": literal1,
 		"-H": literal1, "--header": literal1, "--cache": literal1, "-p": literal1, "--preview": literal1,
-		"-i": inert, "--include": inert, "--paginate": inert, "--slurp": inert, "--silent": inert,
+		"--hostname": literal1,
+		"-X":         literal1, "--method": literal1,
+		"-f": literal1, "--raw-field": literal1, "-F": literal1, "--field": literal1,
+		"--input": {Arity: ArityOne, Operand: PathRead},
+		"-i":      {Arity: ArityBool}, "--include": {Arity: ArityBool},
+		"--paginate": {Arity: ArityBool}, "--slurp": {Arity: ArityBool}, "--silent": {Arity: ArityBool},
 		"--help": inert,
 	},
-	Positionals:     PositionalSpec{Rest: Literal},
-	ImplicitEffects: []ImplicitEffect{{Role: Remote("read"), Target: "github"}},
-	Stdin:           StdinNever,
-	Stdout:          StdoutContent,
-	UnknownFlag:     UnknownFlagInsufficient,
-	EndOfOptions:    true,
+	Positionals:  PositionalSpec{Rest: Literal},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
 }
+
+// ghBoolFlags converts the named flags of a gh verb to ArityBool: gh help
+// prints every boolean flag as `--flag[=true|false]`, so each accepts an
+// explicit glued value.
+func ghBoolFlags(s CommandSchema, names ...string) CommandSchema {
+	for _, n := range names {
+		s.Flags[n] = FlagSpec{Arity: ArityBool}
+	}
+	return s
+}
+
+// ghRunSchema: `gh run list|view|rerun` (gh run --help). list and view are
+// reads of GitHub Actions data; the browser flag (view -w/--web), the log
+// downloads and watch/cancel/delete/download are not modeled. rerun re-triggers
+// an existing run ("Rerun an entire run, only failed jobs, or a specific job"):
+// the "run-rerun" operation, which RemoteMutation permits (the legacy gh rule
+// approved it, but ONLY for the current branch's own run, checked through a live
+// gh/git lookup the engine cannot make; the engine approves an existing run id
+// of any branch and never a missing or non-numeric one; it creates no new code).
+var ghRunSchema = func() CommandSchema {
+	list := ghBoolFlags(ghReadVerb("run", "list", append([]string{
+		"-b", "--branch", "-c", "--commit", "--created", "-e", "--event", "-L", "--limit",
+		"-s", "--status", "-u", "--user", "-w", "--workflow",
+	}, ghJSONFlags...), nil), "-a", "--all")
+	view := ghBoolFlags(ghReadVerb("run", "view", append([]string{"-a", "--attempt", "-j", "--job"}, ghJSONFlags...), nil),
+		"--exit-status", "--log", "--log-failed", "-v", "--verbose")
+	rerun := ghBoolFlags(ghReadVerb("run", "rerun", []string{"-j", "--job"}, nil), "-d", "--debug", "--failed")
+	rerun.ImplicitEffects = []ImplicitEffect{{Role: Remote("run-rerun"), Target: "github"}}
+	rerun.Stdout = StdoutMetadata
+	rerun.Interpreter = "gh-run-rerun"
+	return CommandSchema{
+		Name:         "run",
+		Provenance:   "gh run --help, gh run list|view|rerun --help (gh 2.108.0), this host 2026-12-24",
+		Flags:        map[string]FlagSpec{"-R": literal1, "--repo": literal1, "--help": inert},
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+		Subcommands:  map[string]CommandSchema{"list": list, "view": view, "rerun": rerun, "ls": list},
+	}
+}()
+
+// ghRepoSchema: `gh repo view|list` (read-only). gh repo --help lists no
+// -R/--repo for these verbs (the repository is the positional), so it is removed
+// from the shared read-verb flag table; view's -w/--web (a browser) is absent.
+var ghRepoSchema = func() CommandSchema {
+	noRepo := func(s CommandSchema) CommandSchema {
+		delete(s.Flags, "-R")
+		delete(s.Flags, "--repo")
+		return s
+	}
+	view := noRepo(ghReadVerb("repo", "view", append([]string{"-b", "--branch"}, ghJSONFlags...), nil))
+	list := ghBoolFlags(noRepo(ghReadVerb("repo", "list", append([]string{
+		"-l", "--language", "-L", "--limit", "--topic", "--visibility",
+	}, ghJSONFlags...), nil)), "--archived", "--fork", "--no-archived", "--source")
+	return CommandSchema{
+		Name:         "repo",
+		Provenance:   "gh repo --help, gh repo view|list --help (gh 2.108.0), this host 2026-12-24",
+		Flags:        map[string]FlagSpec{"--help": inert},
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+		Subcommands:  map[string]CommandSchema{"view": view, "list": list, "ls": list},
+	}
+}()
+
+// ghStatusSchema: `gh status` (gh status --help): prints the user's issues, PRs,
+// review requests and mentions across GitHub. A read; -e/--exclude and -o/--org
+// take a value.
+var ghStatusSchema = func() CommandSchema {
+	s := ghReadVerb("", "status", []string{"-e", "--exclude", "-o", "--org"}, nil)
+	delete(s.Flags, "-R")
+	delete(s.Flags, "--repo")
+	s.Provenance = "gh status --help (gh 2.108.0), this host 2026-12-24"
+	return s
+}()
 
 // pgWiFlowRecordVerdict is the pg-wi-flow record-verdict verb: its --json flag names a file to
 // read (or "-" for standard input).

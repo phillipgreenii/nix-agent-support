@@ -563,9 +563,18 @@ var ghPrCreateSchema = CommandSchema{
 	Name:       "create",
 	Provenance: "gh pr create --help, this host 2026-10-05",
 	Flags: map[string]FlagSpec{
-		"-d":      {Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-draft"}},
-		"--draft": {Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-draft"}},
-		"-H":      literal1, "--head": literal1, "-B": literal1, "--base": literal1,
+		"-d":      {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-draft"}},
+		"--draft": {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-draft"}},
+		// -w/--web: "Open the web browser to create a pull request" (gh pr create
+		// --help): the human picks draft or not in the browser and submits, so the
+		// CLI itself creates nothing. It retargets to its own operation, which
+		// RemoteMutation permits; --web=false cancels it. --dry-run prints instead
+		// of creating ("May still push git changes"); -e/--editor only opens the
+		// text editor for the title and body.
+		"-w":        {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-web"}},
+		"--web":     {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "pr-create", To: "pr-create-web"}},
+		"--dry-run": {Arity: ArityBool}, "-e": {Arity: ArityBool}, "--editor": {Arity: ArityBool},
+		"-H": literal1, "--head": literal1, "-B": literal1, "--base": literal1,
 		"-t": {Arity: ArityOne, Operand: Message}, "--title": {Arity: ArityOne, Operand: Message},
 		"-b": {Arity: ArityOne, Operand: Message}, "--body": {Arity: ArityOne, Operand: Message},
 		"-F": {Arity: ArityOne, Operand: PathRead}, "--body-file": {Arity: ArityOne, Operand: PathRead},
@@ -598,7 +607,7 @@ var ghPrReadySchema = CommandSchema{
 	Name:       "ready",
 	Provenance: "gh pr ready --help, this host 2026-10-05",
 	Flags: map[string]FlagSpec{
-		"--undo": {Transform: EffectTransform{Kind: TransformRetargetRemote, From: "mutate", To: "pr-ready-undo"}},
+		"--undo": {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "mutate", To: "pr-ready-undo"}},
 		"-R":     literal1, "--repo": literal1, "--help": inert,
 	},
 	Positionals:     PositionalSpec{Rest: Literal},
@@ -652,9 +661,14 @@ var ghPrEditSchema = CommandSchema{
 // draft-restoring `--undo` direction approves (pg2-xu7sz); plain `gh pr ready`
 // (Abstain, pg2-psiqh) is unchanged.
 var ghSchema = CommandSchema{
-	Name:         "gh",
-	Provenance:   "gh --help (GitHub CLI), this host 2026-10-05",
-	Flags:        map[string]FlagSpec{},
+	Name:       "gh",
+	Provenance: "gh --help (GitHub CLI), this host 2026-10-05",
+	// -R/--repo is accepted before the command path too (`gh --repo o/r stack
+	// view`): the sub-groups list it themselves (gh run --help: "-R, --repo
+	// [HOST/]OWNER/REPO  Select another repository"), and the root accepts it
+	// for the extension commands, which the legacy gh rule treated as a global
+	// flag. It only selects the repository the effect applies to.
+	Flags:        map[string]FlagSpec{"-R": literal1, "--repo": literal1},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
@@ -676,11 +690,15 @@ var ghSchema = CommandSchema{
 				"diff":   ghPrReadSchema("diff", []string{"--color", "-e", "--exclude"}, []string{"--name-only", "--patch"}),
 				"checks": ghPrReadSchema("checks", []string{"--json", "-q", "--jq", "-t", "--template"}, []string{"--required"}),
 				"create": ghPrCreateSchema,
+				"new":    ghPrCreateSchema, // `gh pr create` ALIASES: gh pr new (gh pr create --help)
 				"ready":  ghPrReadySchema,
 				"edit":   ghPrEditSchema,
 			},
 		},
 		"issue":     ghIssueSchema,
+		"run":       ghRunSchema,
+		"repo":      ghRepoSchema,
+		"status":    ghStatusSchema,
 		"release":   ghReleaseSchema,
 		"search":    ghSearchSchema,
 		"api":       ghAPISchema,

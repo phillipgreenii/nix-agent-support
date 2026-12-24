@@ -1177,6 +1177,20 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		return Finding{Verdict: Forbidden, Reason: "host-level operation blocked outright (" + e.Operation + "): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session"}, true
 	case "pr-create":
 		return Finding{Verdict: Forbidden, Reason: "a non-draft pull request skips the draft-first landing step (operator ruling 2026-07-30, pg2-25oru: gh pr create without --draft is rejected)"}, true
+	case "pr-create-web":
+		// gh pr create --web: the CLI opens a browser page and creates nothing; the
+		// human chooses draft or not there (the legacy gh rule approved it).
+		if e.Resource == "github" {
+			return Finding{Verdict: Permitted, Reason: "gh pr create --web only opens the browser create page; the human submits there"}, true
+		}
+		return Finding{Verdict: Unknown, Reason: "pr-create-web is only covered for the github resource"}, true
+	case "run-rerun":
+		// gh run rerun re-executes an existing workflow run (the legacy gh rule
+		// approved it); it adds no new code and cannot change a run's definition.
+		if e.Resource == "github" {
+			return Finding{Verdict: Permitted, Reason: "re-running an existing GitHub Actions run (gh run rerun)"}, true
+		}
+		return Finding{Verdict: Unknown, Reason: "run-rerun is only covered for the github resource"}, true
 	case "pr-ready-undo":
 		if e.Resource == "github" {
 			return Finding{Verdict: Permitted, Reason: "converting a pull request back to a draft (gh pr ready --undo; operator ruling 2026-10-05, pg2-xu7sz)"}, true

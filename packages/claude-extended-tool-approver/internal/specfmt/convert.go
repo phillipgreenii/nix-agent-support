@@ -49,6 +49,7 @@ const (
 	arityOne           = "one"
 	arityOptionalGlued = "optional-glued"
 	arityN             = "n"
+	arityBool          = "bool"
 	stdinNever         = "never"
 	stdinAlways        = "always"
 	stdinWhenNoPath    = "when-no-path-operands"
@@ -69,6 +70,8 @@ func arityToString(a cmddesc.Arity) (string, error) {
 		return arityOptionalGlued, nil
 	case cmddesc.ArityN:
 		return arityN, nil
+	case cmddesc.ArityBool:
+		return arityBool, nil
 	default:
 		return "", fmt.Errorf("specfmt: unknown cmddesc.Arity %d", a)
 	}
@@ -84,6 +87,8 @@ func arityFromString(s string) (cmddesc.Arity, error) {
 		return cmddesc.ArityOptionalGlued, nil
 	case arityN:
 		return cmddesc.ArityN, nil
+	case arityBool:
+		return cmddesc.ArityBool, nil
 	default:
 		return 0, fmt.Errorf("specfmt: unknown arity spelling %q", s)
 	}

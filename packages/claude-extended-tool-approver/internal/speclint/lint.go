@@ -189,6 +189,7 @@ func dangerFlagJustified(c specfmt.CommandSpecV1, flagName string) bool {
 // recognize.
 const (
 	wireArityNone        = "none"
+	wireArityBool        = "bool"
 	wireUnknownFlagInert = "inert"
 	wireRoleLiteral      = "literal"
 	wireRoleUnmodeled    = "unmodeled"
@@ -267,7 +268,7 @@ func dangerFlagFindings(specName string, c specfmt.CommandSpecV1) []Finding {
 			continue
 		}
 		f := c.Flags[name]
-		if f.Arity == wireArityNone {
+		if f.Arity == wireArityNone || f.Arity == wireArityBool {
 			if f.Transform.Kind != "none" && f.Transform.Kind != "" {
 				continue
 			}

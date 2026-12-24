@@ -167,3 +167,15 @@ needs no zone: it is a plain variable, so those rows approve. `--force`, the cla
 any flag not in the source stay abstain. Two rows were re-graded with a written note in their `notes`
 field: `issue --help` (now approve; read-only usage) and `router summary --json` (now not-approve;
 `--json` is not a flag of that verb).
+
+||||||| parent of 3aa885a4e (feat(ceta): model gh api, run, repo, status and pr new in the gh spec)
+
+## A6 resolution: gh api, run, repo, status, pr create/new, boolean flags (68 rows modeled)
+
+Verdict class: `missing-spec`. The gh schema now models the forms the old gh rule approved. Citations are from `gh --help` (gh 2.108.0).
+
+- `gh api` is classified by a dedicated interpreter, not by flag presence: an explicit GET/HEAD method, or no method and no `-f/-F/--field/--raw-field/--input` (gh's documented default is POST once a parameter is added), is a read of github; every other method, a body field without an explicit `-X GET`, `--input`, and a GraphQL document containing a `mutation`/`subscription` operation (or a pull-request mutation root field) is a write, which abstains. `gh api graphql` reads are approved when the single `query` field scans as an executable document of queries; the word `mutation` as a field, variable, operation name, comment or string stays a read.
+- `-X`/`--method` in every spelling (`-XGET`, `--method=GET`, `-X='GET'`, lower case), `--hostname`, `-F key=@file` (a path read).
+- `gh run list|view|rerun` (rerun needs one numeric run id), `gh repo view|list`, `gh status`, `gh issue status`, `gh pr new`, `gh pr create --web/--dry-run/--editor`, and a global `-R/--repo` before the command path.
+- Boolean flags accept an explicit value (`--draft=true`, `--undo=1`, `--local=true`; gh prints `--flag[=true|false]`); a false value cancels earlier occurrences, so `--draft=false` is a non-draft create (still rejected) and `--undo --undo=false` is plain `gh pr ready` (still abstains).
+- Not changed: 15 rows that POST a draft pull request through the REST API (`gh api -X POST repos/o/r/pulls -f draft=true` and spellings) keep `approve` and still abstain; whether an API write that creates a draft is approvable is the separate gh write-forms decision. `gh run rerun <id>` is now approved for any branch: the old rule also required the run to belong to the current branch through a live gh/git lookup, which the engine cannot make, so 4 rows (`branches_differ`, `current_branch_error`, `nil_resolver`, `run_branch_error_timeout`) now grade engine-more-permissive. `gh stack unstack --local=false` is re-graded to approve: it is the instructed plain unstack.

@@ -283,7 +283,7 @@ var pluginForms = []pluginForm{
 	{"pb", "gh pr ready 12 --undo", evalcontract.Approve, ""},
 	{"pb", "gh pr ready 12", evalcontract.Abstain, "operator ruling pg2-psiqh (2026-08-24, unchanged by pg2-xu7sz): only the draft-restoring --undo approves"},
 	{"pb", "gh pr ready", evalcontract.Abstain, "operator ruling pg2-psiqh (2026-08-24, unchanged by pg2-xu7sz): only the draft-restoring --undo approves"},
-	{"pb", "gh pr ready --undo=false 12", evalcontract.Abstain, "a value on the no-argument --undo flag is unmodeled"},
+	{"pb", "gh pr ready --undo=false 12", evalcontract.Abstain, "a false value cancels --undo, leaving plain gh pr ready"},
 	{"pb", "git -C <ROOT> branch -D drain/pg2-abc12", evalcontract.Approve, ""},
 	{"pb", "git -C <ROOT> branch -D main", evalcontract.Approve, "operator ruling pg2-xu7sz: ANY branch"},
 	{"pb", "git -C <ROOT> branch -Df drain/pg2-abc12", evalcontract.Abstain, "only the plain -D spelling is modeled; the -Df cluster is unmodeled"},

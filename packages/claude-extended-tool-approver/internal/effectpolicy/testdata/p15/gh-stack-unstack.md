@@ -13,6 +13,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) stack number: `gh stack unstack 7`
 - (positional) two stack numbers: `gh stack unstack 7 8`
 - (combination) --local with a stack number: `gh stack unstack --local 7`
+- (combination) --local=false (a value on the no-argument flag): `gh stack unstack --local=false`
 
 ## Every fact examined
 
@@ -24,7 +25,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) two stack numbers: `gh stack unstack 7 8` => **approve**
 - (positional) runtime-expanded stack number: `gh stack unstack "$N"` => **abstain**
 - (combination) --local with a stack number: `gh stack unstack --local 7` => **approve**
-- (combination) --local=false (a value on the no-argument flag): `gh stack unstack --local=false` => **abstain**
+- (combination) --local=false (a value on the no-argument flag): `gh stack unstack --local=false` => **approve**
 - (unmodeled) the delete alias: `gh stack delete` => **abstain**
 - (unmodeled) --open: `gh stack unstack --open` => **abstain**
 - (unmodeled) --remote: `gh stack unstack --remote origin` => **abstain**

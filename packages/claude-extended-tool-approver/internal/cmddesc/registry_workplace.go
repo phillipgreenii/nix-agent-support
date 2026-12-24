@@ -304,12 +304,12 @@ var zrGhSubcommands = map[string]CommandSchema{
 	"stack": {
 		Name:         "stack",
 		Provenance:   "gh stack --help (gh 2.101.0 + github/gh-stack extension)",
-		Flags:        map[string]FlagSpec{"-h": inert, "--help": inert},
+		Flags:        map[string]FlagSpec{"-h": inert, "--help": inert, "-R": literal1, "--repo": literal1},
 		UnknownFlag:  UnknownFlagInsufficient,
 		EndOfOptions: true,
 		Subcommands: map[string]CommandSchema{
 			"view": zrGhStackLeaf("view",
-				map[string]FlagSpec{"--json": inert},
+				map[string]FlagSpec{"--json": inert, "--short": inert},
 				PositionalSpec{}, StdoutContent, zrReadsGitHub),
 			"up":     zrGhStackLeaf("up", nil, PositionalSpec{Rest: Literal}, StdoutMetadata, zrCheckoutMutation...),
 			"down":   zrGhStackLeaf("down", nil, PositionalSpec{Rest: Literal}, StdoutMetadata, zrCheckoutMutation...),
@@ -373,7 +373,7 @@ var zrGhSubcommands = map[string]CommandSchema{
 			// retargets it to a read. The `delete` alias is not modeled.
 			"unstack": zrGhStackLeaf("unstack",
 				map[string]FlagSpec{
-					"--local": {Transform: EffectTransform{Kind: TransformRetargetRemote, From: "stack-unstack", To: "read"}},
+					"--local": {Arity: ArityBool, Transform: EffectTransform{Kind: TransformRetargetRemote, From: "stack-unstack", To: "read"}},
 				},
 				PositionalSpec{Rest: Literal}, StdoutMetadata,
 				ImplicitEffect{Role: PathModify, Target: ".git"},

@@ -93,7 +93,7 @@ func TestP15ReportZRWriteForms(t *testing.T) {
 		},
 		"gh-stack-unstack": {
 			"gh stack delete", "gh stack unstack --open", "gh stack unstack --remote origin",
-			"gh stack unstack --local=false", "gh stack merge --yes",
+			"gh stack unstack --local=maybe", "gh stack merge --yes",
 		},
 		"gh-stack-link": {
 			"gh stack link --open branch-a branch-b", "gh stack link --base develop --open branch-a branch-b branch-c",
