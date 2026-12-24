@@ -148,10 +148,11 @@ func ghBoolFlags(s CommandSchema, names ...string) CommandSchema {
 // reads of GitHub Actions data; the browser flag (view -w/--web), the log
 // downloads and watch/cancel/delete/download are not modeled. rerun re-triggers
 // an existing run ("Rerun an entire run, only failed jobs, or a specific job"):
-// the "run-rerun" operation, which RemoteMutation permits (the legacy gh rule
-// approved it, but ONLY for the current branch's own run, checked through a live
-// gh/git lookup the engine cannot make; the engine approves an existing run id
-// of any branch and never a missing or non-numeric one; it creates no new code).
+// the "run-rerun" operation, which NO policy permits, so it abstains: the legacy
+// gh rule approved a rerun only after a live check that the run belongs to the
+// current branch, which the engine cannot make, and approving any branch's rerun
+// is a policy widening nobody has ruled on. The flags stay modeled so the
+// abstention is a policy one and a later ruling needs only a policy change.
 var ghRunSchema = func() CommandSchema {
 	list := ghBoolFlags(ghReadVerb("run", "list", append([]string{
 		"-b", "--branch", "-c", "--commit", "--created", "-e", "--event", "-L", "--limit",

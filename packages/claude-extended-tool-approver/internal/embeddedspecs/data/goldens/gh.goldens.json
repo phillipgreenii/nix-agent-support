@@ -75,8 +75,8 @@
     },
     "gh run rerun <run-id>": {
       "role": "literal",
-      "verdict": "approve",
-      "policyBasis": "effectpolicy.RemoteMutation: operation run-rerun on github (Permitted)"
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: operation run-rerun is not permitted by any case (Unknown: remote resource mutation requires consent)"
     },
     "gh run list|view, gh repo view|list, gh status, gh issue status": {
       "role": "literal",

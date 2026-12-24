@@ -3159,8 +3159,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_bypass_alias_to_commit_tree",
@@ -9659,8 +9659,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_flags_before_run_id",
@@ -9677,8 +9677,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_fsyncprobe_idiom",
@@ -10766,8 +10766,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_global_flag_inside_the_command_path",
@@ -10784,8 +10784,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/gh_test.go:TestGH_RunRerun (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_glued_flag_value_spelling_is_outside_the_surface",
@@ -26956,8 +26956,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/refusedsites_test.go:TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/gh/refusedsites_test.go:TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict (legacy RuleChain-era table test). Legacy verdict approve is superseded as engine-more-strict: the old gh rule approved a rerun only after a live check that the run belongs to the current branch, which the engine cannot make; approving a rerun of any branch is a policy widening nobody ruled on, so the engine abstains (gh run rerun is modeled but no policy permits it) until a decision is made."
   },
   {
     "case": "legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Add_Bare_Approve_row0",

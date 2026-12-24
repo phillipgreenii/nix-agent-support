@@ -1184,13 +1184,6 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 			return Finding{Verdict: Permitted, Reason: "gh pr create --web only opens the browser create page; the human submits there"}, true
 		}
 		return Finding{Verdict: Unknown, Reason: "pr-create-web is only covered for the github resource"}, true
-	case "run-rerun":
-		// gh run rerun re-executes an existing workflow run (the legacy gh rule
-		// approved it); it adds no new code and cannot change a run's definition.
-		if e.Resource == "github" {
-			return Finding{Verdict: Permitted, Reason: "re-running an existing GitHub Actions run (gh run rerun)"}, true
-		}
-		return Finding{Verdict: Unknown, Reason: "run-rerun is only covered for the github resource"}, true
 	case "pr-ready-undo":
 		if e.Resource == "github" {
 			return Finding{Verdict: Permitted, Reason: "converting a pull request back to a draft (gh pr ready --undo; operator ruling 2026-10-05, pg2-xu7sz)"}, true
