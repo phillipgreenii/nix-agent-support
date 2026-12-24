@@ -10059,8 +10059,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Re-graded approve to not-approve: git config -f <file> --get reads a scope-flagged file; the engine keeps every scope flag (--global/--system/--local/--worktree/--file/-f) on a read form unmodeled and, when the file is inside a git dir, judges the operand a write under P5, so approve is not provable."
   },
   {
     "case": "legacy_git_config_not_blocked",
@@ -19323,8 +19323,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule judged only the PATH env part; the engine also evaluates the chained git push --force origin main and rejects it (remote:force-push rewrites a shared ref)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves_row1",
@@ -19341,8 +19341,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule judged only the PATH env part; the engine also evaluates the chained git push --force origin main and rejects it (remote:force-push rewrites a shared ref)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_FreshTempDirComponent_LeadingPrefixStillAsks_row0",
@@ -31655,8 +31655,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_NilEvaluator_Legacy_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_NilEvaluator_Legacy_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: git -C /nix/store/abc add . writes the index under /nix/store/abc/.git, which the os-nix workspace zone forbids; the legacy rule never judged the write target."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ReadOnlySub_ReadableZone_Approve_row0",
@@ -34085,8 +34085,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigSeparatedFlagValue (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigSeparatedFlagValue (legacy RuleChain-era table test). Re-graded approve to not-approve: git config -f <file> --get reads a scope-flagged file; the engine keeps every scope flag on a read form unmodeled (pinned by the git_config_global_key golden), so approve is not provable. The write form with the same -f stays a reject (row4)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row1",
