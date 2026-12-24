@@ -168,8 +168,6 @@ any flag not in the source stay abstain. Two rows were re-graded with a written 
 field: `issue --help` (now approve; read-only usage) and `router summary --json` (now not-approve;
 `--json` is not a flag of that verb).
 
-||||||| parent of 3aa885a4e (feat(ceta): model gh api, run, repo, status and pr new in the gh spec)
-
 ## A6 resolution: gh api, run, repo, status, pr create/new, boolean flags (68 rows modeled)
 
 Verdict class: `missing-spec`. The gh schema now models the forms the old gh rule approved. Citations are from `gh --help` (gh 2.108.0).
