@@ -84,6 +84,9 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag -n: `git remote show -n origin` => **approve**
 - flag --all: `git remote get-url --all origin` => **approve**
 - flag --push: `git remote get-url --push origin` => **approve**
+- flag --no-tags: `git remote add --no-tags up https://example.invalid/x` => **reject**
+- flag --tags: `git remote add --tags up https://example.invalid/x` => **reject**
+- flag -f: `git remote add -f up https://example.invalid/x` => **reject**
 - flag --add: `git remote set-url --add origin https://example.invalid/x` => **reject**
 - flag --push: `git remote set-url --push origin https://example.invalid/x` => **reject**
 - (positional) ls-remote of a configured remote NAME: `git ls-remote origin` => **approve**
@@ -100,8 +103,8 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) remote add: `git remote add up https://example.invalid/x` => **reject**
 - (positional) remote set-url: `git remote set-url origin https://example.invalid/x` => **reject**
 - (positional) remote set-url --push: `git remote set-url --push origin https://example.invalid/x` => **reject**
-- (positional) remote remove: `git remote remove up` => **abstain**
-- (positional) remote rename: `git remote rename up down` => **abstain**
+- (positional) remote remove: `git remote remove up` => **reject**
+- (positional) remote rename: `git remote rename up down` => **reject**
 - (positional) reflog (default show): `git reflog` => **approve**
 - (positional) reflog show of a ref: `git reflog show HEAD` => **approve**
 - (positional) reflog list: `git reflog list` => **approve**

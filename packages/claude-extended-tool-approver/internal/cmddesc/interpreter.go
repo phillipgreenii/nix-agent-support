@@ -120,9 +120,10 @@ var interpreters = map[string]Interpreter{
 	// P16 (tc-o14i5.3.9): `git config` write forms - see interpreter_gitconfig.go.
 	"git-config": gitConfigInterpreter{},
 	// git remote / git reflog verb dispatch - see interpreter_gitremote.go.
-	"git-remote":           gitRemoteInterpreter{},
-	"git-remote-url-write": gitRemoteURLWriteInterpreter{},
-	"git-reflog":           gitReflogInterpreter{},
+	"git-remote":               gitRemoteInterpreter{},
+	"git-remote-url-write":     gitRemoteURLWriteInterpreter{},
+	"git-remote-config-mutate": gitRemoteConfigMutateInterpreter{},
+	"git-reflog":               gitReflogInterpreter{},
 }
 
 // LookupInterpreter resolves a schema's Interpreter name. The empty name

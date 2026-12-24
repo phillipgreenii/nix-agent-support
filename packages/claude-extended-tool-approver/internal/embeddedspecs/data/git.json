@@ -7269,19 +7269,57 @@
             "provenance": "git version 2.56.1, git help remote",
             "citations": {
               "interpreter": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add [-t <branch>] [-m <master>] [-f] [--[no-]tags] [--mirror=(fetch|push)] <name> <URL>\""
               },
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add [-t <branch>] [-m <master>] [-f] [--[no-]tags] [--mirror=(fetch|push)] <name> <URL>\""
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add [-t <branch>] [-m <master>] [-f] [--[no-]tags] [--mirror=(fetch|push)] <name> <URL>\""
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add [-t <branch>] [-m <master>] [-f] [--[no-]tags] [--mirror=(fetch|push)] <name> <URL>\""
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add [-t <branch>] [-m <master>] [-f] [--[no-]tags] [--mirror=(fetch|push)] <name> <URL>\""
+              }
+            },
+            "flags": {
+              "--no-tags": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote, add: \"With --no-tags option, git fetch <name> does not import tags from the remote repository.\""
+                }
+              },
+              "--tags": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote, add: \"With --tags option, git fetch <name> imports every tag from the remote repository.\""
+                }
+              },
+              "-f": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote, add: \"With -f option, git fetch <name> is run immediately after the remote information is set up.\""
+                }
               }
             },
             "positionals": {
@@ -7294,7 +7332,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git help remote, SYNOPSIS: \"git remote add ... <name> <URL>\""
               }
             },
             "stdin": "never",
@@ -7380,6 +7418,265 @@
             "stdout": "metadata",
             "unknownFlag": "insufficient",
             "endOfOptions": true
+          },
+          "remove": {
+            "name": "remove",
+            "provenance": "git version 2.56.1, git help remote",
+            "citations": {
+              "interpreter": {
+                "source": "git help remote, SYNOPSIS: \"git remote remove <name>\" (modeled as a write of remote.<name>.* config: git help remote, DESCRIPTION of the verb \"remove|rm|rename|set-head|set-branches\" - \"Remove the remote named <name>\" / \"Rename the remote\" / \"Sets or deletes the default branch\" / \"Changes the list of branches tracked by the named remote\")"
+              },
+              "provenance": {
+                "source": "git help remote (git version 2.56.1, as installed on the reviewing host)"
+              },
+              "stdin": {
+                "source": "git help remote, SYNOPSIS: \"git remote remove <name>\" (no standard input)"
+              },
+              "stdout": {
+                "source": "git help remote, SYNOPSIS: \"git remote remove <name>\" (prints nothing but diagnostics)"
+              },
+              "unknownFlag": {
+                "source": "git help remote: option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "git help remote, SYNOPSIS: \"git remote remove <name>\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "git-remote-config-mutate"
+          },
+          "rename": {
+            "name": "rename",
+            "provenance": "git version 2.56.1, git help remote",
+            "citations": {
+              "interpreter": {
+                "source": "git help remote, SYNOPSIS: \"git remote rename [--[no-]progress] <old> <new>\" (modeled as a write of remote.<name>.* config: git help remote, DESCRIPTION of the verb \"remove|rm|rename|set-head|set-branches\" - \"Remove the remote named <name>\" / \"Rename the remote\" / \"Sets or deletes the default branch\" / \"Changes the list of branches tracked by the named remote\")"
+              },
+              "provenance": {
+                "source": "git help remote (git version 2.56.1, as installed on the reviewing host)"
+              },
+              "stdin": {
+                "source": "git help remote, SYNOPSIS: \"git remote rename [--[no-]progress] <old> <new>\" (no standard input)"
+              },
+              "stdout": {
+                "source": "git help remote, SYNOPSIS: \"git remote rename [--[no-]progress] <old> <new>\" (prints nothing but diagnostics)"
+              },
+              "unknownFlag": {
+                "source": "git help remote: option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "git help remote, SYNOPSIS: \"git remote rename [--[no-]progress] <old> <new>\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "git-remote-config-mutate"
+          },
+          "rm": {
+            "name": "rm",
+            "provenance": "git version 2.56.1, git help remote",
+            "citations": {
+              "interpreter": {
+                "source": "git help remote, SYNOPSIS: \"git remote rm <name>\" (modeled as a write of remote.<name>.* config: git help remote, DESCRIPTION of the verb \"remove|rm|rename|set-head|set-branches\" - \"Remove the remote named <name>\" / \"Rename the remote\" / \"Sets or deletes the default branch\" / \"Changes the list of branches tracked by the named remote\")"
+              },
+              "provenance": {
+                "source": "git help remote (git version 2.56.1, as installed on the reviewing host)"
+              },
+              "stdin": {
+                "source": "git help remote, SYNOPSIS: \"git remote rm <name>\" (no standard input)"
+              },
+              "stdout": {
+                "source": "git help remote, SYNOPSIS: \"git remote rm <name>\" (prints nothing but diagnostics)"
+              },
+              "unknownFlag": {
+                "source": "git help remote: option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "git help remote, SYNOPSIS: \"git remote rm <name>\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "git-remote-config-mutate"
+          },
+          "set-branches": {
+            "name": "set-branches",
+            "provenance": "git version 2.56.1, git help remote",
+            "citations": {
+              "interpreter": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-branches [--add] <name> <branch>...\" (modeled as a write of remote.<name>.* config: git help remote, DESCRIPTION of the verb \"remove|rm|rename|set-head|set-branches\" - \"Remove the remote named <name>\" / \"Rename the remote\" / \"Sets or deletes the default branch\" / \"Changes the list of branches tracked by the named remote\")"
+              },
+              "provenance": {
+                "source": "git help remote (git version 2.56.1, as installed on the reviewing host)"
+              },
+              "stdin": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-branches [--add] <name> <branch>...\" (no standard input)"
+              },
+              "stdout": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-branches [--add] <name> <branch>...\" (prints nothing but diagnostics)"
+              },
+              "unknownFlag": {
+                "source": "git help remote: option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "--add": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote: \"git remote set-branches [--add] <name> <branch>...\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-branches [--add] <name> <branch>...\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "git-remote-config-mutate"
+          },
+          "set-head": {
+            "name": "set-head",
+            "provenance": "git version 2.56.1, git help remote",
+            "citations": {
+              "interpreter": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\" (modeled as a write of remote.<name>.* config: git help remote, DESCRIPTION of the verb \"remove|rm|rename|set-head|set-branches\" - \"Remove the remote named <name>\" / \"Rename the remote\" / \"Sets or deletes the default branch\" / \"Changes the list of branches tracked by the named remote\")"
+              },
+              "provenance": {
+                "source": "git help remote (git version 2.56.1, as installed on the reviewing host)"
+              },
+              "stdin": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\" (no standard input)"
+              },
+              "stdout": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\" (prints nothing but diagnostics)"
+              },
+              "unknownFlag": {
+                "source": "git help remote: option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+              }
+            },
+            "flags": {
+              "--auto": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\""
+                }
+              },
+              "--delete": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\""
+                }
+              },
+              "-a": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\""
+                }
+              },
+              "-d": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "git help remote: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "git help remote, SYNOPSIS: \"git remote set-head <name> (-a | --auto | -d | --delete | <branch>)\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "none",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true,
+            "interpreter": "git-remote-config-mutate"
           },
           "set-url": {
             "name": "set-url",

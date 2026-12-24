@@ -114,3 +114,44 @@ func (gitReflogInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema Comman
 	}
 	return st.result()
 }
+
+// gitRemoteConfigMutateInterpreter interprets `git remote remove|rm|rename|
+// set-head|set-branches <name> ...`. Each rewrites or deletes the named
+// remote's section of the repository config, so it is emitted as the same
+// remote.<name>.url config-key effect `git remote set-url` produces and judged
+// by effectpolicy.GitConfigKeyPolicy (push-fetch-redirect class, Forbidden):
+// the legacy chain rejected every one of them as a remote-config mutation.
+// Nothing here carries a verdict.
+type gitRemoteConfigMutateInterpreter struct{}
+
+// Interpret implements Interpreter.
+func (gitRemoteConfigMutateInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSchema, ctx Context) Interpretation {
+	st := scan(leaf, schema, ctx)
+	st.finish()
+	if !st.scanned {
+		return st.result()
+	}
+	pos := st.positionals()
+	if len(pos) == 0 {
+		st.fail("git remote %s needs a remote name", schema.Name)
+		return st.result()
+	}
+	name := pos[0]
+	if leaf.ArgIsLiveExpansion(name.idx) {
+		st.fail("git remote %s name is a runtime expansion", schema.Name)
+		return st.result()
+	}
+	if !plainRemoteConfigName(name.tok) {
+		st.fail("git remote %s name %q is not a plain remote name", schema.Name, name.tok)
+		return st.result()
+	}
+	key := "remote." + name.tok + ".url"
+	st.effects = append(st.effects, Effect{
+		Kind:        EffectConfigKey,
+		ConfigKey:   key,
+		ConfigClass: LookupGitConfigKey(key, "", GitConfigScopeLocal),
+		ConfigScope: GitConfigScopeLocal,
+		Source:      fmt.Sprintf("arg %d", name.idx),
+	})
+	return st.result()
+}

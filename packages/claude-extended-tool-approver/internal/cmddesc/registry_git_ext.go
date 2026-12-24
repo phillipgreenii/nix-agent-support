@@ -239,9 +239,12 @@ var gitSymbolicRefSchema = CommandSchema{
 //     #4/#5, 2026-09-26; ADR 0053 section 3: set-url turns every later push
 //     into a send to another host).
 //
-// remove, rename, update, prune, set-head, set-branches, `set-url --delete`
-// and every flag of `add` (-f, -t, -m, --mirror, ...) stay unmodeled and
-// abstain.
+// `remove|rm|rename|set-head|set-branches <name>` rewrite or delete that
+// remote's config section, so they are config-key writes too
+// (gitRemoteConfigMutateInterpreter): the legacy chain rejected them as
+// remote-config mutation. `add` models -f, --tags and --no-tags; update,
+// prune, `set-url --delete` and the other flags of `add` (-t, -m, --mirror,
+// ...) stay unmodeled and abstain.
 var gitRemoteSchema = CommandSchema{
 	Name:        "remote",
 	Provenance:  "git version 2.56.1, git help remote",
@@ -287,7 +290,62 @@ var gitRemoteSchema = CommandSchema{
 			Name:         "add",
 			Provenance:   "git version 2.56.1, git help remote",
 			Interpreter:  "git-remote-url-write",
+			Flags:        map[string]FlagSpec{"-f": inert, "--tags": inert, "--no-tags": inert},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"remove": {
+			Name:         "remove",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-config-mutate",
 			Flags:        map[string]FlagSpec{},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"rm": {
+			Name:         "rm",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-config-mutate",
+			Flags:        map[string]FlagSpec{},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"rename": {
+			Name:         "rename",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-config-mutate",
+			Flags:        map[string]FlagSpec{},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"set-head": {
+			Name:         "set-head",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-config-mutate",
+			Flags:        map[string]FlagSpec{"-a": inert, "--auto": inert, "-d": inert, "--delete": inert},
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutNone,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"set-branches": {
+			Name:         "set-branches",
+			Provenance:   "git version 2.56.1, git help remote",
+			Interpreter:  "git-remote-config-mutate",
+			Flags:        map[string]FlagSpec{"--add": inert},
 			Positionals:  PositionalSpec{Rest: Literal},
 			Stdin:        StdinNever,
 			Stdout:       StdoutNone,

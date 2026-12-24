@@ -317,6 +317,7 @@ func TestRegistryNames(t *testing.T) {
 	// (registry_safecmds_nospec.go).
 	want = append(want, "uniq", "env", "basename", "dirname", "realpath", "printenv", "id",
 		"whoami", "uname", "uptime", "stat", "base64", "paste", "touch", "chmod", "mv",
+		"truncate", "ln", "install",
 		"break", "continue", "return", "type", "set")
 	// Phase 4 dangerous-commands specs (registry_dangerouscmds.go).
 	want = append(want, "sudo", "su", "doas", "reboot", "shutdown", "halt", "poweroff",

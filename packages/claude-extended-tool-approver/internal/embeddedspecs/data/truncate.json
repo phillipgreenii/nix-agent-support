@@ -1,0 +1,139 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "truncate",
+  "command": {
+    "name": "truncate",
+    "provenance": "truncate (GNU coreutils) 9.11, truncate --help",
+    "citations": {
+      "provenance": {
+        "source": "truncate --help (GNU coreutils 9.11; tool version as installed on the reviewing host)"
+      },
+      "stdin": {
+        "source": "truncate --help: \"Usage: truncate OPTION... FILE...\" (no operand is read from standard input)"
+      },
+      "stdout": {
+        "source": "truncate --help: \"Usage: truncate OPTION... FILE...\" (the command prints nothing but diagnostics unless -v)"
+      },
+      "unknownFlag": {
+        "source": "truncate --help: full option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+      }
+    },
+    "flags": {
+      "--io-blocks": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-o, --io-blocks\""
+        }
+      },
+      "--no-create": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-c, --no-create\""
+        }
+      },
+      "--reference": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-r, --reference=RFILE\""
+        }
+      },
+      "--size": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-s, --size=SIZE\""
+        }
+      },
+      "-c": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-c, --no-create\""
+        }
+      },
+      "-o": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-o, --io-blocks\""
+        }
+      },
+      "-r": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-r, --reference=RFILE\""
+        }
+      },
+      "-s": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "truncate --help: \"-s, --size=SIZE\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-truncate"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "minRest": 1,
+      "citation": {
+        "source": "truncate --help: \"Usage: truncate OPTION... FILE...\" (operand layout; the last operand is the written destination where the synopsis names one)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

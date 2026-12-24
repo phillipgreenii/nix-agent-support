@@ -1,0 +1,373 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "ln",
+  "command": {
+    "name": "ln",
+    "provenance": "ln (GNU coreutils) 9.11, ln --help",
+    "citations": {
+      "provenance": {
+        "source": "ln --help (GNU coreutils 9.11; tool version as installed on the reviewing host)"
+      },
+      "stdin": {
+        "source": "ln --help: \"Usage: ln [OPTION]... [-T] TARGET LINK_NAME\" (no operand is read from standard input)"
+      },
+      "stdout": {
+        "source": "ln --help: \"Usage: ln [OPTION]... [-T] TARGET LINK_NAME\" (the command prints nothing but diagnostics unless -v)"
+      },
+      "unknownFlag": {
+        "source": "ln --help: full option listing reviewed; an unmodeled flag has no documented effect here, so the fail-closed default (insufficient) applies"
+      }
+    },
+    "flags": {
+      "--backup": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"--backup[=CONTROL]\""
+        }
+      },
+      "--directory": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-d, -F, --directory\""
+        }
+      },
+      "--force": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-f, --force\""
+        }
+      },
+      "--interactive": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-i, --interactive\""
+        }
+      },
+      "--logical": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-L, --logical\""
+        }
+      },
+      "--no-dereference": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-n, --no-dereference\""
+        }
+      },
+      "--no-target-directory": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-T, --no-target-directory\""
+        }
+      },
+      "--physical": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-P, --physical\""
+        }
+      },
+      "--relative": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-r, --relative\""
+        }
+      },
+      "--suffix": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-S, --suffix=SUFFIX\""
+        }
+      },
+      "--symbolic": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-s, --symbolic\""
+        }
+      },
+      "--target-directory": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-modify"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-t, --target-directory=DIRECTORY\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-v, --verbose\""
+        }
+      },
+      "-F": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-d, -F, --directory\""
+        }
+      },
+      "-L": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-L, --logical\""
+        }
+      },
+      "-P": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-P, --physical\""
+        }
+      },
+      "-S": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-S, --suffix=SUFFIX\""
+        }
+      },
+      "-T": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-T, --no-target-directory\""
+        }
+      },
+      "-b": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-b\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-d, -F, --directory\""
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-f, --force\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-i, --interactive\""
+        }
+      },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-n, --no-dereference\""
+        }
+      },
+      "-r": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-r, --relative\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-s, --symbolic\""
+        }
+      },
+      "-t": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-modify"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-t, --target-directory=DIRECTORY\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "ln --help: \"-v, --verbose\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "minRest": 1,
+      "trailing": [
+        {
+          "kind": "path-truncate"
+        }
+      ],
+      "trailingSkippedByFlags": ["-t", "--target-directory"],
+      "citation": {
+        "source": "ln --help: \"Usage: ln [OPTION]... [-T] TARGET LINK_NAME\" (operand layout; the last operand is the written destination where the synopsis names one)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

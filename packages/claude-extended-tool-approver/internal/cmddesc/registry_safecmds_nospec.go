@@ -9,13 +9,13 @@ package cmddesc
 // insufficient (UnknownFlagInsufficient), so it abstains.
 
 func safecmdsNoSpecSchemas() []CommandSchema {
-	return []CommandSchema{
+	return append(gitMetaWriterSchemas(), []CommandSchema{
 		uniqSchema, envSchema, basenameSchema, dirnameSchema, realpathSchema,
 		printenvSchema, idSchema, whoamiSchema, unameSchema,
 		uptimeSchema, statSchema, base64Schema, pasteSchema, touchSchema,
 		chmodSchema, mvSchema,
 		breakSchema, continueSchema, returnSchema, typeSchema, setSchema,
-	}
+	}...)
 }
 
 // uniqSchema: `uniq [OPTION]... [INPUT [OUTPUT]]`. The optional second
