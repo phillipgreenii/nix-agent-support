@@ -117,6 +117,9 @@ var Exempt = map[string]bool{
 	// forgejo-api is a homelab bash script with no packaged binary; facts are
 	// cited to its own source and usage text in data/forgejo-api.json.
 	"forgejo-api": true,
+	// tc-secrets is the homelab Go CLI (development/tc-secrets) with no packaged
+	// binary on the agent host; facts are cited to its --help text and source.
+	"tc-secrets": true,
 	// tar (GNU on linux, bsdtar on darwin), mktemp, sysctl, xxd, strings, unzip
 	// and jar differ per platform or ship in no packaged build the check sandbox
 	// puts on PATH, so there is no ONE pinned help text to hash. Evidence is cited

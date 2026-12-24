@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -890,6 +890,60 @@ var forgejoAPISchema = CommandSchema{
 		"get-repo":          forgejoAPIQuery("get-repo", nil, 2, false),
 		"get-owner":         forgejoAPIQuery("get-owner", nil, 1, false),
 		"list-runs":         forgejoAPIQuery("list-runs", nil, 0, true),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// tcSecretsProvenance names the evidence for the tc-secrets schema: the
+// homelab repo's own Go CLI (development/tc-secrets), its --help output and
+// the cobra command definitions, read 2026-12-24.
+const tcSecretsProvenance = "homelab development/tc-secrets (cobra CLI; tc-secrets --help and per-subcommand --help, internal/cli/auth.go), read 2026-12-24"
+
+// tcSecretsHelpOnly is a subcommand that models only -h/--help: its own usage
+// text. Any operand or other flag (a secret path, --field, --format, --mode,
+// --role, ...) stays unmodeled and abstains.
+func tcSecretsHelpOnly(verb string) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   tcSecretsProvenance + ", subcommand " + verb + " --help",
+		Flags:        map[string]FlagSpec{"-h": inert, "--help": inert},
+		Stdin:        StdinNever,
+		Positionals:  PositionalSpec{Rest: Unmodeled},
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// tcSecretsSchema models only the help text of tc-secrets and `auth status`.
+// `get` (prints secret values, also with --field/--format raw) and `put`
+// (writes a secret to Vault or Bitwarden) are modeled for --help only, their
+// operands are Unmodeled and abstain. `sync` (creates/updates/deletes
+// Bitwarden items), `bootstrap` (caches AppRole credentials), `auth get-token`
+// (prints the raw Vault token), `auth login` and `auth clear` (write or delete
+// the credential cache) are not modeled at all and abstain.
+var tcSecretsSchema = CommandSchema{
+	Name:       "tc-secrets",
+	Provenance: tcSecretsProvenance,
+	Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+	Subcommands: map[string]CommandSchema{
+		"get": tcSecretsHelpOnly("get"),
+		"put": tcSecretsHelpOnly("put"),
+		"auth": {
+			Name:       "auth",
+			Provenance: tcSecretsProvenance + ", subcommand auth",
+			Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+			Subcommands: map[string]CommandSchema{
+				"status": tcSecretsHelpOnly("status"),
+			},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,
