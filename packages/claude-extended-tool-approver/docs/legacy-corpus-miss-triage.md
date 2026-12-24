@@ -146,3 +146,13 @@ the engine; the agreement table carries these rows plus
 reject reason now names GIT_WORK_TREE. `GIT_WORK_TREE=/other git show HEAD`
 remaining engine-stricter than the old chain is unchanged and would need a
 verb-aware refusal as a separate change.
+
+## B5, C1, C2, C4 resolution: git branch -D, git push, bare lease, bd create substitution (53 rows)
+
+Verdict class: `stale-expectation`, each settled by a recorded ruling. Re-graded to approve, with the ruling in the row note.
+The engine needed no change.
+
+- `git branch -D` (6 rows: `-D foo`, `foo -D`, `-rD origin/foo`, and the pinned probe copies): operator ruling (Phillip, 2026-10-05), `-D` approves for any branch. The `-Df`, `-Dt`, `-fD` and `--delete --force` spellings are outside the ruling, still abstain and stay `not-approve`.
+- `git push` that is neither forced nor a delete (42 rows; bare, `origin`, `HEAD:main`, `--all origin`, `-C <worktree> push`): ADR 0075 R6 (2026-09-25) retired the primary-push rule, and the operator ruled 2026-10-29 that pushing is allowed.
+- Bare `git push --force-with-lease` with a cross-branch refspec (5 rows, including `--force-w` and `--force-with-leas`): ADR 0075 R6 approves a bare lease in any spelling with no same-branch restriction; corpus.json already records the same decision for sibling rows. The glued `--force-with-lease=<ref>` form stays outside R6 and abstains.
+- `export T4=$(bd create ...) && echo hi` and `T4=$(bd create ...) echo hi`: the engine judges each substitution node, `bd create` is a permitted tracker write and `T4` is a benign name; `PATH=` and `LD_PRELOAD=` controls still abstain or reject.

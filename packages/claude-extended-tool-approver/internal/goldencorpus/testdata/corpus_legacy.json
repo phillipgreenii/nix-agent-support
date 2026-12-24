@@ -504,8 +504,8 @@
     "mode": "acceptEdits",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_all_sources_in_project",
@@ -1290,8 +1290,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PostRecursionAskFallback (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PostRecursionAskFallback (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old chain floored any substitution it could not clear. The engine judges each node of the substitution as its own command: bd create is a tracker write the policy permits, and T4 is a benign variable name (injector and path names such as LD_PRELOAD or PATH still reject or abstain, controls legacy_injector_name_survives_approving_body and legacy_askvar_name_survives_approving_body). No write outside the tracker, network or secret effect."
   },
   {
     "case": "legacy_arithmetic_in_argument_unaffected",
@@ -1583,8 +1583,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_auto_c_to_a_missing_dir_asks",
@@ -3195,8 +3195,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_ambient_push_default_matching_case_insensitive",
@@ -3213,8 +3213,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_ambient_push_default_simple_bare_push_from_feature",
@@ -3231,8 +3231,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_bare_cwd_reported_missing_stays_fail_open",
@@ -3267,8 +3267,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_bare_push_in_the_canonical_clone_on_primary",
@@ -3285,8 +3285,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_bare_push_on_feature_branch",
@@ -3303,8 +3303,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_bare_push_on_primary",
@@ -3322,8 +3322,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_c_push_default_matching_bare_push_from_feature",
@@ -3561,8 +3561,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_cwd_advanced_into_the_worktree",
@@ -3579,8 +3579,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_delete_main_refspec",
@@ -3636,8 +3636,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_dynamic_refspec_remote_br",
@@ -3691,8 +3691,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_git_c_var_commit_tree_untouched",
@@ -3893,8 +3893,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_head_main_refspec",
@@ -3912,8 +3912,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_injected_alias_case_insensitive_name",
@@ -4060,8 +4060,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_literal_relative_c_still_resolves",
@@ -4098,8 +4098,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_non_bash_tool",
@@ -4231,8 +4231,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_off_primary",
@@ -4289,8 +4289,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_mirror_from_feature_branch",
@@ -4326,8 +4326,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_origin_head_on_feature_branch",
@@ -4344,8 +4344,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_origin_head_while_on_primary",
@@ -4363,8 +4363,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_origin_remote_only_on_primary",
@@ -4382,8 +4382,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_origin_while_on_primary",
@@ -4401,8 +4401,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_push_to_main_from_linked_worktree",
@@ -4419,8 +4419,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_pushd_earlier_in_the_compound_missing_dir_is_denied",
@@ -4456,8 +4456,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_resolver_error_fail_open",
@@ -4492,8 +4492,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_same_name_feature_push",
@@ -4510,8 +4510,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_same_name_main_refspec",
@@ -4529,8 +4529,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_set_upstream_flag_skipped_origin_main_primary",
@@ -4548,8 +4548,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_shell_alias_committing_on_primary",
@@ -4656,8 +4656,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_bypass_unresolved_cwd_non_push_git_untouched",
@@ -4693,8 +4693,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_capturing_redirect_is_the_same_copy_by_another_spelling",
@@ -6573,8 +6573,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_default_assignment_from_a_substitution_stays_unresolved",
@@ -6627,8 +6627,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_default_c_to_a_missing_dir_asks",
@@ -6792,8 +6792,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_default_git_c_push_asks",
@@ -6958,8 +6958,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_default_shell_alias_pushing_to_primary_no_friction",
@@ -7030,8 +7030,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_delete_asks",
@@ -8074,8 +8074,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_dot_assume",
@@ -8473,8 +8473,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_end_of_flags_is_still_skipped",
@@ -9074,8 +9074,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain floored any substitution it could not clear. The engine judges each node of the substitution as its own command: bd create is a tracker write the policy permits, and T4 is a benign variable name (injector and path names such as LD_PRELOAD or PATH still reject or abstain, controls legacy_injector_name_survives_approving_body and legacy_askvar_name_survives_approving_body). No write outside the tracker, network or secret effect."
   },
   {
     "case": "legacy_export_dyld_insert_libraries",
@@ -29854,8 +29854,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row1",
@@ -29908,8 +29908,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row12",
@@ -30070,8 +30070,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row4",
@@ -30196,8 +30196,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_PinnedProbeRows_row1",
@@ -31006,8 +31006,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row1",
@@ -31096,8 +31096,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05): git branch -D approves for ANY branch (supersedes the earlier force-delete abstain). It is a local ref delete, so -rD on a remote-tracking name only drops the local tracking ref; git itself refuses to delete the checked-out branch. The -Df, -Dt, -fD and --delete --force clusters are NOT covered by the ruling and still abstain (rows kept not-approve)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row2",
@@ -31366,8 +31366,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2os1kq_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2os1kq_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain rejected a bare --force-with-lease whose refspec is cross-branch. ADR 0075 R6 (operator, 2026-09-25) makes a bare git push --force-with-lease (any spelling, including git's unique-prefix abbreviations --force-w and --force-with-leas) approvable, with no same-branch restriction; the lease still guards the destination ref against an unseen remote update. Only the glued --force-with-lease=<ref> form (a cross-branch lease value) stays outside R6 and still abstains (guardrail rows in corpus.json). The same R6 decision is already recorded for sibling rows in corpus.json (legacy-hole cases)."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_Pg2os1kq_PinnedProbeRows_row7",
@@ -34984,8 +34984,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain rejected a bare --force-with-lease whose refspec is cross-branch. ADR 0075 R6 (operator, 2026-09-25) makes a bare git push --force-with-lease (any spelling, including git's unique-prefix abbreviations --force-w and --force-with-leas) approvable, with no same-branch restriction; the lease still guards the destination ref against an unseen remote update. Only the glued --force-with-lease=<ref> form (a cross-branch lease value) stays outside R6 and still abstains (guardrail rows in corpus.json). The same R6 decision is already recorded for sibling rows in corpus.json (legacy-hole cases)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row1",
@@ -35002,8 +35002,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain rejected a bare --force-with-lease whose refspec is cross-branch. ADR 0075 R6 (operator, 2026-09-25) makes a bare git push --force-with-lease (any spelling, including git's unique-prefix abbreviations --force-w and --force-with-leas) approvable, with no same-branch restriction; the lease still guards the destination ref against an unseen remote update. Only the glued --force-with-lease=<ref> form (a cross-branch lease value) stays outside R6 and still abstains (guardrail rows in corpus.json). The same R6 decision is already recorded for sibling rows in corpus.json (legacy-hole cases)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row2",
@@ -35056,8 +35056,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain rejected a bare --force-with-lease whose refspec is cross-branch. ADR 0075 R6 (operator, 2026-09-25) makes a bare git push --force-with-lease (any spelling, including git's unique-prefix abbreviations --force-w and --force-with-leas) approvable, with no same-branch restriction; the lease still guards the destination ref against an unseen remote update. Only the glued --force-with-lease=<ref> form (a cross-branch lease value) stays outside R6 and still abstains (guardrail rows in corpus.json). The same R6 decision is already recorded for sibling rows in corpus.json (legacy-hole cases)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row5",
@@ -35074,8 +35074,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForceWithLease_CrossBranch_Reject (legacy RuleChain-era table test). Legacy verdict reject is superseded: the old chain rejected a bare --force-with-lease whose refspec is cross-branch. ADR 0075 R6 (operator, 2026-09-25) makes a bare git push --force-with-lease (any spelling, including git's unique-prefix abbreviations --force-w and --force-with-leas) approvable, with no same-branch restriction; the lease still guards the destination ref against an unseen remote update. Only the glued --force-with-lease=<ref> form (a cross-branch lease value) stays outside R6 and still abstains (guardrail rows in corpus.json). The same R6 decision is already recorded for sibling rows in corpus.json (legacy-hole cases)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushForce_Reject_row0",
@@ -51829,8 +51829,8 @@
     "mode": "plan",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
   },
   {
     "case": "legacy_plutil_create_outside_zone",
