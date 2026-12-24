@@ -2007,9 +2007,11 @@ var scpSchema = CommandSchema{
 //
 // Global flags modeled below are boolean/inert or single-literal-value
 // ones that provably cannot redirect WHICH justfile or working directory
-// verb discovery resolves against. `--set VARIABLE VALUE` is the
-// flag-spelled override form (ArityN, both inert — same non-detection
-// rationale as the positional override form above).
+// verb discovery resolves against. `--set VARIABLE VALUE` is deliberately
+// NOT modeled: it overrides a justfile variable the declared recipe may
+// interpolate (`just --set IMAGE evil check`), so a declared project-tied
+// verb run under it is no longer the recipe the project's own justfile
+// defines, and it stays an unknown flag (Insufficient, never approved).
 //
 // DELIBERATELY ABSENT (each makes the WHOLE invocation Insufficient rather
 // than silently inert or misread), each a distinct trust boundary this
@@ -2055,7 +2057,6 @@ var justSchema = CommandSchema{
 		"--color":         literal1,
 		"--command-color": literal1,
 		"--alias-style":   literal1,
-		"--set":           {Arity: ArityN, Operands: []OperandRole{Literal, Literal}},
 		// tc-o14i5.3.5: a different justfile / working directory is a config source.
 		"-f": {Arity: ArityOne, Operand: ConfigSource}, "--justfile": {Arity: ArityOne, Operand: ConfigSource},
 		"-d": {Arity: ArityOne, Operand: ConfigSource}, "--working-directory": {Arity: ArityOne, Operand: ConfigSource},

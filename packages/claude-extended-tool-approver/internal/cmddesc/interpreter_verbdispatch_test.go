@@ -215,3 +215,40 @@ func TestVerbDispatch_NixRun(t *testing.T) {
 		}
 	})
 }
+
+// TestVerbDispatch_JustVariableOverrideIsUnmodeled pins that `--set
+// VARIABLE VALUE` is not a modeled just flag: it overrides a variable the
+// declared recipe may interpolate, so the invocation is Insufficient and no
+// verb is captured for approval. The negative control is the same invocation
+// without the override, which still dispatches the recipe.
+func TestVerbDispatch_JustVariableOverrideIsUnmodeled(t *testing.T) {
+	schema, ok := DefaultRegistry().Lookup("just")
+	if !ok {
+		t.Fatal("just not registered")
+	}
+	in, ok := LookupInterpreter(schema.Interpreter)
+	if !ok {
+		t.Fatal("no interpreter resolved for just")
+	}
+
+	for _, cmd := range []string{
+		"just --set IMAGE evil check",
+		"just -f /repo/justfile --set IMAGE evil check",
+	} {
+		got := in.Interpret(leaf(t, cmd), schema, Context{})
+		if got.Sufficient {
+			t.Errorf("%q: Sufficient=true, want Insufficient (--set is unmodeled): %+v", cmd, got)
+		}
+		for _, e := range got.Effects {
+			if e.Kind == EffectExec && e.Family == "just" && e.Operation == "check" {
+				t.Errorf("%q: captured the verb for approval: %+v", cmd, e)
+			}
+		}
+	}
+
+	ctl := in.Interpret(leaf(t, "just check"), schema, Context{})
+	want := []Effect{{Kind: EffectExec, Family: "just", Operation: "check", Source: "arg 0"}}
+	if !ctl.Sufficient || !reflect.DeepEqual(ctl.Effects, want) {
+		t.Errorf("negative control: got %+v, want effects %+v", ctl, want)
+	}
+}

@@ -200,26 +200,6 @@
           "source": "just --help: \"-q, --quiet Suppress all output [env: JUST_QUIET=]\""
         }
       },
-      "--set": {
-        "arity": "n",
-        "operand": {
-          "kind": "literal"
-        },
-        "operands": [
-          {
-            "kind": "literal"
-          },
-          {
-            "kind": "literal"
-          }
-        ],
-        "transform": {
-          "kind": "none"
-        },
-        "citation": {
-          "source": "just --help: \"--set <VARIABLE> <VALUE> Override <VARIABLE> with <VALUE>\""
-        }
-      },
       "--unstable": {
         "arity": "none",
         "operand": {

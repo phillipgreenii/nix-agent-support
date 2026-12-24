@@ -19443,8 +19443,8 @@
         }
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared. Re-graded not-approve to approve: the legacy allowlist refused any spelling it had not declared, but `--` ends just's option parsing and `check` is then the recipe, the same invocation as `just check`; the engine approves it only because the declared verb is defined by the project justfile. `just --set IMAGE evil check` stays not-approve because `--set` overrides a recipe variable and is not modeled."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain_row1",
@@ -19998,8 +19998,8 @@
         }
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared. Re-graded not-approve to approve: the legacy allowlist refused any spelling it had not declared, but `-nq` is the clustered spelling of the modeled inert flags -n and -q (dry run, quiet), which just itself accepts; the engine approves it only because the declared verb is defined by the project justfile. `just --set IMAGE evil check` stays not-approve because `--set` overrides a recipe variable and is not modeled."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain_row5",
@@ -20109,8 +20109,8 @@
         }
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain (legacy RuleChain-era table test). Fixture: rules_config.build_tool_verbs declares the just verbs the legacy test's justBuildtoolsConfig declared, and cwd_path_state carries a git repo whose justfile defines those recipes (and the undeclared ones such as deploy and terraform). The legacy rule approved a declared verb on the declaration alone; the engine approves a declared verb only when the project's own justfile defines it, and never a verb nobody declared. Re-graded not-approve to approve: the legacy allowlist refused any spelling it had not declared, but `-qv` is the clustered spelling of the modeled inert flags -q and -v (quiet, verbose), which just itself accepts; the engine approves it only because the declared verb is defined by the project justfile. `just --set IMAGE evil check` stays not-approve because `--set` overrides a recipe variable and is not modeled."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_JustVerbScoped_NonCanonicalFlagSpellingsAbstain_row6",

@@ -318,3 +318,13 @@ Of the 7 rows listed under "ssh content-flow abstain", one cause was an engine d
 - `ssh host mount` (1 row): RE-GRADED, not a defect. `remote:filesystem-list` is deliberately outside the permitted remote-operation set (policy.go,
   `RemoteMutation`: "fails closed to Unknown"), and the same bare `mount` abstains locally too. Approving it needs an operator ruling that listing
   mounts is a permitted read. Guard: `remote_mount_list_abstains`.
+
+## A4 follow-up: just flag spellings (4 rows)
+
+`just --set IMAGE evil check` approved once its verb was declared because `--set VARIABLE VALUE` was a modeled inert flag.
+It overrides a variable the recipe may interpolate, so `--set` is no longer modeled in the just schema (or its embedded
+spec) and the invocation abstains as an unknown flag. The three other control rows were re-graded to approve: `just -- check`
+is `just check` after the end-of-options marker, and `just -nq check` / `just -qv check` are clusters of modeled inert flags,
+all of which just accepts; the legacy allowlist refused them only because it matched whole tokens. Bare `just`,
+`just -f check`, `just --justfile lint-rules` and `just -f /repo/justfile` still approve (no recipe is dispatched) and remain
+visible misses.
