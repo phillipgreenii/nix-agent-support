@@ -264,6 +264,7 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].Notes += " " + s.note
 		}
 	}
+	applySettledGitRows(res.Rows)
 	res.Rows = appendCommitD3Control(res.Rows)
 	res.Rows = ApplySSHPolicyFixture(res.Rows)
 	ApplyJustVerbFixture(res.Rows)

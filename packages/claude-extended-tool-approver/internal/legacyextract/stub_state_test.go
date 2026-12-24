@@ -103,3 +103,28 @@ func TestCommitStateSupersededCoversNineRowsAndControl(t *testing.T) {
 		t.Errorf("no source row must add nothing, got %d", len(got))
 	}
 }
+
+func TestSettledGitRowsGradeNotApprove(t *testing.T) {
+	if len(settledGitRows) != 50 {
+		t.Fatalf("settled set has %d rows, want 50", len(settledGitRows))
+	}
+	rows := []goldencorpus.Row{
+		{Case: "legacy_bypass_git_ci_unset", ExpectedVerdict: goldencorpus.Reject},
+		{Case: "legacy_bypass_commit_on_primary", ExpectedVerdict: goldencorpus.Reject},
+		{Case: "legacy_internal_rules_git_git_test_TestGit_PushToLocalPath_Approve_row0", ExpectedVerdict: goldencorpus.Approve},
+	}
+	applySettledGitRows(rows)
+	if rows[0].ExpectedVerdict != goldencorpus.Reject || rows[0].Notes != "" {
+		t.Errorf("an unlisted row changed: %+v", rows[0])
+	}
+	for _, r := range rows[1:] {
+		if r.ExpectedVerdict != goldencorpus.NotApprove || r.Notes == "" {
+			t.Errorf("%s = %s notes %q, want not-approve with a ruling note", r.Case, r.ExpectedVerdict, r.Notes)
+		}
+	}
+	for c := range settledGitRows {
+		if c == "" {
+			t.Error("empty case name")
+		}
+	}
+}
