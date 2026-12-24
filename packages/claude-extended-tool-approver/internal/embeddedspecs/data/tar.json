@@ -1,0 +1,659 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "tar",
+  "command": {
+    "name": "tar",
+    "provenance": "tar (GNU tar) --help, tar(1) on this host",
+    "citations": {
+      "provenance": {
+        "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text) and tar(1) on this host"
+      },
+      "stdin": {
+        "source": "tar --help: \"-f, --file=ARCHIVE use archive file or device ARCHIVE\"; the archive is a named operand, and the modeled -x/-t forms read no standard input"
+      },
+      "stdout": {
+        "source": "tar --help: \"-t, --list  list the contents of an archive\" and \"-v, --verbose\" print member names (metadata) to standard output; extraction writes only below the destination, which is a separate path effect"
+      },
+      "unknownFlag": {
+        "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text): only the options named in this spec are modeled. -c/-r/-u/-A/--delete (writing modes), -P/--absolute-names, -I/--use-compress-program, --to-command, --checkpoint-action, --transform, -T/--files-from and -X/--exclude-from are real help lines that run a program, write an archive or read an arbitrary file, so they stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "--bzip2": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-j, --bzip2  filter the archive through bzip2\""
+        }
+      },
+      "--directory": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-create"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-C, --directory=DIR  change to directory DIR\"; under -x the members are written below DIR, so it is judged as a create"
+        }
+      },
+      "--extract": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-x, --extract, --get  extract files from an archive\""
+        }
+      },
+      "--file": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-f, --file=ARCHIVE  use archive file or device ARCHIVE\"; the archive is read"
+        }
+      },
+      "--get": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-x, --extract, --get  extract files from an archive\""
+        }
+      },
+      "--gunzip": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-z, --gzip, --gunzip, --ungzip  filter the archive through gzip\""
+        }
+      },
+      "--gzip": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-z, --gzip, --gunzip, --ungzip  filter the archive through gzip\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-?, --help  give this help list\""
+        }
+      },
+      "--keep-old-files": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-k, --keep-old-files  don't replace existing files when extracting\" (Overwrite control)"
+        }
+      },
+      "--list": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-t, --list  list the contents of an archive\""
+        }
+      },
+      "--strip-components": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"--strip-components=NUMBER  strip NUMBER leading components from file names on extraction\" (Local file name selection); a count, inert"
+        }
+      },
+      "--touch": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-m, --touch  don't extract file modified time\""
+        }
+      },
+      "--ungzip": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-z, --gzip, --gunzip, --ungzip  filter the archive through gzip\""
+        }
+      },
+      "--usage": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"--usage  give a short usage message\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-v, --verbose  verbosely list files processed\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-V, --version  print program version\""
+        }
+      },
+      "--xz": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-J, --xz  filter the archive through xz\""
+        }
+      },
+      "-C": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-create"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-C, --directory=DIR  change to directory DIR\" (Local file name selection); under -x the members are written below DIR, so it is judged as a create"
+        }
+      },
+      "-J": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-J, --xz  filter the archive through xz\" (Compression options)"
+        }
+      },
+      "-f": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-f, --file=ARCHIVE  use archive file or device ARCHIVE\" (Device selection and switching); the archive is read by -x and -t"
+        }
+      },
+      "-j": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-j, --bzip2  filter the archive through bzip2\" (Compression options)"
+        }
+      },
+      "-k": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-k, --keep-old-files  don't replace existing files when extracting, treat them as errors\" (Overwrite control)"
+        }
+      },
+      "-m": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-m, --touch  don't extract file modified time\" (Handling of file attributes)"
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-t, --list  list the contents of an archive\" (Main operation mode)"
+        }
+      },
+      "-tJf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tJf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tJvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tJvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tjf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tjf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tjvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tjvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tvJf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tvJf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tvjf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tvjf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tvzf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tvzf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tzf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tzf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-tzvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-tzvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-v, --verbose  verbosely list files processed\" (Informative output)"
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-x, --extract, --get  extract files from an archive\" (Main operation mode)"
+        }
+      },
+      "-xJf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xJf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xJvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xJvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xjf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xjf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xjvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xjvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xvJf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xvJf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xvjf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xvjf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xvzf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xvzf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xzf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xzf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-xzvf": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-read"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), Main operation mode / Compression options letters bundled as one short-option spelling \"-xzvf\": x/t select the list or extract mode, v verbose, z/j/J pick a decompressor, and f takes the archive as the next operand (\"-f, --file=ARCHIVE\"); the interpreter does not split bundles so each accepted spelling is registered whole"
+        }
+      },
+      "-z": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "GNU tar `tar --help` read on this host (tar (GNU tar) usage text), help line \"-z, --gzip, --gunzip, --ungzip  filter the archive through gzip\" (Compression options)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "allowed-literal",
+        "set": "archive-member-name"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "tar --help usage \"tar [OPTION...] [FILE]...\" and \"-x, --extract ... [FILE]...\": the FILE operands of -x/-t are member names inside the archive, matched against it; they are restricted to plain relative names (no leading /, no .. segment, no @), which GNU tar would otherwise strip or refuse on extraction"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "path-create"
+        },
+        "target": ".",
+        "whenFlags": [
+          "-x",
+          "--extract",
+          "--get",
+          "-xf",
+          "-xvf",
+          "-xzf",
+          "-xvzf",
+          "-xzvf",
+          "-xjf",
+          "-xvjf",
+          "-xjvf",
+          "-xJf",
+          "-xvJf",
+          "-xJvf"
+        ],
+        "unlessFlags": ["-C", "--directory"],
+        "citation": {
+          "source": "tar --help \"-x, --extract, --get  extract files from an archive\" and \"-C, --directory=DIR  change to directory DIR\": without -C, extraction writes below the current working directory"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "metadata",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

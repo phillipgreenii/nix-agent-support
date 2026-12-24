@@ -1,0 +1,76 @@
+{
+  "version": "v1",
+  "command": "unzip",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "-d": {
+      "role": "path-create",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a create is permitted only inside a writable zone (the workspace or a temp root), rejected inside the nix store, abstains elsewhere; the verdict depends on the path operand"
+    },
+    "-j": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-l": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-n": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-o": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-p": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-q": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-qq": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-t": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-P": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-x": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-Z": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "cmddesc closed literal set (interpretation-time): an accepted name is inert (no effect, Permitted); any other value makes the interpretation insufficient (abstain)"
+  }
+}

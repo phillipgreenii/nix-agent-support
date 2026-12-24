@@ -41,6 +41,7 @@ func DefaultRegistry() Registry {
 	for _, more := range [][]CommandSchema{
 		repoBaseToolSchemas(), pbToolSchemas(), pgDiskReclaimerToolSchemas(), pluginProbeSchemas(), workplaceToolSchemas(),
 		safecmdsNoSpecSchemas(), dangerousCmdsSchemas(), buildtoolsSchemas(), infraSchemas(),
+		hostprobeToolSchemas(),
 	} {
 		all = append(all, more...)
 	}

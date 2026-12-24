@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "command": "jar",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "c": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "cmddesc closed literal set (interpretation-time): an accepted name is inert (no effect, Permitted); any other value makes the interpretation insufficient (abstain)"
+  }
+}

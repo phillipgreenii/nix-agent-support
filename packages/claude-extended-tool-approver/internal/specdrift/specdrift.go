@@ -112,6 +112,11 @@ var Exempt = map[string]bool{
 	// ha is the Home Assistant OS CLI (no packaged binary on the agent host);
 	// facts are cited to github.com/home-assistant/cli cmd/ source in data/ha.json.
 	"ha": true,
+	// tar (GNU on linux, bsdtar on darwin), mktemp, sysctl, xxd, strings, unzip
+	// and jar differ per platform or ship in no packaged build the check sandbox
+	// puts on PATH, so there is no ONE pinned help text to hash. Evidence is cited
+	// per fact in data/<name>.json.
+	"tar": true, "mktemp": true, "sysctl": true, "xxd": true, "strings": true, "unzip": true, "jar": true,
 }
 
 // ScriptSuffix marks a spec whose command is a plugin HELPER SCRIPT resolved

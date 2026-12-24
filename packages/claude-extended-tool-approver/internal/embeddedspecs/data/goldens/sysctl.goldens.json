@@ -1,0 +1,71 @@
+{
+  "version": "v1",
+  "command": "sysctl",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--names": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--values": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-N": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-V": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-n": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-w": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-p": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-f": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-a": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "cmddesc closed literal set (interpretation-time): an accepted name is inert (no effect, Permitted); any other value makes the interpretation insufficient (abstain)"
+  }
+}

@@ -45376,8 +45376,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test). Re-graded to approve: the engine judges the template as a PathCreate against the path zones, and the working directory is a writable zone; the old rule limited mktemp to temp roots only."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Mktemp_row7",
@@ -45412,8 +45412,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test). Re-graded to approve: the -p directory is a PathCreate judged against the path zones, and the working directory is a writable zone; the old rule limited mktemp to temp roots only."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Mktemp_row9",
@@ -45430,8 +45430,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Mktemp (legacy RuleChain-era table test). Re-graded to approve: a relative template is a PathCreate in the working directory, a writable zone; the old rule limited mktemp to temp roots only."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row0",
@@ -45502,8 +45502,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: the -C destination is a PathCreate judged against the path zones, and the working directory is a writable zone; the old rule limited extraction to temp roots only."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row12",
@@ -45538,8 +45538,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: without -C the destination is the working directory, a writable zone judged as an implicit PathCreate; the old rule limited extraction to temp roots only."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row14",
@@ -45592,8 +45592,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: extraction of a piped archive (-f -) into a writable zone has no effect beyond the destination write that is judged; the old rule refused any non-file archive."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row17",
@@ -45610,8 +45610,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: extraction of a piped archive into a writable zone has no effect beyond the destination write that is judged; the old rule refused any invocation with no archive operand."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row18",
@@ -45808,8 +45808,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: the last -f wins in tar and both archives are read-judged paths; extraction goes to the judged -C destination. The old rule refused a second archive operand."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row28",
@@ -45826,8 +45826,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: a relative archive after -C is read-judged against the working directory and the destination is judged separately; the spec cannot see option order, and both reads and the write are zone-judged. The old rule refused a relative archive after -C."
   },
   {
     "case": "legacy_internal_rules_safecmds_hostprobes_test_TestSafecmds_Tar_row3",
@@ -45952,8 +45952,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/hostprobes_test.go:TestSafecmds_Tar (legacy RuleChain-era table test). Re-graded to approve: tar -tf only reads and lists a readable archive; the old rule modeled extraction only and deferred every other mode."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_AlwaysSafe_Approve_row0",
@@ -50115,8 +50115,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test). Re-graded to approve: mktemp -d creates only a fresh unique directory under the temp root and echo is inert; the engine judges the substitution body as its own node, so the verdict follows the body."
   },
   {
     "case": "legacy_mktemp_nested_denies_exhaustion_floor",

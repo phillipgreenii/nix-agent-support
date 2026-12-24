@@ -1,0 +1,175 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "mktemp",
+  "command": {
+    "name": "mktemp",
+    "provenance": "mktemp (GNU coreutils) --help",
+    "citations": {
+      "provenance": {
+        "source": "mktemp (GNU coreutils) `mktemp --help` read on this host"
+      },
+      "stdin": {
+        "source": "mktemp --help usage \"mktemp [OPTION]... [TEMPLATE]\": no standard input is read"
+      },
+      "stdout": {
+        "source": "mktemp --help \"Create a temporary file or directory, safely, and print its name\": the created name is printed to standard output"
+      },
+      "unknownFlag": {
+        "source": "mktemp --help: only -d/--directory, -q/--quiet, -u/--dry-run, -t and -p DIR are modeled; --suffix=SUFF, --tmpdir[=DIR], --tmpdir with no value and any undocumented option stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "--directory": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-d, --directory  create a directory, not a file\" (mktemp --help, this host)"
+        }
+      },
+      "--dry-run": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-u, --dry-run  do not create anything; merely print a name (unsafe)\" (mktemp --help, this host)"
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"--help  display this help and exit\" (mktemp --help, this host)"
+        }
+      },
+      "--quiet": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-q, --quiet  suppress diagnostics about file/dir-creation failure\" (mktemp --help, this host)"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"--version  output version information and exit\" (mktemp --help, this host)"
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-d, --directory  create a directory, not a file\" (mktemp --help, this host)"
+        }
+      },
+      "-p": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-create"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-p DIR, --tmpdir[=DIR]  interpret TEMPLATE relative to DIR; ... mktemp creates only the final component\": DIR is the directory the file or directory is created in, so it is judged as a create (mktemp --help, this host)"
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-q, --quiet  suppress diagnostics about file/dir-creation failure\" (mktemp --help, this host)"
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-t  interpret TEMPLATE as a single file name component, relative to a directory: $TMPDIR, if set; else the directory specified via -p; else /tmp [deprecated]\"; the template is still judged as a create (mktemp --help, this host)"
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "help line \"-u, --dry-run  do not create anything; merely print a name (unsafe)\" (mktemp --help, this host)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-create"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "mktemp --help \"TEMPLATE must contain at least 3 consecutive 'X's in last component\": the template names the file or directory that is created, so it is a path-create (a relative template is judged against the working directory, which is conservative when -p or -t names another directory)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "path-create"
+        },
+        "target": "/tmp",
+        "whenNoPositionals": true,
+        "unlessFlags": ["-p", "-u", "--dry-run"],
+        "citation": {
+          "source": "mktemp --help \"If TEMPLATE is not specified, use tmp.XXXXXXXXXX, and --tmpdir is implied\" and \"-p ... if DIR is not specified, use $TMPDIR if set, else /tmp\": with no template the file is created in $TMPDIR else /tmp; $TMPDIR is judged as /tmp"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "metadata",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

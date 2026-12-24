@@ -1,0 +1,179 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "unzip",
+  "command": {
+    "name": "unzip",
+    "provenance": "unzip(1) Info-ZIP v6.0 (linux.die.net/man/1/unzip)",
+    "citations": {
+      "provenance": {
+        "source": "unzip(1) Info-ZIP UnZip 6.0 man page, https://linux.die.net/man/1/unzip (versions entry \"v6.0, 20 Apr 09\"); no unzip binary is on this host"
+      },
+      "stdin": {
+        "source": "unzip(1) https://linux.die.net/man/1/unzip SYNOPSIS \"unzip [-Z] [-cflptTuvz[abjnoqsCDKLMUVWX$/:^]] file[.zip] [file(s) ...] [-x xfile(s) ...] [-d exdir]\": the archive is a named operand; no standard input is read in the modeled forms"
+      },
+      "stdout": {
+        "source": "unzip(1) https://linux.die.net/man/1/unzip: -l/-v list archive files and -p \"extract files to pipe (stdout). Nothing but the file data is sent to stdout\", so member data can reach standard output"
+      },
+      "unknownFlag": {
+        "source": "unzip(1) https://linux.die.net/man/1/unzip: only -l, -t, -v, -p, -o, -n, -q, -qq, -j and -d exdir are modeled; -P password, -x xlist, -Z (zipinfo mode), -z, -c and the modifier letters stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "-d": {
+        "arity": "one",
+        "operand": {
+          "kind": "path-create"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-d An optional directory to which to extract files\"; members are written below it, so it is judged as a create"
+        }
+      },
+      "-j": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-j junk paths. The archive's directory structure is not recreated; all files are deposited in the extraction directory\""
+        }
+      },
+      "-l": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-l list archive files (short format)\""
+        }
+      },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-n never overwrite existing files\""
+        }
+      },
+      "-o": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-o overwrite existing files without prompting\" (stays inside the extraction directory, which is judged)"
+        }
+      },
+      "-p": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-p extract files to pipe (stdout). Nothing but the file data is sent to stdout\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-q perform operations quietly (-qq = even quieter)\""
+        }
+      },
+      "-qq": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-q perform operations quietly (-qq = even quieter)\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-t test archive files. This option extracts each specified file in memory and compares the CRC\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip option text: \"-v list archive files (verbose format) or show diagnostic version info\""
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "path-read"
+        }
+      ],
+      "rest": {
+        "kind": "allowed-literal",
+        "set": "archive-member-name"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "unzip(1) https://linux.die.net/man/1/unzip SYNOPSIS \"file[.zip] [file(s) ...]\": the first operand is the archive that is read; later operands are member names, restricted to plain relative names because \"unzip normally removes 'parent dir' path components ('../') from the names of extracted file\" but an absolute or @ operand is not something to approve"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "path-create"
+        },
+        "target": ".",
+        "unlessFlags": ["-d", "-l", "-t", "-v", "-p"],
+        "citation": {
+          "source": "unzip(1) https://linux.die.net/man/1/unzip \"-d An optional directory to which to extract files\": without -d (and without the list/test/pipe options -l -t -v -p) extraction writes below the current working directory"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient"
+  }
+}

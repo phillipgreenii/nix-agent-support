@@ -1,0 +1,140 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "sysctl",
+  "command": {
+    "name": "sysctl",
+    "provenance": "sysctl (procps-ng) --help",
+    "citations": {
+      "provenance": {
+        "source": "sysctl (procps-ng) `sysctl --help` read on this host"
+      },
+      "stdin": {
+        "source": "sysctl --help usage \"sysctl [options] [variable[=value] ...]\": the modeled read forms take variable names as operands and read no standard input"
+      },
+      "stdout": {
+        "source": "sysctl --help: \"-n, --values  print only values of the given variable(s)\"; the kernel parameter values are printed to standard output"
+      },
+      "unknownFlag": {
+        "source": "sysctl --help: only -n/--values, -N/--names and the help/version flags are modeled; -w/--write, -p/--load, -f, -a/--all, --system, -r, -q and the rest stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-h, --help  display this help and exit\""
+        }
+      },
+      "--names": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-N, --names  print variable names without values\""
+        }
+      },
+      "--values": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-n, --values  print only values of the given variable(s)\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-V, --version  display version information and exit\""
+        }
+      },
+      "-N": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-N, --names  print variable names without values\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-V, --version  display version information and exit\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-h, --help  display this help and exit\""
+        }
+      },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "sysctl --help (this host) \"-n, --values  print only values of the given variable(s)\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "allowed-literal",
+        "set": "sysctl-read-key"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "minRest": 1,
+      "citation": {
+        "source": "sysctl --help usage \"sysctl [options] [variable[=value] ...]\": a bare variable reads it while variable=value writes it, so operands are restricted to bare names (letters, digits, _ . /) and an = never matches; at least one name is required"
+      }
+    },
+    "stdin": "never",
+    "stdout": "metadata",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

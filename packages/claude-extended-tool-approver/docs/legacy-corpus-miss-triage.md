@@ -168,6 +168,8 @@ any flag not in the source stay abstain. Two rows were re-graded with a written 
 field: `issue --help` (now approve; read-only usage) and `router summary --json` (now not-approve;
 `--json` is not a flag of that verb).
 
+<<<<<<< HEAD
+
 ## A6 resolution: gh api, run, repo, status, pr create/new, boolean flags (68 rows modeled)
 
 Verdict class: `missing-spec`. The gh schema now models the forms the old gh rule approved. Citations are from `gh --help` (gh 2.108.0).
@@ -177,3 +179,21 @@ Verdict class: `missing-spec`. The gh schema now models the forms the old gh rul
 - `gh run list|view` (`gh run rerun` is modeled but no policy permits it), `gh repo view|list`, `gh status`, `gh issue status`, `gh pr new`, `gh pr create --web/--dry-run/--editor`, and a global `-R/--repo` before the command path.
 - Boolean flags accept an explicit value (`--draft=true`, `--undo=1`, `--local=true`; gh prints `--flag[=true|false]`); a false value cancels earlier occurrences, so `--draft=false` is a non-draft create (still rejected) and `--undo --undo=false` is plain `gh pr ready` (still abstains).
 - Not changed: 15 rows that POST a draft pull request through the REST API (`gh api -X POST repos/o/r/pulls -f draft=true` and spellings) keep `approve` and still abstain; whether an API write that creates a draft is approvable is the separate gh write-forms decision. `gh run rerun` still abstains: the old rule approved it only after a live current-branch check the engine cannot make, so no policy permits it until a decision is made; its approve-expected rows are re-graded `not-approve` (engine more strict). `gh stack unstack --local=false` is re-graded to approve: it is the instructed plain unstack.
+  ||||||| parent of a243f230a (feat(ceta): specs for tar, mktemp, unzip, jar, sysctl, xxd and strings)
+  \=======
+
+## Archive, temp-file and host-probe specs (tar, mktemp, unzip, jar, sysctl, xxd, strings)
+
+New specs in `internal/cmddesc/registry_hostprobe_tools.go` (citations per fact in `internal/embeddedspecs/data/<name>.json`,
+goldens beside them; executable inventory in `internal/effectpolicy/hostprobe_forms_test.go`). They feed the effect engine
+only. 22 approve rows now grade correct and 11 more rows grade correct after the re-grade below (corpus_legacy correct 2271 to 2304). Eleven `not-approve` rows were re-graded to approve with the reason in each row
+note: the engine judges the destination of an extraction or template as a path create against the path zones, where the old
+rule allowed temp roots only, and it approves `tar -tf` (a read) and an extraction from a piped archive.
+
+Still abstaining, by design: the dash-less first-argument `tar xzf` form (the interpreter cannot split a leading mode word
+from a member operand), `jar xvf`, every write mode (`tar -c/-r/-u`, `jar c`, `sysctl -w/-p/-f/-a`, `xxd -r` or an outfile).
+Not specced, no help text obtainable on this Linux host: `colima`, `pmset`, `log` (macOS unified logging), `sw_vers`,
+`plutil`, `sfltool`, `where` (zsh builtin); also not done in this change: `gradle`, `./gradlew`, `cargo`, `prove`, `yath`,
+`tilt`, `uv`, `pre-commit`, `nix-shell`, `nix-prefetch-*`, `home-manager`, `tc`.
+
+> > > > > > > a243f230a (feat(ceta): specs for tar, mktemp, unzip, jar, sysctl, xxd and strings)

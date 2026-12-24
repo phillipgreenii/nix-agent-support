@@ -1,0 +1,306 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "strings",
+  "command": {
+    "name": "strings",
+    "provenance": "strings (GNU binutils) --help",
+    "citations": {
+      "provenance": {
+        "source": "strings (GNU binutils) `strings --help` read on this host"
+      },
+      "stdin": {
+        "source": "strings --help \"Display printable strings in [file(s)] (stdin by default)\""
+      },
+      "stdout": {
+        "source": "strings --help: the printable strings found in the input files (content) go to standard output"
+      },
+      "unknownFlag": {
+        "source": "strings --help: only the options named in this spec are modeled; -T/--target, -U/--unicode, --include-all-whitespace variants not listed and @file option files stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "--all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --all: \"-a - --all  Scan the entire file\""
+        }
+      },
+      "--bytes": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --bytes: \"--bytes=<number>  displayable characters. (The default is 4).\""
+        }
+      },
+      "--data": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --data: \"-d --data  Only scan the data sections in the file\""
+        }
+      },
+      "--encoding": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --encoding: \"-e --encoding={s,S,b,l,B,L}\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --help: \"-h --help  Display this information\""
+        }
+      },
+      "--include-all-whitespace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --include-all-whitespace: \"-w --include-all-whitespace\""
+        }
+      },
+      "--output-separator": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --output-separator: \"-s --output-separator=<string>\""
+        }
+      },
+      "--print-file-name": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --print-file-name: \"-f --print-file-name  Print the name of the file before each string\""
+        }
+      },
+      "--radix": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --radix: \"-t --radix={o,d,x}\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for --version: \"-v -V --version  Print the program's version number\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -V: \"-v -V --version  Print the program's version number\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -a: \"-a - --all  Scan the entire file, not just the data section [default]\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -d: \"-d --data  Only scan the data sections in the file\""
+        }
+      },
+      "-e": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -e: \"-e --encoding={s,S,b,l,B,L}  Select character size and endianness\""
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -f: \"-f --print-file-name  Print the name of the file before each string\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -h: \"-h --help  Display this information\""
+        }
+      },
+      "-n": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -n: \"-n <number>  Locate & print any sequence of at least <number> displayable characters\""
+        }
+      },
+      "-o": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -o: \"-o  An alias for --radix=o\""
+        }
+      },
+      "-s": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -s: \"-s --output-separator=<string>  String used to separate strings in output\""
+        }
+      },
+      "-t": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -t: \"-t --radix={o,d,x}  Print the location of the string in base 8, 10 or 16\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -v: \"-v -V --version  Print the program's version number\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "strings --help (this host) option line for -w: \"-w --include-all-whitespace  Include all whitespace as valid string characters\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "strings --help usage \"strings [option(s)] [file(s)]\": the file operands are read"
+      }
+    },
+    "stdin": "when-no-path-operands",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

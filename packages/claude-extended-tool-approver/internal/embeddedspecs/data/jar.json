@@ -1,0 +1,60 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "jar",
+  "command": {
+    "name": "jar",
+    "provenance": "jar tool documentation, JDK 8 (docs.oracle.com/javase/8/docs/technotes/tools/unix/jar.html)",
+    "citations": {
+      "provenance": {
+        "source": "JDK 8 jar tool documentation, https://docs.oracle.com/javase/8/docs/technotes/tools/unix/jar.html (synopsis lines \"jar x[vf] [jarfile] file ...\" and \"jar t[vf] [jarfile] file ...\"); no jar binary is on this host"
+      },
+      "stdin": {
+        "source": "jar JDK 8 doc \"f: ... Omitting the f option and the jarfile operand instructs the jar command to accept the JAR file name from stdin (for x and t)\"; the modeled tf/xf forms always carry f and read a named archive"
+      },
+      "stdout": {
+        "source": "jar JDK 8 doc \"t: List the contents of a JAR archive\": the member list goes to standard output"
+      },
+      "unknownFlag": {
+        "source": "jar JDK 8 doc: only the dash-less first arguments tf and xf are modeled; c, u, v, m, e, -C, -J and @arg-file forms stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "allowed-literal",
+          "set": "jar-read-mode"
+        },
+        {
+          "kind": "path-read"
+        }
+      ],
+      "rest": {
+        "kind": "allowed-literal",
+        "set": "archive-member-name"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "jar JDK 8 doc synopsis \"jar x[vf] [jarfile] file ...\" / \"jar t[vf] [jarfile] file ...\": the first operand is the operation letters (only tf and xf are accepted), the second is the jarfile (read), later operands are entry names inside the jar (plain relative names, no @arg-file)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "path-create"
+        },
+        "target": ".",
+        "citation": {
+          "source": "jar JDK 8 doc \"x: Extract files from a JAR archive\": extraction writes below the current working directory (applied to tf as well, conservatively)"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "metadata",
+    "unknownFlag": "insufficient"
+  }
+}

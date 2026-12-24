@@ -1,0 +1,275 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "xxd",
+  "command": {
+    "name": "xxd",
+    "provenance": "xxd --help (xxd 2026-06-16)",
+    "citations": {
+      "provenance": {
+        "source": "xxd `xxd --help` read on this host (xxd 2026-06-16 by Juergen Weigert et al.)"
+      },
+      "stdin": {
+        "source": "xxd --help usage \"xxd [options] [infile [outfile]]\": with no infile xxd reads standard input"
+      },
+      "stdout": {
+        "source": "xxd --help: xxd prints a hex dump of the input (its content) to standard output unless an outfile is named"
+      },
+      "unknownFlag": {
+        "source": "xxd --help: only the display options are modeled; -r reverse operation (which writes or patches a binary) and any undocumented option stay unmodeled and fail closed (insufficient)"
+      }
+    },
+    "flags": {
+      "-C": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -C: \"-C capitalize variable names in C include file style\""
+        }
+      },
+      "-E": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -E: \"-E show characters in EBCDIC\""
+        }
+      },
+      "-R": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -R: \"-R when colorize the output\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -a: \"-a toggle autoskip\""
+        }
+      },
+      "-b": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -b: \"-b binary digit dump\""
+        }
+      },
+      "-c": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -c: \"-c cols format <cols> octets per line\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -d: \"-d show offset in decimal instead of hex\""
+        }
+      },
+      "-e": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -e: \"-e little-endian dump\""
+        }
+      },
+      "-g": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -g: \"-g bytes number of octets per group\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -h: \"-h print this summary\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -i: \"-i output in C include file style\""
+        }
+      },
+      "-l": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -l: \"-l len stop after <len> octets\""
+        }
+      },
+      "-n": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -n: \"-n name set the variable name used in C include output\""
+        }
+      },
+      "-o": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -o: \"-o off add <off> to the displayed file position\""
+        }
+      },
+      "-ps": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -ps: \"-ps output in postscript plain hexdump style\""
+        }
+      },
+      "-s": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -s: \"-s [+][-]seek start at <seek> bytes abs. (or +: rel.) infile offset\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -t: \"-t append terminating zero to C include output\""
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -u: \"-u use upper case hex letters\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "xxd --help (this host) option line for -v: \"-v show version\""
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "path-read"
+        }
+      ],
+      "leadingOptional": true,
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "xxd --help usage \"xxd [options] [infile [outfile]]\": infile is read; a second operand (outfile) is written, so only one path operand is modeled and any further operand stays unmodeled"
+      }
+    },
+    "stdin": "when-no-path-operands",
+    "stdout": "content",
+    "unknownFlag": "insufficient"
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "version": "v1",
+  "command": "tar",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "--bzip2": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--directory": {
+      "role": "path-create",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a create is permitted only inside a writable zone (the workspace or a temp root), rejected inside the nix store, abstains elsewhere; the verdict depends on the path operand"
+    },
+    "--extract": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--file": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "--get": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--gunzip": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--gzip": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--keep-old-files": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--list": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--strip-components": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--touch": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--ungzip": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--usage": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--verbose": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--xz": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-C": {
+      "role": "path-create",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a create is permitted only inside a writable zone (the workspace or a temp root), rejected inside the nix store, abstains elsewhere; the verdict depends on the path operand"
+    },
+    "-J": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-f": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-j": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-k": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-m": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-t": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-tJf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tJvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tjf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tjvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tvJf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tvjf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tvzf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tzf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-tzvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-x": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-xJf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xJvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xjf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xjvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xvJf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xvjf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xvzf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xzf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-xzvf": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read is permitted in a known read zone (the workspace, /tmp and the nix store) unless NoReadOfSecretPath flags the path; a path outside every zone abstains (zone unknown)"
+    },
+    "-z": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-c": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-r": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-u": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "--delete": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-P": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "--absolute-names": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "-I": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "--to-command": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    },
+    "--checkpoint-action": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag is deliberately absent from the spec (write-capable, program-running or file-reading): the unknown flag makes the interpretation insufficient and the engine abstains (UnknownFlag insufficient)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "cmddesc closed literal set (interpretation-time): an accepted name is inert (no effect, Permitted); any other value makes the interpretation insufficient (abstain)"
+  }
+}
