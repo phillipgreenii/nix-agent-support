@@ -6,6 +6,9 @@
     "name": "pg-hooks",
     "provenance": "pg-hooks --help ('inspect and run the per-clone hook bundle'), this host 2026-10-05",
     "citations": {
+      "bareSubcommand": {
+        "source": "pg-hooks (run on this host 2026-12-24): bare `pg-hooks` prints \"pg-hooks: inspect and run the per-clone hook bundle / Usage: pg-hooks [command] [args]\" (the --help synopsis marks [command] optional) and exits 0 without running a hook; zero-argument only"
+      },
       "provenance": {
         "source": "pg-hooks --help: \"pg-hooks: inspect and run the per-clone hook bundle\""
       },
@@ -199,6 +202,40 @@
         "stdout": "content",
         "unknownFlag": "insufficient"
       },
+      "help": {
+        "name": "help",
+        "provenance": "pg-hooks --help, help, this host 2026-10-05",
+        "citations": {
+          "provenance": {
+            "source": "pg-hooks help (run on this host 2026-12-24): prints the same usage text as bare pg-hooks and exits 0; it takes no operand and runs no hook, and the fixers and hook runners stay separate verbs"
+          },
+          "stdin": {
+            "source": "pg-hooks help (run on this host 2026-12-24): prints the same usage text as bare pg-hooks and exits 0; it takes no operand and runs no hook, and the fixers and hook runners stay separate verbs"
+          },
+          "stdout": {
+            "source": "pg-hooks help (run on this host 2026-12-24): prints the same usage text as bare pg-hooks and exits 0; it takes no operand and runs no hook, and the fixers and hook runners stay separate verbs"
+          },
+          "unknownFlag": {
+            "source": "pg-hooks help (run on this host 2026-12-24): prints the same usage text as bare pg-hooks and exits 0; it takes no operand and runs no hook, and the fixers and hook runners stay separate verbs"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "pg-hooks help (run on this host 2026-12-24): prints the same usage text as bare pg-hooks and exits 0; it takes no operand and runs no hook, and the fixers and hook runners stay separate verbs"
+          }
+        },
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient"
+      },
       "list": {
         "name": "list",
         "provenance": "pg-hooks --help, list, this host 2026-10-05",
@@ -376,6 +413,7 @@
         "stdout": "metadata",
         "unknownFlag": "insufficient"
       }
-    }
+    },
+    "bareSubcommand": "help"
   }
 }

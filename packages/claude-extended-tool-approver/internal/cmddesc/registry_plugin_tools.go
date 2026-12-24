@@ -422,7 +422,12 @@ var pgHooksSchema = CommandSchema{
 	},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: false,
+	// Bare `pg-hooks` prints the usage text and exits 0 (observed on this
+	// host, pg-hooks 2026-12-24: "pg-hooks: inspect and run the per-clone hook
+	// bundle / Usage: pg-hooks [command] [args]"); zero arguments only.
+	BareSubcommand: "help",
 	Subcommands: map[string]CommandSchema{
+		"help": hookSub("help", nil, PositionalSpec{Rest: Unmodeled}, nil, StdoutMetadata),
 		"status": hookSub("status", map[string]FlagSpec{"--porcelain": inert},
 			PositionalSpec{Rest: Unmodeled}, []ImplicitEffect{{Role: PathRead, Target: ".git"}}, StdoutMetadata),
 		"list": hookSub("list", nil,

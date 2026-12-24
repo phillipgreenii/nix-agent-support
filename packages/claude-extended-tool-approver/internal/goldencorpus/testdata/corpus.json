@@ -101798,8 +101798,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=diff|seq=cd/>git/diff>head/>ls/>head/>pg-hooks/>head/|flags=--cached,--no-ext-diff,-0,-2,-4|paths=expansion,home,temp|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=diff|seq=cd/>git/diff>head/>ls/>head/>pg-hooks/>head/|flags=--cached,--no-ext-diff,-0,-2,-4|paths=expansion,home,temp|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted) Re-graded to approve: the only node the engine abstained on was bare `pg-hooks`, which prints its usage text and exits 0 (BareSubcommand help in the pg-hooks spec); every other node is read-only and permitted, and the engine now reports \"all 7 command nodes permitted\"."
   },
   {
     "case": "spec14-e831a98881c1",

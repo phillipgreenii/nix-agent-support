@@ -52,6 +52,8 @@ var dockerSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
+		// Only the bare `docker build --help` (usage text); a real build is unmodeled.
+		"build": helpOnlyVerb("build", "docker build --help (Docker 29.9.3), this host 2026-12-24: \"Start a build\" usage; only the bare --help form is modeled"),
 		"ps": dockerReadVerb("ps", "docker ps --help (Docker 29.9.3), this host 2026-11-28: List containers", map[string]FlagSpec{
 			"-a": inert, "--all": inert, "-f": literal1, "--filter": literal1, "--format": literal1,
 			"-n": literal1, "--last": literal1, "-l": inert, "--latest": inert,

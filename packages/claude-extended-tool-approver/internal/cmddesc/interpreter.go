@@ -124,6 +124,8 @@ var interpreters = map[string]Interpreter{
 	"git-remote-url-write":     gitRemoteURLWriteInterpreter{},
 	"git-remote-config-mutate": gitRemoteConfigMutateInterpreter{},
 	"git-reflog":               gitReflogInterpreter{},
+	// A subcommand whose only approvable form is a bare `--help`.
+	"help-only": helpOnlyInterpreter{},
 }
 
 // LookupInterpreter resolves a schema's Interpreter name. The empty name

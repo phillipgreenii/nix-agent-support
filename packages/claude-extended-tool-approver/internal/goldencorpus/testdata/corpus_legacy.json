@@ -12711,8 +12711,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_YqWriteFlagsNeverApproveThroughSubstitution (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_YqWriteFlagsNeverApproveThroughSubstitution (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `yq --help` documents -s/--split-exp as \"print each result (or doc) into a file named (exp)\" and \"The necessary directories will be created\", so the command writes files (and creates directories) at paths that are the result of an expression evaluated at run time. The engine cannot name those paths, so it must not approve and abstains; the row grades not-approve and must never approve. Guarded by the yq split forms in internal/effectpolicy/help_only_forms_test.go."
   },
   {
     "case": "legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_EnvVarsFoldIdentityIsNotAForwardedRefusal_row0",
@@ -13395,8 +13395,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the legacy rule approved `sh <script>` because the script lives in an operator-declared directory the row does not carry. The engine cannot read the script's content, and no local help makes running an arbitrary script safe, so the engine must not approve it without a declared trusted-checkout rule; the row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_SimilarPathsAbstain_row0",
@@ -24102,8 +24102,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the legacy rule approved `sh <script>` because the script lives in an operator-declared directory the row does not carry. The engine cannot read the script's content, and no local help makes running an arbitrary script safe, so the engine must not approve it without a declared trusted-checkout rule; the row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ValueFlags_NoDeclarationIsUnchanged_row0",
@@ -65835,8 +65835,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_YqSpecialHandling (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_YqSpecialHandling (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `yq --help` documents -s/--split-exp as \"print each result (or doc) into a file named (exp)\" and \"The necessary directories will be created\", so the command writes files (and creates directories) at paths that are the result of an expression evaluated at run time. The engine cannot name those paths, so it must not approve and abstains; the row grades not-approve and must never approve. Guarded by the yq split forms in internal/effectpolicy/help_only_forms_test.go."
   },
   {
     "case": "legacy_yq_s_write_read_only_path",

@@ -2098,8 +2098,10 @@ var npmSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
-		"run":  npmRunSchema,
-		"help": helpVerb("npm help --help (npm 11, this host 2026-12-24): npm help <term> [<terms..>]; the --viewer option is not modeled"),
+		"run": npmRunSchema,
+		// Only the bare `npm install --help` (usage text); a real install is unmodeled.
+		"install": helpOnlyVerb("install", "npm install --help (npm 11.17.0), this host 2026-12-24: prints \"Install a package\" usage and exits; only the bare --help form is modeled"),
+		"help":    helpVerb("npm help --help (npm 11, this host 2026-12-24): npm help <term> [<terms..>]; the --viewer option is not modeled"),
 	},
 }
 

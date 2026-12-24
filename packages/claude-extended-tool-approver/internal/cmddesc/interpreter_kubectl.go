@@ -89,7 +89,17 @@ func (kubectlInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandS
 		childLive[i] = leaf.ArgIsLiveExpansion(start + i)
 	}
 	childLeaf := cmdparse.ParsedCommand{Executable: name, Args: childArgs, ArgLiveExpansion: childLive, Raw: leaf.Raw}
-	sub := subIn.Interpret(childLeaf, subSchema, ctx)
+	var sub Interpretation
+	if bareHelpRequest(childLeaf) {
+		// `kubectl apply --help`: cobra prints the subcommand's usage text and
+		// exits; no cluster is contacted and nothing is applied.
+		sub = Interpretation{
+			Effects:    []Effect{{Kind: EffectStdio, Stream: StreamStdout, Metadata: true}},
+			Sufficient: true,
+		}
+	} else {
+		sub = subIn.Interpret(childLeaf, subSchema, ctx)
+	}
 
 	effects := append(append([]Effect(nil), st.effects...), sub.Effects...)
 	for _, t := range st.transforms {

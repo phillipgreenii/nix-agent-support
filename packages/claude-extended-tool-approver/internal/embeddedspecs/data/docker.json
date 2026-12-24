@@ -87,6 +87,59 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "build": {
+        "name": "build",
+        "provenance": "docker build --help (Docker 29.9.3), this host 2026-12-24: \"Start a build\" usage; only the bare --help form is modeled",
+        "citations": {
+          "interpreter": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          },
+          "provenance": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          },
+          "stdin": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          },
+          "stdout": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          },
+          "unknownFlag": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "docker build --help (Docker 29.9.3, run on this host 2026-12-24): prints the \"Start a build\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so no build runs and no PATH/URL/- context is read"
+          }
+        },
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "interpreter": "help-only"
+      },
       "images": {
         "name": "images",
         "provenance": "docker images --help (Docker 29.9.3), this host 2026-11-28: List images",

@@ -72,6 +72,59 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "install": {
+        "name": "install",
+        "provenance": "npm install --help (npm 11.17.0), this host 2026-12-24: prints \"Install a package\" usage and exits; only the bare --help form is modeled",
+        "citations": {
+          "interpreter": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          },
+          "provenance": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          },
+          "stdin": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          },
+          "stdout": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          },
+          "unknownFlag": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "npm install --help (npm 11, run on this host 2026-12-24): prints the \"Install a package\" usage text and exits; the schema models only the bare --help form (help-only interpreter), so nothing is installed and no registry is contacted"
+          }
+        },
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "interpreter": "help-only"
+      },
       "run": {
         "name": "run",
         "provenance": "npm 11.17.0 (this host, npm help run / npm run --help), 2026-09-08",

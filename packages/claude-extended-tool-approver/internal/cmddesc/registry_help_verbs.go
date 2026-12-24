@@ -76,3 +76,21 @@ func nixHashReadVerb(name, provenance string) CommandSchema {
 		EndOfOptions: true,
 	}
 }
+
+// helpOnlyVerb is a subcommand of a tool whose only approvable form is the bare
+// `<tool> <verb> --help` request (usage text on stdout, nothing run). The verb
+// itself builds, installs or reaches a registry, so every other argv abstains
+// (helpOnlyInterpreter). The flag table lists only `--help`; the interpreter
+// never reads it.
+func helpOnlyVerb(name, provenance string) CommandSchema {
+	return CommandSchema{
+		Name:         name,
+		Provenance:   provenance,
+		Flags:        map[string]FlagSpec{"--help": inert},
+		Interpreter:  "help-only",
+		Stdin:        StdinNever,
+		Stdout:       StdoutMetadata,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}

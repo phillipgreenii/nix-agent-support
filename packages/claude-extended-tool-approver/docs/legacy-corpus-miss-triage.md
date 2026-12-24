@@ -441,3 +441,45 @@ abstaining. An unlisted flag on a merge verb abstains. Guards: the gh rows in `i
 (negative controls: GET on the merge endpoint, `gh pr view`, draft creates, and the other API writes), the gh entries in
 `internal/embeddedspecs/data/goldens/gh.goldens.json`, and the 59 corpus rows re-graded from `not-approve` to `reject`
 (the bead's 51-58 count reconciles to 59 rows that the engine now rejects; `evaluate --corpus` reports no new miss).
+
+## Second-pass flag and subcommand gaps (help-only forms, pg-hooks bare, opaque rows)
+
+corpus_legacy approve -> abstain misses: 268 before, 260 after (re-measured with `evaluate --corpus
+internal/goldencorpus/testdata/corpus_legacy.json`). corpus.json gains no new miss after one re-grade (below).
+
+Done, each from local help run on this host (no loosening beyond the cited form):
+
+- `docker build --help`, `npm install --help`, `kubectl <verb> --help`: only the exact bare `--help` request approves
+  (usage text, nothing built, installed or contacted). docker and npm use the new `help-only` interpreter on the
+  `build` / `install` subcommand; kubectl short-circuits a bare `--help` in its own interpreter, so
+  `kubectl apply --help` and `kubectl delete --help` approve. Negative controls that stay abstain: `docker build .`,
+  `docker build --help .`, `npm install`, `npm install lodash`, `npm install --help lodash`, `kubectl apply -f x.yaml`,
+  `kubectl apply --help -f x.yaml`, `kubectl apply -f x.yaml --help`. Guard: `TestHelpOnlyForms`
+  (`internal/effectpolicy/help_only_forms_test.go`). `-h` is not modeled.
+- bare `pg-hooks` (and `pg-hooks help`, which prints the same usage text): approve; `pg-hooks help <operand>` and a
+  flags-only invocation abstain.
+- `yq -s` / `--split-exp` / `--split-exp-file` stay abstain: `yq --help` says each result is printed "into a file named
+  (exp)" and "The necessary directories will be created", so the write path is an expression result the engine cannot
+  name. The two legacy rows (`yq -s '.key' file.yaml`, `X=$(yq -s ".a" f.yaml) echo hi`) are re-graded approve to
+  not-approve (`internal/legacyextract/settled_opaque_rows.go`; applied to corpus_legacy.json by hand because a full
+  regeneration also pulls in unrelated drift).
+- `sh <script>` shell-file rows (two silver-bullet script rows): re-graded to not-approve; the script's content is opaque
+  and no help makes running an arbitrary script safe.
+- One corpus.json row (a pipeline ending in bare `pg-hooks`) is re-graded not-approve to approve; its other six nodes were
+  already permitted.
+
+Remainder, not done:
+
+- `rc-preflight -x`: the script is not installed on this host and no citable help documents a `-x` form (the legacy rule
+  inferred it from the script's case statement). Left abstain.
+- `pg-hooks run <stage> -- <prek-args>`: the tail goes to prek, which accepts `--config <file>` (hooks from an arbitrary
+  file); approving it needs the tail parsed against prek's flag table, not a spec row.
+- `just` verb rows: none remain as misses in corpus_legacy after the fixture work above.
+- `git rebase --help` (and `git help rebase`): launches a viewer; needs the operator ruling already recorded as open.
+- `gradle build --help`, `cargo test --help`: no schema for the tools and neither binary is installed here, so there is no
+  citable local help.
+- env with only NAME=VALUE operands: engine work, still open. `env -i`/`--ignore-environment` rows unchanged.
+- the open-ruling git rows listed in the bead description (branch --no-*, log --exec, commit -c, rebase -X|-s|--empty|
+  --edit-todo, push --force-if-includes|--recurse-submodules) are untouched.
+- help-hashes entries for docker, npm and pg-hooks are not re-recorded: the hash covers the tool's top-level `--help`,
+  which this change does not read, and this host's tool versions differ from the pinned check environment.
