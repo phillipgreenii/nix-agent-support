@@ -1802,6 +1802,18 @@
                   "source": "gh pr create --help: \"-p, --project title Add the pull request to projects by title\""
                 }
               },
+              "--recover": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"--recover string                    Recover input from a failed run of create\""
+                }
+              },
               "--repo": {
                 "arity": "one",
                 "operand": {
@@ -1824,6 +1836,18 @@
                 },
                 "citation": {
                   "source": "gh pr create --help: \"-r, --reviewer handle Request reviews from people or teams by their handle\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-T, --template file                     Template file to use as starting body text\""
                 }
               },
               "--title": {
@@ -1898,6 +1922,18 @@
                 },
                 "citation": {
                   "source": "gh pr create --help: \"-R, --repo [HOST/]OWNER/REPO Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-T": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-T, --template file                     Template file to use as starting body text\""
                 }
               },
               "-a": {
@@ -2754,6 +2790,331 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "merge": {
+            "name": "merge",
+            "provenance": "gh pr merge --help (gh 2.108.0), this host 2026-12-24",
+            "citations": {
+              "provenance": {
+                "source": "gh pr merge --help (gh 2.108.0): usage \"gh pr merge [<number> | <url> | <branch>] [flags]\""
+              },
+              "stdin": {
+                "source": "gh pr merge --help (gh 2.108.0): no flag or operand reads standard input except -F/--body-file \"-\" (modeled as a path read)"
+              },
+              "stdout": {
+                "source": "gh pr merge --help (gh 2.108.0): prints merge status metadata only"
+              },
+              "unknownFlag": {
+                "source": "gh pr merge --help (gh 2.108.0): an unlisted flag is not modeled, so it stays insufficient (fail-closed abstain)"
+              }
+            },
+            "flags": {
+              "--admin": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"--admin[=true|false]           Use administrator privileges to merge a pull request that does not meet requirements\""
+                }
+              },
+              "--author-email": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-A, --author-email text            Email text for merge commit author\""
+                }
+              },
+              "--auto": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"--auto[=true|false]            Automatically merge only after necessary requirements are met\""
+                }
+              },
+              "--body": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-b, --body text                    Body text for the merge commit\""
+                }
+              },
+              "--body-file": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-F, --body-file file               Read body text from file (use \"-\" to read from standard input)\""
+                }
+              },
+              "--delete-branch": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-d, --delete-branch[=true|false]   Delete the local and remote branch after merge\""
+                }
+              },
+              "--disable-auto": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"--disable-auto[=true|false]    Disable auto-merge for this pull request\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"--help[=true|false]        Show help for command (INHERITED FLAGS)\""
+                }
+              },
+              "--match-head-commit": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"--match-head-commit SHA        Commit SHA that the pull request head must match to allow merge\""
+                }
+              },
+              "--merge": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-m, --merge[=true|false]           Merge the commits with the base branch\""
+                }
+              },
+              "--rebase": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-r, --rebase[=true|false]          Rebase the commits onto the base branch\""
+                }
+              },
+              "--repo": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format (INHERITED FLAGS)\""
+                }
+              },
+              "--squash": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-s, --squash[=true|false]          Squash the commits into one commit and merge it into the base branch\""
+                }
+              },
+              "--subject": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-t, --subject text                 Subject text for the merge commit\""
+                }
+              },
+              "-A": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-A, --author-email text            Email text for merge commit author\""
+                }
+              },
+              "-F": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-F, --body-file file               Read body text from file (use \"-\" to read from standard input)\""
+                }
+              },
+              "-R": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO   Select another repository using the [HOST/]OWNER/REPO format (INHERITED FLAGS)\""
+                }
+              },
+              "-b": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-b, --body text                    Body text for the merge commit\""
+                }
+              },
+              "-d": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-d, --delete-branch[=true|false]   Delete the local and remote branch after merge\""
+                }
+              },
+              "-m": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-m, --merge[=true|false]           Merge the commits with the base branch\""
+                }
+              },
+              "-r": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-r, --rebase[=true|false]          Rebase the commits onto the base branch\""
+                }
+              },
+              "-s": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-s, --squash[=true|false]          Squash the commits into one commit and merge it into the base branch\""
+                }
+              },
+              "-t": {
+                "arity": "one",
+                "operand": {
+                  "kind": "message"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): \"-t, --subject text                 Subject text for the merge commit\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "gh pr merge --help (gh 2.108.0): \"gh pr merge [<number> | <url> | <branch>] [flags]\""
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "pr-merge"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "gh pr merge --help (gh 2.108.0): merges the pull request on GitHub; the operation is modeled as pr-merge so RemoteMutation rejects it (draft-first landing; the merge is a human step)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "new": {
             "name": "create",
             "provenance": "gh pr create --help, this host 2026-10-05",
@@ -2966,6 +3327,18 @@
                   "source": "gh pr new --help (gh 2.108.0): \"-p, --project title  Add the pull request to projects by title\""
                 }
               },
+              "--recover": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"--recover string                    Recover input from a failed run of create\""
+                }
+              },
               "--repo": {
                 "arity": "one",
                 "operand": {
@@ -2988,6 +3361,18 @@
                 },
                 "citation": {
                   "source": "gh pr new --help (gh 2.108.0): \"-r, --reviewer handle  Request reviews from people or teams by their handle\""
+                }
+              },
+              "--template": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-T, --template file                     Template file to use as starting body text\""
                 }
               },
               "--title": {
@@ -3062,6 +3447,18 @@
                 },
                 "citation": {
                   "source": "gh pr new --help (gh 2.108.0): \"-R, --repo [HOST/]OWNER/REPO  Select another repository using the [HOST/]OWNER/REPO format\""
+                }
+              },
+              "-T": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh pr create --help (gh 2.108.0): \"-T, --template file                     Template file to use as starting body text\""
                 }
               },
               "-a": {
@@ -8011,6 +8408,139 @@
                 "target": "github",
                 "citation": {
                   "source": "gh stack link --help: \"If the PRs are not yet in a stack, a new stack is created. If some of the PRs are already in a stack, the existing stack is updated to include the new PRs (existing PRs are never removed).\" (the effect declared here is what this command does, per this description)"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "merge": {
+            "name": "merge",
+            "provenance": "gh stack merge flags per internal/rules/ghstack/ghstack.go:381-396 (legacy rule: --yes/--squash/--rebase/--merge/--merge-method), this host 2026-12-24",
+            "citations": {
+              "provenance": {
+                "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): \"gh stack merge\" with every documented flag --yes/--squash/--rebase/--merge/--merge-method; gh stack --help is not available for the extension on this host"
+              },
+              "stdin": {
+                "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): no flag reads standard input"
+              },
+              "stdout": {
+                "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): a merge reports status only"
+              },
+              "unknownFlag": {
+                "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): only the five documented flags are modeled; any other flag stays insufficient (abstain)"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh stack <verb> -h/--help: every gh stack verb accepts help (zrGhStackLeaf, registry_workplace.go)"
+                }
+              },
+              "--merge": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): documented flag --merge"
+                }
+              },
+              "--merge-method": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): documented flag --merge-method"
+                }
+              },
+              "--rebase": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): documented flag --rebase"
+                }
+              },
+              "--squash": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): documented flag --squash"
+                }
+              },
+              "--yes": {
+                "arity": "bool",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): documented flag --yes"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "gh stack <verb> -h/--help: every gh stack verb accepts help (zrGhStackLeaf, registry_workplace.go)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): the stack or PR number operand (\"gh stack merge 7 --yes --squash\" in ghstack_test.go)"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "pr-merge"
+                },
+                "target": "github",
+                "citation": {
+                  "source": "internal/rules/ghstack/ghstack.go:381-396 (legacy gh-stack rule reject text): merges the whole stack now; modeled as pr-merge so RemoteMutation rejects it"
                 }
               }
             ],

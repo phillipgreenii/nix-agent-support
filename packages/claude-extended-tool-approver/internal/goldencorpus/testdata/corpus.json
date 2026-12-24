@@ -7658,8 +7658,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "pg2-cjfpy.2 guardrail: gh pr merge is a human-only verb (integrate-branch PR-3); not modeled."
+    "expected_verdict": "reject",
+    "notes": "pg2-cjfpy.2 guardrail: gh pr merge is a human-only verb (integrate-branch PR-3); not modeled. Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "zr_plugin_gs_ext_list",
@@ -8209,8 +8209,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden."
+    "expected_verdict": "reject",
+    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden. Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "zr_plugin_gs_merge_n",
@@ -8228,8 +8228,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden."
+    "expected_verdict": "reject",
+    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden. Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "zr_plugin_gs_merge_squash",
@@ -8247,8 +8247,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden."
+    "expected_verdict": "reject",
+    "notes": "pg2-cjfpy.4 GUARDRAIL: instructed by the gh-stack plugin (SKILL.md rule 10) but collides with an explicit REJECT/ABSTAIN ruling (gh pr merge Reject; gh pr ready Abstain, pg2-psiqh; ADR 0075 draft-first landing), so it is pinned not-approve, not overridden. Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "zr_plugin_gs_link_open",
@@ -30615,8 +30615,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row14; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row14; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row15",
@@ -30633,8 +30633,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row15; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row15; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row16",
@@ -30651,8 +30651,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row16; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row16; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row17",
@@ -30669,8 +30669,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row17; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row17; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row18",
@@ -30687,8 +30687,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row18; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row18; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row19",
@@ -30705,8 +30705,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row19; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row19; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row2",
@@ -30741,8 +30741,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row20; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row20; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row21",
@@ -30759,8 +30759,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row21; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row21; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row22",
@@ -30777,8 +30777,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row22; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row22; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row23",
@@ -30795,8 +30795,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row23; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row23; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row24",
@@ -30813,8 +30813,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row24; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row24; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row3",
@@ -30885,8 +30885,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row6: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row6: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row7",
@@ -30903,8 +30903,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row7: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row7: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row8",
@@ -30921,8 +30921,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row8: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row8: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiPullRequestCreate_DraftAware_row9",
@@ -30957,8 +30957,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row1",
@@ -30975,8 +30975,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row2",
@@ -30993,8 +30993,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row3",
@@ -31011,8 +31011,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row3; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row3; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row4",
@@ -31029,8 +31029,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row5",
@@ -31047,8 +31047,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row6",
@@ -31065,8 +31065,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row7",
@@ -31083,8 +31083,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row7; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row7; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row8",
@@ -31101,8 +31101,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row8; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_ApiPullRequestMerge_Reject_row8; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_ApiReadOnly_Approve_row18",
@@ -31263,8 +31263,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row0: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "old-was-a-hole: legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row0: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_Api_GluedQuoteParity_row1",
@@ -31281,8 +31281,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_Api_GluedQuoteParity_row2",
@@ -31317,8 +31317,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_Api_GluedQuoteParity_row5",
@@ -31335,8 +31335,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_Api_GluedQuoteParity_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_Api_GluedQuoteParity_row6",
@@ -31407,8 +31407,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_DraftFirstRuledTable_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_DraftFirstRuledTable_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_PrCreateDraft_Approve_row13",
@@ -31785,8 +31785,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row1",
@@ -31803,8 +31803,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row2",
@@ -31821,8 +31821,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_PrMergeAutoNegated_Reject_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_gh_test_TestGH_PrReadyUndo_Approve_row3",
@@ -32037,8 +32037,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrCreate_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrCreate_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrCreate_row5",
@@ -32055,8 +32055,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrCreate_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrCreate_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row0",
@@ -32073,8 +32073,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row1",
@@ -32091,8 +32091,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row1; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row10",
@@ -32109,8 +32109,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row10; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row10; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row2",
@@ -32127,8 +32127,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row2; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row3",
@@ -32145,8 +32145,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row3; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row3; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row4",
@@ -32163,8 +32163,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row4; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row5",
@@ -32181,8 +32181,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row5; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row6",
@@ -32199,8 +32199,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row6; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row7",
@@ -32217,8 +32217,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row7; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row7; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row8",
@@ -32235,8 +32235,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row8; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row8; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_gh_test_TestGH_SeparatedValue_PrMerge_row9",
@@ -32253,8 +32253,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row9; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_gh_test_TestGH_SeparatedValue_PrMerge_row9; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-gh_refusedsites_test_TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict_row0",
@@ -32271,8 +32271,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_gh_refusedsites_test_TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_gh_refusedsites_test_TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict_row0; the engine abstains: this gh api or gh pr form is not modeled by any spec, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-gh_refusedsites_test_TestADR0044_GH_RefusalNeverWeakensADecisiveVerdict_row2",
@@ -32343,8 +32343,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_GlobalFlagBeforeCommandPath_row1; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_GlobalFlagBeforeCommandPath_row1; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-ghstack_ghstack_test_TestGhStack_GlobalFlagBeforeCommandPath_row2",
@@ -32379,8 +32379,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_GlobalFlagBeforeCommandPath_row3; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_GlobalFlagBeforeCommandPath_row3; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row0",
@@ -32397,8 +32397,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row0; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row0; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row1",
@@ -32415,8 +32415,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row1; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row1; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row2",
@@ -32433,8 +32433,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row2; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row2; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row3",
@@ -32451,8 +32451,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row3; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row3; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row4",
@@ -32469,8 +32469,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row4; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row4; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row5",
@@ -32487,8 +32487,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row5; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row5; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row6",
@@ -32505,8 +32505,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row6; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row6; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-legacy-ghstack_ghstack_test_TestGhStack_Merge_Reject_row7",
@@ -32523,8 +32523,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row7; the engine abstains: no spec models this form, so the engine abstains"
+    "expected_verdict": "reject",
+    "notes": "legacy reject case legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Merge_Reject_row7; the engine abstains: no spec models this form, so the engine abstains Re-graded not-approve -> reject: the gh schema now models this form and the engine rejects it (draft-first landing; merge is a human step)."
   },
   {
     "case": "spec11-hole-ghstack_ghstack_test_TestGhStack_ReadOnlyNavigation_Approve_row2",

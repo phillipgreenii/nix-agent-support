@@ -582,10 +582,46 @@ var ghPrCreateSchema = CommandSchema{
 		"-l": literal1, "--label": literal1, "-r": literal1, "--reviewer": literal1,
 		"-a": literal1, "--assignee": literal1, "-m": literal1, "--milestone": literal1,
 		"-p": literal1, "--project": literal1, "--no-maintainer-edit": inert,
-		"-R": literal1, "--repo": literal1, "--help": inert,
+		// gh pr create --help (gh 2.108.0): "-T, --template file  Template file to
+		// use as starting body text" and "--recover string  Recover input from a
+		// failed run of create". Both take a value, so `--template -d` consumes
+		// -d as the template and the create stays non-draft (rejected).
+		"-T": {Arity: ArityOne, Operand: PathRead}, "--template": {Arity: ArityOne, Operand: PathRead},
+		"--recover": literal1,
+		"-R":        literal1, "--repo": literal1, "--help": inert,
 	},
 	Positionals:     PositionalSpec{Rest: Unmodeled},
 	ImplicitEffects: []ImplicitEffect{{Role: Remote("pr-create"), Target: "github"}},
+	Stdin:           StdinNever,
+	Stdout:          StdoutMetadata,
+	UnknownFlag:     UnknownFlagInsufficient,
+	EndOfOptions:    true,
+}
+
+// ghPrMergeSchema: `gh pr merge [<number> | <url> | <branch>] [flags]`. Every
+// spelling is an immediate merge, or a deferred one that still bypasses the
+// draft-first landing flow, and the integrate-branch handler MUST NOT run it,
+// so every modeled spelling is the "pr-merge" operation, which RemoteMutation
+// Forbids (reject). The flags are modeled only so that a known flag does not
+// fall back to abstain; an unlisted flag still abstains. Flags: gh pr merge
+// --help (gh 2.108.0).
+var ghPrMergeSchema = CommandSchema{
+	Name:       "merge",
+	Provenance: "gh pr merge --help (gh 2.108.0), this host 2026-12-24",
+	Flags: map[string]FlagSpec{
+		"--admin": {Arity: ArityBool}, "--auto": {Arity: ArityBool}, "--disable-auto": {Arity: ArityBool},
+		"-d": {Arity: ArityBool}, "--delete-branch": {Arity: ArityBool},
+		"-m": {Arity: ArityBool}, "--merge": {Arity: ArityBool},
+		"-r": {Arity: ArityBool}, "--rebase": {Arity: ArityBool},
+		"-s": {Arity: ArityBool}, "--squash": {Arity: ArityBool},
+		"-A": literal1, "--author-email": literal1, "--match-head-commit": literal1,
+		"-t": {Arity: ArityOne, Operand: Message}, "--subject": {Arity: ArityOne, Operand: Message},
+		"-b": {Arity: ArityOne, Operand: Message}, "--body": {Arity: ArityOne, Operand: Message},
+		"-F": {Arity: ArityOne, Operand: PathRead}, "--body-file": {Arity: ArityOne, Operand: PathRead},
+		"-R": literal1, "--repo": literal1, "--help": inert,
+	},
+	Positionals:     PositionalSpec{Rest: Literal},
+	ImplicitEffects: []ImplicitEffect{{Role: Remote("pr-merge"), Target: "github"}},
 	Stdin:           StdinNever,
 	Stdout:          StdoutMetadata,
 	UnknownFlag:     UnknownFlagInsufficient,
@@ -655,9 +691,9 @@ var ghPrEditSchema = CommandSchema{
 // view|list|status|diff|checks|create` and, folded in from
 // registry_workplace.go (pg2-cjfpy.4), `gh auth status`, `gh extension
 // list` and the local `gh stack` verbs (zrGhSubcommands). `gh pr merge`
-// (human-only; the integrate-branch handler MUST NOT run it) is deliberately
-// absent: a ruled human step, so a ruling collision this schema does not
-// override. `gh pr ready` is modeled by ghPrReadySchema: ONLY the
+// (human-only; the integrate-branch handler MUST NOT run it) is modeled only
+// to be rejected (ghPrMergeSchema; a recommendation pending operator review,
+// not an operator ruling). `gh pr ready` is modeled by ghPrReadySchema: ONLY the
 // draft-restoring `--undo` direction approves (pg2-xu7sz); plain `gh pr ready`
 // (Abstain, pg2-psiqh) is unchanged.
 var ghSchema = CommandSchema{
@@ -692,6 +728,7 @@ var ghSchema = CommandSchema{
 				"create": ghPrCreateSchema,
 				"new":    ghPrCreateSchema, // `gh pr create` ALIASES: gh pr new (gh pr create --help)
 				"ready":  ghPrReadySchema,
+				"merge":  ghPrMergeSchema,
 				"edit":   ghPrEditSchema,
 			},
 		},

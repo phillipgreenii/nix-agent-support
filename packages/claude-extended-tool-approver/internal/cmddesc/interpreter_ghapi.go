@@ -2,6 +2,7 @@ package cmddesc
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
@@ -102,9 +103,45 @@ func (ghAPIInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSch
 	op := "mutate"
 	if read {
 		op = "read"
+	} else if !graphql {
+		op = ghAPIWriteOperation(unwrapEmbeddedQuote(pos[0].tok), method, hasInput, fields)
 	}
 	st.effects = append(st.effects, Effect{Kind: EffectRemote, Resource: "github", Operation: op, Source: "implicit"})
 	return st.result()
+}
+
+var (
+	// ghAPIMergeEndpoint is the REST merge endpoint `PUT /repos/{o}/{r}/pulls/{n}/merge`
+	// (GitHub REST docs, "Merge a pull request").
+	ghAPIMergeEndpoint = regexp.MustCompile(`(?i)^/?repos/[^/]+/[^/]+/pulls/[^/]+/merge/?$`)
+	// ghAPIPullsEndpoint is the REST collection `POST /repos/{o}/{r}/pulls`
+	// (GitHub REST docs, "Create a pull request").
+	ghAPIPullsEndpoint = regexp.MustCompile(`(?i)^/?repos/[^/]+/[^/]+/pulls/?$`)
+)
+
+// ghAPIWriteOperation names the remote operation of a REST `gh api` WRITE.
+// Two known-unsafe writes get their own operation, which RemoteMutation
+// Forbids: the pull-request merge endpoint (the same immediate merge `gh pr
+// merge` is rejected for) and a pull-request create that does not set
+// `draft=true` (the same non-draft create `gh pr create` is rejected for).
+// Every other write, and a create with a request body file (its content cannot
+// be inspected) or an explicit draft=true, stays "mutate" (abstain).
+func ghAPIWriteOperation(endpoint, method string, hasInput bool, fields []pendingOp) string {
+	if i := strings.IndexAny(endpoint, "?#"); i >= 0 {
+		endpoint = endpoint[:i]
+	}
+	if ghAPIMergeEndpoint.MatchString(endpoint) {
+		return "pr-merge"
+	}
+	if ghAPIPullsEndpoint.MatchString(endpoint) && !hasInput && (method == "" || method == "POST") {
+		for _, f := range fields {
+			if key, val, _ := strings.Cut(unwrapEmbeddedQuote(f.tok), "="); key == "draft" && val == "true" {
+				return "mutate"
+			}
+		}
+		return "pr-create"
+	}
+	return "mutate"
 }
 
 // ghAPIGraphQLIsRead reports whether a `gh api graphql` request provably only

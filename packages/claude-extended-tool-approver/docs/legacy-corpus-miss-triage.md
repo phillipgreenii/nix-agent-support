@@ -423,3 +423,21 @@ fail-closed half, pending operator review; it is NOT an operator ruling.
   `nix shell nixpkgs#coreutils -c rm -rf /`, `docker run --rm myimage rm -rf /`. Option B (recursing into the inner
   command) would reject these but would also approve `nix develop -c bats`, which loosens approvals, so it needs an
   operator decision before spec and interpreter work in `nix.json` and `docker.json`.
+
+## gh write forms: option B implemented
+
+Option B of the gh write-forms decision above is now in the specs (still a recommendation pending operator review, not an
+operator ruling; it only adds rejects and loosens nothing). The effect engine now rejects:
+
+- `gh pr merge` in every modeled spelling and `gh stack merge` in every modeled spelling, including behind a global
+  `-R/--repo` (operation `pr-merge`, Forbidden in `effectpolicy.RemoteMutation`);
+- `gh pr create|new` with `-T/--template <file>` or `--recover <key>` and no `--draft` (both flags take a value, so
+  `--template -d` consumes `-d` and the create is non-draft; with a real `-d` the create is still approved);
+- `gh api` writes to `repos/<o>/<r>/pulls/<n>/merge` (operation `pr-merge`) and POST writes to `repos/<o>/<r>/pulls`
+  without a `draft=true` field and without `--input` (operation `pr-create`).
+
+Every other `gh api` write, a draft-true API create, an API create with `--input`, and a GraphQL pull-request mutation keep
+abstaining. An unlisted flag on a merge verb abstains. Guards: the gh rows in `internal/effectpolicy/gh_forms_test.go`
+(negative controls: GET on the merge endpoint, `gh pr view`, draft creates, and the other API writes), the gh entries in
+`internal/embeddedspecs/data/goldens/gh.goldens.json`, and the 59 corpus rows re-graded from `not-approve` to `reject`
+(the bead's 51-58 count reconciles to 59 rows that the engine now rejects; `evaluate --corpus` reports no new miss).

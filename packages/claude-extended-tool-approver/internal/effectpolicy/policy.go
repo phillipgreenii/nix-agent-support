@@ -1216,6 +1216,8 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		return Finding{Verdict: Forbidden, Reason: "activating a system configuration or rewriting the user profile (" + e.Operation + ") changes the running machine; the old nix rule rejected it outright"}, true
 	case "privilege-escalation", "host-power-state", "filesystem-mount", "disk-partition-format", "raw-block-copy", "raw-network-client":
 		return Finding{Verdict: Forbidden, Reason: "host-level operation blocked outright (" + e.Operation + "): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session"}, true
+	case "pr-merge":
+		return Finding{Verdict: Forbidden, Reason: "merging a pull request now (gh pr merge, gh stack merge, or the REST merge endpoint) bypasses the draft-first landing flow; the merge is a human step"}, true
 	case "pr-create":
 		return Finding{Verdict: Forbidden, Reason: "a non-draft pull request skips the draft-first landing step (operator ruling 2026-07-30, pg2-25oru: gh pr create without --draft is rejected)"}, true
 	case "pr-create-web":

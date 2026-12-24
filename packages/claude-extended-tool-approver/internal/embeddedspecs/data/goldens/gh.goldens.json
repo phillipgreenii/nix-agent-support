@@ -92,6 +92,46 @@
       "role": "literal",
       "verdict": "approve",
       "policyBasis": "no effect is produced by a literal flag; it only selects the repository the read applies to"
+    },
+    "gh pr merge (any modeled flag, e.g. --auto, --squash, --admin)": {
+      "role": "remote",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: operation \"pr-merge\" on github is Forbidden (merging bypasses the draft-first landing flow; the merge is a human step)"
+    },
+    "gh stack merge (any modeled flag, e.g. --yes, --merge-method)": {
+      "role": "remote",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: operation \"pr-merge\" on github is Forbidden (merging bypasses the draft-first landing flow; the merge is a human step)"
+    },
+    "gh pr create -T/--template, --recover (non-draft)": {
+      "role": "remote",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the flag takes a value and does not retarget the effect, so operation \"pr-create\" on github stays Forbidden (non-draft create)"
+    },
+    "gh pr create -d -T/--template, --recover (draft)": {
+      "role": "remote",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: --draft retargets to \"pr-create-draft\", Permitted on github; the template read is judged by effectpolicy.PathAccessPolicy"
+    },
+    "gh api -X PUT repos/o/r/pulls/N/merge (or any write to the merge endpoint)": {
+      "role": "remote",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: operation \"pr-merge\" on github is Forbidden (merging bypasses the draft-first landing flow; the merge is a human step)"
+    },
+    "gh api -X GET repos/o/r/pulls/N/merge": {
+      "role": "remote",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.RemoteMutation: a GET is operation \"read\" on github, Permitted"
+    },
+    "gh api -X POST repos/o/r/pulls without draft=true": {
+      "role": "remote",
+      "verdict": "reject",
+      "policyBasis": "effectpolicy.RemoteMutation: the gh-api interpreter emits operation \"pr-create\" on github, Forbidden (non-draft pull-request create through the API)"
+    },
+    "gh api -X POST repos/o/r/pulls with draft=true, or with --input": {
+      "role": "remote",
+      "verdict": "not-approve",
+      "policyBasis": "effectpolicy.RemoteMutation: operation \"mutate\" on github is Unknown (abstain): a draft API create is a separate decision and a body file cannot be inspected"
     }
   },
   "positionals": {

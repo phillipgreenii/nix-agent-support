@@ -46,7 +46,7 @@ func TestWorkplaceSchemasAreFailClosedData(t *testing.T) {
 // TestWorkplacePolicyJudgedWriteForms, which cover `gh stack link` without
 // --open: its draft default was verified from the extension's upstream
 // source); what is left:
-//   - `gh stack merge`, `gh stack modify`: ruling collisions / not instructed;
+//   - `gh stack modify`: not instructed (gh stack merge is modeled only to be rejected);
 //   - `rc-validate`: its caller-supplied gate command (after `--`) needs a
 //     child-command interpreter that rebases the child's cwd onto <wt>, and a
 //     realistic Gradle gate cannot reach approve even then (no `gradlew`
@@ -57,7 +57,7 @@ func TestWorkplaceUnlandedVerbsAreAbsent(t *testing.T) {
 	if !ok {
 		t.Fatal("gh stack not registered")
 	}
-	for _, verb := range []string{"merge", "modify", "delete"} {
+	for _, verb := range []string{"modify", "delete"} {
 		if _, present := stack.Subcommands[verb]; present {
 			t.Errorf("gh stack %s must stay unmodeled (ruling collision / not instructed alias)", verb)
 		}

@@ -311,6 +311,23 @@ var zrGhSubcommands = map[string]CommandSchema{
 			"view": zrGhStackLeaf("view",
 				map[string]FlagSpec{"--json": inert, "--short": inert},
 				PositionalSpec{}, StdoutContent, zrReadsGitHub),
+			// gh stack merge: merges the whole stack NOW; every flag only chooses HOW
+			// (internal/rules/ghstack/ghstack.go, the legacy rule's merge reject:
+			// "--yes/--squash/--rebase/--merge/--merge-method"). Modeled only to be
+			// rejected ("pr-merge" is Forbidden), a recommendation pending operator
+			// review, not an operator ruling.
+			"merge": func() CommandSchema {
+				s := zrGhStackLeaf("merge",
+					map[string]FlagSpec{
+						"--yes": {Arity: ArityBool}, "--squash": {Arity: ArityBool},
+						"--rebase": {Arity: ArityBool}, "--merge": {Arity: ArityBool},
+						"--merge-method": literal1,
+					},
+					PositionalSpec{Rest: Literal}, StdoutMetadata,
+					ImplicitEffect{Role: Remote("pr-merge"), Target: "github"})
+				s.Provenance = "gh stack merge flags per internal/rules/ghstack/ghstack.go:381-396 (legacy rule: --yes/--squash/--rebase/--merge/--merge-method), this host 2026-12-24"
+				return s
+			}(),
 			"up":     zrGhStackLeaf("up", nil, PositionalSpec{Rest: Literal}, StdoutMetadata, zrCheckoutMutation...),
 			"down":   zrGhStackLeaf("down", nil, PositionalSpec{Rest: Literal}, StdoutMetadata, zrCheckoutMutation...),
 			"top":    zrGhStackLeaf("top", nil, PositionalSpec{}, StdoutMetadata, zrCheckoutMutation...),
