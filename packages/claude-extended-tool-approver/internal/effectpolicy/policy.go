@@ -811,8 +811,21 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		if e.EnvCleared && envHermeticReplacement(e.EnvValue) {
 			return Finding{Verdict: Permitted, Reason: "sensitive env var is a static replacement under a hermetic env -i invocation (ported from envvars.go's isHermeticEnvReplacement)"}, true
 		}
-		if e.EnvName == "HOME" && envFreshHomeTempDir(e.EnvValue, e.EnvExpansion) {
-			return Finding{Verdict: Permitted, Reason: "HOME replacement is grounded in a mktemp -d fresh temp dir (ported from envvars.go's isHermeticHomeReplacement mktemp -d idiom)"}, true
+		if (e.EnvName == "HOME" || (e.EnvName == "PATH" && e.EnvScoped)) && envFreshHomeTempDir(e.EnvValue, e.EnvExpansion) {
+			return Finding{Verdict: Permitted, Reason: "HOME replacement (or a PATH prefix scoped to one command) is grounded in a mktemp -d fresh temp dir (ported from envvars.go's isHermeticHomeReplacement mktemp -d idiom)"}, true
+		}
+		if e.EnvResolvedOK && (e.EnvName == "PATH" || e.EnvName == "HOME") {
+			if e.EnvName == "PATH" {
+				if reason, hijack := resolvedPathAgentWritable(e.EnvResolved, ctx); hijack {
+					return Finding{Verdict: Forbidden, Reason: reason}, true
+				}
+			}
+			if envResolvedPreserves(e.EnvResolved) {
+				return Finding{Verdict: Permitted, Reason: "PATH/HOME keeps the caller's value and adds only static absolute directories or a fresh mktemp -d directory, resolved from this command's own straight-line assignments"}, true
+			}
+			if envResolvedFreshReplacement(e.EnvResolved) && (e.EnvName == "HOME" || e.EnvScoped) {
+				return Finding{Verdict: Permitted, Reason: "replacement points at a fresh mktemp -d directory created by this command (nothing could be pre-staged in it)"}, true
+			}
 		}
 		return Finding{Verdict: Unknown, Reason: "ask variable; value did not match a modeled hermetic-approval shape"}, true
 	default: // envVarUnclassified
@@ -2250,4 +2263,57 @@ func isSSHHostConfigPath(pe *patheval.PathEvaluator, p string) bool {
 	}
 	abs := resolvePathAccessAbs(pe, p)
 	return abs != "" && secretpath.IsSSHHostConfig(abs)
+}
+
+// envFreshLead reports whether component is the fresh-temp-dir marker alone
+// or followed by a static absolute suffix ("\x00", "\x00/h").
+func envFreshLead(component string) bool {
+	rest, ok := strings.CutPrefix(component, cmdparse.EnvFreshTempMarker)
+	if !ok {
+		return false
+	}
+	return rest == "" || envIsStaticAbsolutePath(rest)
+}
+
+// envResolvedPreserves judges a value cmdparse.ResolveEnvValue resolved: every
+// ':'-component must be the caller's own value (the self-reference marker,
+// at least once), a static absolute path, or a fresh temp dir. An empty or
+// relative component (the working-directory hazard), an ambient variable or
+// any unresolved text never reaches here with OK set, or fails here.
+func envResolvedPreserves(resolved string) bool {
+	preserved := false
+	for _, component := range strings.Split(resolved, ":") {
+		switch {
+		case component == cmdparse.EnvSelfRefMarker:
+			preserved = true
+		case envFreshLead(component), envIsStaticAbsolutePath(component):
+		default:
+			return false
+		}
+	}
+	return preserved
+}
+
+// envResolvedFreshReplacement: the whole value is one fresh temp directory
+// (optionally with a static absolute suffix), with no caller value left.
+func envResolvedFreshReplacement(resolved string) bool {
+	return !strings.Contains(resolved, ":") && envFreshLead(resolved)
+}
+
+// resolvedPathAgentWritable is pathPrependAgentWritable over a resolved
+// value: a static component that lands in an agent-writable zone is the same
+// hijack whether it was written literally or through an in-command variable.
+func resolvedPathAgentWritable(resolved string, ctx PolicyContext) (string, bool) {
+	if ctx.PathEval == nil {
+		return "", false
+	}
+	for _, component := range strings.Split(resolved, ":") {
+		if !envIsStaticAbsolutePath(component) {
+			continue
+		}
+		if agentWritablePath(ctx, component) {
+			return "PATH prepend/append into an agent-writable directory (" + component + ") is a known hijack pattern (Binding decision c)", true
+		}
+	}
+	return "", false
 }

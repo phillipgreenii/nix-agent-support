@@ -11812,8 +11812,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_informational_combination",
@@ -20042,8 +20042,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_TransparentBesideCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_HomeTempDir_TransparentBesideCommand (legacy RuleChain-era table test). Re-graded not-approve to approve: HOME under a fresh mktemp-d variable beside a read-only command is judged on the command's own effects, exactly like the direct HOME=$(mktemp -d) form of the same test."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandAssignedVar_AmbientStaysAsk_row0",
@@ -20150,8 +20150,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandAssignedVar_Approve_row1",
@@ -20168,8 +20168,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandAssignedVar_Approve_row2",
@@ -20186,8 +20186,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandAssignedVar_Approve_row3",
@@ -20204,8 +20204,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandAssignedVar_Approve_row4",
@@ -20240,8 +20240,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_InCommandAssignedVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_InCommandSubstitutionBoundVar_Approve_row0",
@@ -20924,8 +20924,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_HomeTempDir_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_HomeTempDir_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the outer variable is not visible inside the nested shell (a plain shell variable is not exported, so it expands empty there, giving an empty PATH component or empty HOME), and a prefix-exported variable into a child shell is not modelled; abstain is the conservative verdict."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_HomeTempDir_Approve_row4",
@@ -20960,8 +20960,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterPlainVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterPlainVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the outer variable is not visible inside the nested shell (a plain shell variable is not exported, so it expands empty there, giving an empty PATH component or empty HOME), and a prefix-exported variable into a child shell is not modelled; abstain is the conservative verdict."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_OuterPlainVar_Approve_row1",
@@ -20978,8 +20978,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterPlainVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterPlainVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the outer variable is not visible inside the nested shell (a plain shell variable is not exported, so it expands empty there, giving an empty PATH component or empty HOME), and a prefix-exported variable into a child shell is not modelled; abstain is the conservative verdict."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_OuterPlainVar_TransparentBesideCommand_row0",
@@ -21014,8 +21014,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the outer variable is not visible inside the nested shell (a plain shell variable is not exported, so it expands empty there, giving an empty PATH component or empty HOME), and a prefix-exported variable into a child shell is not modelled; abstain is the conservative verdict."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_Approve_row1",
@@ -21032,8 +21032,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the outer variable is not visible inside the nested shell (a plain shell variable is not exported, so it expands empty there, giving an empty PATH component or empty HOME), and a prefix-exported variable into a child shell is not modelled; abstain is the conservative verdict."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_OuterSafeSubstitutionVar_TransparentBesideCommand_row0",
@@ -21104,8 +21104,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row1",
@@ -21122,8 +21122,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row2",
@@ -21140,8 +21140,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row3",
@@ -21158,8 +21158,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row4",
@@ -21176,8 +21176,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row5",
@@ -21194,8 +21194,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_Approve_row6",
@@ -21212,8 +21212,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_PWDRootedComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_PWDRootedComponent_StillAsk_row0",
@@ -22004,8 +22004,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeSubstitutionComponent_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): the substitution output is unknowable and contains ':', so it splits into relative PATH components (current-directory hazard); not provable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_HazardStaysAsk_row0",
@@ -22220,8 +22220,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH is REPLACED, dropping the caller's value; not a preserve or fresh-temp form, so not provable (the legacy relief was an accepted residual-risk trade, not a proof)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve_row1",
@@ -22238,8 +22238,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH is REPLACED, dropping the caller's value; not a preserve or fresh-temp form, so not provable (the legacy relief was an accepted residual-risk trade, not a proof)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve_row2",
@@ -22256,8 +22256,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_StaticAbsoluteOnlyPathReplacement_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH is REPLACED, dropping the caller's value; not a preserve or fresh-temp form, so not provable (the legacy relief was an accepted residual-risk trade, not a proof)."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_StaticAbsoluteOnlyPathReplacement_BareLiteralStillAsks_row0",
@@ -52207,8 +52207,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): empty or relative PATH component resolves against the current working directory; not provable."
   },
   {
     "case": "legacy_preserve_form_env_prefix",
@@ -52243,8 +52243,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH prepend of an agent-writable directory (a /tmp path, written literally or through an in-command variable) is the known hijack pattern; the engine rejects it (Binding decision c), so approve is not provable."
   },
   {
     "case": "legacy_preserve_form_leading",
@@ -52315,8 +52315,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): empty or relative PATH component resolves against the current working directory; not provable."
   },
   {
     "case": "legacy_preserve_form_unclassifiable_component",
@@ -52387,8 +52387,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): PATH extended with a $PWD-rooted directory: the working directory is normally an agent-writable workspace, so a planted bin there shadows real commands; the engine does not resolve $PWD and abstains (a literal agent-writable directory is rejected)."
   },
   {
     "case": "legacy_process_substitution",
@@ -53630,8 +53630,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): bare replacement of PATH drops the caller's value and names no fresh directory; not provable."
   },
   {
     "case": "legacy_replacement_clean_path",
@@ -53648,8 +53648,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): bare replacement of PATH drops the caller's value and names no fresh directory; not provable."
   },
   {
     "case": "legacy_replacement_dynamic_curl_pipe_sh",
@@ -53702,8 +53702,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): bare replacement of PATH drops the caller's value and names no fresh directory; not provable."
   },
   {
     "case": "legacy_replacement_mktemp",
@@ -55206,8 +55206,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): single-quoted value is a literal replacement (the text $PATH never expands), not a preserve form."
   },
   {
     "case": "legacy_sink_far_down_the_pipeline",
@@ -55429,8 +55429,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Re-graded approve to not-approve (PATH/HOME relief review): bare replacement of PATH drops the caller's value and names no fresh directory; not provable."
   },
   {
     "case": "legacy_standalone_preserve_form_approves",

@@ -1040,15 +1040,12 @@ var goldenCases = []goldenCase{
 	// could have pre-staged content in.
 	{"home_mktemp_d_fresh", "HOME=$(mktemp -d) cat README.md", evalcontract.Approve, nil},
 	// export_path_extend_substitution_component: the SAME extend shape as
-	// export_path_extend, but the static component is replaced with a
-	// command substitution (`$(dirname /usr/local/bin/go)/bin`) — the live
-	// rule's pg2-kzqw2 relief would Approve this (a certified-safe
-	// substitution body), but this slice deliberately does not port that
-	// widening (see EnvAssignment's own doc comment): any embedded
-	// substitution conservatively excludes the value from every ported
-	// predicate, so this stays Abstain, an accepted spike-stricter
-	// divergence rather than a new looser row.
-	{"export_path_extend_substitution_component", `export PATH="$(dirname /usr/local/bin/go)/bin:$PATH"`, evalcontract.Abstain, nil},
+	// export_path_extend, with the static component replaced by
+	// `$(dirname /usr/local/bin/go)/bin`. The engine evaluates dirname of a
+	// literal absolute path itself (no other substitution is trusted), so the
+	// component resolves to the static, non-writable /usr/local/bin/bin and
+	// the extend form approves.
+	{"export_path_extend_substitution_component", `export PATH="$(dirname /usr/local/bin/go)/bin:$PATH"`, evalcontract.Approve, nil},
 	// `export "$NAME"=x`: the double-quoted `"$NAME"` is a live expansion of
 	// the ASSIGNMENT'S NAME half, so cmdparse does not lift it into the
 	// leaf's EnvVars (that lift only recognises a literal `identifier=value`

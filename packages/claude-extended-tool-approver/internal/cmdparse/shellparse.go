@@ -436,6 +436,11 @@ type lowering struct {
 	// (a substitution body, the coverage walk), which stamps false everywhere.
 	spine  map[*syntax.CallExpr]bool
 	always map[*syntax.CallExpr]bool
+	// declSpine and declAlways are the same two facts for a plain `export`
+	// declaration statement (a DeclClause is not a CallExpr, so spine/always
+	// never saw it). Only the export variant is recorded.
+	declSpine  map[*syntax.DeclClause]bool
+	declAlways map[*syntax.DeclClause]bool
 }
 
 // markSpine records, for each top-level statement of stmts that is neither
@@ -447,6 +452,8 @@ type lowering struct {
 func (lw *lowering) markSpine(stmts []*syntax.Stmt) {
 	lw.spine = map[*syntax.CallExpr]bool{}
 	lw.always = map[*syntax.CallExpr]bool{}
+	lw.declSpine = map[*syntax.DeclClause]bool{}
+	lw.declAlways = map[*syntax.DeclClause]bool{}
 	var walk func(st *syntax.Stmt, always bool)
 	walk = func(st *syntax.Stmt, always bool) {
 		switch cmd := st.Cmd.(type) {
@@ -454,6 +461,13 @@ func (lw *lowering) markSpine(stmts []*syntax.Stmt) {
 			lw.spine[cmd] = true
 			if always {
 				lw.always[cmd] = true
+			}
+		case *syntax.DeclClause:
+			if cmd.Variant != nil && cmd.Variant.Value == "export" && len(st.Redirs) == 0 && len(cmd.Assigns) == 0 {
+				lw.declSpine[cmd] = true
+				if always {
+					lw.declAlways[cmd] = true
+				}
 			}
 		case *syntax.BinaryCmd:
 			if cmd.Op == syntax.AndStmt || cmd.Op == syntax.OrStmt {
@@ -1105,6 +1119,8 @@ func (lw *lowering) lowerDecl(st *syntax.Stmt, cmd *syntax.DeclClause, pid, idx,
 		PipelineID:    pid,
 		PipelineIndex: idx,
 		AndChainID:    chain,
+		OnSpine:       lw.declSpine[cmd],
+		AlwaysRuns:    lw.declAlways[cmd],
 	}
 	// PREFIX assignments (`WT=/x declare WT=/y`) land in DeclClause.Assigns since
 	// mvdan.cc/sh v3.15.0 (older versions parsed the whole statement as a CallExpr).

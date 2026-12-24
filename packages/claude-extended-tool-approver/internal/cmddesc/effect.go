@@ -359,6 +359,18 @@ type Effect struct {
 	// Always false for a read and for a prefix assignment.
 	EnvPersistent bool
 
+	// EnvResolved/EnvResolvedOK/EnvScoped: the PATH/HOME value with its
+	// in-command references resolved (cmdparse.ResolveEnvValue; markers
+	// cmdparse.EnvSelfRefMarker and cmdparse.EnvFreshTempMarker), set by the
+	// graph builder only for PATH and HOME. EnvResolvedOK is false when any
+	// part of the value is not provable. EnvScoped is true when the
+	// assignment is a prefix scoped to one real command (not a persistent
+	// assignment or an assignment builtin). Only effectpolicy.EnvAssignment
+	// reads them.
+	EnvResolved   string
+	EnvResolvedOK bool
+	EnvScoped     bool
+
 	// EffectNet fields. Dynamic (shared with the path fields) is true when the
 	// URL is a runtime expansion, in which case Host holds the raw text. Method
 	// is the request method when the protocol has one ("" otherwise).

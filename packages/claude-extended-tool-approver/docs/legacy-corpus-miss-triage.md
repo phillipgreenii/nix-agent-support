@@ -135,6 +135,12 @@ groups by engine reason:
 Counts in A1 span the whole abstain population (including reject rows), so groups overlap; the table is a
 guide for filing follow-ups, not a partition.
 
+A2 is resolved: of the 63 PATH/HOME rows (59 abstain, 3 reject, one more) 32 now approve (preserve forms
+resolved from the command's own straight-line assignments, fresh `mktemp -d` directories, `dirname` of a
+literal path, a PATH prefix pointing at a fresh temp dir) and 31 were re-graded to not-approve with the
+reason written in each row's notes (replacement of PATH, relative or empty components, single-quoted literal,
+`$PWD`-rooted or other agent-writable directories, variables not visible in a nested shell).
+
 ## Follow-up: legacy chain resolves mixed-quoted path words
 
 The legacy safe-commands and secrets rules now resolve a mixed-quoted word the

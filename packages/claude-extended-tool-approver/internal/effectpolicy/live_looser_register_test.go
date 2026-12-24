@@ -74,7 +74,6 @@ var knownLiveLooser = []liveLooserClass{
 			"export_f_unmodeled",
 			"export_n_foo",
 			"export_path_extend",
-			"export_path_extend_substitution_component",
 			"export_dynamic_name",
 			"home_prefix_cat_readme",
 			"git_dir_prefix_git_status",

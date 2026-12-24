@@ -23,6 +23,9 @@ type Context struct {
 	// double-quoted `bash -c "cd $WT && ..."` script BEFORE bash starts, so the
 	// program the child runs is the expanded text.
 	Vars map[string]string
+	// EnvVars is the strict in-command variable map for resolving a PATH/HOME
+	// assignment value (cmdparse.InCommandEnvVars). nil means none.
+	EnvVars map[string]string
 	// KnownEnv is the vetted environment snapshot (internal/knownenv.Filter): the
 	// only variables, besides Vars, whose references in a leaf's words may be
 	// replaced by a value. nil means none are known. It is data injected by the

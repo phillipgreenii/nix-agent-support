@@ -404,6 +404,7 @@ func (b *builder) interpretRange(start, end int, reg cmddesc.Registry, ctx cmdde
 		nodeCtx := ctx
 		nodeCtx.CWD = state.cwd
 		nodeCtx.Vars = cmdparse.StraightLineVars(scopeLeaves[n.Scope], leafIndex[i])
+		nodeCtx.EnvVars = cmdparse.InCommandEnvVars(scopeLeaves[n.Scope], leafIndex[i])
 		state.exec = tracker.at(i)
 		chdir := b.interpret(i, reg, nodeCtx, chain, state)
 		if chdir == nil {
@@ -643,8 +644,16 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 		// cmddesc.Effect's own doc comment for the full provenance.
 		// leaf.EnvCleared is the LEAF's fact (env -i wraps this leaf), copied
 		// onto every EffectEnv the leaf produces.
+		var resolved string
+		var resolvedOK bool
+		if e.Name == "PATH" || e.Name == "HOME" {
+			resolved, resolvedOK = cmdparse.ResolveEnvValue(e, ctx.EnvVars)
+		}
 		effects = append(effects, cmddesc.Effect{
 			Kind:           cmddesc.EffectEnv,
+			EnvResolved:    resolved,
+			EnvResolvedOK:  resolvedOK,
+			EnvScoped:      leaf.Executable != "" && !cmdparse.IsAssignmentBuiltin(leaf.Executable),
 			EnvName:        e.Name,
 			EnvSet:         true,
 			EnvValue:       e.Value,
