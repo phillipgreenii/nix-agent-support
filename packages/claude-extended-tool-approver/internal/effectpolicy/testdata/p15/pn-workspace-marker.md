@@ -45,6 +45,7 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer pg-hooks run: `pg-hooks run pre-commit a.go`
 - exec producer pg-router doctor: `pg-router doctor`
 - exec producer pg-router run-query: `pg-router run-query query:work`
+- exec producer pg-test-runner: `pg-test-runner .`
 - exec producer pn workspace apply: `pn workspace apply`
 - exec producer pn workspace build: `pn workspace build`
 - exec producer pn workspace clone: `pn workspace clone`
@@ -188,6 +189,7 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer pg-hooks run: `pg-hooks run pre-commit a.go` => **approve** inside, **abstain** outside
 - exec producer pg-router doctor: `pg-router doctor` => **approve** inside, **abstain** outside
 - exec producer pg-router run-query: `pg-router run-query query:work` => **approve** inside, **abstain** outside
+- exec producer pg-test-runner: `pg-test-runner .` => **approve** inside, **abstain** outside
 - exec producer pn workspace apply: `pn workspace apply` => **approve** inside, **abstain** outside
 - exec producer pn workspace build: `pn workspace build` => **approve** inside, **abstain** outside
 - exec producer pn workspace clone: `pn workspace clone` => **approve** inside, **abstain** outside

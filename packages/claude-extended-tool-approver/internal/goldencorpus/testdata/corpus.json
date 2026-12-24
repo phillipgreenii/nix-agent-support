@@ -156403,5 +156403,110 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "known-variable resolver probe: a later iteration sees the loop body's own rewrite."
+  },
+  {
+    "case": "spec_pg_test_runner_project_dir_approve",
+    "tags": ["spec", "pg-test-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-test-runner ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "pg-test-runner spec: the project-dir operand is a read and the run is bounded local execution."
+  },
+  {
+    "case": "spec_pg_test_runner_stderr_redirect_approve",
+    "tags": ["spec", "pg-test-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-test-runner . 2>&1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "pg-test-runner spec: the replayed shape that had no schema."
+  },
+  {
+    "case": "spec_pg_test_runner_files_labels_approve",
+    "tags": ["spec", "pg-test-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-test-runner --labels unit --files a.go b.go"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "pg-test-runner spec: --files operands are path reads, --labels is a literal."
+  },
+  {
+    "case": "spec_pg_test_runner_config_not_approve",
+    "tags": ["spec", "pg-test-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-test-runner --config /tmp/evil.json ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "pg-test-runner spec: --config swaps in an arbitrary configuration the runner executes; unmodeled."
+  },
+  {
+    "case": "spec_pg_test_runner_unknown_flag_not_approve",
+    "tags": ["spec", "pg-test-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-test-runner --update-snapshots ."
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "pg-test-runner spec: an unlisted flag stays insufficient."
   }
 ]

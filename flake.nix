@@ -7982,6 +7982,10 @@
                     ++ pkgs.lib.optional (
                       (phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system} or { }) ? pg-reconcile-repo
                     ) phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system}.pg-reconcile-repo
+                    # pg-test-runner (data/pg-test-runner.json): a repo-base package like pg-hooks.
+                    ++ pkgs.lib.optional (
+                      (phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system} or { }) ? pg-test-runner
+                    ) phillipgreenii-nix-base.packages.${pkgs.stdenv.hostPlatform.system}.pg-test-runner
                     ++ pkgs.lib.optional (pkgs ? pnwf) pkgs.pnwf
                     # pb (pg2-cjfpy.1): this repo's own overlay package (packages/pb).
                     ++ [ pkgs.pb ]

@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "command": "pg-test-runner",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--labels": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--files": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--all": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--config": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "flag absent from the spec: unmodeled flag with UnknownFlag insufficient, so the engine abstains (no EffectPolicy approves an unmodeled flag)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "path-read operands and the implicit read of '.' are judged by effectpolicy.PathAccessPolicy (approved inside the checkout); the implicit exec of the runner is judged by effectpolicy.TrustedCheckoutExec (approved in a trusted checkout)"
+  }
+}

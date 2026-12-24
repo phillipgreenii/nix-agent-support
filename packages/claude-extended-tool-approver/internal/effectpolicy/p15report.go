@@ -585,6 +585,7 @@ var markerExecProbes = []struct{ path, probe string }{
 	{"pg-hooks run", "pg-hooks run pre-commit a.go"},
 	{"pg-router doctor", "pg-router doctor"},
 	{"pg-router run-query", "pg-router run-query query:work"},
+	{"pg-test-runner", "pg-test-runner ."},
 	{"pn workspace apply", "pn workspace apply"},
 	{"pn workspace build", "pn workspace build"},
 	{"pn workspace clone", "pn workspace clone"},

@@ -499,6 +499,34 @@ var prekSchema = CommandSchema{
 	},
 }
 
+// pgTestRunnerSchema: `pg-test-runner [--labels <csv>] --files <file>... |
+// [<path>...] | --all` — a label-driven direct test runner. It resolves each
+// project directory or file to its owning project (read) and runs that
+// project's configured test command, so the run is bounded local execution of
+// checkout code (KindExec) over a read of the operand paths. `--labels` takes a
+// literal CSV; `--files` and `--all` select the input mode and are inert (the
+// file names after `--files` resolve as the PathRead positionals, the same
+// shape as prek's `--files`). `--config <path>` swaps in an arbitrary
+// configuration whose commands the runner executes, so it is left unmodeled
+// and every unlisted flag stays insufficient (abstain).
+var pgTestRunnerSchema = CommandSchema{
+	Name:       "pg-test-runner",
+	Provenance: "pg-test-runner --help ('label-driven, nix-free-at-runtime direct test runner'), pg-test-runner 26.12.18.52614, this host 2026-12-24",
+	Flags: map[string]FlagSpec{
+		"--labels": literal1, "--files": inert, "--all": inert,
+		"-h": inert, "--help": inert,
+	},
+	Positionals: PositionalSpec{Rest: PathRead},
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathRead, Target: "."},
+		{Role: Exec, Target: "pg-test-runner"},
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: false,
+}
+
 // ---- bats ---------------------------------------------------------------
 
 // batsSchema: `bats [options] <tests>...` — runs the named bats files/
@@ -1405,7 +1433,7 @@ func pluginToolSchemas() []CommandSchema {
 	out := []CommandSchema{
 		bgcheckSchema, bgwaitSchema, integrateBranchSupportSchema, wtdoneSchema,
 		handoffCreateSchema, sessionModeSchema, pgGoMutateSchema, pgCcauditSchema,
-		pgWiFlowSchema, pgHooksSchema, prekSchema, batsSchema, ghSchema,
+		pgWiFlowSchema, pgHooksSchema, prekSchema, pgTestRunnerSchema, batsSchema, ghSchema,
 		cetaSchema, rgSchema, fdSchema, sdSchema, astGrepSchema, duSchema, pingSchema, lsofSchema, launchctlSchema, manSchema,
 		uuidgenSchema, trSchema,
 	}

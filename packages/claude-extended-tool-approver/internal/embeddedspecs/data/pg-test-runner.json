@@ -1,0 +1,121 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pg-test-runner",
+  "command": {
+    "name": "pg-test-runner",
+    "provenance": "pg-test-runner --help ('label-driven, nix-free-at-runtime direct test runner'), pg-test-runner 26.12.18.52614, this host 2026-12-24",
+    "citations": {
+      "provenance": {
+        "source": "pg-test-runner --help (26.12.18.52614): first line 'pg-test-runner: label-driven, nix-free-at-runtime direct test runner.'; version from pg-test-runner --version"
+      },
+      "stdin": {
+        "source": "pg-test-runner --help (26.12.18.52614): USAGE lists only flag/path/--files inputs; no mode reads stdin"
+      },
+      "stdout": {
+        "source": "pg-test-runner --help (26.12.18.52614): the runner prints the underlying test output and [SKIP] lines (--files OPTIONS paragraph); EXIT CODES 10 'One or more test invocations failed'"
+      },
+      "unknownFlag": {
+        "source": "pg-test-runner --help (26.12.18.52614): OPTIONS lists exactly --labels, --files, --all, --config, -h/--help; any other flag is unmodeled and stays insufficient"
+      }
+    },
+    "flags": {
+      "--all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: '--all   Every project under the repo toplevel (downward scan).'"
+        }
+      },
+      "--files": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: '--files <file>...  prek mode: resolve each staged file to its owning project'; the files are the PathRead positionals"
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: '-h, --help   Show this help message.'"
+        }
+      },
+      "--labels": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: '--labels <csv>   Comma-separated label list, or \"all\" (no filtering). Defaults to \"unit\".'"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: '-h, --help   Show this help message.'"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "path-read"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "pg-test-runner --help (26.12.18.52614): USAGE: 'pg-test-runner [--labels <csv>] [<path>...]' ad hoc mode, each path resolves to its owning project (default: cwd)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "path-read"
+        },
+        "target": ".",
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): OPTIONS: path arguments / --files resolve to the nearest project (a read of the checkout, upward-then-downward walk)"
+        }
+      },
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "pg-test-runner",
+        "citation": {
+          "source": "pg-test-runner --help (26.12.18.52614): EXIT CODES: '10  One or more test invocations failed (including a timeoutSeconds cap)'; the runner executes the project's per-language test command"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient"
+  }
+}
