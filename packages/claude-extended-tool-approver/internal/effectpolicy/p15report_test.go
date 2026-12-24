@@ -608,3 +608,40 @@ func TestP15ReportKubectlKustomize(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "kubectl-kustomize.md"), md)
 }
+
+// TestP15ReportKnownVars pins the P15 approve-reachability report for the
+// known-variable resolver's straight-line reach: it approves only where the
+// literal binding certainly reached the use, and judges the resolved path.
+func TestP15ReportKnownVars(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateKnownVarsP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Fact] = true
+	}
+	for _, want := range []string{
+		"(reach) plain assignment before the use", "(reach) cd between assignment and use",
+		"(reach) cd before the assignment", "(reach) echo between", "(reach) external command between",
+		"(reach) use inside a subshell", "(reach) use inside a for body",
+		"(reach) use inside a command substitution", "(reach) use in a pipeline stage",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, e := range rep.Entries {
+		if strings.HasPrefix(e.Fact, "(shape)") || strings.HasPrefix(e.Fact, "(judged)") {
+			if e.Permitted() {
+				t.Errorf("P15 report lists %q (%s) as Permitted; it must not approve", e.Fact, e.Probe)
+			}
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Errorf("the rendered report leaks the fixture root %q", root)
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "known-vars.md"), md)
+}

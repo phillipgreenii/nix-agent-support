@@ -1558,3 +1558,48 @@ func GenerateKubectlKustomizeP15(root string) (*P15Report, error) {
 	}
 	return rep, nil
 }
+
+// GenerateKnownVarsP15 builds the P15 report for the known-variable path
+// resolver's straight-line reach: a variable a command assigns to a literal
+// earlier on its straight line resolves in a path, through commands that cannot
+// write a shell variable, into `$(...)`, subshell and `for` bodies and a
+// pipeline stage; every shape in which the assignment may not have run, may have
+// been rewritten, or never reached the use must still abstain, and a resolved
+// path is judged as the path it is. Verdicts come from Evaluate, never from
+// reading a spec value (P14). root is a project root the probes run in.
+func GenerateKnownVarsP15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{root: root, Subject: "known-variable path resolution (R=/abs; cat $R/x)", Generator: "GenerateKnownVarsP15", Test: "TestP15ReportKnownVars"}
+	for _, p := range []struct{ fact, probe string }{
+		{"(reach) plain assignment before the use", "R=" + root + "; cat $R/README.md"},
+		{"(reach) cd between assignment and use", "R=" + root + "; cd /tmp; cat $R/README.md"},
+		{"(reach) cd before the assignment", "cd /tmp; R=" + root + "; cat $R/README.md"},
+		{"(reach) echo between", "R=" + root + "; echo hi; cat $R/README.md"},
+		{"(reach) external command between", "R=" + root + "; git status; cat $R/README.md"},
+		{"(reach) use inside a subshell", "R=" + root + "; (cat $R/README.md)"},
+		{"(reach) use inside a for body", "R=" + root + "; for f in a b; do cat $R/README.md; done"},
+		{"(reach) use inside a command substitution", "R=" + root + "; X=$(cat $R/README.md)"},
+		{"(reach) use in a pipeline stage", "R=" + root + "; cat $R/README.md | head"},
+		{"(judged) resolved value is an unsafe path", "R=/etc; cat $R/shadow"},
+		{"(judged) resolved value is an unsafe delete", "R=/home/nobody; rm -rf $R/x"},
+		{"(shape) conditional assignment in an or list", "true || R=" + root + "; cat $R/README.md"},
+		{"(shape) assignment in an if body", "if true; then R=" + root + "; fi; cat $R/README.md"},
+		{"(shape) intervening read", "R=" + root + "; read R; cat $R/README.md"},
+		{"(shape) intervening eval", "R=" + root + "; eval 'R=/etc'; cat $R/README.md"},
+		{"(shape) intervening export", "R=" + root + "; export R=/etc; cat $R/README.md"},
+		{"(shape) intervening unset", "R=" + root + "; unset R; cat $R/README.md"},
+		{"(shape) intervening printf -v", "R=" + root + "; printf -v R /etc; cat $R/README.md"},
+		{"(shape) assigning parameter expansion", "R=" + root + "; echo ${R:=/etc}; cat $R/README.md"},
+		{"(shape) assignment in a closed subshell", "(R=" + root + "); cat $R/README.md"},
+		{"(shape) loop body rewrites after the use", "R=" + root + "; for f in a b; do cat $R/README.md; R=/etc; done"},
+		{"(shape) loop variable shadows the binding", "R=" + root + "; for R in /etc; do cat $R/README.md; done"},
+		{"(shape) loop variable survives the loop", "R=" + root + "; for R in /etc; do :; done; cat $R/README.md"},
+		{"(shape) function may rewrite", "R=" + root + "; f() { R=/etc; }; f; cat $R/README.md"},
+		{"(shape) relative value after a cd", "R=sub; cd /tmp; cat $R/README.md"},
+		{"(shape) runtime value", "R=$(pwd); cat $R/README.md"},
+		{"(shape) while body", "R=" + root + "; while true; do cat $R/README.md; done"},
+	} {
+		rep.probe(root, reg, p.fact, p.probe)
+	}
+	return rep, nil
+}
