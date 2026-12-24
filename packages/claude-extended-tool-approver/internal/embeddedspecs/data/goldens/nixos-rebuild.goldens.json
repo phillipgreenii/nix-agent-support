@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "command": "nixos-rebuild",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "nixos-rebuild build|dry-build --flake .": {
+      "role": "allowed-literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the Exec fact (building the checkout's own nix code) approves only inside a recognised git, go or pn workspace; build also declares a ./result GC-root create judged by effectpolicy.PathAccessPolicy"
+    },
+    "nixos-rebuild build|dry-build without --flake": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "the required --flake is missing, so the leading positional is Unmodeled and interpretation is insufficient (a bare build evaluates /etc/nixos or NIX_PATH)"
+    },
+    "nixos-rebuild build --flake . --target-host H": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "no schema flag: an unknown flag makes interpretation insufficient (fail-closed abstain); --target-host would copy and activate on another machine"
+    },
+    "nixos-rebuild build --flake . switch": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "Rest is Unmodeled: a later action word replaces the operation, so interpretation is insufficient"
+    }
+  },
+  "positionals": {
+    "verdict": "not-approve",
+    "policyBasis": "Leading and Rest are Unmodeled; only the --flake-skipped form interprets"
+  }
+}

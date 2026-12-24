@@ -1330,6 +1330,41 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "help": {
+        "name": "help",
+        "provenance": "go help (go1.27.4, this host 2026-12-24): go help [topic] prints documentation",
+        "citations": {
+          "provenance": {
+            "source": "go help (go1.27.4, this host 2026-12-24): \"go help <topic>\""
+          },
+          "stdin": {
+            "source": "go help (go1.27.4, this host 2026-12-24): \"go help <topic>\" (no stdin wording; a help request reads no input)"
+          },
+          "stdout": {
+            "source": "go help (go1.27.4, this host 2026-12-24): \"go help <topic>\" (classified \"content\": the command prints its own documentation)"
+          },
+          "unknownFlag": {
+            "source": "go help (go1.27.4, this host 2026-12-24): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "go help output: \"Use \\\"go help <command>\\\" for more information about a command.\" and \"Use \\\"go help <topic>\\\" for more information about that topic.\"; topic operands are inert names"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "install": {
         "name": "install",
         "provenance": "go help install (go1.26.6, this host 2026-09-07)",

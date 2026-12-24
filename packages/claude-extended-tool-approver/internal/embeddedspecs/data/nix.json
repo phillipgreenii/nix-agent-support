@@ -1033,6 +1033,20 @@
             "source": "nix flake --help: full option listing reviewed; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
           }
         },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix flake --help: \"· --help\" (Show usage information.)"
+            }
+          }
+        },
         "positionals": {
           "rest": {
             "kind": "literal"
@@ -1725,6 +1739,299 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "hash": {
+        "name": "hash",
+        "provenance": "nix hash --help (Nix 2.35.6), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "nix hash --help (Nix 2.35.6): \"nix hash [option...] subcommand\""
+          },
+          "stdin": {
+            "source": "nix hash --help (Nix 2.35.6): \"nix hash [option...] subcommand\" (no explicit stdin wording; the group only dispatches to a subcommand)"
+          },
+          "stdout": {
+            "source": "nix hash --help (Nix 2.35.6): \"nix hash [option...] subcommand\" (no explicit stdout wording; the group prints its manual only for --help)"
+          },
+          "unknownFlag": {
+            "source": "nix hash --help (Nix 2.35.6): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix hash --help: \"· --help\" (Show usage information.)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix hash --help: \"nix hash [option...] subcommand\"; the group takes no operand of its own, its subcommands are listed under \"where subcommand is one of the following\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "file": {
+            "name": "file",
+            "provenance": "nix hash file --help (Nix 2.35.6), this host 2026-12-24",
+            "citations": {
+              "provenance": {
+                "source": "nix hash file --help (Nix 2.35.6): \"nix hash file [option...] paths...\""
+              },
+              "stdin": {
+                "source": "nix hash file --help (Nix 2.35.6): \"nix hash file [option...] paths...\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
+              },
+              "stdout": {
+                "source": "nix hash file --help (Nix 2.35.6): \"nix hash file [option...] paths...\" (no explicit stdout wording in the reviewed text; classified \"content\" from the documented operand/argument shape in this same synopsis)"
+              },
+              "unknownFlag": {
+                "source": "nix hash file --help (Nix 2.35.6): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+              }
+            },
+            "flags": {
+              "--base16": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --base16\""
+                }
+              },
+              "--base32": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --base32\""
+                }
+              },
+              "--base64": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --base64\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --help\" (Show usage information.)"
+                }
+              },
+              "--mode": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --mode file-ingestion-method\""
+                }
+              },
+              "--sri": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --sri\""
+                }
+              },
+              "--type": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash file --help: \"· --type hash-algo\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "path-read"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix hash file --help: \"nix hash file [option...] paths...\" -- every operand is a path that is read, so the secret policy judges it like cat"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "path": {
+            "name": "path",
+            "provenance": "nix hash path --help (Nix 2.35.6), this host 2026-12-24",
+            "citations": {
+              "provenance": {
+                "source": "nix hash path --help (Nix 2.35.6): \"nix hash path [option...] paths...\""
+              },
+              "stdin": {
+                "source": "nix hash path --help (Nix 2.35.6): \"nix hash path [option...] paths...\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
+              },
+              "stdout": {
+                "source": "nix hash path --help (Nix 2.35.6): \"nix hash path [option...] paths...\" (no explicit stdout wording in the reviewed text; classified \"content\" from the documented operand/argument shape in this same synopsis)"
+              },
+              "unknownFlag": {
+                "source": "nix hash path --help (Nix 2.35.6): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+              }
+            },
+            "flags": {
+              "--base16": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --base16\""
+                }
+              },
+              "--base32": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --base32\""
+                }
+              },
+              "--base64": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --base64\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --help\" (Show usage information.)"
+                }
+              },
+              "--mode": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --mode file-ingestion-method\""
+                }
+              },
+              "--sri": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --sri\""
+                }
+              },
+              "--type": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix hash path --help: \"· --type hash-algo\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "path-read"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix hash path --help: \"nix hash path [option...] paths...\" -- every operand is a path that is read, so the secret policy judges it like cat"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
       "log": {
         "name": "log",
         "provenance": "nix log --help (Nix 2.34.9), this host 2026-11-28",
@@ -2000,6 +2307,115 @@
             "source": "nix path-info: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
           }
         },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "print-dev-env": {
+        "name": "print-dev-env",
+        "provenance": "nix print-dev-env --help (Nix 2.35.6), this host 2026-12-24",
+        "citations": {
+          "provenance": {
+            "source": "nix print-dev-env --help (Nix 2.35.6): \"nix print-dev-env [option...] installable\""
+          },
+          "stdin": {
+            "source": "nix print-dev-env --help (Nix 2.35.6): \"nix print-dev-env [option...] installable\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
+          },
+          "stdout": {
+            "source": "nix print-dev-env --help (Nix 2.35.6): \"nix print-dev-env [option...] installable\" (no explicit stdout wording in the reviewed text; classified \"content\" from the documented operand/argument shape in this same synopsis)"
+          },
+          "unknownFlag": {
+            "source": "nix print-dev-env --help (Nix 2.35.6): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix print-dev-env --help: \"· --help\" (Show usage information.)"
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix print-dev-env --help: \"· --json\" (Produce output in JSON format, suitable for consumption by another program.)"
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix print-dev-env --help: \"· --print-build-logs / -L\" (Print full build logs on standard error.)"
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix --help option listing (Nix 2.35.6): \"· --show-trace\" (Print stack trace of evaluation errors.), a global option every nix subcommand accepts"
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nix print-dev-env --help: \"· --print-build-logs / -L\" (Print full build logs on standard error.)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "local-flake-installable"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nix print-dev-env --help: \"nix print-dev-env [option...] installable\"; the installable is closed to the local flake (. / .#attr) like nix eval, because a registry or URL reference fetches code from outside the project"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "nix print-dev-env",
+            "citation": {
+              "source": "nix print-dev-env --help: \"This command prints a shell script that can be sourced by bash and that sets the variables and shell functions defined by the build process of installable.\" -- the installable is a derivation of the local flake (. / .#attr, bare = current directory), whose evaluation runs the checkout's own Nix code, so the exec is judged as trusted-checkout code"
+            }
+          }
+        ],
         "stdin": "never",
         "stdout": "content",
         "unknownFlag": "insufficient",

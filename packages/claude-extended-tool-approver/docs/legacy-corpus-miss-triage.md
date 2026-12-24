@@ -197,3 +197,42 @@ from a member operand), `jar xvf`, every write mode (`tar -c/-r/-u`, `jar c`, `s
 Not specced, no help text obtainable on this Linux host: `colima`, `pmset`, `log` (macOS unified logging), `sw_vers`,
 `plutil`, `sfltool`, `where` (zsh builtin); also not done in this change: `gradle`, `./gradlew`, `cargo`, `prove`, `yath`,
 `tilt`, `uv`, `pre-commit`, `nix-shell`, `nix-prefetch-*`, `home-manager`, `tc`.
+
+## Flag and subcommand gaps in existing specs (nix, sqlite3, docker, env, curl, bd, kubectl, bash, rebuild tools)
+
+Snapshot: `evaluate --corpus internal/goldencorpus/testdata/corpus_legacy.json` before this change had 504 approve-to-abstain rows;
+after it 396. 110 rows grade correct; none turned from not-approve to approve. Three kinds of change.
+
+Fixture, not engine (33 rows). A row whose command builds or evaluates the checkout's nix or go code (`nix build`, `nix eval .#x`,
+`nix flake check|show|metadata|info`, `darwin-rebuild build --flake .`, `go build`, `bats`, `prek run`, `pg-hooks ...`,
+`pg-go-mutate`) ran in a synthetic `/repo` that is not a recognised workspace, so `TrustedCheckoutExec` abstains. Each such row now
+carries the `pn-workspace.toml` marker the old tests implied (the pnwf rows' precedent). The `just` rows were tried and stay
+as they are: they abstain on the per-verb operator declaration, which a marker does not supply.
+
+Modeled (cited in `internal/embeddedspecs/data/*.json`, executable inventory in `internal/effectpolicy/buildtools_forms_test.go`,
+negative controls beside each):
+
+- `nix print-dev-env` (local flake, `TrustedCheckoutExec`), `nix hash path|file` (operands are path reads), `nix flake --help`.
+- `nixos-rebuild build|dry-build --flake <local flake>` through the same builder as `darwin-rebuild build` (`--flake` required, one
+  later action word stays unmodeled, no `--target-host`/`--impure`).
+- `bash -n|sh -n FILE`: parse only; with `-n` every positional is a path read, so `bash -n ~/.ssh/id_rsa` rejects; `-c` still recurses.
+- Help-only forms: `kubectl --help`, `kubectl help [topic]`, `go help [topic]`, `npm help [term]` (no `--viewer`), `bd help`.
+
+Re-graded approve to not-approve with the reason in each row note (63 rows):
+
+- `nix develop|shell -c <argv>` (arbitrary trailing command in a flake shellHook environment) and bare `nix develop|shell` (interactive).
+- docker `build`, `run`, `exec`, `start` (code in an arbitrary image, a Dockerfile, or a container).
+- all sqlite3 rows carrying SQL or a dot-command (no SQL dialect exists, so a read cannot be told from `.shell`/`ATTACH`/`INSERT`; the
+  flag spellings `-json`, `-escape`, `-key` are not the blocker).
+- curl `--requ|--req|--reques` (ambiguous prefix of `--request` and `--request-target`; curl rejects it) and the two vetted-host POST rows
+  (an upload asks).
+- `bd doctor|supersede|reopen|sync`, `vault read|kv get`, `darwin-rebuild check|dry-activate|dry-build|--show-trace build`,
+  `nix --impure build`, `nix flake prefetch`, `nix search nixpkgs`, `nix eval 'nixpkgs#path'`, `nix-store --verify`, `cp ./only-one`.
+
+Not done (still approve-to-abstain, listed for a follow-up): env with only NAME=VALUE operands (needs the env wrapper to handle a
+command-less form, engine work), the 18 kubectl rows (the kube context is not statically known by design; a `kubectl events|wait`
+spec alone would not flip them), `nix store delete|gc|repair` and `launchctl bootstrap` (an operator ruling of 2026-10-28 kept them
+approved; no store-deletion or launchctl spec exists), `nix why-depends .#a .#b`, `bash|sh <script>` shell-file rows, `yq -s`,
+`rc-preflight -x`, `pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
+git flag rows (`fetch -u`, `branch --no-*`, `rebase -X|-s|--empty|--edit-todo`, `push --force-if-includes|--recurse-submodules`,
+`log --exec`, `commit -c`, `help rebase`) and the remaining gh/pg-connector rows.

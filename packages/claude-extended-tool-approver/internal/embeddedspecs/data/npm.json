@@ -37,6 +37,41 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "help": {
+        "name": "help",
+        "provenance": "npm help --help (npm 11, this host 2026-12-24): npm help <term> [<terms..>]; the --viewer option is not modeled",
+        "citations": {
+          "provenance": {
+            "source": "npm help --help (npm 11, this host 2026-12-24): \"npm help <term> [<terms..>]\""
+          },
+          "stdin": {
+            "source": "npm help --help (npm 11, this host 2026-12-24): \"npm help <term> [<terms..>]\" (no stdin wording; a help request reads no input)"
+          },
+          "stdout": {
+            "source": "npm help --help (npm 11, this host 2026-12-24): \"npm help <term> [<terms..>]\" (classified \"content\": the command prints its own documentation)"
+          },
+          "unknownFlag": {
+            "source": "npm help --help (npm 11, this host 2026-12-24): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "npm help --help: \"npm help <term> [<terms..>]\"; terms are inert names, and the --viewer option (a program to run) is not modeled"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "run": {
         "name": "run",
         "provenance": "npm 11.17.0 (this host, npm help run / npm run --help), 2026-09-08",

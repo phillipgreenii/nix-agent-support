@@ -229,8 +229,6 @@ var knownLiveLooser = []liveLooserClass{
 			"cd_nix_store_semicolon_go_test_abstains",
 			"cd_nix_store_pipeline_go_test_abstains",
 			"cd_dynamic_go_test_abstains",
-			"bash_n_script",
-			"sh_n_script",
 			"curl_unvetted",
 			"curl_k_vetted",
 			"kubectl_no_context_get",

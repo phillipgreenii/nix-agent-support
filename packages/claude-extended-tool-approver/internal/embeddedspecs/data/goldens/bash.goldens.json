@@ -1,0 +1,26 @@
+{
+  "version": "v1",
+  "command": "bash",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "bash -n FILE": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: with -n the script operand is a PathRead (parse only, nothing runs); a secret-named path is rejected like cat"
+    },
+    "bash -n -c PROGRAM": {
+      "role": "program",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.ProgramInterpreted: the -c program is still handed back as a shell child and judged command by command"
+    },
+    "bash FILE -n": {
+      "role": "program",
+      "verdict": "not-approve",
+      "policyBasis": "an option after the script file belongs to the script; the shell-file dialect has no interpreter, so no policy can approve running it (fail-closed abstain)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "without -n or -c the first positional is an executed shell-file (not-approve); with -n every positional is a PathRead judged by effectpolicy.PathAccessPolicy"
+  }
+}

@@ -141,6 +141,18 @@
           "source": "bash --help (full): \"-l Make bash act as if it had been invoked as a login shell (see INVOCATION below).\""
         }
       },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "bash -c 'help set': \"-n  Read commands but do not execute them.\" (the same option under `bash -n FILE`: parse the script and run nothing)"
+        }
+      },
       "-o": {
         "arity": "one",
         "operand": {
@@ -197,13 +209,14 @@
           "dialect": "shell-file"
         }
       ],
-      "leadingSkippedByFlags": ["-c"],
+      "leadingSkippedByFlags": ["-c", "-n"],
       "rest": {
         "kind": "literal"
       },
       "restOverride": {
+        "flags": ["-n"],
         "role": {
-          "kind": "literal"
+          "kind": "path-read"
         }
       },
       "citation": {

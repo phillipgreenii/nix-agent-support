@@ -5138,6 +5138,41 @@
         "unknownFlag": "inert",
         "endOfOptions": true
       },
+      "help": {
+        "name": "help",
+        "provenance": "bd --help (beads, this host 2026-12-24): help - Help about any command",
+        "citations": {
+          "provenance": {
+            "source": "bd --help (beads, this host 2026-12-24): \"help  Help about any command\""
+          },
+          "stdin": {
+            "source": "bd --help (beads, this host 2026-12-24): \"help  Help about any command\" (no stdin wording; a help request reads no input)"
+          },
+          "stdout": {
+            "source": "bd --help (beads, this host 2026-12-24): \"help  Help about any command\" (classified \"content\": the command prints its own documentation)"
+          },
+          "unknownFlag": {
+            "source": "bd --help (beads, this host 2026-12-24): full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "bd --help command list: \"help              Help about any command\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "history": {
         "name": "history",
         "provenance": "bd history --help",

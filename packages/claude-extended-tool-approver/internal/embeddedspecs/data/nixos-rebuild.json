@@ -293,6 +293,223 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "build": {
+        "name": "build",
+        "provenance": "nixos-rebuild(8): build - Build the new configuration, but neither activate it nor add it to the GRUB boot menu; leaves a ./result symlink",
+        "citations": {
+          "provenance": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] build\""
+          },
+          "stdin": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] build\" (no stdin wording in the manual page; classified \"never\" because the operation takes no stdin input)"
+          },
+          "stdout": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] build\" (no explicit stdout wording; classified \"metadata\" from the build-progress output the operation prints)"
+          },
+          "unknownFlag": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "allowed-literal",
+              "set": "local-flake-installable"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--flake flake-uri[#name], -F flake-uri[#name]\" -- closed to the local flake (. / .#attr) because a flake elsewhere is code from outside the project"
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "unmodeled"
+            }
+          ],
+          "leadingSkippedByFlags": ["--flake"],
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nixos-rebuild(8) SYNOPSIS: \"[{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,...}]\"; the operation word is the first positional and --flake names the flake, so a later word (which would replace the operation) is left unmodeled"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "nixos-rebuild build",
+            "citation": {
+              "source": "nixos-rebuild(8) build: \"Build the new configuration, but neither activate it nor add it to the GRUB boot menu.\" -- the flake is the checkout's own nix code, so the exec is judged as trusted-checkout code"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-create",
+              "gcRoot": true
+            },
+            "target": "result",
+            "unlessFlags": ["--dry-run"],
+            "citation": {
+              "source": "nixos-rebuild(8) build: \"It leaves a symlink named result in the current directory, which points to the output of the top-level system derivation\" -- a Nix GC root"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "dry-build": {
+        "name": "dry-build",
+        "provenance": "nixos-rebuild(8): dry-build - Show what store paths would be built or downloaded, but otherwise do nothing; no ./result link",
+        "citations": {
+          "provenance": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] dry-build\""
+          },
+          "stdin": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] dry-build\" (no stdin wording in the manual page; classified \"never\" because the operation takes no stdin input)"
+          },
+          "stdout": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: \"nixos-rebuild [options] dry-build\" (no explicit stdout wording; classified \"metadata\" from the build-progress output the operation prints)"
+          },
+          "unknownFlag": {
+            "source": "nixos-rebuild(8) (NixOS 26.x), this host 2026-12-24: full option listing reviewed; it documents no behavior for an unrecognized or unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "allowed-literal",
+              "set": "local-flake-installable"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--flake flake-uri[#name], -F flake-uri[#name]\" -- closed to the local flake (. / .#attr) because a flake elsewhere is code from outside the project"
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "nixos-rebuild(8): \"--print-build-logs, -L, --show-trace\""
+            }
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "unmodeled"
+            }
+          ],
+          "leadingSkippedByFlags": ["--flake"],
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "nixos-rebuild(8) SYNOPSIS: \"[{switch,boot,test,build,edit,repl,dry-build,dry-run,dry-activate,...}]\"; the operation word is the first positional and --flake names the flake, so a later word (which would replace the operation) is left unmodeled"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "nixos-rebuild dry-build",
+            "citation": {
+              "source": "nixos-rebuild(8) dry-build: \"Show what store paths would be built or downloaded by any of the operations above, but otherwise do nothing.\" -- the flake is the checkout's own nix code, so the exec is judged as trusted-checkout code"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "switch": {
         "name": "switch",
         "provenance": "nixos-rebuild(8): switch - Build and activate the new configuration, and make it the boot default",

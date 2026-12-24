@@ -191,7 +191,8 @@ func systemActivationVerb(tool, verb, provenance string) CommandSchema {
 // configuration", boot makes it the boot default, test activates without a
 // boot entry). The old rule rejected exactly these. Global options that take a
 // value are listed so a verb after `--option NAME VALUE` or `--override-input
-// A B` is still found. The build-only operations stay unmodeled.
+// A B` is still found. Only `build` and `dry-build` of the build-only operations
+// are modeled (local flake, rebuildBuildVerb); the rest stay unmodeled.
 var nixosRebuildSchema = CommandSchema{
 	Name:       "nixos-rebuild",
 	Provenance: "nixos-rebuild(8) (NixOS 26.x), this host 2026-11-28",
@@ -200,6 +201,9 @@ var nixosRebuildSchema = CommandSchema{
 		"switch": systemActivationVerb("nixos-rebuild", "switch", "nixos-rebuild(8): switch - Build and activate the new configuration, and make it the boot default"),
 		"boot":   systemActivationVerb("nixos-rebuild", "boot", "nixos-rebuild(8): boot - Build the new configuration and make it the boot default without activating it"),
 		"test":   systemActivationVerb("nixos-rebuild", "test", "nixos-rebuild(8): test - Build and activate the new configuration, but do not add it to the boot menu"),
+		"build":  rebuildBuildVerb("nixos-rebuild", "build", "nixos-rebuild(8): build - Build the new configuration, but neither activate it nor add it to the GRUB boot menu; leaves a ./result symlink", true),
+		// dry-build: "Show what store paths would be built or downloaded by any of the operations above, but otherwise do nothing" (nixos-rebuild(8)); no result link.
+		"dry-build": rebuildBuildVerb("nixos-rebuild", "dry-build", "nixos-rebuild(8): dry-build - Show what store paths would be built or downloaded, but otherwise do nothing; no ./result link", false),
 	},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,

@@ -45,6 +45,11 @@ func (kubectlInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandS
 		return st.result()
 	}
 	if subIdx < 0 {
+		if helpOnlyInvocation(leaf, schema) {
+			// `kubectl --help`: usage text only, no cluster is contacted.
+			st.effects = append(st.effects, Effect{Kind: EffectStdio, Stream: StreamStdout, Metadata: true})
+			return st.result()
+		}
 		st.fail("no subcommand given")
 		return st.result()
 	}

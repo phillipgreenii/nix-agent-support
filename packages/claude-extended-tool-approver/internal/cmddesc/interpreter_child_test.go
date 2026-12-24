@@ -77,9 +77,21 @@ func TestShellDialectHandsBackChild(t *testing.T) {
 		t.Errorf("dynamic program: %+v", dyn)
 	}
 
+	// -n (noexec) only parses, but with -c the program text is still handed
+	// back for interpretation, so an inner command is judged on its own.
 	noexec := in.Interpret(leaf(t, "bash -n -c 'cat a'"), bash, Context{})
-	if noexec.Sufficient {
-		t.Errorf("-n must be an unknown flag: %+v", noexec)
+	if !noexec.Sufficient || !reflect.DeepEqual(noexec.Children, wantChildren) {
+		t.Errorf("-n with -c must still hand back the program: %+v", noexec)
+	}
+	// bash -n FILE reads FILE (a PathRead), it does not run it.
+	parse := in.Interpret(leaf(t, "bash -n script.sh"), bash, Context{})
+	if !parse.Sufficient || len(parse.Effects) != 1 || parse.Effects[0].Kind != EffectPath || parse.Effects[0].Dialect != "" {
+		t.Errorf("bash -n FILE must be one path read: %+v", parse)
+	}
+	// -n belongs to the script once a script file is named.
+	after := in.Interpret(leaf(t, "bash script.sh -n"), bash, Context{})
+	if after.Sufficient {
+		t.Errorf("an option after the script is the script's own: %+v", after)
 	}
 }
 

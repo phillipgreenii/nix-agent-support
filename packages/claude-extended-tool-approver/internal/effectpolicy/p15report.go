@@ -552,6 +552,9 @@ func (r *P15Report) Markdown() string {
 var markerExecProbes = []struct{ path, probe string }{
 	{"bats", "bats tests/"},
 	{"darwin-rebuild build", "darwin-rebuild build --flake .#host"},
+	{"nix print-dev-env", "nix print-dev-env .#default"},
+	{"nixos-rebuild build", "nixos-rebuild build --flake .#host"},
+	{"nixos-rebuild dry-build", "nixos-rebuild dry-build --flake .#host"},
 	{"go build", "go build ./..."},
 	{"go env", "go env GOPATH"},
 	{"go fmt", "go fmt ./..."},

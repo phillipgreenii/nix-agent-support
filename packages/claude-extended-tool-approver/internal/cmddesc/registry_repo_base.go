@@ -315,31 +315,47 @@ var darwinRebuildSchema = CommandSchema{
 	Subcommands: map[string]CommandSchema{
 		"switch":   systemActivationVerb("darwin-rebuild", "switch", "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}"),
 		"activate": systemActivationVerb("darwin-rebuild", "activate", "darwin-rebuild --help: darwin-rebuild [--help] {edit | switch | activate | build | check | changelog}"),
-		"build": {
-			Name:       "build",
-			Provenance: "darwin-rebuild --help (nix-darwin), this host 2026-10-05",
-			Flags: map[string]FlagSpec{
-				"--flake":   {Arity: ArityOne, Operand: AllowedLiteral("local-flake-installable")},
-				"--dry-run": inert, "--show-trace": inert,
-				"-L": inert, "--print-build-logs": inert,
-			},
-			// Rest: Unmodeled makes ANY extra word insufficient: the script keeps
-			// the LAST action word it sees, so `build ... switch` would activate.
-			Positionals: PositionalSpec{
-				Leading:               []OperandRole{Unmodeled},
-				LeadingSkippedByFlags: []string{"--flake"},
-				Rest:                  Unmodeled,
-			},
-			ImplicitEffects: []ImplicitEffect{
-				{Role: Exec, Target: "darwin-rebuild build"},
-				{Role: PathCreateGCRoot, Target: "result", UnlessFlags: []string{"--dry-run"}},
-			},
-			Stdin:        StdinNever,
-			Stdout:       StdoutMetadata,
-			UnknownFlag:  UnknownFlagInsufficient,
-			EndOfOptions: true,
-		},
+		"build":    rebuildBuildVerb("darwin-rebuild", "build", "darwin-rebuild --help (nix-darwin), this host 2026-10-05", true),
 	},
+}
+
+// rebuildBuildVerb is the build-only operation of darwin-rebuild and
+// nixos-rebuild: `<tool> build --flake <local flake>#<host>` (and, for
+// nixos-rebuild, `dry-build`). It evaluates and builds the checkout's own nix
+// code (KindExec, judged by TrustedCheckoutExec); `build` writes the ./result
+// symlink (a Nix GC root), `dry-build` writes none. --flake is REQUIRED and
+// closed to "." / ".#attr" (see darwinRebuildSchema); every other word is
+// Unmodeled so a later action word cannot slip through.
+func rebuildBuildVerb(tool, verb, provenance string, gcRoot bool) CommandSchema {
+	flags := map[string]FlagSpec{
+		"--flake":      {Arity: ArityOne, Operand: AllowedLiteral("local-flake-installable")},
+		"--show-trace": inert,
+		"-L":           inert, "--print-build-logs": inert,
+	}
+	if tool == "darwin-rebuild" {
+		// darwin-rebuild's own build script accepts --dry-run; nixos-rebuild(8)
+		// lists no such option, so it is not modeled there.
+		flags["--dry-run"] = inert
+	}
+	effects := []ImplicitEffect{{Role: Exec, Target: tool + " " + verb}}
+	if gcRoot {
+		effects = append(effects, ImplicitEffect{Role: PathCreateGCRoot, Target: "result", UnlessFlags: []string{"--dry-run"}})
+	}
+	return CommandSchema{
+		Name:       verb,
+		Provenance: provenance,
+		Flags:      flags,
+		Positionals: PositionalSpec{
+			Leading:               []OperandRole{Unmodeled},
+			LeadingSkippedByFlags: []string{"--flake"},
+			Rest:                  Unmodeled,
+		},
+		ImplicitEffects: effects,
+		Stdin:           StdinNever,
+		Stdout:          StdoutMetadata,
+		UnknownFlag:     UnknownFlagInsufficient,
+		EndOfOptions:    true,
+	}
 }
 
 // preLandEvalSchema: `pre-land-eval [--no-ifd] <repo-path> <ref>` -- the eval-only

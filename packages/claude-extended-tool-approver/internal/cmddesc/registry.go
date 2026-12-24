@@ -300,7 +300,12 @@ var teeSchema = CommandSchema{
 // script). Stdin is StdinNever for the modeled forms; the no-`-c`, no-file
 // form reads a script from stdin, which resolveRoles already makes
 // insufficient (too few positionals) — an accepted gap, not a modeled stdin
-// read. `-n` (noexec) is deliberately left out so it abstains. `+O` is listed
+// read. `-n` (noexec; `help set`: "-n  Read commands but do not execute them")
+// only parses, so the script operand is read, not run: LeadingSkippedByFlags
+// drops the shell-file program slot and RestOverride makes every positional a
+// PathRead (a secret-named script is judged like `cat`, since the parser's
+// syntax errors quote its lines). With `-c` the program text is still
+// interpreted and recursed on. `+O` is listed
 // for completeness but the generic scanner only recognises `-`-prefixed
 // tokens, so it currently lands as a positional (inert under -c; the
 // script-file slot otherwise — insufficient either way).
@@ -310,6 +315,7 @@ var bashSchema = CommandSchema{
 	Flags: map[string]FlagSpec{
 		"-c": {Arity: ArityOne, Operand: Program("shell")},
 		"-x": inert, "-e": inert, "-u": inert, "-v": inert,
+		"-n": inert,
 		"-l": inert, "--login": inert,
 		"-i":          inert,
 		"--norc":      inert,
@@ -320,8 +326,9 @@ var bashSchema = CommandSchema{
 	},
 	Positionals: PositionalSpec{
 		Leading:               []OperandRole{Program("shell-file")},
-		LeadingSkippedByFlags: []string{"-c"},
+		LeadingSkippedByFlags: []string{"-c", "-n"},
 		Rest:                  Literal,
+		RestOverride:          RestOverride{Flags: []string{"-n"}, Role: PathRead},
 	},
 	Stdin:                 StdinNever,
 	Stdout:                StdoutNone,

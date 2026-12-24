@@ -1312,9 +1312,11 @@ var nixBuildSchema = CommandSchema{
 // `--override-input`, `--impure` and every other flag are unmodeled →
 // abstain.
 var nixFlakeSchema = CommandSchema{
-	Name:         "flake",
-	Provenance:   "nix flake --help (Nix 2.34), this host 2026-10-05",
-	Flags:        map[string]FlagSpec{},
+	Name:       "flake",
+	Provenance: "nix flake --help (Nix 2.34), this host 2026-10-05",
+	// --help: `nix flake --help` prints the group's manual and runs nothing
+	// (help-only invocation, interpretSubcommand).
+	Flags:        map[string]FlagSpec{"--help": inert},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{

@@ -2395,7 +2395,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -6408,8 +6409,8 @@
     "rules_config": {
       "vetted_hosts": ["api.internal.example"]
     },
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine. Legacy verdict approve is superseded: the old per-domain method grant has no engine equivalent. The engine's network-access policy asks before an upload (a POST or a request body) even to a vetted host, so the row abstains; vetting a host covers reads only."
   },
   {
     "case": "legacy_dd",
@@ -7268,8 +7269,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_develop_c_dangerous",
@@ -7304,8 +7305,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_develop_command_dangerous",
@@ -7358,8 +7359,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_DevelopCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: a bare `nix develop` or `nix shell` without -c starts an interactive shell whose shellHook is flake code, which the schema records as an unmodeled implicit effect on purpose; it is not a command an unattended agent can complete, so the row grades not-approve."
   },
   {
     "case": "legacy_device_and_dir",
@@ -7621,8 +7622,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_RegressionSuite (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_build_1",
@@ -7639,8 +7640,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_exec_safe",
@@ -7657,8 +7658,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_images",
@@ -7837,8 +7838,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_run_rm_bash_c_init_firewall_and_gosu",
@@ -7855,8 +7856,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_run_rm_bash_c_safe",
@@ -7873,8 +7874,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_run_rm_bash_c_su_passthrough",
@@ -7891,8 +7892,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_run_rm_dangerous_cmd",
@@ -7927,8 +7928,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_run_rm_no_cmd",
@@ -7963,8 +7964,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_start",
@@ -7981,8 +7982,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_docker_stop_without_ownership_proof",
@@ -8110,8 +8111,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dot_command_headers_on",
@@ -8128,8 +8129,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dot_command_mode",
@@ -8146,8 +8147,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dot_command_on_unknown_path",
@@ -8182,8 +8183,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dot_command_schema_on_nix_store",
@@ -8200,8 +8201,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dot_command_tables",
@@ -8218,8 +8219,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_dotfile_write_no_cleanup",
@@ -8925,8 +8926,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_escaped_alternation",
@@ -11130,8 +11131,8 @@
     "rules_config": {
       "vetted_hosts": ["api.internal.example"]
     },
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_PerDomainMethods (legacy RuleChain-era table test). rules_config.vetted_hosts names the host(s) this command targets: the legacy ssh rule allowed any host for an allowed user and the legacy curl rule's own test configuration allowlisted the target, so the old test ran with the host vetted; without the fixture the new engine abstains on 'host is not vetted' and the row would grade on the unconfigured host instead of on its policy content. No default host is embedded in the engine. Legacy verdict approve is superseded: the old per-domain method grant has no engine equivalent. The engine's network-access policy asks before an upload (a POST or a request body) even to a vetted host, so the row abstains; vetting a host covers reads only."
   },
   {
     "case": "legacy_grep_a_hook_file",
@@ -11631,8 +11632,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_home_mktemp_d_beside_git_status_stays_approve_via_git_s_own_rule",
@@ -11940,8 +11941,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_insert_on_readonly_db",
@@ -12818,8 +12819,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule_row1",
@@ -12836,8 +12837,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: a bare `nix develop` or `nix shell` without -c starts an interactive shell whose shellHook is flake code, which the schema records as an unmodeled implicit effect on purpose; it is not a command an unattended agent can complete, so the row grades not-approve."
   },
   {
     "case": "legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule_row2",
@@ -12854,8 +12855,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/recursion_forwarding_test.go:TestIJ9SR_ForwardedRefusalDoesNotShadowALaterRule (legacy RuleChain-era table test). Legacy verdict approve is superseded: docker build/run/exec/start execute code on the container daemon (Dockerfile RUN steps, an arbitrary image's entrypoint or command, a command in an existing container) and the docker schema models no such verb on purpose; running an arbitrary image stays non-approve, so the row grades not-approve."
   },
   {
     "case": "legacy_internal_rules_assume_assume_test_TestAssumeRule_ExecRejects_row0",
@@ -13587,7 +13588,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -13610,8 +13612,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Approved_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Approved_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: these bd verbs change tracker state outside the create/update/close/comment bookkeeping the skills instruct (doctor can repair, supersede and reopen rewrite an issue's lifecycle, sync pushes to the shared Dolt remote), so the registry classifies them as remote mutation needing consent and a bd mutation stays non-approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Approved_Approve_row5",
@@ -14132,8 +14134,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: these bd verbs change tracker state outside the create/update/close/comment bookkeeping the skills instruct (doctor can repair, supersede and reopen rewrite an issue's lifecycle, sync pushes to the shared Dolt remote), so the registry classifies them as remote mutation needing consent and a bd mutation stays non-approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_BdAllSubcommands_Approve_row18",
@@ -14150,8 +14152,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: these bd verbs change tracker state outside the create/update/close/comment bookkeeping the skills instruct (doctor can repair, supersede and reopen rewrite an issue's lifecycle, sync pushes to the shared Dolt remote), so the registry classifies them as remote mutation needing consent and a bd mutation stays non-approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_BdAllSubcommands_Approve_row19",
@@ -14240,8 +14242,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_BdAllSubcommands_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: these bd verbs change tracker state outside the create/update/close/comment bookkeeping the skills instruct (doctor can repair, supersede and reopen rewrite an issue's lifecycle, sync pushes to the shared Dolt remote), so the registry classifies them as remote mutation needing consent and a bd mutation stays non-approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_BdAllSubcommands_Approve_row6",
@@ -14433,7 +14435,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -14541,7 +14544,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -14559,7 +14563,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -14613,7 +14618,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -14631,7 +14637,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16359,7 +16366,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16377,7 +16385,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16395,7 +16404,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16449,7 +16459,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16485,7 +16496,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16593,7 +16605,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16611,7 +16624,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16629,7 +16643,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16647,7 +16662,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16905,7 +16921,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16923,7 +16940,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -16941,7 +16959,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -18368,8 +18387,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: `--requ`, `--req` and `--reques` are each an ambiguous prefix of curl's `--request` and `--request-target` (curl --help all), so curl itself rejects the invocation and sends nothing; the old rule's 'abbreviation not recognised' meant it could not see the method. The curl schema has no long-option-prefix resolution, so the unknown flag abstains, which is the accepted verdict."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_RequestAbbrev_NotRecognised_Approve_row1",
@@ -18386,8 +18405,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: `--requ`, `--req` and `--reques` are each an ambiguous prefix of curl's `--request` and `--request-target` (curl --help all), so curl itself rejects the invocation and sends nothing; the old rule's 'abbreviation not recognised' meant it could not see the method. The curl schema has no long-option-prefix resolution, so the unknown flag abstains, which is the accepted verdict."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_RequestAbbrev_NotRecognised_Approve_row2",
@@ -18404,8 +18423,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/curl/curl_test.go:TestCurl_RequestAbbrev_NotRecognised_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: `--requ`, `--req` and `--reques` are each an ambiguous prefix of curl's `--request` and `--request-target` (curl --help all), so curl itself rejects the invocation and sends nothing; the old rule's 'abbreviation not recognised' meant it could not see the method. The curl schema has no long-option-prefix resolution, so the unknown flag abstains, which is the accepted verdict."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_WriteMethod_Abstain_row0",
@@ -41240,7 +41259,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41263,8 +41283,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: `check` needs root and `dry-activate` runs the activation script's dry mode, so neither is a build-only operation; the darwin-rebuild schema models only `build --flake <local flake>` and `switch`/`activate` (rejected), by design."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_DarwinRebuildBuild_Approve_row2",
@@ -41276,7 +41296,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41317,8 +41338,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: darwin-rebuild --help lists {edit | switch | activate | build | check | changelog}, so `dry-build` is not a documented darwin-rebuild operation and is not modeled (it is modeled for nixos-rebuild, whose man page documents it)."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_DarwinRebuildBuild_Approve_row5",
@@ -41335,8 +41356,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_DarwinRebuildBuild_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: `check` needs root and `dry-activate` runs the activation script's dry mode, so neither is a build-only operation; the darwin-rebuild schema models only `build --flake <local flake>` and `switch`/`activate` (rejected), by design."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_DarwinRebuildSwitch_Reject_row0",
@@ -41461,8 +41482,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_Eval_RedirectAndFallback_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_Eval_RedirectAndFallback_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: the operand is a registry flake reference (or, for `nix flake prefetch`, a download into the store), which fetches code from the network. The nix schemas close flake operands to local `.`/`.#attr` spellings on purpose, so the row abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_Eval_RedirectAndFallback_Approve_row1",
@@ -41479,8 +41500,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_Eval_RedirectAndFallback_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_Eval_RedirectAndFallback_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: the operand is a registry flake reference (or, for `nix flake prefetch`, a download into the store), which fetches code from the network. The nix schemas close flake operands to local `.`/`.#attr` spellings on purpose, so the row abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_FlakeApprove_row0",
@@ -41492,7 +41513,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41510,7 +41532,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41528,7 +41551,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41582,7 +41606,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41605,8 +41630,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_FlakeApprove (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_FlakeApprove (legacy RuleChain-era table test). Legacy verdict approve is superseded: the operand is a registry flake reference (or, for `nix flake prefetch`, a download into the store), which fetches code from the network. The nix schemas close flake operands to local `.`/`.#attr` spellings on purpose, so the row abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_GlobalOptionValueIsNotSubcommand_row0",
@@ -41780,7 +41805,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41798,7 +41824,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41821,8 +41848,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: `--impure` lets evaluation read the environment and any file, and the nix schemas leave it unmodeled on purpose (nix eval --impure --expr 1 abstains in the same inventory), so the row abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_GlobalOptionValueIsNotSubcommand_row2",
@@ -41852,7 +41879,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41875,8 +41903,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_GlobalOptionValueIsNotSubcommand_row22",
@@ -41888,7 +41916,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41924,7 +41953,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -41947,8 +41977,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_GlobalOptionValueIsNotSubcommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: `build` without --flake evaluates whatever /etc/nix-darwin or NIX_PATH points at, so the schema requires --flake on purpose; the form abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_GlobalOptionValueIsNotSubcommand_row26",
@@ -42325,8 +42355,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_NixStore_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_NixStore_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: the nix-store(1) manual says `--verify` repairs inconsistencies it finds automatically, so it is not a read-only operation; the schema leaves it unmodeled and the buildtools forms inventory pins it as Abstain."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_NixStore_Approve_row4",
@@ -42626,7 +42656,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -42680,7 +42711,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -42698,7 +42730,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -42721,8 +42754,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_ReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_ReadOnly_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: a bare `nix develop` or `nix shell` without -c starts an interactive shell whose shellHook is flake code, which the schema records as an unmodeled implicit effect on purpose; it is not a command an unattended agent can complete, so the row grades not-approve."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_ReadOnly_Approve_row6",
@@ -42739,8 +42772,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_ReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_ReadOnly_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: the operand is a registry flake reference (or, for `nix flake prefetch`, a download into the store), which fetches code from the network. The nix schemas close flake operands to local `.`/`.#attr` spellings on purpose, so the row abstains."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_ReadOnly_Approve_row7",
@@ -49204,8 +49237,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_kill_9_consuming_the_same_substitution_moves_to_abstain_not_approve",
@@ -49294,8 +49327,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test). Legacy verdict approve is superseded: `vault read` and `vault kv get` return secret values into the agent's context, and no vault spec or secret policy judges the secret path; reading a secret stays non-approve."
   },
   {
     "case": "legacy_kv_list_approved",
@@ -49843,8 +49876,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_ls_in_project",
@@ -49971,8 +50004,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_missing_bs_count",
@@ -50729,7 +50762,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -50747,7 +50781,8 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -51259,8 +51294,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_not_assume",
@@ -51349,8 +51384,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_one_token_flag_resolves_the_verb",
@@ -51422,8 +51457,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_parameter_expansion_is_not_a_substitution",
@@ -53076,8 +53111,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/vault/vault_test.go:TestVault_Configured (legacy RuleChain-era table test). Legacy verdict approve is superseded: `vault read` and `vault kv get` return secret values into the agent's context, and no vault spec or secret policy judges the secret path; reading a secret stays non-approve."
   },
   {
     "case": "legacy_read_credentials",
@@ -54766,8 +54801,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_select_on_project_db",
@@ -54784,8 +54819,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_select_on_unknown_path",
@@ -54820,8 +54855,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_semicolon_is_not_a_pipe",
@@ -55004,8 +55039,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_shell_c_unknown",
@@ -55040,8 +55075,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: the engine abstains and that is the accepted verdict. `nix develop -c` and `nix shell -c` run an arbitrary trailing argv inside an environment whose shellHook and inputs are flake code the engine cannot read; the schema deliberately leaves -c/--command unmodeled and the work item that re-graded this row keeps `nix develop -c <arbitrary>` non-approve."
   },
   {
     "case": "legacy_shell_without_command",
@@ -55058,8 +55093,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNixRule_ShellCommand (legacy RuleChain-era table test). Legacy verdict approve is superseded: a bare `nix develop` or `nix shell` without -c starts an interactive shell whose shellHook is flake code, which the schema records as an unmodeled implicit effect on purpose; it is not a command an unattended agent can complete, so the row grades not-approve."
   },
   {
     "case": "legacy_show_at_a_deeper_position_behind_an_extra_selector",
@@ -55188,8 +55223,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestEvaluateCp_Comprehensive (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestEvaluateCp_Comprehensive (legacy RuleChain-era table test). Legacy verdict approve is superseded: `cp` with one operand is a usage error (cp needs a source and a destination); nothing runs, and the engine abstains on a malformed invocation instead of approving it."
   },
   {
     "case": "legacy_single_quoted_value_is_a_replacement",
@@ -56827,8 +56862,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_the_bead_s_own_motivating_shape_a_different_reader_same_relief",
@@ -58021,8 +58056,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/sqlite3/sqlite3_test.go:TestSqlite3Rule_ValueFlagsCompleteness (legacy RuleChain-era table test). Legacy verdict approve is superseded: the sqlite3 SQL and dot-command operand is an Unmodeled role and the engine has no SQL dialect, so it cannot tell a read (SELECT, .schema, .tables) from a write or an escape (INSERT, ATTACH, .shell, .system, .read, .output). Every sqlite3 invocation that carries SQL or a dot-command therefore abstains whatever the flags are; the flag spelling is not the blocker. Needs a SQL dialect before any row can approve."
   },
   {
     "case": "legacy_wc_a_ref",

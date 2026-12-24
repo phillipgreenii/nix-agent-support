@@ -1,0 +1,41 @@
+{
+  "version": "v1",
+  "command": "nix",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "nix print-dev-env <local flake installable>": {
+      "role": "allowed-literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the Exec fact (evaluating the checkout's own nix code) approves only when the working directory is a recognised git, go or pn workspace; outside one it abstains"
+    },
+    "nix print-dev-env <registry or URL flake reference>": {
+      "role": "allowed-literal",
+      "verdict": "not-approve",
+      "policyBasis": "the closed local-flake-installable literal set rejects the operand, so interpretation is insufficient and the invocation abstains (fail closed)"
+    },
+    "nix print-dev-env --impure": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "no schema flag: an unknown flag makes interpretation insufficient (fail-closed abstain)"
+    },
+    "nix hash path|file <path>": {
+      "role": "path-read",
+      "verdict": "approve",
+      "policyBasis": "effectpolicy.PathAccessPolicy: a read of a non-secret path inside a readable zone is permitted; a secret-named path (~/.ssh/id_rsa) is rejected"
+    },
+    "nix hash convert|to-base16|to-sri": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled subcommand: interpretation is insufficient (fail-closed abstain)"
+    },
+    "nix flake --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "help-only invocation (interpretSubcommand): a stdout metadata effect only; no policy judges anything beyond StdioIsLocal"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "see the per-form rows: a local flake installable depends on effectpolicy.TrustedCheckoutExec, a store or file path on effectpolicy.PathAccessPolicy"
+  }
+}

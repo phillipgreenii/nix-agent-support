@@ -106,6 +106,9 @@ func bdSubcommands() map[string]CommandSchema {
 	} {
 		m[v] = bdRemote(v, "read")
 	}
+	// `bd help [command]` ("help  Help about any command", bd --help) prints
+	// usage; it opens no tracker connection.
+	m["help"] = helpVerb("bd --help (beads, this host 2026-12-24): help - Help about any command")
 	for _, v := range []string{"create", "update", "close", "comment", "q", "defer", "undefer"} {
 		m[v] = bdRemote(v, "tracker-write")
 	}
@@ -892,6 +895,7 @@ var goSchema = CommandSchema{
 		"clean":    goCleanSchema,
 		"install":  goInstallSchema,
 		"get":      goGetSchema,
+		"help":     helpVerb("go help (go1.27.4, this host 2026-12-24): go help [topic] prints documentation"),
 	},
 }
 
@@ -1435,6 +1439,9 @@ var kubectlSchema = CommandSchema{
 		"--cluster": literal1,
 		"--token":   literal1, "--user": literal1, "--username": literal1, "--password": literal1,
 		"-v": literal1, "--v": literal1,
+		// `kubectl --help` prints usage and exits (kubectl --help); help-only
+		// invocation, interpretSubcommand.
+		"--help": inert,
 	},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
@@ -1463,6 +1470,9 @@ func kubectlSubcommands() map[string]CommandSchema {
 	for _, v := range []string{"apply", "create", "delete", "replace", "patch"} {
 		m[v] = kubectlManifestVerb(v, "mutation", true)
 	}
+	// `kubectl help [command]` ("Help provides help for any command in the
+	// application", kubectl help --help) prints usage; it contacts no cluster.
+	m["help"] = helpVerb("kubectl help --help (kubectl, this host 2026-12-24): Help provides help for any command in the application")
 	m["rollout"] = kubectlRolloutSchema()
 	m["config"] = kubectlConfigSchema()
 	// Persistent-target classification (P8, docket tc-o14i5.3, packet
@@ -2087,7 +2097,8 @@ var npmSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
-		"run": npmRunSchema,
+		"run":  npmRunSchema,
+		"help": helpVerb("npm help --help (npm 11, this host 2026-12-24): npm help <term> [<terms..>]; the --viewer option is not modeled"),
 	},
 }
 
@@ -2248,6 +2259,7 @@ var nixSchema = CommandSchema{
 		// Read-only inspection verbs: see registry_buildtools.go.
 		"path-info": nixPathInfoSchema, "log": nixLogSchema, "show-derivation": nixShowDerivationSchema,
 		"derivation": nixDerivationSchema, "why-depends": nixWhyDependsSchema,
+		"print-dev-env": nixPrintDevEnvSchema, "hash": nixHashSchema,
 		"config":      nixConfigSchema,
 		"show-config": nixConfigShow("show-config", "nix show-config --help (Nix 2.34.9), this host 2026-11-28"),
 		"doctor":      nixDoctorSchema,

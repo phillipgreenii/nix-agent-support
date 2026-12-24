@@ -33,7 +33,9 @@ func TestBreadthSchemasAreRegistryOnly(t *testing.T) {
 			if sub.Interpreter != "" {
 				t.Errorf("%s %s names interpreter %q", prefix, k, sub.Interpreter)
 			}
-			if len(sub.Subcommands) == 0 && len(sub.ImplicitEffects) != 1 {
+			// `bd help` prints usage and opens no tracker connection, so it is
+			// the one verb with no remote effect (helpVerb).
+			if len(sub.Subcommands) == 0 && len(sub.ImplicitEffects) != 1 && k != "help" {
 				t.Errorf("%s %s: want exactly one implicit remote effect, got %d", prefix, k, len(sub.ImplicitEffects))
 			}
 			walk(prefix+" "+k, sub)

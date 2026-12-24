@@ -12,6 +12,9 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 
 - exec producer bats: `bats tests/`
 - exec producer darwin-rebuild build: `darwin-rebuild build --flake .#host`
+- exec producer nix print-dev-env: `nix print-dev-env .#default`
+- exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host`
+- exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host`
 - exec producer go build: `go build ./...`
 - exec producer go env: `go env GOPATH`
 - exec producer go fmt: `go fmt ./...`
@@ -152,6 +155,9 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 
 - exec producer bats: `bats tests/` => **approve** inside, **abstain** outside
 - exec producer darwin-rebuild build: `darwin-rebuild build --flake .#host` => **approve** inside, **abstain** outside
+- exec producer nix print-dev-env: `nix print-dev-env .#default` => **approve** inside, **abstain** outside
+- exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host` => **approve** inside, **abstain** outside
+- exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host` => **approve** inside, **abstain** outside
 - exec producer go build: `go build ./...` => **approve** inside, **abstain** outside
 - exec producer go env: `go env GOPATH` => **approve** inside, **abstain** outside
 - exec producer go fmt: `go fmt ./...` => **approve** inside, **abstain** outside

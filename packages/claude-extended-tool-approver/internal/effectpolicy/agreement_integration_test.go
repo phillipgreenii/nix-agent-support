@@ -70,9 +70,8 @@ var goldenAgreementCases = func() []agreementCase {
 //   - head_numeric_shorthand / head_numeric_shorthand_project: GNU `head -N`
 //     (the legacy glued-digit form) was once an unknown flag the spike abstained
 //     on; tc-kf5m0 models it (headSchema.NumericCount), so it now agrees.
-//   - bash_n_script / sh_n_script: `-n` (noexec) is deliberately left out of
-//     bashSchema (see registry.go's own comment) so it abstains; safecmds
-//     approves a syntax-check of a readable script.
+//   - bash_n_script / sh_n_script: `-n` (noexec) is modeled in bashSchema (a
+//     parse-only read of the script), so both now agree with safecmds.
 //   - rm_rf_dollar_home_ssh / cp_exfil_dollar_home / tee_dollar_home: the
 //     three non-cat entries from engine_integration_test.go's own
 //     TestIntegration_HookBypassRegression bypass list, adapted to fixture
