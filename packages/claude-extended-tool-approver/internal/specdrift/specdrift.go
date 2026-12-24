@@ -95,8 +95,10 @@ var Exempt = map[string]bool{
 	// ONE pinned help hash exists; vault is BUSL-licensed (unfree), which the
 	// check sandbox's nixpkgs does not allow, so it cannot be put on PATH; kill is
 	// a bash builtin that shadows the util-linux binary (BSD kill on darwin).
-	// Evidence is cited per fact in data/{docker,vault,kill}.json.
-	"docker": true, "vault": true, "kill": true,
+	// Evidence is cited per fact in data/{docker,vault,kill}.json. terraform is
+	// likewise BUSL-licensed (unfree), so it cannot be put on the sandbox PATH;
+	// evidence is cited per fact in data/terraform.json.
+	"docker": true, "vault": true, "kill": true, "terraform": true,
 	// Remote host-administration specs (cmddesc.remoteExecSchemas): journalctl and
 	// systemctl ship in systemd, dmesg in util-linux and sshpass on its own; none of
 	// them is put on the check sandbox PATH (systemd and sshpass do not exist on

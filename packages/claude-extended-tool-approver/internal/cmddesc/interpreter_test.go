@@ -327,7 +327,7 @@ func TestRegistryNames(t *testing.T) {
 	// Archive, temp-file and host-probe specs (registry_hostprobe_tools.go).
 	want = append(want, "tar", "mktemp", "unzip", "jar", "sysctl", "xxd", "strings")
 	// Phase 4 infrastructure specs (registry_infra.go).
-	want = append(want, "docker", "vault", "kill")
+	want = append(want, "docker", "vault", "kill", "terraform")
 	// Phase 4 build-tool specs (registry_buildtools.go).
 	want = append(want, "nix-store", "nix-env", "nix-instantiate", "statix", "cue", "nixos-rebuild")
 	sort.Strings(want)

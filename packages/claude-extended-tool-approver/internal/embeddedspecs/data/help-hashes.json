@@ -177,6 +177,7 @@
   "tc-support": null,
   "tee": "5e6398e73216658ef254b0bb78e836d7131b361ef2b63acfbadb6473b4ba2e90",
   "telnet": null,
+  "terraform": null,
   "test": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "touch": "25fff96cb816b20e766a856149be05f164ee4084a56f6bc1609092ea67d3fd95",
   "timedatectl": null,

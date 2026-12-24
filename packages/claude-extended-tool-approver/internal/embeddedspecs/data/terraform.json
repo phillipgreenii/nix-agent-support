@@ -1,0 +1,976 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "terraform",
+  "command": {
+    "name": "terraform",
+    "provenance": "terraform v1.17.2, this host 2026-12-24: terraform -help (global options, -chdir=DIR)",
+    "citations": {
+      "provenance": {
+        "source": "terraform -help and terraform version: 'Terraform v1.17.2 on linux_amd64' (this host 2026-12-24)"
+      },
+      "stdin": {
+        "source": "terraform -help (terraform v1.17.2): neither the global options nor the dispatch itself read standard input"
+      },
+      "stdout": {
+        "source": "terraform -help (terraform v1.17.2): the dispatcher itself prints nothing but usage/version text; verbs print their own output"
+      },
+      "unknownFlag": {
+        "source": "terraform -help (terraform v1.17.2): 'Global options' lists -chdir, -help and -version; any other global spelling is unmodeled and stays insufficient"
+      }
+    },
+    "flags": {
+      "-chdir": {
+        "arity": "one",
+        "operand": {
+          "kind": "command-dir"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "terraform -help (terraform v1.17.2), 'Global options': '-chdir=DIR    Switch to a different working directory before executing the given subcommand.'"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "terraform -help (terraform v1.17.2): 'Global options' accept -help / -h, which print usage only"
+        }
+      },
+      "-help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "terraform -help (terraform v1.17.2): 'Global options' accept -help / -h, which print usage only"
+        }
+      },
+      "-version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "terraform -help (terraform v1.17.2), 'Global options': '-version  An alias for the \"version\" subcommand.' (prints the version only)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "terraform -help (terraform v1.17.2): Usage: terraform [global options] <subcommand> [args]; the subcommand token is dispatched, never consumed as an operand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "subcommands": {
+      "fmt": {
+        "name": "fmt",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform fmt -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform fmt -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform fmt -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform fmt -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform fmt -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-check": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help: '-check  Check if the input is formatted. Exit status will be 0 if all input is properly formatted and non-zero otherwise.' and '-write=false  Don't write to source files (always disabled if using STDIN or -check)' [terraform v1.17.2]"
+            }
+          },
+          "-diff": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help: '-diff  Display diffs of formatting changes' (output only) [terraform v1.17.2]"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-list": {
+            "arity": "bool",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help: \"-list=false  Don't list files whose formatting differs\" (boolean with glued value; output only) [terraform v1.17.2]"
+            }
+          },
+          "-no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help (terraform v1.17.2): '-no-color  If specified, output won't contain any color.'"
+            }
+          },
+          "-recursive": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform fmt -help: '-recursive  Also process files in subdirectories.' [terraform v1.17.2]"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "flags": ["-check"],
+            "role": {
+              "kind": "path-read"
+            }
+          },
+          "citation": {
+            "source": "terraform fmt -help: Usage: terraform [global options] fmt [options] [target...]; 'Rewrites all Terraform configuration files to a canonical format.'; with -check, '-write=false' is implied so the targets are only read [terraform v1.17.2]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "unmodeled"
+            },
+            "target": ".",
+            "whenNoRestPositionals": true,
+            "unlessFlags": ["-check"],
+            "citation": {
+              "source": "terraform fmt -help: 'By default, fmt scans the current directory for configuration files' and rewrites them; '-check' disables writing (-write=false), so only a read remains [terraform v1.17.2]"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "whenNoRestPositionals": true,
+            "whenFlags": ["-check"],
+            "citation": {
+              "source": "terraform fmt -help: 'By default, fmt scans the current directory for configuration files' and rewrites them; '-check' disables writing (-write=false), so only a read remains [terraform v1.17.2]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "output": {
+        "name": "output",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform output -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform output -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform output -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform output -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform output -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help (terraform v1.17.2): '-json  ... machine-readable' output format flag; changes only the output format"
+            }
+          },
+          "-no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help (terraform v1.17.2): '-no-color  If specified, output won't contain any color.'"
+            }
+          },
+          "-raw": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help: '-raw  For value types that can be automatically converted to a string, will print the raw string directly' [terraform v1.17.2]"
+            }
+          },
+          "-state": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform output -help: '-state=path  Path to the state file to read.' (a file read) [terraform v1.17.2]"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform output -help: Usage: terraform [global options] output [options] [NAME]; 'Reads an output variable from a Terraform state file and prints the value.' [terraform v1.17.2]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "terraform output -help (terraform v1.17.2): the command reads the configuration (and state) of the working directory, which -chdir selects; Usage has no directory operand"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "plan": {
+        "name": "plan",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform plan -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform plan -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform plan -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform plan -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform plan -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-compact-warnings": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-compact-warnings  ... shows them in a more compact form that includes only the summary messages.' [terraform v1.17.2]"
+            }
+          },
+          "-destroy": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-destroy  Select the \"destroy\" planning mode, which creates a plan to destroy all objects ...' (planning only; the command 'will not actually perform the planned actions') [terraform v1.17.2]"
+            }
+          },
+          "-detailed-exitcode": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-detailed-exitcode  Return detailed exit codes when the command exits.' [terraform v1.17.2]"
+            }
+          },
+          "-generate-config-out": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-create"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-generate-config-out=path  ... The configuration is written to a new file at PATH, which must not already exist.' (creates a file) [terraform v1.17.2]"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-input": {
+            "arity": "bool",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-input=true  Ask for input for variables if not directly set.' (boolean with glued value) [terraform v1.17.2]"
+            }
+          },
+          "-lock": {
+            "arity": "bool",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: \"-lock=false  Don't hold a state lock during the operation.\" (boolean with glued value) [terraform v1.17.2]"
+            }
+          },
+          "-lock-timeout": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-lock-timeout=0s  Duration to retry a state lock.' [terraform v1.17.2]"
+            }
+          },
+          "-minimal-refresh": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-minimal-refresh  Skips checking for external changes to objects managed by this configuration when an initial plan indicates that the object has not changed' [terraform v1.17.2]"
+            }
+          },
+          "-no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): '-no-color  If specified, output won't contain any color.'"
+            }
+          },
+          "-out": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-create"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-out=path  Write a plan file to the given path. This can be used as input to the \"apply\" command.' (creates a file) [terraform v1.17.2]"
+            }
+          },
+          "-parallelism": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-parallelism=n  Limit the number of concurrent operations. Defaults to 10.' [terraform v1.17.2]"
+            }
+          },
+          "-refresh": {
+            "arity": "bool",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-refresh=false  Skip checking for external changes to remote objects while creating the plan.' (boolean with glued value) [terraform v1.17.2]"
+            }
+          },
+          "-refresh-only": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-refresh-only  Select the \"refresh only\" planning mode ... does not propose any actions to undo any changes' [terraform v1.17.2]"
+            }
+          },
+          "-replace": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-replace=resource  Force replacement of a particular resource instance using its resource address.' (a plan-time address literal) [terraform v1.17.2]"
+            }
+          },
+          "-target": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help: '-target=resource  Limit the planning operation to only the given module, resource, or resource instance and all of its dependencies.' [terraform v1.17.2]"
+            }
+          },
+          "-var": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): \"-var 'foo=bar'  Set a value for one of the input variables in the root module of the configuration.\""
+            }
+          },
+          "-var-file": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): '-var-file=filename  Load variable values from the given file, in addition to the default files terraform.tfvars and *.auto.tfvars.' (a file read)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform plan -help: 'Generates a speculative execution plan ... This command will not actually perform the planned actions.' Usage: terraform [global options] plan [options] (no positional operands) [terraform v1.17.2]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "terraform plan -help (terraform v1.17.2): the command reads the configuration (and state) of the working directory, which -chdir selects; Usage has no directory operand"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "show": {
+        "name": "show",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform show -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform show -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform show -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform show -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform show -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): '-json  ... machine-readable' output format flag; changes only the output format"
+            }
+          },
+          "-no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): '-no-color  If specified, output won't contain any color.'"
+            }
+          },
+          "-var": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): \"-var 'foo=bar'  Set a value for one of the input variables in the root module of the configuration.\""
+            }
+          },
+          "-var-file": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): '-var-file=filename  Load variable values from the given file, in addition to the default files terraform.tfvars and *.auto.tfvars.' (a file read)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "path-read"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform show -help: Usage: terraform [global options] show [options] [path]; 'Reads and outputs a Terraform state or plan file in a human-readable form.' [terraform v1.17.2]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "terraform show -help (terraform v1.17.2): the command reads the configuration (and state) of the working directory, which -chdir selects; Usage has no directory operand"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "validate": {
+        "name": "validate",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform validate -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform validate -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform validate -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform validate -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform validate -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): '-json  ... machine-readable' output format flag; changes only the output format"
+            }
+          },
+          "-no-color": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): '-no-color  If specified, output won't contain any color.'"
+            }
+          },
+          "-no-tests": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help: '-no-tests  If specified, Terraform will not validate test files.' [terraform v1.17.2]"
+            }
+          },
+          "-query": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help: '-query  If specified, the command will also validate .tfquery.hcl files.' [terraform v1.17.2]"
+            }
+          },
+          "-test-directory": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help: '-test-directory=path  Set the Terraform test directory, defaults to \"tests\".' (a directory read) [terraform v1.17.2]"
+            }
+          },
+          "-var": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): \"-var 'foo=bar'  Set a value for one of the input variables in the root module of the configuration.\""
+            }
+          },
+          "-var-file": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): '-var-file=filename  Load variable values from the given file, in addition to the default files terraform.tfvars and *.auto.tfvars.' (a file read)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform validate -help: 'Validate the configuration files in a directory, referring only to the configuration and not accessing any remote services such as remote state, provider APIs, etc.' Usage: validate [options] (no positional operands) [terraform v1.17.2]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-read"
+            },
+            "target": ".",
+            "citation": {
+              "source": "terraform validate -help (terraform v1.17.2): the command reads the configuration (and state) of the working directory, which -chdir selects; Usage has no directory operand"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      },
+      "version": {
+        "name": "version",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform version -help",
+        "citations": {
+          "provenance": {
+            "source": "terraform version -help, terraform v1.17.2 (terraform version: 'Terraform v1.17.2 on linux_amd64')"
+          },
+          "stdin": {
+            "source": "terraform version -help (terraform v1.17.2): no option or operand reads standard input; the command takes its inputs from the working directory and flags"
+          },
+          "stdout": {
+            "source": "terraform version -help (terraform v1.17.2): the command prints its result (plan, diagnostics, state, output values or version text) on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform version -help (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform version -help (terraform v1.17.2): -h is the short spelling of -help (usage text only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform version -help (terraform v1.17.2): usage text printed by the -help flag; no other effect"
+            }
+          },
+          "-json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform version -help (terraform v1.17.2): '-json  ... machine-readable' output format flag; changes only the output format"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform version -help: Usage: terraform [global options] version [options]; 'Displays the version of Terraform and all installed plugins' [terraform v1.17.2]"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient"
+      }
+    }
+  }
+}

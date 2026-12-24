@@ -243,8 +243,91 @@ var killSchema = CommandSchema{
 	EndOfOptions: true,
 }
 
+// terraform (internal/embeddedspecs/data/terraform.json): only the read-only
+// verbs. `terraform -chdir=DIR <verb>` runs the verb in DIR, so -chdir is the
+// CommandDir role (the same shape as `git -C`). Modeled verbs and their class:
+//
+//	plan      a speculative plan: reads the configuration and state, applies
+//	          nothing. -out and -generate-config-out create a file.
+//	validate  static check of the configuration; touches no remote service.
+//	fmt       rewrites files in place unless -check is given, so only the
+//	          -check form is approved: its operands (and the implicit ".")
+//	          are path reads. Without -check the operands and the implicit
+//	          "." are Unmodeled and the call abstains. -write is left
+//	          unmodeled, so a `-write` spelling abstains too.
+//	show      prints the current state or a saved plan file.
+//	output    prints output values from the state.
+//	version   prints the version.
+//
+// Everything else (apply, destroy, import, taint, untaint, refresh, state,
+// force-unlock, init, get, login, providers, workspace, console, test, ...)
+// is an unmodeled subcommand and abstains. `plan` and `show` may run provider
+// plugins and read remote state, which the operator ruling for this spec treats as a read.
+func terraformVerb(name, provenance string, flags map[string]FlagSpec, pos PositionalSpec, implicit ...ImplicitEffect) CommandSchema {
+	if name != "version" {
+		flags["-no-color"] = inert
+	}
+	flags["-help"] = inert
+	flags["-h"] = inert
+	return CommandSchema{
+		Name:            name,
+		Provenance:      provenance,
+		Flags:           flags,
+		Positionals:     pos,
+		ImplicitEffects: implicit,
+		Stdin:           StdinNever,
+		Stdout:          StdoutContent,
+		UnknownFlag:     UnknownFlagInsufficient,
+		EndOfOptions:    false,
+	}
+}
+
+var terraformSchema = func() CommandSchema {
+	const ver = "terraform v1.17.2, this host 2026-12-24: "
+	varFlags := func(m map[string]FlagSpec) map[string]FlagSpec {
+		m["-var"] = literal1
+		m["-var-file"] = FlagSpec{Arity: ArityOne, Operand: PathRead}
+		return m
+	}
+	cwdRead := ImplicitEffect{Role: PathRead, Target: "."}
+	return CommandSchema{
+		Name:         "terraform",
+		Provenance:   ver + "terraform -help (global options, -chdir=DIR)",
+		Flags:        map[string]FlagSpec{"-chdir": {Arity: ArityOne, Operand: CommandDir}, "-help": inert, "-h": inert, "-version": inert},
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: false,
+		Subcommands: map[string]CommandSchema{
+			"plan": terraformVerb("plan", ver+"terraform plan -help", varFlags(map[string]FlagSpec{
+				"-destroy": inert, "-refresh-only": inert, "-minimal-refresh": inert,
+				"-refresh": {Arity: ArityBool}, "-replace": literal1, "-target": literal1,
+				"-compact-warnings": inert, "-detailed-exitcode": inert, "-input": {Arity: ArityBool},
+				"-lock": {Arity: ArityBool}, "-lock-timeout": literal1, "-parallelism": literal1,
+				"-out": {Arity: ArityOne, Operand: PathCreate}, "-generate-config-out": {Arity: ArityOne, Operand: PathCreate},
+			}), PositionalSpec{}, cwdRead),
+			"validate": terraformVerb("validate", ver+"terraform validate -help", varFlags(map[string]FlagSpec{
+				"-json": inert, "-no-tests": inert, "-query": inert,
+				"-test-directory": {Arity: ArityOne, Operand: PathRead},
+			}), PositionalSpec{}, cwdRead),
+			"fmt": terraformVerb("fmt", ver+"terraform fmt -help", map[string]FlagSpec{
+				"-check": inert, "-diff": inert, "-recursive": inert, "-list": {Arity: ArityBool},
+			}, PositionalSpec{Rest: Unmodeled, RestOverride: RestOverride{Flags: []string{"-check"}, Role: PathRead}},
+				ImplicitEffect{Role: Unmodeled, Target: ".", WhenNoRestPositionals: true, UnlessFlags: []string{"-check"}},
+				ImplicitEffect{Role: PathRead, Target: ".", WhenNoRestPositionals: true, WhenFlags: []string{"-check"}}),
+			"show": terraformVerb("show", ver+"terraform show -help", varFlags(map[string]FlagSpec{
+				"-json": inert,
+			}), PositionalSpec{Rest: PathRead}, cwdRead),
+			"output": terraformVerb("output", ver+"terraform output -help", map[string]FlagSpec{
+				"-json": inert, "-raw": inert, "-state": {Arity: ArityOne, Operand: PathRead},
+			}, PositionalSpec{Rest: Literal}, cwdRead),
+			"version": terraformVerb("version", ver+"terraform version -help", map[string]FlagSpec{
+				"-json": inert,
+			}, PositionalSpec{}),
+		},
+	}
+}()
+
 // infraSchemas lists every top-level schema this file adds to
 // DefaultRegistry().
 func infraSchemas() []CommandSchema {
-	return []CommandSchema{dockerSchema, vaultSchema, killSchema}
+	return []CommandSchema{dockerSchema, vaultSchema, killSchema, terraformSchema}
 }

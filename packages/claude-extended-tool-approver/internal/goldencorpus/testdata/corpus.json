@@ -156508,5 +156508,509 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "pg-test-runner spec: an unlisted flag stays insufficient."
+  },
+  {
+    "case": "spec_terraform_plan_chdir_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra plan"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: plan under -chdir reads the config of that directory."
+  },
+  {
+    "case": "spec_terraform_plan_flags_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra plan -input=false -no-color -lock-timeout=60s -var-file=infra/prod.tfvars"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: plan with modeled flags."
+  },
+  {
+    "case": "spec_terraform_plan_out_in_repo_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform plan -out=tf.plan"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: plan -out creates a plan file inside the checkout."
+  },
+  {
+    "case": "spec_terraform_validate_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra validate"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: validate is read-only."
+  },
+  {
+    "case": "spec_terraform_fmt_check_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra fmt -check -recursive"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: fmt -check only reads."
+  },
+  {
+    "case": "spec_terraform_show_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra show -json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: show prints state."
+  },
+  {
+    "case": "spec_terraform_output_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra output -json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: output prints state outputs."
+  },
+  {
+    "case": "spec_terraform_fmt_check_chdir_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra fmt -check"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: bare fmt -check reads the working directory."
+  },
+  {
+    "case": "spec_terraform_fmt_target_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform fmt main.tf"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: fmt with a target and no -check rewrites the file."
+  },
+  {
+    "case": "spec_terraform_version_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform version"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "terraform spec: version."
+  },
+  {
+    "case": "spec_terraform_apply_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: apply is unmodeled and mutates infrastructure."
+  },
+  {
+    "case": "spec_terraform_apply_auto_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform -chdir=infra apply -auto-approve"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: apply -auto-approve is unmodeled."
+  },
+  {
+    "case": "spec_terraform_destroy_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform destroy"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: destroy is unmodeled."
+  },
+  {
+    "case": "spec_terraform_import_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform import aws_x.y id"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: import mutates state; unmodeled."
+  },
+  {
+    "case": "spec_terraform_state_rm_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform state rm aws_x.y"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: state mutation is unmodeled."
+  },
+  {
+    "case": "spec_terraform_taint_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform taint aws_x.y"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: taint mutates state."
+  },
+  {
+    "case": "spec_terraform_force_unlock_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform force-unlock abc"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: force-unlock is unmodeled."
+  },
+  {
+    "case": "spec_terraform_init_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform init"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: init downloads and writes; unmodeled."
+  },
+  {
+    "case": "spec_terraform_refresh_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform refresh"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: refresh writes state; unmodeled."
+  },
+  {
+    "case": "spec_terraform_fmt_write_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform fmt"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: fmt without -check rewrites files in place."
+  },
+  {
+    "case": "spec_terraform_fmt_write_flag_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform fmt -write=false -check"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: -write is unmodeled, so abstains."
+  },
+  {
+    "case": "spec_terraform_plan_unknown_flag_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform plan -state-out=/tmp/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: unmodeled plan flag stays insufficient."
+  },
+  {
+    "case": "spec_terraform_providers_lock_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform providers lock"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: providers is unmodeled (lock writes the lock file)."
+  },
+  {
+    "case": "spec_terraform_plan_out_outside_not_approve",
+    "tags": ["spec", "terraform"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "terraform plan -out=/etc/cron.d/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "terraform spec guardrail: -out outside the checkout is a create outside the project."
   }
 ]
