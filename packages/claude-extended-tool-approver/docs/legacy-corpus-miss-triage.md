@@ -363,3 +363,19 @@ target) would reject them too. It would add engine logic for little gain over A.
 - Engine fix: `GIT_COMMON_DIR` and `GIT_OBJECT_DIRECTORY` were missing from the
   git-locating class in `effectpolicy` and are now refused on a git-invoking leaf like
   the others. Guard: `TestEnvAssignmentPolicy_GitLocating`.
+
+## Deployment-specific tool rows and undeclared-zone rows (87 rows)
+
+- Unknown programs with no config (54 rows, re-graded approve to not-approve): `mytool ...`, `bin/kc ...`, `gogate ...`,
+  `example-tick-probe`, `silver-bullet-watch-poller.sh`, the silver-bullet script paths, `daily-post-calendar`, `:` and `unknowncmd --help`.
+  The legacy rules approved them from operator config (build-tool allowlist, approved script directories, safe-command list) that
+  the rows do not carry. The engine must not approve a program it has no schema or declared custom-command spec for, so each row
+  now says not-approve and stays correct as an abstain; these rows are the negative control that an unknown program without
+  config never approves. A deployment that wants one approved declares a custom-command target spec (generated with
+  `ceta-spec-gen`), not an engine change.
+- Blocked-command rows (6 rows, fixture added): `git status && my-self-apply` and the five like it carry
+  `rules_config.blocked_commands: ["my-self-apply"]`, as the legacy configrules test did, and now reject.
+- Synthetic paths with no declared zone (27 rows, re-graded approve to not-approve): `git -C /home/user/project ...`, `git -C /etc status`,
+  `cd /some/other/absolute/path`, the `pnwf resolve --set` rows, the `rm -rf "$D" && mkdir ...` rows (`$D` never assigned),
+  `ls $d`/`find $d`/`du -sh $d`, and the `xargs` stdin-item rows. Per the operator ruling of 2026-11-26 an undetermined path is neither
+  auto-approved as write/delete nor blocked, so abstain is correct unless a row declares the zone or assigns the variable.

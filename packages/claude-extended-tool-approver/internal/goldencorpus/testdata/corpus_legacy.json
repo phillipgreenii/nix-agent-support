@@ -6500,8 +6500,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_deep_sub_localhost",
@@ -7123,8 +7123,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_dev_fd_redirect_unaffected",
@@ -7233,8 +7233,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_dev_sqitch_guard_not_approved",
@@ -8492,8 +8492,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_end_of_options_then_operand",
@@ -9586,8 +9586,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_find_pipe_xargs_ls",
@@ -9604,8 +9604,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_find_read_only_approved",
@@ -13143,8 +13143,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_EmptyEntryIsStrict (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_EmptyEntryIsStrict (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_AllowedFlags_EmptyEntryIsStrict_row1",
@@ -13161,8 +13161,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_EmptyEntryIsStrict (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_EmptyEntryIsStrict (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_AllowedFlags_EmptyEntryIsStrict_row2",
@@ -13269,8 +13269,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row1",
@@ -13287,8 +13287,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row2",
@@ -13305,8 +13305,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row3",
@@ -13323,8 +13323,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row4",
@@ -13341,8 +13341,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row5",
@@ -13359,8 +13359,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row6",
@@ -13377,8 +13377,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ApprovedScriptDirs_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ApprovedScriptDirs_Approve_row7",
@@ -14477,8 +14477,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_EmptyConfig_BaseGenericApproves_row11",
@@ -14495,8 +14495,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_EmptyConfig_BaseGenericApproves_row12",
@@ -14513,8 +14513,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_EmptyConfig_BaseGenericApproves_row13",
@@ -14531,8 +14531,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_EmptyConfig_BaseGenericApproves_row14",
@@ -14913,8 +14913,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Gogate_Approve_row1",
@@ -14931,8 +14931,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Gogate_Approve_row2",
@@ -14949,8 +14949,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Gogate_Approve_row3",
@@ -14967,8 +14967,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Gogate_Approve_row4",
@@ -14985,8 +14985,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_Gogate_Approve_row5",
@@ -15003,8 +15003,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_Gogate_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_JustVerbScoped_AllowedFlagsStillApprove_row0",
@@ -23752,8 +23752,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PnwfVerbScoped_ApprovedVerbs_row2",
@@ -23770,8 +23770,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PnwfVerbScoped_ApprovedVerbs_row3",
@@ -23807,8 +23807,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PnwfVerbScoped_ApprovedVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PnwfVerbScoped_ApprovedVerbs_row5",
@@ -23958,8 +23958,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row1",
@@ -23976,8 +23976,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row2",
@@ -23994,8 +23994,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row3",
@@ -24012,8 +24012,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row4",
@@ -24030,8 +24030,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row5",
@@ -24048,8 +24048,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row6",
@@ -24066,8 +24066,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row7",
@@ -24084,8 +24084,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_SilverBullet_NamedScripts_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_SilverBullet_NamedScripts_Approve_row8",
@@ -24120,8 +24120,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_NoDeclarationIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_NoDeclarationIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ValueFlags_NoDeclarationIsUnchanged_row1",
@@ -24138,8 +24138,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_NoDeclarationIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_NoDeclarationIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_ValueFlags_NoDeclarationIsUnchanged_row2",
@@ -24845,9 +24845,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row1",
@@ -24863,9 +24865,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row2",
@@ -24881,9 +24885,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row3",
@@ -24899,9 +24905,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row4",
@@ -24917,9 +24925,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row5",
@@ -24935,9 +24945,11 @@
     },
     "mode": "default",
     "settings": {},
-    "rules_config": {},
+    "rules_config": {
+      "blocked_commands": ["my-self-apply"]
+    },
     "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/configrules/configrules_test.go:TestConfigRules_SegmentScan_BlockedInLaterSegment (legacy RuleChain-era table test). Fixture: rules_config.blocked_commands declares my-self-apply, as the legacy configrules test did; without it the engine has no schema for the program and abstains."
   },
   {
     "case": "legacy_internal_rules_curl_curl_test_TestCurl_DataFlags_Abstain_row0",
@@ -28368,8 +28380,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row1",
@@ -28386,8 +28398,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row2",
@@ -28404,8 +28416,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row3",
@@ -28422,8 +28434,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row4",
@@ -28440,8 +28452,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row5",
@@ -28458,8 +28470,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row6",
@@ -28476,8 +28488,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_RmMkdirFreshnessRelief_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_RmMkdirFreshnessRelief_Approve_row7",
@@ -38558,8 +38570,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ModifyingSub_WritableZone_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ModifyingSub_WritableZone_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ModifyingSub_WritableZone_Approve_row1",
@@ -38576,8 +38588,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ModifyingSub_WritableZone_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ModifyingSub_WritableZone_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ModifyingSub_WritableZone_Approve_row2",
@@ -38612,8 +38624,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_NilEvaluator_Legacy_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_NilEvaluator_Legacy_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_NilEvaluator_Legacy_Approve_row1",
@@ -38648,8 +38660,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ReadOnlySub_ReadableZone_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ReadOnlySub_ReadableZone_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ReadOnlySub_ReadableZone_Approve_row1",
@@ -38666,8 +38678,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ReadOnlySub_ReadableZone_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_chdir_test.go:TestGit_Chdir_ReadOnlySub_ReadableZone_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ReadOnlySub_ReadableZone_Approve_row2",
@@ -40052,8 +40064,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigInjection_Abstain (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigInjection_Abstain (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigInjection_Abstain_row2",
@@ -44606,8 +44618,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row10",
@@ -44840,8 +44852,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row7",
@@ -44876,8 +44888,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/pool_reads_test.go:TestGit_PoolReadVerbs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row9",
@@ -46139,8 +46151,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_DevxpNative_row0_1",
@@ -46175,8 +46187,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_DevxpNative_row1_1",
@@ -46211,8 +46223,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_DevxpNative (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_DevxpNative_row2_1",
@@ -47435,8 +47447,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_ReadOnlyAdditions_Approve_row4",
@@ -47453,8 +47465,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_ReadOnlyAdditions_Approve_row5",
@@ -47471,8 +47483,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_ReadOnlyAdditions_Approve_row6",
@@ -47507,8 +47519,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnlyAdditions_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_ReadOnly_Approve_row0",
@@ -47669,8 +47681,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/kubectl/kubectl_test.go:TestKubectl_ReadOnly_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_kubectl_kubectl_test_TestKubectl_RolloutMutating_Abstain_row0",
@@ -51484,8 +51496,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row1",
@@ -51502,8 +51514,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row10",
@@ -51610,8 +51622,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/dailypostcalendar_test.go:TestSafecmds_DailyPostCalendar (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_safecmds_dailypostcalendar_test_TestSafecmds_DailyPostCalendar_row4",
@@ -53050,8 +53062,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_AlwaysSafe_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_AlwaysSafe_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_AlwaysSafe_Approve_row5",
@@ -53374,8 +53386,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_BrowsingCmdsKeepDynamicPaths_row1",
@@ -53410,8 +53422,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_BrowsingCmdsKeepDynamicPaths_row3",
@@ -53428,8 +53440,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_BrowsingCmdsKeepDynamicPaths (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_BrowsingCmdsKeepDynamicPaths_row4",
@@ -53500,8 +53512,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Cd_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Cd_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_DataLeavesAreNeverJudgedAsCommands_row0",
@@ -54274,8 +54286,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_CommandOnly_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_CommandOnly_Approve (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_Help_CommandOnly_Approve_row1",
@@ -56194,8 +56206,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_key_single_value",
@@ -58377,8 +58389,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_operand_bearing_leaf_in_a_compound",
@@ -58764,8 +58776,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_plan_commit_on_primary",
@@ -60468,8 +60480,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_KcRules (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_reboot",
@@ -64079,8 +64091,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_two_token_flag_resolves_the_verb",
@@ -64097,8 +64109,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_ValueFlags_Arity (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_two_token_flag_truncated_consumes_the_verb",
@@ -64331,8 +64343,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_unknown_command_fails_safe_to_write",
@@ -64423,8 +64435,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_AllowedFlags_AbsentEntryIsUnchanged (legacy RuleChain-era table test). Re-graded approve to not-approve: the legacy rule approved this deployment-specific program from the operator config (build-tool allowlist, approved script directories, safe-command list); this row carries no such config, and the engine must not approve a program it has no schema or declared custom-command spec for. A row that really needs approval is a custom-command (target spec) fixture, not an engine change."
   },
   {
     "case": "legacy_unknown_remote_command_asks",
@@ -65355,8 +65367,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_xargs_sh_c_positional_form_keeps_approve",
@@ -65607,8 +65619,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Xargs (legacy RuleChain-era table test). Re-graded approve to not-approve: the path is synthetic or a runtime value (a zone the row never declares, an unassigned $D, or xargs stdin items); per the operator ruling of 2026-11-26 an undetermined path is neither auto-approved as write/delete nor blocked, so abstain is correct unless the fixture declares the workspace zone or assigns the variable."
   },
   {
     "case": "legacy_xargs_write_cmd_replacement_in_args",
