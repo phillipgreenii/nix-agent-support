@@ -790,7 +790,10 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 	// every other schema leaves it "" and this loop is a no-op for them.
 	if remote := b.scopeRemote[scope]; remote != "" {
 		for j := range effects {
-			if effects[j].Kind == cmddesc.EffectPath {
+			// EffectNet is stamped too: a loopback host in a remote
+			// scope names the remote host itself, not this machine
+			// (effectpolicy.PolicyContext.NetHostVetted).
+			if effects[j].Kind == cmddesc.EffectPath || effects[j].Kind == cmddesc.EffectNet {
 				effects[j].Remote = remote
 			}
 		}

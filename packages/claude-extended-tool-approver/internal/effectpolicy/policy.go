@@ -10,6 +10,7 @@ package effectpolicy
 
 import (
 	"fmt"
+	"net"
 	"path/filepath"
 	"strings"
 
@@ -180,6 +181,29 @@ func (c PolicyContext) HostVetted(host string) bool {
 		}
 	}
 	return false
+}
+
+// NetHostVetted reports whether the host of the net effect e is vetted. A
+// loopback host ("localhost", 127.0.0.0/8, ::1) on an effect inside a REMOTE
+// scope (e.Remote != "", stamped by effectgraph's builder) names the remote
+// machine itself, not this one, so it is vetted exactly when that remote host
+// is: the ssh connection to it was already judged on its own node. Outside a
+// remote scope a loopback host is judged like any other host.
+func (c PolicyContext) NetHostVetted(e cmddesc.Effect) bool {
+	if e.Remote != "" && isLoopbackHost(e.Host) {
+		return c.HostVetted(e.Remote)
+	}
+	return c.HostVetted(e.Host)
+}
+
+// isLoopbackHost reports whether host is a loopback name or address.
+func isLoopbackHost(host string) bool {
+	host = strings.Trim(strings.ToLower(host), "[]")
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // Policy judges effects. Judge reports (finding, true) when the policy applies
@@ -941,7 +965,7 @@ func (NetworkAccess) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 	if e.Dynamic {
 		return Finding{Verdict: Unknown, Reason: "host is a runtime expansion"}, true
 	}
-	if !ctx.HostVetted(e.Host) {
+	if !ctx.NetHostVetted(e) {
 		return Finding{Verdict: Unknown, Reason: "host is not vetted"}, true
 	}
 	if e.Direction == cmddesc.NetOutbound {

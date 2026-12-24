@@ -166,6 +166,13 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"remote_write_redirect", "ssh h 'cat x > /etc/y'", nil, "not-approve", ""},
 	{"remote_read_categorized", "ssh h cat /var/log/syslog", varLogReadOnly, "approve", ""},
 	{"remote_secret_read", "ssh h cat ~/.ssh/id_rsa", nil, "reject", ""},
+	{"remote_curl_localhost_metrics", "ssh h curl -s localhost:9100/metrics", nil, "approve", ""},
+	{"remote_curl_loopback_ip_scheme", "ssh h curl -s http://127.0.0.1:9100/metrics", nil, "approve", ""},
+	{"remote_curl_loopback_post_needs_consent", "ssh h curl -s -d x localhost:9100/metrics", nil, "not-approve", ""},
+	{"remote_curl_other_host_stays_unvetted", "ssh h curl -s example.org/metrics", nil, "not-approve", ""},
+	{"remote_curl_localhost_unvetted_ssh_host", "ssh u curl -s localhost:9100/metrics", nil, "not-approve", ""},
+	{"remote_relative_path_abstains", "ssh h 'grep x f'", varLogReadOnly, "not-approve", ""},
+	{"remote_mount_list_abstains", "ssh h mount", nil, "not-approve", ""},
 	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "approve", gapRemoteSudo},
 }
 
@@ -195,5 +202,27 @@ func TestSSHRemoteEvaluationRows(t *testing.T) {
 				t.Errorf("decision = %s, want %s (reason: %s)", resp.Decision, tc.want, resp.Reason)
 			}
 		})
+	}
+}
+
+// A loopback host on a net effect inside a remote scope names the remote host
+// itself; outside a remote scope it is judged like any other host.
+func TestNetHostVettedRemoteLoopback(t *testing.T) {
+	ctx := PolicyContext{VettedHosts: []string{"h"}}
+	lo := cmddesc.Effect{Kind: cmddesc.EffectNet, Host: "localhost"}
+	if ctx.NetHostVetted(lo) {
+		t.Error("local loopback must stay unvetted")
+	}
+	lo.Remote = "h"
+	if !ctx.NetHostVetted(lo) {
+		t.Error("loopback on a vetted remote host must be vetted")
+	}
+	lo.Remote = "u"
+	if ctx.NetHostVetted(lo) {
+		t.Error("loopback on an unvetted remote host must stay unvetted")
+	}
+	other := cmddesc.Effect{Kind: cmddesc.EffectNet, Host: "example.org", Remote: "h"}
+	if ctx.NetHostVetted(other) {
+		t.Error("a non-loopback host is judged by its own name")
 	}
 }

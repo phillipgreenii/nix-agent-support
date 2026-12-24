@@ -129,7 +129,7 @@ func (NoContentFlowToUnvettedNetwork) judgeSink(g *effectgraph.Graph, sink *effe
 	}
 	allVettedConnections := true
 	for _, h := range hosts {
-		if h.Dynamic || !ctx.HostVetted(h.Host) {
+		if h.Dynamic || !ctx.NetHostVetted(h) {
 			return GraphFinding{NodeID: sink.ID, Verdict: Unknown, Reason: "content flows to unvetted host " + h.Host}, true
 		}
 		if !isVettedConnectionProducer(h.NetProducer) {

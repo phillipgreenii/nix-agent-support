@@ -301,3 +301,20 @@ With the fixture the control rows `just -- check`, `just -nq check`, `just -qv c
 approve where the legacy rule did not (they abstained before only because nothing was declared), as do the bare `just`,
 `just -f check` and `just --justfile lint-rules` rows that already approved. These are engine over-approvals of flag
 spellings and a missing verb, left as visible misses for a separate engine change.
+
+## ssh remote-node abstains: disposition of the 7 residual rows
+
+Of the 7 rows listed under "ssh content-flow abstain", one cause was an engine defect and two are correct fail-closed behavior.
+
+- `ssh host curl -s [-m N] localhost:9100/metrics` and `http://127.0.0.1:9100/metrics` (3 rows, plus the 127.0.0.1 scheme row): FIXED. A loopback host
+  (`localhost`, 127.0.0.0/8, `::1`) on a net effect inside a remote scope names the remote machine, not the agent's host, so it is now judged by
+  the ssh host (vetted exactly when that host is vetted). The builder stamps `Effect.Remote` on net effects as well as path effects, and
+  `PolicyContext.NetHostVetted` is used by `NetworkAccess` and `NoContentFlowToUnvettedNetwork`. Guards in `ssh_remote_eval_test.go`: approve for the
+  read-only metrics fetch; negative controls for a loopback upload (`-d`), a non-loopback remote host, and an unvetted ssh host.
+  A local `curl localhost:...` is unchanged (still not vetted).
+- `ssh host "grep '>' f"` / `"grep '>>' f"` (2 rows): RE-GRADED, not a defect. The remote working directory is the ssh user's home and is unknowable from
+  the agent's side, so a relative remote path cannot be matched to any `RemotePaths` prefix and abstains by design (fail-closed); the quoting of `>` is
+  parsed correctly. These follow the open default-`RemotePaths` decision. Guard: `remote_relative_path_abstains`.
+- `ssh host mount` (1 row): RE-GRADED, not a defect. `remote:filesystem-list` is deliberately outside the permitted remote-operation set (policy.go,
+  `RemoteMutation`: "fails closed to Unknown"), and the same bare `mount` abstains locally too. Approving it needs an operator ruling that listing
+  mounts is a permitted read. Guard: `remote_mount_list_abstains`.
