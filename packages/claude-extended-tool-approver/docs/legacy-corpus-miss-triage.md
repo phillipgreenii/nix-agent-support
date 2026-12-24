@@ -156,3 +156,14 @@ The engine needed no change.
 - `git push` that is neither forced nor a delete (42 rows; bare, `origin`, `HEAD:main`, `--all origin`, `-C <worktree> push`): ADR 0075 R6 (2026-09-25) retired the primary-push rule, and the operator ruled 2026-10-29 that pushing is allowed.
 - Bare `git push --force-with-lease` with a cross-branch refspec (5 rows, including `--force-w` and `--force-with-leas`): ADR 0075 R6 approves a bare lease in any spelling with no same-branch restriction; corpus.json already records the same decision for sibling rows. The glued `--force-with-lease=<ref>` form stays outside R6 and abstains.
 - `export T4=$(bd create ...) && echo hi` and `T4=$(bd create ...) echo hi`: the engine judges each substitution node, `bd create` is a permitted tracker write and `T4` is a benign name; `PATH=` and `LD_PRELOAD=` controls still abstain or reject.
+
+## pg-connector issue and router resolution
+
+`pg-connector issue show|comment|update|close` and `pg-connector router dispatches|summary` are now
+modeled from `packages/pg-connector/internal/cli/{issue,router,backend_flag,output}.go`. `--backend`
+and `--output` are accepted before or after the verb; `show` is a beads read and `comment|update|close`
+are the tracker-write the engine already permits for `bd`. The `PG_CONNECTOR_ISSUE_BEADS_DIR=` prefix
+needs no zone: it is a plain variable, so those rows approve. `--force`, the claim-release flags and
+any flag not in the source stay abstain. Two rows were re-graded with a written note in their `notes`
+field: `issue --help` (now approve; read-only usage) and `router summary --json` (now not-approve;
+`--json` is not a flag of that verb).

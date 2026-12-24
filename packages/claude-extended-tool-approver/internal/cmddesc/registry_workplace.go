@@ -474,9 +474,10 @@ var zrPjiraSchema = CommandSchema{
 
 // ---- pg-connector -----------------------------------------------------------
 
-// zrPgConnectorSchema: only `pg-connector pr show <id>` (daily-focus
-// close.md's per-bead PR lookup): a read of the PR's current state from the
-// connector's backend. Every other resource/verb is absent.
+// zrPgConnectorSchema: `pg-connector pr show <id>` (daily-focus close.md's
+// per-bead PR lookup: a read of the PR's current state from the connector's
+// backend), `pg-connector issue show|comment|update|close` and the read-only
+// `pg-connector router dispatches|summary`. Every other resource/verb is absent.
 var zrPgConnectorSchema = CommandSchema{
 	Name:       "pg-connector",
 	Provenance: "pg-connector --help (this host 2026-10-05)",
@@ -487,6 +488,8 @@ var zrPgConnectorSchema = CommandSchema{
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
+		"issue":  zrPgConnectorIssueSchema,
+		"router": zrPgConnectorRouterSchema,
 		"pr": {
 			Name:         "pr",
 			Provenance:   "pg-connector pr --help (this host 2026-10-05)",
@@ -865,3 +868,103 @@ var zrRcBranchSchema = zrScript("rc-branch",
 	nil,
 	PositionalSpec{Leading: []OperandRole{PathModify, Literal}}, StdinNever, StdoutMetadata,
 	zrReadsGitHub)
+
+// ---- pg-connector issue / router ------------------------------------------
+
+// pgConnectorLeafFlags are the flags every pg-connector leaf accepts: the
+// root-persistent --output (packages/pg-connector/internal/cli/output.go,
+// addOutputFlag: root.PersistentFlags().String("output", ...)) and the per-leaf
+// --backend (backend_flag.go, addBackendFlag: cmd.Flags().StringVar). Both are
+// String flags whose value is data, never a path. They are also listed on the
+// `issue` and `router` groups so `pg-connector issue --backend X close ID`
+// parses the way the legacy rule's command-path scan did.
+func pgConnectorLeafFlags(extra map[string]FlagSpec) map[string]FlagSpec {
+	m := map[string]FlagSpec{
+		"-h": inert, "--help": inert,
+		"--backend": literal1, "--output": literal1,
+	}
+	for k, v := range extra {
+		m[k] = v
+	}
+	return m
+}
+
+// zrPgConnectorIssueLeaf is one `pg-connector issue <verb> <id>` leaf
+// (issue.go: Use "<verb> <id>", Args cobra.ExactArgs(1)). The operation is the
+// beads tracker bookkeeping the engine already permits for `bd`
+// (readsBeads / writesBeads). Only the flags issue.go registers for the verb
+// are listed; every other flag stays insufficient (abstain). The id is a
+// literal. --backend is inert data selecting a registered backend instance.
+func zrPgConnectorIssueLeaf(name, src string, flags map[string]FlagSpec, effect ImplicitEffect, stdout StdoutKind) CommandSchema {
+	return CommandSchema{
+		Name:            name,
+		Provenance:      "pg-connector issue " + name + " --help; " + src,
+		Flags:           pgConnectorLeafFlags(flags),
+		Positionals:     PositionalSpec{Leading: []OperandRole{Literal}},
+		ImplicitEffects: []ImplicitEffect{effect},
+		Stdin:           StdinNever,
+		Stdout:          stdout,
+		UnknownFlag:     UnknownFlagInsufficient,
+		EndOfOptions:    true,
+	}
+}
+
+var zrPgConnectorIssueSchema = CommandSchema{
+	Name:         "issue",
+	Provenance:   "pg-connector issue --help (packages/pg-connector/internal/cli/issue.go newIssueCmd)",
+	Flags:        pgConnectorLeafFlags(nil),
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+	Subcommands: map[string]CommandSchema{
+		// show: --backend, --fresh (bool), --watch (bool).
+		"show": zrPgConnectorIssueLeaf("show", "issue.go newIssueShowCmd",
+			map[string]FlagSpec{"--fresh": inert, "--watch": inert}, readsBeads, StdoutContent),
+		// comment: --backend, --body (string, required): comment text handed
+		// to the tracker as data.
+		"comment": zrPgConnectorIssueLeaf("comment", "issue.go newIssueCommentCmd",
+			map[string]FlagSpec{"--body": literal1}, writesBeads, StdoutMetadata),
+		// update: the field flags of newIssueUpdateCmd. The claim-release flags
+		// (--clear-assignee, --release-expired-claim, --release-claim-from) are
+		// deliberately unmodeled so they abstain.
+		"update": zrPgConnectorIssueLeaf("update", "issue.go newIssueUpdateCmd",
+			map[string]FlagSpec{
+				"--metadata": literal1, "--add-label": literal1, "--remove-label": literal1,
+				"--priority": literal1, "--title": literal1, "--description": literal1,
+				"--status": literal1, "--clear-defer": inert, "--defer-until": literal1,
+			}, writesBeads, StdoutMetadata),
+		// close: --backend, --reason (string, required). --force (close past
+		// open blockers) is deliberately unmodeled so it abstains.
+		"close": zrPgConnectorIssueLeaf("close", "issue.go newIssueCloseCmd",
+			map[string]FlagSpec{"--reason": literal1}, writesBeads, StdoutMetadata),
+	},
+}
+
+// zrPgConnectorRouterLeaf is `pg-connector router dispatches|summary`
+// (router.go: "Router capability commands (read-only)", Args cobra.NoArgs,
+// flags --backend plus routerFilter.add's --role/--since/--until/--outcome). It
+// reads the router's own event log and names no path.
+func zrPgConnectorRouterLeaf(name string) CommandSchema {
+	return CommandSchema{
+		Name:       name,
+		Provenance: "pg-connector router " + name + " --help; router.go",
+		Flags: pgConnectorLeafFlags(map[string]FlagSpec{
+			"--role": literal1, "--since": literal1, "--until": literal1, "--outcome": literal1,
+		}),
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+var zrPgConnectorRouterSchema = CommandSchema{
+	Name:         "router",
+	Provenance:   "pg-connector router --help (router.go newRouterCmd: read-only router capability commands)",
+	Flags:        pgConnectorLeafFlags(nil),
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+	Subcommands: map[string]CommandSchema{
+		"dispatches": zrPgConnectorRouterLeaf("dispatches"),
+		"summary":    zrPgConnectorRouterLeaf("summary"),
+	},
+}

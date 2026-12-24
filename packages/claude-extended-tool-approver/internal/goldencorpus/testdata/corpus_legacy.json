@@ -43301,8 +43301,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the legacy rule left `issue --help` to a separate safecmds help rule, and the engine now models -h/--help on the pg-connector issue group as an inert flag (pg-connector issue --help prints cobra usage and runs nothing), so the read-only help request is permitted."
   },
   {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row6",
@@ -43445,8 +43445,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_RouterReadVerbs (legacy RuleChain-era table test). Legacy verdict approve is superseded: the legacy rule was argument-blind past the resource/verb pair. pg-connector router summary registers only --backend, --role, --since, --until and --outcome (packages/pg-connector/internal/cli/router.go), and --json is not a flag of it (the CLI would reject it), so the engine abstains on the unknown flag by design."
   },
   {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row1_1",

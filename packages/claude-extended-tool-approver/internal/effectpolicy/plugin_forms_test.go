@@ -671,6 +671,30 @@ var pluginForms = []pluginForm{
 	{"pb", `hand-to-human pg2-abc12 --actor sess-1`, evalcontract.Approve, ""},
 	{"pb", `hand-to-human pg2-abc12 --also-add stale-escalation --note "Automation timed out." --if-assignee "" --if-status open`, evalcontract.Approve, ""},
 	{"pb", `pg-router level list`, evalcontract.Approve, ""},
+	// pg-connector issue show|comment|update|close and router dispatches|summary
+	// (packages/pg-connector/internal/cli/issue.go, router.go): --backend and
+	// --output sit before or after the verb, and the tracker-instance env prefix is
+	// a plain variable. Negative controls: unregistered flags, the claim-release and
+	// --force flags, other verbs and a flag that is not in the source stay abstain.
+	{"pb", `pg-connector issue show pg2-abc12`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue show pg2-abc12 --backend pg-connector-issue-beads-x --fresh --watch`, evalcontract.Approve, ""},
+	{"pb", `pg-connector --output human issue show --fresh pg2-abc12`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue --backend=pg-connector-issue-beads-x close pg2-abc12 --reason done`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue close --backend pg-connector-issue-beads-x pg2-abc12`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue comment pg2-abc12 --body hi --backend x`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue update pg2-abc12 --add-label human --remove-label escalated --status open --clear-defer`, evalcontract.Approve, ""},
+	{"pb", `PG_CONNECTOR_ISSUE_BEADS_DIR=/opt/ceta-corpus-no-zone pg-connector issue comment pg2-abc12 --body hi`, evalcontract.Approve, ""},
+	{"pb", `pg-connector router summary --since 2h --role x --outcome failed`, evalcontract.Approve, ""},
+	{"pb", `pg-connector router dispatches --backend b --until 1h`, evalcontract.Approve, ""},
+	{"pb", `pg-connector issue close pg2-abc12 --force`, evalcontract.Abstain, "--force closes past open blockers and is not modeled (UnknownFlagInsufficient)"},
+	{"pb", `pg-connector issue update pg2-abc12 --clear-assignee`, evalcontract.Abstain, "the claim-release flags are not modeled"},
+	{"pb", `pg-connector issue update pg2-abc12 --release-claim-from other`, evalcontract.Abstain, "the claim-release flags are not modeled"},
+	{"pb", `pg-connector issue show pg2-abc12 --body-file /etc/shadow`, evalcontract.Abstain, "not a flag of issue show; an unregistered flag stays insufficient"},
+	{"pb", `pg-connector issue create --title x`, evalcontract.Abstain, "create is not a modeled issue verb"},
+	{"pb", `pg-connector issue transition pg2-abc12 --state done`, evalcontract.Abstain, "transition is not a modeled issue verb"},
+	{"pb", `pg-connector issue show`, evalcontract.Abstain, "the issue id is required"},
+	{"pb", `pg-connector router summary --json`, evalcontract.Abstain, "--json is not a flag of router summary"},
+	{"pb", `pg-connector router frobnicate`, evalcontract.Abstain, "unknown router verb"},
 	{"pb", `pg-router pause`, evalcontract.Abstain, "sets the operator PAUSED level on resource router: a mutating subcommand, not blanket-approved"},
 	{"integrate-branch", `wtnew pg2-abc12`, evalcontract.Approve, ""},
 	{"integrate-branch", "WT=<ROOT>\nbgrun preland-x -- bash -c \"cd $WT && integrate-branch-support --prek-branch-diff\"", evalcontract.Approve, ""},

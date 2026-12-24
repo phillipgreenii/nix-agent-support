@@ -1,0 +1,236 @@
+{
+  "version": "v1",
+  "command": "pg-connector",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "issue close --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue close --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue close --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue close --reason": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue close -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue comment --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue comment --body": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue comment --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue comment --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue comment -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show --fresh": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show --watch": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue show -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --add-label": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --clear-defer": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --defer-until": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --description": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --metadata": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --priority": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --remove-label": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --status": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update --title": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "issue update -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --outcome": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --role": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --since": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches --until": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router dispatches -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --backend": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --outcome": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --output": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --role": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --since": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary --until": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    },
+    "router summary -h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the verb's implicit tracker effect is judged by effectpolicy.RemoteMutation (see positionals)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "effectpolicy.RemoteMutation: issue show is a remote read of resource beads, issue comment/update/close and are tracker-write on beads (permitted, same as bd); router dispatches|summary produce only stdout EffectStdio judged by effectpolicy.StdioIsLocal (always Permitted). Each flag key is '<group> <verb> <flag>'."
+  }
+}

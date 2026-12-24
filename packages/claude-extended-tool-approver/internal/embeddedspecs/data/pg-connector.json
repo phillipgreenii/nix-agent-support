@@ -75,6 +75,657 @@
     "unknownFlag": "insufficient",
     "endOfOptions": true,
     "subcommands": {
+      "issue": {
+        "name": "issue",
+        "provenance": "pg-connector issue --help (packages/pg-connector/internal/cli/issue.go newIssueCmd)",
+        "citations": {
+          "provenance": {
+            "source": "packages/pg-connector/internal/cli/issue.go: newIssueCmd/newRouterCmd group command (Use: \"issue\"); command path read from source"
+          },
+          "stdin": {
+            "source": "packages/pg-connector/internal/cli/issue.go: newIssueCmd/newRouterCmd group command (Use: \"issue\"); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+          },
+          "stdout": {
+            "source": "packages/pg-connector/internal/cli/issue.go: newIssueCmd/newRouterCmd group command (Use: \"issue\"); the verb prints the backend response (humanize/JSON envelope) to stdout"
+          },
+          "unknownFlag": {
+            "source": "packages/pg-connector/internal/cli/issue.go: newIssueCmd/newRouterCmd group command (Use: \"issue\"); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+          }
+        },
+        "flags": {
+          "--backend": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+            }
+          },
+          "--output": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "packages/pg-connector/internal/cli/issue.go: newIssueCmd/newRouterCmd group command (Use: \"issue\"); positional layout from Use/Args"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "close": {
+            "name": "close",
+            "provenance": "pg-connector issue close --help; issue.go newIssueCloseCmd",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "--reason": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:323: StringVar(&reason, \"reason\", \"\", \"reason for closing (required)\")"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "leading": [
+                {
+                  "kind": "literal"
+                }
+              ],
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); positional layout from Use/Args"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "tracker-write"
+                },
+                "target": "beads",
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:300: Use: \"close <id>\", Args: cobra.ExactArgs(1); the verb dispatches to the issue backend (tracker bookkeeping write); effect class matches the bd spec's read / tracker-write"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "comment": {
+            "name": "comment",
+            "provenance": "pg-connector issue comment --help; issue.go newIssueCommentCmd",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--body": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:203: StringVar(&body, \"body\", \"\", \"comment body (required)\")"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "leading": [
+                {
+                  "kind": "literal"
+                }
+              ],
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); positional layout from Use/Args"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "tracker-write"
+                },
+                "target": "beads",
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:184: Use: \"comment <id>\", Args: cobra.ExactArgs(1); the verb dispatches to the issue backend (tracker bookkeeping write); effect class matches the bd spec's read / tracker-write"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "show": {
+            "name": "show",
+            "provenance": "pg-connector issue show --help; issue.go newIssueShowCmd",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--fresh": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:88: Bool(\"fresh\", ..., \"skip the cache read-through and ask the origin (the unavailable stale fallback still applies)\")"
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "--watch": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:89: Bool(\"watch\", ..., \"also ask the backend that serves the issue to watch it ...\")"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "leading": [
+                {
+                  "kind": "literal"
+                }
+              ],
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); positional layout from Use/Args"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "read"
+                },
+                "target": "beads",
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:83: Use: \"show <id>\", Args: cobra.ExactArgs(1); the verb dispatches to the issue backend (read of the issue); effect class matches the bd spec's read / tracker-write"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "update": {
+            "name": "update",
+            "provenance": "pg-connector issue update --help; issue.go newIssueUpdateCmd",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--add-label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:279: flag \"add-label\", \"label to add (repeatable)\""
+                }
+              },
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--clear-defer": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:286: flag \"clear-defer\", \"clear the issue's deferral in the same call ...\""
+                }
+              },
+              "--defer-until": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:287: flag \"defer-until\", \"set the issue's deferral (hidden until) to this time in the same call ...\""
+                }
+              },
+              "--description": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:283: flag \"description\", \"new description\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--metadata": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:278: flag \"metadata\", \"custom metadata key=value to merge/set (repeatable, or comma-separated within one flag)\""
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "--priority": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:281: flag \"priority\", \"new priority\""
+                }
+              },
+              "--remove-label": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:280: flag \"remove-label\", \"label to remove (repeatable)\""
+                }
+              },
+              "--status": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:284: flag \"status\", \"move the issue to this backend-native state in the same call (e.g. open, to reopen)\""
+                }
+              },
+              "--title": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:282: flag \"title\", \"new title\""
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "leading": [
+                {
+                  "kind": "literal"
+                }
+              ],
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); positional layout from Use/Args"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "remote",
+                  "operation": "tracker-write"
+                },
+                "target": "beads",
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/issue.go:248: Use: \"update <id>\", Args: cobra.ExactArgs(1); the verb dispatches to the issue backend (tracker bookkeeping write); effect class matches the bd spec's read / tracker-write"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "metadata",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
       "pr": {
         "name": "pr",
         "provenance": "pg-connector pr --help (this host 2026-10-05)",
@@ -257,6 +908,359 @@
                 }
               }
             ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "router": {
+        "name": "router",
+        "provenance": "pg-connector router --help (router.go newRouterCmd: read-only router capability commands)",
+        "citations": {
+          "provenance": {
+            "source": "packages/pg-connector/internal/cli/router.go: newIssueCmd/newRouterCmd group command (Use: \"router\"); command path read from source"
+          },
+          "stdin": {
+            "source": "packages/pg-connector/internal/cli/router.go: newIssueCmd/newRouterCmd group command (Use: \"router\"); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+          },
+          "stdout": {
+            "source": "packages/pg-connector/internal/cli/router.go: newIssueCmd/newRouterCmd group command (Use: \"router\"); the verb prints the backend response (humanize/JSON envelope) to stdout"
+          },
+          "unknownFlag": {
+            "source": "packages/pg-connector/internal/cli/router.go: newIssueCmd/newRouterCmd group command (Use: \"router\"); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+          }
+        },
+        "flags": {
+          "--backend": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+            }
+          },
+          "--output": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "packages/pg-connector/internal/cli/router.go: newIssueCmd/newRouterCmd group command (Use: \"router\"); positional layout from Use/Args"
+          }
+        },
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "dispatches": {
+            "name": "dispatches",
+            "provenance": "pg-connector router dispatches --help; router.go",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"dispatches\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"dispatches\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"dispatches\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"dispatches\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--outcome": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:46: routerFilter.add flag \"outcome\", \"only this outcome: ok, retried or failed\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "--role": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:43: routerFilter.add flag \"role\", \"only this role (repeatable)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--since": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:44: routerFilter.add flag \"since\", \"only records at or after this (a duration back from now such as 2h or 3d, or an RFC3339 time)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--until": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:45: routerFilter.add flag \"until\", \"only records before this (a duration back from now, or an RFC3339 time)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"dispatches\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); positional layout from Use/Args"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "summary": {
+            "name": "summary",
+            "provenance": "pg-connector router summary --help; router.go",
+            "citations": {
+              "provenance": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"summary\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); command path read from source"
+              },
+              "stdin": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"summary\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); the verb reads no stdin (no os.Stdin/Stdin read in the verb; arguments and flags only)"
+              },
+              "stdout": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"summary\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); the verb prints the backend response (humanize/JSON envelope) to stdout"
+              },
+              "unknownFlag": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"summary\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); cobra rejects an unregistered flag; the verb registers only the flags listed here, so any other flag is unmodeled (fail-closed insufficient)"
+              }
+            },
+            "flags": {
+              "--backend": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/backend_flag.go:24: addBackendFlag: cmd.Flags().StringVar(&backend, \"backend\", \"\", help) -- \"pin to exactly this backend, skipping the multi-instance try-each resolution policy\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              },
+              "--outcome": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:46: routerFilter.add flag \"outcome\", \"only this outcome: ok, retried or failed\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--output": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/output.go:67-68: addOutputFlag: root.PersistentFlags().String(\"output\", \"json\", \"output format: json (default ...) or human ...\")"
+                }
+              },
+              "--role": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:43: routerFilter.add flag \"role\", \"only this role (repeatable)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--since": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:44: routerFilter.add flag \"since\", \"only records at or after this (a duration back from now such as 2h or 3d, or an RFC3339 time)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "--until": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "packages/pg-connector/internal/cli/router.go:45: routerFilter.add flag \"until\", \"only records before this (a duration back from now, or an RFC3339 time)\" (shared by router dispatches and router summary)"
+                }
+              },
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "cobra builtin per-command help flag (-h, --help); pg-connector --help: \"-h, --help help for pg-connector\" (spec pg-connector top level); verbs inherit it from cobra"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "packages/pg-connector/internal/cli/router.go: Use: \"summary\", Args: cobra.NoArgs (\"Router capability commands (read-only)\"); positional layout from Use/Args"
+              }
+            },
             "stdin": "never",
             "stdout": "content",
             "unknownFlag": "insufficient",
