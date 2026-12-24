@@ -1,0 +1,430 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "forgejo-api",
+  "command": {
+    "name": "forgejo-api",
+    "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24",
+    "citations": {
+      "provenance": {
+        "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), whole script, read 2026-12-24; it is a first-party homelab script with no packaged binary, so no --version exists"
+      },
+      "stdin": {
+        "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), none of the modeled subcommand branches (list-prs:65, get-pr:76, get-pr-comments:81, get-pr-reviews:86, get-commit-status:91, whoami:285, get-repo:351, get-owner:385, list-runs:465) read standard input; they only read positionals and flags"
+      },
+      "stdout": {
+        "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), api_call (lines 26-45) is curl -sf -X GET: the response body is printed to stdout; the modeled branches write no file (get-repo/get-owner use a mktemp file under $TMP that they remove before exit, lines 359-380 and 392-415)"
+      },
+      "unknownFlag": {
+        "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 49-120 and 484-509: every branch rejects unknown flags itself, but only the flags in the --help usage text (484-505) are modeled; the mutating subcommands (create-pr:49, create-pr-comment:107, merge-pr:190, update-pr:240, create-mirror:292, mirror-sync:332, set-visibility:423, set-mirror-interval:448, delete-branch:98 = git push origin --delete, get-run-logs:122 = ssh to FORGEJO_LOG_HOST) stay unmodeled and abstain"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), line 484 case label `--help | -h | \"\")` prints \"Usage: forgejo-api <subcommand> [flags]\" and does nothing else"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), line 484 case label `--help | -h | \"\")` prints \"Usage: forgejo-api <subcommand> [flags]\" and does nothing else"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), line 484-505 usage text: `Usage: forgejo-api <subcommand> [flags]`; the root takes no operand besides the subcommand word"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "get-commit-status": {
+        "name": "get-commit-status",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-commit-status",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 91-96, subcommand get-commit-status: two `api_call GET` calls (PR head sha, then commits/${SHA}/status); usage: `get-commit-status NUMBER`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 91-96 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 91-96: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 91-96: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 91-96: operands as in the usage text of line 484-505 (`get-commit-status NUMBER`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "get-owner": {
+        "name": "get-owner",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-owner",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 385-421, subcommand get-owner: `curl -s -o \"$TMP\" -w '%{http_code}' -H \"Authorization: token $TOKEN\" \"${FORGEJO_URL}/api/v1/users/${OWNER}\"` (no -X, so GET); usage: `get-owner OWNER   (exit 0=found, 2=not-found, 1=other error)`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 385-421 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 385-421: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 385-421: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 385-421: operands as in the usage text of line 484-505 (`get-owner OWNER   (exit 0=found, 2=not-found, 1=other error)`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "get-pr": {
+        "name": "get-pr",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-pr",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 76-79, subcommand get-pr: `api_call GET \".../pulls/${NUMBER}\"`; usage: `get-pr      NUMBER`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 76-79 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 76-79: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 76-79: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 76-79: operands as in the usage text of line 484-505 (`get-pr      NUMBER`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "get-pr-comments": {
+        "name": "get-pr-comments",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-pr-comments",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 81-84, subcommand get-pr-comments: `api_call GET \".../pulls/${NUMBER}/comments\"`; usage: `get-pr-comments  NUMBER`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 81-84 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 81-84: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 81-84: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 81-84: operands as in the usage text of line 484-505 (`get-pr-comments  NUMBER`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "get-pr-reviews": {
+        "name": "get-pr-reviews",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-pr-reviews",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 86-89, subcommand get-pr-reviews: `api_call GET \".../pulls/${NUMBER}/reviews\"`; usage: `get-pr-reviews   NUMBER`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 86-89 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 86-89: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 86-89: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 86-89: operands as in the usage text of line 484-505 (`get-pr-reviews   NUMBER`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "get-repo": {
+        "name": "get-repo",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand get-repo",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 351-383, subcommand get-repo: `curl -s -o \"$TMP\" -w '%{http_code}' -H \"Authorization: token $TOKEN\" \"${FORGEJO_URL}/api/v1/repos/${OWNER}/${REPO}\"` (no -X, so GET); usage: `get-repo OWNER REPO   (exit 0=found, 2=not-found, 1=other error)`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 351-383 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 351-383: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 351-383: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            },
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 351-383: operands as in the usage text of line 484-505 (`get-repo OWNER REPO   (exit 0=found, 2=not-found, 1=other error)`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "list-prs": {
+        "name": "list-prs",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand list-prs",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 65-74, subcommand list-prs: `api_call GET \"/repos/${REPO_OWNER}/${REPO_NAME}/pulls?state=${STATE}\"`; usage: `list-prs    [--state open|closed|all]`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 65-74 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 65-74: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 65-74: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "flags": {
+          "--state": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), line 69: `--state) STATE=\"$2\"; shift 2 ;;` (usage `[--state open|closed|all]`); the value is only interpolated into the query string of a GET to the fixed Forgejo URL, a literal"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 65-74: operands as in the usage text of line 484-505 (`list-prs    [--state open|closed|all]`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "list-runs": {
+        "name": "list-runs",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand list-runs",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 465-482, subcommand list-runs: `api_call GET \".../actions/tasks?limit=${LIMIT}\"` filtered client-side with jq; usage: `list-runs   [WORKFLOW_NAME] [LIMIT=50]`"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 465-482 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 465-482: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 465-482: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 465-482: operands as in the usage text of line 484-505 (`list-runs   [WORKFLOW_NAME] [LIMIT=50]`); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "whoami": {
+        "name": "whoami",
+        "provenance": "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24, subcommand whoami",
+        "citations": {
+          "provenance": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 285-290, subcommand whoami: `api_call GET \"/user\"` (comment: \"Diagnostic: confirms which Forgejo account the configured token authenticates as\")"
+          },
+          "stdin": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 285-290 read no standard input"
+          },
+          "stdout": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 285-290: the response is printed to stdout (cat/jq/api_call); the only file written is a removed mktemp scratch file in get-repo/get-owner"
+          },
+          "unknownFlag": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 285-290: only the flags and operands of the usage text are modeled; any other flag stays insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "homelab repo bin/forgejo-api (bash script, homelab@4d7738122), lines 285-290: operands as in the usage text of line 484-505 (no operands); they are only interpolated into the fixed Forgejo API URL, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

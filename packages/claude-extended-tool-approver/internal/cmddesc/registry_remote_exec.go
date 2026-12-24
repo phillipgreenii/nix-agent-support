@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -838,4 +838,61 @@ func haHostLogsListing(tok string) bool {
 		return true
 	}
 	return false
+}
+
+// forgejoAPIProvenance names the evidence for the forgejo-api schema: the
+// homelab repo's own bin/forgejo-api bash script (subcommand case statement
+// and the usage text of its --help | -h | "" branch), read 2026-12-24.
+const forgejoAPIProvenance = "homelab bin/forgejo-api script (subcommand case statement and --help usage text), read 2026-12-24"
+
+// forgejoAPIQuery is one read-only forgejo-api subcommand: it only issues GET
+// requests against the fixed Forgejo URL set in the script. operands is the
+// number of required positionals; rest allows any further literals.
+func forgejoAPIQuery(verb string, flags map[string]FlagSpec, operands int, rest bool) CommandSchema {
+	c := CommandSchema{
+		Name:         verb,
+		Provenance:   forgejoAPIProvenance + ", subcommand " + verb,
+		Flags:        flags,
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+	for i := 0; i < operands; i++ {
+		c.Positionals.Leading = append(c.Positionals.Leading, Literal)
+	}
+	if rest {
+		c.Positionals.Rest = Literal
+	}
+	return c
+}
+
+// forgejoAPISchema models only the read-only subcommands of bin/forgejo-api:
+// list-prs, get-pr, get-pr-comments, get-pr-reviews, get-commit-status,
+// whoami, get-repo, get-owner and list-runs, which the script implements as
+// GET requests (api_call GET or curl without -X POST/PATCH). create-pr,
+// create-pr-comment, merge-pr, update-pr, create-mirror, mirror-sync,
+// set-visibility and set-mirror-interval send POST or PATCH requests,
+// delete-branch runs `git push origin --delete`, and get-run-logs reads log
+// files over ssh to the Forgejo host; all of them stay unmodeled subcommands
+// and abstain.
+var forgejoAPISchema = CommandSchema{
+	Name:       "forgejo-api",
+	Provenance: forgejoAPIProvenance,
+	Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+	Subcommands: map[string]CommandSchema{
+		"list-prs":          forgejoAPIQuery("list-prs", map[string]FlagSpec{"--state": literal1}, 0, false),
+		"get-pr":            forgejoAPIQuery("get-pr", nil, 1, false),
+		"get-pr-comments":   forgejoAPIQuery("get-pr-comments", nil, 1, false),
+		"get-pr-reviews":    forgejoAPIQuery("get-pr-reviews", nil, 1, false),
+		"get-commit-status": forgejoAPIQuery("get-commit-status", nil, 1, false),
+		"whoami":            forgejoAPIQuery("whoami", nil, 0, false),
+		"get-repo":          forgejoAPIQuery("get-repo", nil, 2, false),
+		"get-owner":         forgejoAPIQuery("get-owner", nil, 1, false),
+		"list-runs":         forgejoAPIQuery("list-runs", nil, 0, true),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
 }

@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "command": "forgejo-api",
+  "generatedAt": "2026-12-24",
+  "flags": {
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "list-prs --state": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "create-pr, create-pr-comment, merge-pr, update-pr, delete-branch, get-run-logs, create-mirror, mirror-sync, set-visibility, set-mirror-interval": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "no spec entry for the subcommand makes the interpretation insufficient (fail-closed abstain)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "the modeled subcommands take only literal identifiers (PR number, owner, repo, workflow name, limit); the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+  }
+}
