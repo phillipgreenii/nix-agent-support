@@ -1021,11 +1021,19 @@ func startsWithLetter(s string) bool {
 // why a glued value carries no path signal there.
 func pathCandidate(arg string) (cand string, ok bool, malformed bool) {
 	if value, glued, isMalformed := cmdparse.GluedFlagValue(arg); glued {
+		if !isMalformed {
+			// A glued value that kept quote characters after the unwrap
+			// (`--output=''/etc/x`) is judged as the shell resolves it.
+			value, _ = cmdparse.ResolveMixedQuotes(value)
+		}
 		return value, true, isMalformed
 	}
 	if strings.HasPrefix(arg, "-") {
 		return "", false, false
 	}
+	// A mixed-quoted word (`''.env`, `''/etc/x`) keeps its quote characters
+	// through the lowering and so would not look like the path the shell opens.
+	arg, _ = cmdparse.ResolveMixedQuotes(arg)
 	return arg, true, false
 }
 

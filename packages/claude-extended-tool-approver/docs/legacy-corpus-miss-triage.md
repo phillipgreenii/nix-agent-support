@@ -134,3 +134,15 @@ groups by engine reason:
 
 Counts in A1 span the whole abstain population (including reject rows), so groups overlap; the table is a
 guide for filing follow-ups, not a partition.
+
+## Follow-up: legacy chain resolves mixed-quoted path words
+
+The legacy safe-commands and secrets rules now resolve a mixed-quoted word the
+way the shell does (`cmdparse.ResolveMixedQuotes`: balanced quote pairs removed,
+an unresolvable word left as before). `cat ''.env` now asks (secrets) and
+`touch ''/etc/x` and `cat ''/etc/shadow` now abstain (safe-commands), matching
+the engine; the agreement table carries these rows plus
+`GIT_WORK_TREE=/other git add .` (both engines reject). The GIT_WORK_TREE
+reject reason now names GIT_WORK_TREE. `GIT_WORK_TREE=/other git show HEAD`
+remaining engine-stricter than the old chain is unchanged and would need a
+verb-aware refusal as a separate change.

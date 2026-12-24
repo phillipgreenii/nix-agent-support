@@ -793,7 +793,7 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		return Finding{Verdict: Unknown, Reason: "injector-ask variable; live rule's verdict depends on value, which this slice does not model"}, true
 	case envVarGitLocating:
 		if e.EnvGitInvoking {
-			return Finding{Verdict: Forbidden, Reason: "GIT_DIR/GIT_INDEX_FILE redirects git's effective repository, and this leaf invokes git (tc-j0aa: narrowed from every command to git-invoking ones only)"}, true
+			return Finding{Verdict: Forbidden, Reason: "GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE redirects git's effective repository, and this leaf invokes git (tc-j0aa: narrowed from every command to git-invoking ones only)"}, true
 		}
 		if e.EnvPersistent {
 			return Finding{Verdict: Forbidden, Reason: "GIT_DIR/GIT_INDEX_FILE assigned as a persistent shell variable redirects the repository of every later git command in the expression (pg2-dbrsg)"}, true

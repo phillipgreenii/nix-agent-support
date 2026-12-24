@@ -962,3 +962,39 @@ func SkipPgCcauditQueryArgs(args []string) []string {
 	}
 	return result
 }
+
+// ResolveMixedQuotes returns word as the shell reads it when the word still
+// carries quote characters after lowering (the lowering strips quoting only when
+// ONE quote pair wraps the whole word, so `”.env`, `”/etc/x` and `'/etc'/x`
+// keep theirs). Every balanced quote pair is removed and its text kept. A word
+// with no quote character is returned unchanged. ok is false when the quoting
+// cannot be resolved exactly (an unbalanced quote, a backslash, or an expansion
+// inside double quotes); the original word is returned with it, so a caller
+// keeps its existing handling for those words.
+func ResolveMixedQuotes(word string) (resolved string, ok bool) {
+	if !strings.ContainsAny(word, "'\"") {
+		return word, true
+	}
+	if strings.ContainsRune(word, '\\') {
+		return word, false
+	}
+	var b strings.Builder
+	for i := 0; i < len(word); i++ {
+		c := word[i]
+		if c != '\'' && c != '"' {
+			b.WriteByte(c)
+			continue
+		}
+		end := strings.IndexByte(word[i+1:], c)
+		if end < 0 {
+			return word, false
+		}
+		inner := word[i+1 : i+1+end]
+		if c == '"' && strings.ContainsAny(inner, "$`") {
+			return word, false
+		}
+		b.WriteString(inner)
+		i += end + 1
+	}
+	return b.String(), true
+}

@@ -537,3 +537,29 @@ func stringSlicesEqual(a, b []string) bool {
 	}
 	return true
 }
+
+func TestResolveMixedQuotes(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		in     string
+		want   string
+		wantOK bool
+	}{
+		{"plain", "plain", true},
+		{"''.env", ".env", true},
+		{"''/etc/x", "/etc/x", true},
+		{"'/etc'/x", "/etc/x", true},
+		{`"/etc"/x`, "/etc/x", true},
+		{"a'b'c\"d\"e", "abcde", true},
+		{"'/etc", "'/etc", false},
+		{`a\ b`, `a\ b`, true},
+		{`'a'\ b`, `'a'\ b`, false},
+		{`"$HOME"/x`, `"$HOME"/x`, false},
+	}
+	for _, c := range cases {
+		got, ok := ResolveMixedQuotes(c.in)
+		if got != c.want || ok != c.wantOK {
+			t.Errorf("ResolveMixedQuotes(%q) = (%q, %v), want (%q, %v)", c.in, got, ok, c.want, c.wantOK)
+		}
+	}
+}

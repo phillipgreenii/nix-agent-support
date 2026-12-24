@@ -781,6 +781,7 @@ func firstSecretRefIn(cache *shellCScriptCache, leaves []cmdparse.ParsedCommand,
 				if isMalformed {
 					return secretRef{}, false, true
 				}
+				value, _ = cmdparse.ResolveMixedQuotes(value)
 				if ref, ok := match(value); ok {
 					return ref, true, false
 				}
@@ -788,6 +789,10 @@ func firstSecretRefIn(cache *shellCScriptCache, leaves []cmdparse.ParsedCommand,
 			}
 			if isFlag(arg) {
 				continue
+			}
+			// A mixed-quoted word (`''.env`) is tested as the shell resolves it.
+			if resolved, ok := cmdparse.ResolveMixedQuotes(arg); ok {
+				arg = resolved
 			}
 			if ref, ok := match(arg); ok {
 				return ref, true, false

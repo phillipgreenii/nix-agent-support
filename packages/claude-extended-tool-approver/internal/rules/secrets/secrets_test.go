@@ -1502,3 +1502,24 @@ func TestXargsGluedArgFile(t *testing.T) {
 		}
 	}
 }
+
+// A mixed-quoted word keeps its quote characters through the lowering; the rule
+// must judge it as the shell resolves it, like the plain spelling.
+func TestRule_MixedQuotedSecretWord(t *testing.T) {
+	r := New(patheval.NewWithCWD("/project", "/project"))
+	cases := []struct {
+		cmd  string
+		want hookio.Decision
+	}{
+		{"cat .env", hookio.Ask},
+		{"cat ''.env", hookio.Ask},
+		{"cat '.e'nv", hookio.Ask},
+		{"cat --file=''.env", hookio.Ask},
+		{"cat ''README.md", hookio.NoOpinion},
+	}
+	for _, c := range cases {
+		if got := hookio.Verdict(r.Evaluate(bashInput(c.cmd))).Decision; got != c.want {
+			t.Errorf("%q: got %v, want %v", c.cmd, got, c.want)
+		}
+	}
+}

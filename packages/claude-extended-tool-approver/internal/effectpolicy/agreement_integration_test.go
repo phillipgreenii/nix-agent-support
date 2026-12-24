@@ -133,6 +133,12 @@ var extraAgreementCases = []agreementCase{
 	{"ast_grep_update_ssh", "ast-grep run -p x -r y -U ~/.ssh", nil},
 	{"ast_grep_new", "ast-grep new project", nil},
 	{"ast_grep_interactive", "ast-grep run -p x -r y -i", nil},
+	// Mixed-quoted path words: the shell strips the empty quote pair, so
+	// ''.env is .env and ''/etc/x is /etc/x.
+	{"mixed_quote_cat_dotenv", "cat ''.env", nil},
+	{"mixed_quote_touch_etc", "touch ''/etc/x", nil},
+	{"mixed_quote_cat_etc_shadow", "cat ''/etc/shadow", nil},
+	{"git_work_tree_add", "GIT_WORK_TREE=/other git add .", nil},
 }
 
 // liveCurlConfig is written into the fixture HOME's rules.json so the live

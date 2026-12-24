@@ -3606,3 +3606,35 @@ func TestSafecmds_ProcEscapeVectors_Abstain(t *testing.T) {
 		}
 	}
 }
+
+// A mixed-quoted path word keeps its quote characters through the lowering, so
+// it must be resolved as the shell does before the zone check: `touch ”/etc/x`
+// and `cat ”/etc/shadow` are outside the project exactly like the plain spelling.
+func TestSafecmds_MixedQuotedPathWordZone(t *testing.T) {
+	t.Parallel()
+	r := New(patheval.New("/home/user/project"))
+	verdict := func(cmd string) hookio.Decision {
+		return hookio.Verdict(r.Evaluate(&hookio.HookInput{
+			ToolName:  "Bash",
+			CWD:       "/home/user/project",
+			ToolInput: mustJSON(map[string]string{"command": cmd}),
+		})).Decision
+	}
+	for _, c := range []struct{ plain, mixed string }{
+		{"touch /etc/x", "touch ''/etc/x"},
+		{"cat /etc/shadow", "cat ''/etc/shadow"},
+		{"cat /etc/shadow", "cat '/etc'/shadow"},
+		{"cat --output=/etc/shadow", "cat --output=''/etc/shadow"},
+	} {
+		want := verdict(c.plain)
+		if want == hookio.Approve {
+			t.Fatalf("control %q unexpectedly approves", c.plain)
+		}
+		if got := verdict(c.mixed); got != want {
+			t.Errorf("%q: got %v, want %v (same as %q)", c.mixed, got, want, c.plain)
+		}
+	}
+	if got := verdict("cat ''README.md"); got != hookio.Approve {
+		t.Errorf("in-project mixed-quoted word: got %v, want Approve", got)
+	}
+}
