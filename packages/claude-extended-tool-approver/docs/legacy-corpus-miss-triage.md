@@ -379,3 +379,31 @@ target) would reject them too. It would add engine logic for little gain over A.
   `cd /some/other/absolute/path`, the `pnwf resolve --set` rows, the `rm -rf "$D" && mkdir ...` rows (`$D` never assigned),
   `ls $d`/`find $d`/`du -sh $d`, and the `xargs` stdin-item rows. Per the operator ruling of 2026-11-26 an undetermined path is neither
   auto-approved as write/delete nor blocked, so abstain is correct unless a row declares the zone or assigns the variable.
+
+## gh write forms: reject or abstain (decision recorded, pending operator review)
+
+The legacy gh rule hard-denied `gh api` writes, `gh pr merge`, `gh stack merge` and non-draft
+`gh pr create|new`; the engine has no spec for most of those forms and abstains (58 reject -> abstain
+rows: about 32 `gh api` writes, 14 `gh pr merge`, 8 `gh stack merge`, 8 non-draft create spellings such
+as `--template` and `--recover`). Options considered: (A) reject all four groups, (B) reject `pr merge`,
+`stack merge` and non-draft create, abstain on generic `gh api` writes, with an API merge-path fact,
+(C) abstain on all.
+
+Decision: option B. This applies the decision's recommendation pending operator review; it is NOT an
+operator ruling. B is fail-closed relative to today's engine: it only turns forms that abstain now into
+rejects and loosens nothing. Basis: ADR 0075 R5 (operator ruling 2026-09-25: "APPROVE when sure it is
+safe; REJECT when known unsafe; ABSTAIN when unsure but not known unsafe") and the standing draft-first
+policy that agents open draft PRs and never merge them.
+
+Required spec work (not yet done; today these forms still abstain):
+
+- `gh pr merge` and `gh stack merge` (any flags, including a global `-R/--repo`): reject.
+- Non-draft `gh pr create|new`, including the spellings that currently hit `unknown flag`
+  (`--template`, `--recover`): reject.
+- `gh api` with a `.../pulls/<n>/merge` path and a write method or field: reject (the same merge through
+  the API); `gh api` pull-request create (`.../pulls` with a write) without `draft=true`: reject.
+- Every other `gh api` write keeps abstaining; the draft-true POST rows stay as recorded in the A6
+  section.
+- Add negative-control goldens for each form; the matching corpus rows then become correct without a
+  re-grade. Option C is the fallback if the operator prefers no new reject policy (re-grade the 58 rows
+  to not-approve).
