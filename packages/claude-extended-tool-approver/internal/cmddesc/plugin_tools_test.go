@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
 )
 
 // interpretDefault interprets command through DefaultRegistry() exactly the way
@@ -479,6 +481,42 @@ func TestShellProgramResolvesStraightLineVars(t *testing.T) {
 			}
 			if !res.Sufficient || programOf(res) != c.want {
 				t.Fatalf("sufficient=%v program=%q (%s), want %q", res.Sufficient, programOf(res), res.Insufficiency, c.want)
+			}
+		})
+	}
+}
+
+// TestRgImplicitReadUnlessPiped: with no PATH operand rg searches "." when its
+// stdin is not a pipe and stdin when it is, so only a piped rg with no path
+// operand drops the implicit read of "."; every other shape keeps it.
+func TestRgImplicitReadUnlessPiped(t *testing.T) {
+	cases := []struct {
+		name    string
+		command string
+		leafIdx int // index of the rg leaf in the parsed command
+		want    []string
+	}{
+		{"bare rg reads dot", "rg x", 0, []string{"."}},
+		{"first pipeline stage reads dot", "rg x | head", 0, []string{"."}},
+		{"piped rg reads no path", "echo a | rg x", 1, nil},
+		{"piped rg with flags reads no path", "echo a | rg -v -i x", 1, nil},
+		{"piped rg --files still lists dot", "echo a | rg --files", 1, []string{"."}},
+		{"unpiped rg --files lists dot once", "rg --files", 0, []string{"."}},
+		{"piped rg with a path keeps the dot and the path", "echo a | rg x /p", 1, []string{"/p", "."}},
+		{"rg after && is not piped", "true && rg x", 1, []string{"."}},
+		{"rg after ; is not piped", "true; rg x", 1, []string{"."}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sp := cmdparse.ParseShell(tc.command)
+			if sp.Unparseable || tc.leafIdx >= len(sp.Leaves) {
+				t.Fatalf("unexpected parse of %q: %+v", tc.command, sp)
+			}
+			schema, _ := DefaultRegistry().Lookup("rg")
+			in, _ := LookupInterpreter(schema.Interpreter)
+			res := in.Interpret(sp.Leaves[tc.leafIdx], schema, Context{})
+			if got := effectPaths(res.Effects, AccessRead); !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("read paths = %v, want %v", got, tc.want)
 			}
 		})
 	}

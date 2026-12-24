@@ -1071,6 +1071,9 @@ func (st *interpState) implicit() {
 		if len(ie.UnlessFlags) > 0 && st.anyFlagSeen(ie.UnlessFlags...) {
 			continue
 		}
+		if ie.UnlessPiped && st.leaf.PipelineIndex > 0 && st.pathOps == 0 {
+			continue
+		}
 		st.emitImplicit(ie)
 	}
 }

@@ -151618,7 +151618,7 @@
   },
   {
     "case": "ssh_eval_ha_logs_rg_pipeline",
-    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tags": ["ssh-remote-eval"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -151635,7 +151635,7 @@
       "vetted_hosts": ["h"]
     },
     "expected_verdict": "approve",
-    "notes": "Expected-failing: ha has no command spec (its help text is not available on the agent host), so the engine abstains for lack of a spec. Closes when the ha spec lands."
+    "notes": "A piped remote rg with no path operand searches stdin, so it reads no remote path; the ha spec and the piped-rg rule together approve it."
   },
   {
     "case": "ssh_eval_sort_output_flag_separate",

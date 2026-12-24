@@ -937,11 +937,16 @@ var rgSchema = CommandSchema{
 		LeadingSkippedByFlags: []string{"-e", "--regexp", "--files", "-h", "--help", "-V", "--version"},
 		Rest:                  PathRead,
 	},
-	ImplicitEffects: []ImplicitEffect{{Role: PathRead, Target: "."}},
-	Stdin:           StdinWhenNoPathOperands,
-	Stdout:          StdoutContent,
-	UnknownFlag:     UnknownFlagInsufficient,
-	EndOfOptions:    true,
+	// A piped rg with no PATH searches stdin, not "." (UnlessPiped); --files
+	// ignores stdin and lists "." either way.
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathRead, Target: ".", UnlessPiped: true, UnlessFlags: []string{"--files"}},
+		{Role: PathRead, Target: ".", WhenFlags: []string{"--files"}},
+	},
+	Stdin:        StdinWhenNoPathOperands,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
 }
 
 // fdSchema: `fd [flags] [PATTERN] [PATH...]`. The program-running options

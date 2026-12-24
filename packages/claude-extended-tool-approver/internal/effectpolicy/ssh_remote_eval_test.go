@@ -27,7 +27,6 @@ type sshRemoteEvalCase struct {
 
 const (
 	gapNoSpec     = "follow-up: write command specs for the remaining remote executable (ssacli); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
-	gapRemoteRg   = "follow-up: a piped remote rg (any producer, e.g. journalctl | rg) is insufficient because rg's implicit read of \".\" is judged as a remote path; the ha spec is not the cause"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -140,7 +139,13 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"tc_support_check_ref", "ssh h 'tc-support check --ref main'", nil, "approve", ""},
 	{"tc_support_status_remote_machine", "ssh h 'tc-support status --remote-machine auto'", nil, "not-approve", ""},
 	{"tc_support_deploy", "ssh h 'tc-support deploy --dry-run'", nil, "not-approve", ""},
-	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", gapRemoteRg},
+	{"ha_logs_rg_pipeline", "ssh h 'ha apps logs foo | rg -v token'", nil, "approve", ""},
+	{"remote_rg_bare_reads_dot", "ssh h 'rg x'", nil, "not-approve", ""},
+	{"remote_rg_pipeline_files", "ssh h 'ha info | rg --files'", nil, "not-approve", ""},
+	{"remote_rg_pipeline_path_operand", "ssh h 'ha info | rg x /etc/shadow'", nil, "not-approve", ""},
+	{"remote_rg_pipeline_secret_path", "ssh h 'ha info | rg x ~/.ssh/id_rsa'", nil, "not-approve", ""},
+	{"remote_journalctl_rg_pipeline", "ssh h 'journalctl -u x | rg -i err'", varLogReadOnly, "approve", ""},
+	{"remote_dmesg_rg_pipeline", "ssh h 'dmesg -T | rg -i err'", nil, "approve", ""},
 	{"ha_logs_cut_pipeline", "ssh h 'ha apps logs foo | cut -c1-200'", nil, "approve", ""},
 	{"ha_info", "ssh h 'ha info'", nil, "approve", ""},
 	{"ha_core_logs_lines", "ssh h 'ha core logs --lines 100'", nil, "approve", ""},

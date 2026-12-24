@@ -115,6 +115,7 @@ type ImplicitEffectV1 struct {
 	WhenNoRestPositionals bool          `json:"whenNoRestPositionals,omitempty"`
 	WhenFlags             []string      `json:"whenFlags,omitempty"`
 	UnlessFlags           []string      `json:"unlessFlags,omitempty"`
+	UnlessPiped           bool          `json:"unlessPiped,omitempty"`
 	RemoteFamily          string        `json:"remoteFamily,omitempty"`
 	// RemotePersistent is the wire form of cmddesc.ImplicitEffect.RemotePersistent
 	// (P8, docket tc-o14i5.3, packet tc-o14i5.3.4) — see that field's own doc

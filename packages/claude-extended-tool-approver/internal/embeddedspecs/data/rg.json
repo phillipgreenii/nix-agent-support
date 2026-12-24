@@ -1086,8 +1086,20 @@
           "kind": "path-read"
         },
         "target": ".",
+        "unlessFlags": ["--files"],
+        "unlessPiped": true,
         "citation": {
-          "source": "rg --help: \"USAGE: rg [OPTIONS] PATTERN [PATH ...] rg [OPTIONS] -e PATTERN ... [PATH ...]\" -- documents the command whose implicit effect (target \".\", role \"path-read\") is derived from this synopsis"
+          "source": "rg --help: \"USAGE: rg [OPTIONS] PATTERN [PATH ...] rg [OPTIONS] -e PATTERN ... [PATH ...]\" -- documents the command whose implicit effect (target \".\", role \"path-read\") is derived from this synopsis; with stdin piped and no PATH rg searches stdin instead of \".\" (unlessPiped) and --files lists \".\" and never reads stdin"
+        }
+      },
+      {
+        "role": {
+          "kind": "path-read"
+        },
+        "target": ".",
+        "whenFlags": ["--files"],
+        "citation": {
+          "source": "rg --help: \"USAGE: rg [OPTIONS] PATTERN [PATH ...] rg [OPTIONS] -e PATTERN ... [PATH ...]\" -- documents the command whose implicit effect (target \".\", role \"path-read\") is derived from this synopsis; with stdin piped and no PATH rg searches stdin instead of \".\" (unlessPiped) and --files lists \".\" and never reads stdin"
         }
       }
     ],

@@ -727,6 +727,13 @@ type ImplicitEffect struct {
 	// of the named flag spellings was seen (`nix build --no-link` creates no
 	// result link). Empty means no such condition.
 	UnlessFlags []string
+	// UnlessPiped skips emission when the invocation is a stage of a pipeline
+	// beyond the first (its stdin is another stage's stdout) and resolved no
+	// path operand. It exists for rg: with no PATH operand rg searches stdin
+	// when stdin is piped and "." otherwise, so `journalctl | rg x` reads no
+	// path at all. A piped invocation WITH a path operand still emits the
+	// effect (conservative), and an unpiped one always does.
+	UnlessPiped bool
 	// RemoteFamily sets Effect.Family on a KindRemote implicit effect (slice
 	// 3y, tc-lc8f item 4f; tc-vn5z item 3): empty (the default) keeps every
 	// PRE-EXISTING KindRemote implicit effect (git's default-remote push, bd/
