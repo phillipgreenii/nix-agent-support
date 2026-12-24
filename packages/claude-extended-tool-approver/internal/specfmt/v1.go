@@ -97,6 +97,7 @@ type PositionalSpecV1 struct {
 	Trailing               []OperandRoleV1 `json:"trailing,omitempty"`
 	TrailingSkippedByFlags []string        `json:"trailingSkippedByFlags,omitempty"`
 	StdinToken             string          `json:"stdinToken,omitempty"`
+	ProgramStdinToken      string          `json:"programStdinToken,omitempty"`
 	// LiveOperandNextToOperator is the wire form of
 	// cmddesc.PositionalSpec.LiveOperandNextToOperator (pg2-5ctay).
 	LiveOperandNextToOperator bool     `json:"liveOperandNextToOperator,omitempty"`

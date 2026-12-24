@@ -157012,5 +157012,215 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "terraform spec guardrail: -out outside the checkout is a create outside the project."
+  },
+  {
+    "case": "spec_python3_script_file_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 -I tools/check.py docs/design.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "python3 script-file spec: running an existing script file in a trusted checkout."
+  },
+  {
+    "case": "spec_python3_script_args_not_flags_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 tools/check.py -c x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "python3 script-file spec: args after the script are the script's, not interpreter flags."
+  },
+  {
+    "case": "spec_perl_script_file_approve",
+    "tags": ["spec", "perl"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "perl tools/check_quotes.pl design.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "perl script-file spec: running an existing script file in a trusted checkout."
+  },
+  {
+    "case": "spec_python3_inline_c_not_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 -c 'print(1)'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "python3 script-file spec: inline code abstains."
+  },
+  {
+    "case": "spec_python3_module_not_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 -m http.server"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "python3 script-file spec: -m runs a module, not a script file."
+  },
+  {
+    "case": "spec_python3_stdin_dash_not_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 - <<'EOF'\nprint(1)\nEOF"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "python3 script-file spec: a stdin script abstains."
+  },
+  {
+    "case": "spec_python3_heredoc_not_approve",
+    "tags": ["spec", "python3"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "python3 <<'EOF'\nprint(1)\nEOF"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "python3 script-file spec: a heredoc script abstains."
+  },
+  {
+    "case": "spec_perl_inline_e_not_approve",
+    "tags": ["spec", "perl"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "perl -e 'print 1'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "perl script-file spec: inline code abstains."
+  },
+  {
+    "case": "spec_perl_inplace_not_approve",
+    "tags": ["spec", "perl"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "perl -i -pe 's/a/b/' README.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "perl script-file spec: in-place edit abstains."
+  },
+  {
+    "case": "spec_perl_stdin_dash_not_approve",
+    "tags": ["spec", "perl"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "perl -"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["go.mod"],
+      "workspace_cwd": "set"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "perl script-file spec: a stdin script abstains."
   }
 ]

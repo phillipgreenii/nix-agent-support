@@ -259,6 +259,7 @@ func positionalsToV1(p cmddesc.PositionalSpec, citation Citation) PositionalSpec
 		Trailing:                  rolesToV1(p.Trailing),
 		TrailingSkippedByFlags:    p.TrailingSkippedByFlags,
 		StdinToken:                p.StdinToken,
+		ProgramStdinToken:         p.ProgramStdinToken,
 		LiveOperandNextToOperator: p.LiveOperandNextToOperator,
 		Citation:                  citation,
 	}
@@ -294,6 +295,7 @@ func positionalsFromV1(p PositionalSpecV1) (cmddesc.PositionalSpec, error) {
 		Trailing:                  trailing,
 		TrailingSkippedByFlags:    p.TrailingSkippedByFlags,
 		StdinToken:                p.StdinToken,
+		ProgramStdinToken:         p.ProgramStdinToken,
 		LiveOperandNextToOperator: p.LiveOperandNextToOperator,
 	}, nil
 }

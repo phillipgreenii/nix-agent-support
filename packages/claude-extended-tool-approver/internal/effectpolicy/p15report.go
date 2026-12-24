@@ -551,6 +551,8 @@ func (r *P15Report) Markdown() string {
 // cannot slip into the marker-trusted set without appearing in the report.
 var markerExecProbes = []struct{ path, probe string }{
 	{"bats", "bats tests/"},
+	{"perl", "perl script.pl"},
+	{"python3", "python3 script.py"},
 	{"darwin-rebuild build", "darwin-rebuild build --flake .#host"},
 	{"nix print-dev-env", "nix print-dev-env .#default"},
 	{"nixos-rebuild build", "nixos-rebuild build --flake .#host"},

@@ -315,7 +315,7 @@ func TestRegistryNames(t *testing.T) {
 	want = append(want, "journalctl", "dmesg", "systemctl", "sshpass", "qm", "ipmitool", "pvesh", "iostat", "getent", "groups", "timedatectl", "tc-support", "ha", "forgejo-api", "tc-secrets")
 	// Phase 4 safe-commands specs for programs that had no schema
 	// (registry_safecmds_nospec.go).
-	want = append(want, "shellcheck", "uniq", "env", "basename", "dirname", "realpath", "printenv", "id",
+	want = append(want, "shellcheck", "python3", "perl", "uniq", "env", "basename", "dirname", "realpath", "printenv", "id",
 		"whoami", "uname", "uptime", "stat", "base64", "paste", "touch", "chmod", "mv",
 		"truncate", "ln", "install",
 		"break", "continue", "return", "type", "set")

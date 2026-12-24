@@ -1,0 +1,251 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "python3",
+  "command": {
+    "name": "python3",
+    "provenance": "Python 3 interpreter, python3 --help",
+    "citations": {
+      "provenance": {
+        "source": "python3 --help (CPython 3.x): \"usage: python3 [option] ... [-c cmd | -m mod | file | -] [arg] ...\""
+      },
+      "stdin": {
+        "source": "python3 --help: \"-      : program read from stdin (default; interactive mode if a tty)\"; a script file may itself read stdin, so stdin is always possible"
+      },
+      "stdout": {
+        "source": "python3 --help: \"file   : program read from script file\"; the script prints arbitrary content to stdout"
+      },
+      "unknownFlag": {
+        "source": "python3 --help: only the listed options are modeled; -c, -m, -d and -i (inline code, module, debugger, interactive) are deliberately unlisted so they abstain (operator ruling 2026-12-24: only running an existing script file is approved)"
+      }
+    },
+    "flags": {
+      "--check-hash-based-pycs": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"--check-hash-based-pycs always|default|never: control how Python invalidates hash-based .pyc files\""
+        }
+      },
+      "-B": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-B : don't write .pyc files on import\""
+        }
+      },
+      "-E": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-E : ignore PYTHON* environment variables\""
+        }
+      },
+      "-I": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-I : isolate Python from the user's environment (implies -E, -P and -s)\""
+        }
+      },
+      "-O": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-O : remove assert and __debug__-dependent statements\""
+        }
+      },
+      "-OO": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-OO : do -O changes and also discard docstrings\""
+        }
+      },
+      "-P": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-P : don't prepend a potentially unsafe path to sys.path\""
+        }
+      },
+      "-S": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-S : don't imply 'import site' on initialization\""
+        }
+      },
+      "-W": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-W arg : warning control; arg is action:message:category:module:lineno\""
+        }
+      },
+      "-X": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-X opt : set implementation-specific option\""
+        }
+      },
+      "-b": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-b : issue warnings about converting bytes/bytearray to str\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-q : don't print version and copyright messages on interactive startup\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-s : don't add user site directory to sys.path\""
+        }
+      },
+      "-u": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-u : force the stdout and stderr streams to be unbuffered\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-v : verbose (trace import statements)\""
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "python3 --help: \"-x : skip first line of source, allowing use of non-Unix forms of #!cmd\""
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "path-read"
+        }
+      ],
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "programStdinToken": "-",
+      "citation": {
+        "source": "python3 --help synopsis and Arguments: \"file   : program read from script file\" (the first positional, a path read) and \"arg ...: arguments passed to program in sys.argv[1:]\" (opaque to the interpreter); \"-      : program read from stdin\" is refused via programStdinToken so a stdin script abstains"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "script file",
+        "citation": {
+          "source": "python3 --help: \"file   : program read from script file\". Running the file executes its content, which is never judged; the Exec effect is approved only inside a recognised git/go/pn workspace (TrustedCheckoutExec, ADR 0053 'executing trusted checkout code'), and the file itself must pass the path-read policy. Script locations trusted: files readable under the path policy, run from a trusted checkout directory."
+        }
+      }
+    ],
+    "stdin": "always",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "positionalsEndOptions": true
+  }
+}

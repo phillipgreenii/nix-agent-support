@@ -11,6 +11,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 ## Facts newly approved by the widening
 
 - exec producer bats: `bats tests/`
+- exec producer perl: `perl script.pl`
+- exec producer python3: `python3 script.py`
 - exec producer darwin-rebuild build: `darwin-rebuild build --flake .#host`
 - exec producer nix print-dev-env: `nix print-dev-env .#default`
 - exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host`
@@ -155,6 +157,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 ## Every fact examined
 
 - exec producer bats: `bats tests/` => **approve** inside, **abstain** outside
+- exec producer perl: `perl script.pl` => **approve** inside, **abstain** outside
+- exec producer python3: `python3 script.py` => **approve** inside, **abstain** outside
 - exec producer darwin-rebuild build: `darwin-rebuild build --flake .#host` => **approve** inside, **abstain** outside
 - exec producer nix print-dev-env: `nix print-dev-env .#default` => **approve** inside, **abstain** outside
 - exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host` => **approve** inside, **abstain** outside

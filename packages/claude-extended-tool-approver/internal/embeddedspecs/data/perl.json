@@ -1,0 +1,131 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "perl",
+  "command": {
+    "name": "perl",
+    "provenance": "perl 5, perl --help",
+    "citations": {
+      "provenance": {
+        "source": "perl --help (perl 5): \"Usage: perl [switches] [--] [programfile] [arguments]\""
+      },
+      "stdin": {
+        "source": "perl --help: a program file may read stdin (<STDIN>/<>); stdin is always possible"
+      },
+      "stdout": {
+        "source": "perl --help: the program file prints arbitrary content to stdout"
+      },
+      "unknownFlag": {
+        "source": "perl --help: only the listed switches are modeled; -e, -E (inline code), -i, -p, -n, -a (in-place or implicit-loop), -x, -M/-m, -c and -d are deliberately unlisted so they abstain (operator ruling 2026-12-24: only running an existing script file is approved)"
+      }
+    },
+    "flags": {
+      "-T": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-T enable tainting checks\""
+        }
+      },
+      "-W": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-W enable all warnings\""
+        }
+      },
+      "-X": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-X disable all warnings\""
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-f don't do $sitelib/sitecustomize.pl at startup\""
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-t enable tainting warnings\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "perl --help: \"-w enable many useful warnings\""
+        }
+      }
+    },
+    "positionals": {
+      "leading": [
+        {
+          "kind": "path-read"
+        }
+      ],
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "programStdinToken": "-",
+      "citation": {
+        "source": "perl --help synopsis: \"Usage: perl [switches] [--] [programfile] [arguments]\": the first positional is the program file (a path read); the rest are its arguments, opaque to perl; \"-\" (program from stdin) is refused via programStdinToken so a stdin script abstains"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "script file",
+        "citation": {
+          "source": "perl --help: \"[programfile]\". Running the file executes its content, which is never judged; the Exec effect is approved only inside a recognised git/go/pn workspace (TrustedCheckoutExec, ADR 0053 'executing trusted checkout code'), and the file itself must pass the path-read policy. Script locations trusted: files readable under the path policy, run from a trusted checkout directory."
+        }
+      }
+    ],
+    "stdin": "always",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "positionalsEndOptions": true
+  }
+}

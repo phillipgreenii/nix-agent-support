@@ -99,6 +99,11 @@ var Exempt = map[string]bool{
 	// likewise BUSL-licensed (unfree), so it cannot be put on the sandbox PATH;
 	// evidence is cited per fact in data/terraform.json.
 	"docker": true, "vault": true, "kill": true, "terraform": true,
+	// python3 and perl are script-file interpreters (registry_scriptfile_interp.go):
+	// python3 --help prints the invoked binary path (so its text is not stable
+	// across environments) and both help texts vary with the interpreter version
+	// on PATH. Evidence is cited per fact in data/{python3,perl}.json.
+	"python3": true, "perl": true,
 	// Remote host-administration specs (cmddesc.remoteExecSchemas): journalctl and
 	// systemctl ship in systemd, dmesg in util-linux and sshpass on its own; none of
 	// them is put on the check sandbox PATH (systemd and sshpass do not exist on

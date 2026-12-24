@@ -402,6 +402,10 @@ func (st *interpState) operand(op pendingOp, role OperandRole) {
 	live := st.leaf.ArgIsLiveExpansion(op.idx)
 	switch {
 	case role.IsPath():
+		if op.positional && st.schema.Positionals.ProgramStdinToken != "" && op.tok == st.schema.Positionals.ProgramStdinToken {
+			st.fail("%s names the program text on stdin; abstaining", source)
+			return
+		}
 		if op.positional && st.schema.Positionals.StdinToken != "" && op.tok == st.schema.Positionals.StdinToken && !live {
 			st.stdinToken = true
 			return

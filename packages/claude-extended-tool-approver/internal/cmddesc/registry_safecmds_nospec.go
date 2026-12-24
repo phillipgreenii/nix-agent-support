@@ -10,7 +10,7 @@ package cmddesc
 
 func safecmdsNoSpecSchemas() []CommandSchema {
 	return append(gitMetaWriterSchemas(), []CommandSchema{
-		uniqSchema, shellcheckSchema, envSchema, basenameSchema, dirnameSchema, realpathSchema,
+		uniqSchema, shellcheckSchema, python3Schema, perlSchema, envSchema, basenameSchema, dirnameSchema, realpathSchema,
 		printenvSchema, idSchema, whoamiSchema, unameSchema,
 		uptimeSchema, statSchema, base64Schema, pasteSchema, touchSchema,
 		chmodSchema, mvSchema,

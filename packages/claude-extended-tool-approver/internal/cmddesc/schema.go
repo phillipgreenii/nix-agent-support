@@ -567,15 +567,20 @@ type FlagSpec struct {
 // `-v NAME[$(cmd)]` form, so a live positional with no literal operator beside
 // it stays guarded.
 type PositionalSpec struct {
-	Leading                   []OperandRole
-	LeadingSkippedByFlags     []string
-	LeadingOptional           bool
-	Rest                      OperandRole
-	RestOverride              RestOverride
-	MinRest                   int
-	Trailing                  []OperandRole
-	TrailingSkippedByFlags    []string
-	StdinToken                string
+	Leading                []OperandRole
+	LeadingSkippedByFlags  []string
+	LeadingOptional        bool
+	Rest                   OperandRole
+	RestOverride           RestOverride
+	MinRest                int
+	Trailing               []OperandRole
+	TrailingSkippedByFlags []string
+	StdinToken             string
+	// ProgramStdinToken is a positional spelling that, in a PATH role, means
+	// "the program text is read from stdin" (python3/perl `-`): the operand is
+	// unmodeled and the invocation abstains, rather than reading a file named
+	// by the token.
+	ProgramStdinToken         string
 	LiveOperandNextToOperator bool
 }
 
