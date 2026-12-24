@@ -281,3 +281,23 @@ Left approve-to-abstain, each with its reason, no row turned from not-approve to
 - `git help rebase`: `git help` runs the configured man/web viewer (`help.format`, `man.viewer`), which is a program launch.
 - Still not started: env with only NAME=VALUE operands (engine work), `bash|sh <script>` shell-file rows, `yq -s`, `rc-preflight -x`,
   `pg-hooks` bare and `--`, `just` verb rows, `X --help` on unmodeled subcommands.
+
+## A4 resolution: just verb declarations and the project justfile (31 rows)
+
+Verdict class: `missing-fixture`; the engine needed no change. The legacy build-tools rule approved a `just` verb on the
+operator's declaration alone (`justBuildtoolsConfig` in `internal/rules/buildtools/buildtools_test.go`), while the engine
+approves a declared project-tied verb only when the project's own justfile defines it. The 31 rows ran with neither, so they
+abstained on `no operator declaration for just verb`. `legacyextract.ApplyJustVerbFixture` gives every row of the tests that
+used that config (`TestBuildtools_JustVerbScoped_*`, `TestBuildtools_NonSensitiveVerb_NoDirsStillUniversal`), approve and
+not-approve alike, the same `rules_config.build_tool_verbs` declaration and a materialised repo (new `git_files` field of
+`cwd_path_state`: tracked files with content) whose justfile, also under each project subdirectory the tests name, defines the
+declared recipes plus the undeclared ones (`deploy`, `terraform`, ...). A row with `git_files` maps its whole synthetic
+`/repo` onto the throwaway repo, so `-f /repo/justfile` and `cd /repo/sub && just ...` resolve. Results: 30 of the 31 rows
+approve; `just --timestamp ...` was re-graded to not-approve (the just schema does not model `--timestamp`); `just deploy`,
+`just terraform apply` and every undeclared verb stay non-approve. The 33 workspace rows (`bats`, `go build`, `prek`, `pg-hooks`,
+`nix`, ...) already carry `workspace_markers` in the committed corpus and approve.
+
+With the fixture the control rows `just -- check`, `just -nq check`, `just -qv check` and `just --set IMAGE evil check` now
+approve where the legacy rule did not (they abstained before only because nothing was declared), as do the bare `just`,
+`just -f check` and `just --justfile lint-rules` rows that already approved. These are engine over-approvals of flag
+spellings and a missing verb, left as visible misses for a separate engine change.

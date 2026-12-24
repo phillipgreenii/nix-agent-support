@@ -161,6 +161,12 @@ type PathStateFixture struct {
 	GitBranch         string `json:"git_branch,omitempty"`
 	GitDetachedHead   bool   `json:"git_detached_head,omitempty"`
 	GitLinkedWorktree bool   `json:"git_linked_worktree,omitempty"`
+	// GitFiles names tracked files WITH content (repo-relative path to file
+	// text), for a row whose verdict depends on what a project file says, such as
+	// a justfile whose recipe headers vouch for an operator-declared just verb.
+	// Each path is created in the materialised repo and counts as tracked; it
+	// implies a materialised repo.
+	GitFiles map[string]string `json:"git_files,omitempty"`
 	// WorkspaceMarkers names marker files (a bare file name such as
 	// "pn-workspace.toml") that PathStateFixture.Materialize creates, empty, in a
 	// throwaway directory above a workforest-set-shaped working directory, and

@@ -168,3 +168,26 @@ func TestPathStateFixtureRejectsBadHeadState(t *testing.T) {
 		}
 	}
 }
+
+func TestPathStateFixtureMaterializesGitFiles(t *testing.T) {
+	fx := PathStateFixture{CWD: "/repo", GitFiles: map[string]string{"justfile": "check:\n\techo hi\n", "sub/dir/f.txt": "x"}}
+	tree, err := fx.MaterializeTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tree.Cleanup()
+	for rel, want := range fx.GitFiles {
+		got, err := os.ReadFile(filepath.Join(tree.ProjectRoot, rel))
+		if err != nil || string(got) != want {
+			t.Errorf("%s = %q, %v; want %q", rel, got, err, want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(tree.ProjectRoot, ".git")); err != nil {
+		t.Errorf("git_files must imply a materialised repo: %v", err)
+	}
+	bad := PathStateFixture{CWD: "/repo", GitFiles: map[string]string{"../escape": "x"}}
+	if tree, err := bad.MaterializeTree(); err == nil {
+		tree.Cleanup()
+		t.Error("a git_files path escaping the repo must be rejected")
+	}
+}

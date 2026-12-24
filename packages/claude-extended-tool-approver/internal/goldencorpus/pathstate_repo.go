@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 
@@ -20,7 +21,7 @@ var homeMu sync.RWMutex
 // needsRepo reports whether the row pins git path state that only a real
 // directory carrying a .git can express.
 func (fx PathStateFixture) needsRepo() bool {
-	return fx.GitRepo || len(fx.GitTracked) > 0 || len(fx.Gitignored) > 0 || fx.WorktreeState != "" || fx.hasHeadState()
+	return fx.GitRepo || len(fx.GitTracked) > 0 || len(fx.Gitignored) > 0 || len(fx.GitFiles) > 0 || fx.WorktreeState != "" || fx.hasHeadState()
 }
 
 // Scope brackets ONE row's evaluation: it pins HOME to the row's Home (a
@@ -161,6 +162,20 @@ func (fx PathStateFixture) materializeRepo(none MarkerTree) (MarkerTree, error) 
 		}
 		tracked = append(tracked, c)
 	}
+	for _, p := range sortedKeys(fx.GitFiles) {
+		c, err := relClean(p)
+		if err != nil {
+			return fail(err)
+		}
+		abs := filepath.Join(root, filepath.FromSlash(c))
+		if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+			return fail(err)
+		}
+		if err := os.WriteFile(abs, []byte(fx.GitFiles[p]), 0o600); err != nil {
+			return fail(err)
+		}
+		tracked = append(tracked, c)
+	}
 	for _, p := range fx.Gitignored {
 		c, err := relClean(p)
 		if err != nil {
@@ -198,7 +213,18 @@ func (fx PathStateFixture) materializeRepo(none MarkerTree) (MarkerTree, error) 
 	})
 	return MarkerTree{
 		CWD: cwd, ProjectRoot: root, Home: fx.Home,
-		SyntheticRoot: declared, RepoRoot: root,
+		SyntheticRoot: declared, RepoRoot: root, WholeRoot: len(fx.GitFiles) > 0,
 		Cleanup: func() { unregister(); cleanup() },
 	}, nil
+}
+
+// sortedKeys returns m's keys in order, so a fixture materialises the same way
+// on every run.
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

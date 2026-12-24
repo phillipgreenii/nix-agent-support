@@ -45,14 +45,24 @@ type MarkerTree struct {
 	// would turn other rows naming a literal /repo (a recursive grep) into reads of
 	// a real repo and change their grades.
 	SyntheticRoot, RepoRoot string
-	Cleanup                 func()
+	// WholeRoot, set for a row naming git_files, widens that mapping to the
+	// whole synthetic root: such a row's command names the project's own files
+	// (just -f /repo/justfile, cd /repo/sub && just check) and must see the
+	// throwaway repo that carries them. A row without git_files keeps the
+	// narrow .git-only mapping.
+	WholeRoot bool
+	Cleanup   func()
 }
 
 // Expand replaces the directory tokens in s (a no-op for a row without
 // markers, which has no tree).
 func (t MarkerTree) Expand(s string) string {
 	if t.SyntheticRoot != "" && t.RepoRoot != "" {
-		s = expandSyntheticRoot(s, t.SyntheticRoot+"/.git", t.RepoRoot+"/.git")
+		if t.WholeRoot {
+			s = expandSyntheticRoot(s, t.SyntheticRoot, t.RepoRoot)
+		} else {
+			s = expandSyntheticRoot(s, t.SyntheticRoot+"/.git", t.RepoRoot+"/.git")
+		}
 	}
 	if t.Set == "" {
 		return s
