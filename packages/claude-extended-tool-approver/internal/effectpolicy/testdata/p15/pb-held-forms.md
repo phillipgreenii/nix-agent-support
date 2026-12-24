@@ -48,6 +48,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --format: `git branch --format x feature` => **abstain**
 - flag --list: `git branch --list feature` => **approve**
 - flag --merged: `git branch --merged feature` => **abstain**
+- flag --no-contains: `git branch --no-contains x feature` => **abstain**
 - flag --no-merged: `git branch --no-merged feature` => **abstain**
 - flag --remotes: `git branch --remotes feature` => **abstain**
 - flag --show-current: `git branch --show-current feature` => **abstain**

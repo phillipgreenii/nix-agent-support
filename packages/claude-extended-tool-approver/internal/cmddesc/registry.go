@@ -772,6 +772,10 @@ var gitDiffSchema = CommandSchema{
 		"--check": inert, "--exit-code": inert, "--quiet": inert,
 		"--no-color": inert, "--no-renames": inert,
 		"--no-index": inert,
+		// `git diff -h`/git help diff: marker characters of the patch
+		// output; a presentation option only.
+		"--output-indicator-new": literal1, "--output-indicator-old": literal1,
+		"--output-indicator-context": literal1,
 	},
 	Positionals: PositionalSpec{
 		Rest:         GitPathspec,
@@ -876,8 +880,8 @@ var gitBranchSchema = CommandSchema{
 		"-v": inert, "--verbose": inert,
 		"-l": inert, "--list": inert,
 		"--show-current": inert,
-		"--contains":     literal1,
-		"--merged":       literalOpt, "--no-merged": literalOpt,
+		"--contains":     literal1, "--no-contains": literal1,
+		"--merged": literalOpt, "--no-merged": literalOpt,
 		"--format": literal1,
 		// pg2-cjfpy.2: `-d`/`--delete` is git's SAFE delete (refuses a branch
 		// not fully merged; it is `-D` that forces) — what the cleanup steps

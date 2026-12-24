@@ -206,6 +206,10 @@ var gitSymbolicRefSchema = CommandSchema{
 	Flags: map[string]FlagSpec{
 		"-q": inert, "--quiet": inert,
 		"--short": inert, "--no-recurse": inert,
+		// Negations printed by `git symbolic-ref -h` (--[no-]quiet,
+		// --[no-]short, --[no-]recurse, --[no-]delete). --no-delete only
+		// cancels the unmodeled -d/--delete, so the form stays a read.
+		"--no-quiet": inert, "--no-short": inert, "--recurse": inert, "--no-delete": inert,
 	},
 	Positionals: PositionalSpec{
 		Leading: []OperandRole{Literal},
@@ -441,6 +445,10 @@ var gitFetchSchema = CommandSchema{
 		"--depth":     literal1,
 		"--unshallow": inert,
 		"--atomic":    inert,
+		// `git fetch -h`: "-u, --[no-]update-head-ok" lifts only git's guard
+		// against fetching into the checked-out branch; the fetch still only
+		// writes the clone's own refs.
+		"-u": inert, "--update-head-ok": inert,
 	},
 	Positionals: PositionalSpec{
 		Leading:         []OperandRole{Remote("fetch")},

@@ -791,6 +791,18 @@
               "source": "git branch -h: \"--merged <commit> print only branches that are merged\""
             }
           },
+          "--no-contains": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git branch -h: \"--no-contains <commit>  print only branches that don't contain the commit\""
+            }
+          },
           "--no-merged": {
             "arity": "optional-glued",
             "operand": {
@@ -2635,6 +2647,42 @@
               "source": "git diff -h (full): \"--output=<file> Output to a specific file instead of stdout.\""
             }
           },
+          "--output-indicator-context": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help diff: \"--output-indicator-new=<char>, --output-indicator-old=<char>, --output-indicator-context=<char>\" (marker character of the patch output)"
+            }
+          },
+          "--output-indicator-new": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help diff: \"--output-indicator-new=<char>, --output-indicator-old=<char>, --output-indicator-context=<char>\" (marker character of the patch output)"
+            }
+          },
+          "--output-indicator-old": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git help diff: \"--output-indicator-new=<char>, --output-indicator-old=<char>, --output-indicator-context=<char>\" (marker character of the patch output)"
+            }
+          },
           "--quiet": {
             "arity": "none",
             "operand": {
@@ -3632,6 +3680,18 @@
               "source": "git fetch --help: \"--unshallow convert to a complete repository\""
             }
           },
+          "--update-head-ok": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git fetch -h: \"-u, --[no-]update-head-ok  allow updating of HEAD ref\""
+            }
+          },
           "--verbose": {
             "arity": "none",
             "operand": {
@@ -3690,6 +3750,18 @@
             },
             "citation": {
               "source": "git fetch --help: \"-t, --[no-]tags fetch all tags and associated objects\""
+            }
+          },
+          "-u": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git fetch -h: \"-u, --[no-]update-head-ok  allow updating of HEAD ref\""
             }
           },
           "-v": {
@@ -9313,6 +9385,30 @@
           }
         },
         "flags": {
+          "--no-delete": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git symbolic-ref -h: \"-d, --[no-]delete  delete symbolic ref\" (the negation only cancels the unmodeled delete)"
+            }
+          },
+          "--no-quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git symbolic-ref -h: \"-q, --[no-]quiet  suppress error message for non-symbolic (detached) refs\""
+            }
+          },
           "--no-recurse": {
             "arity": "none",
             "operand": {
@@ -9325,6 +9421,18 @@
               "source": "git symbolic-ref --help: \"or: git symbolic-ref [-q] [--short] [--no-recurse] <name>\""
             }
           },
+          "--no-short": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git symbolic-ref -h: \"--[no-]short  shorten ref output\""
+            }
+          },
           "--quiet": {
             "arity": "none",
             "operand": {
@@ -9335,6 +9443,18 @@
             },
             "citation": {
               "source": "git symbolic-ref --help: \"-q, --quiet\""
+            }
+          },
+          "--recurse": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "git symbolic-ref -h: \"--[no-]recurse  recursively dereference (default)\""
             }
           },
           "--short": {

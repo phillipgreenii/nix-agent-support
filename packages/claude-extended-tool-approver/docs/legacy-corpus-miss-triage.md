@@ -234,8 +234,8 @@ command-less form, engine work), the 18 kubectl rows (the kube context is not st
 spec alone would not flip them), `nix store delete|gc|repair` and `launchctl bootstrap` (an operator ruling of 2026-10-28 kept them
 approved; no store-deletion or launchctl spec exists), `nix why-depends .#a .#b`, `bash|sh <script>` shell-file rows, `yq -s`,
 `rc-preflight -x`, `pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
-git flag rows (`fetch -u`, `branch --no-*`, `rebase -X|-s|--empty|--edit-todo`, `push --force-if-includes|--recurse-submodules`,
-`log --exec`, `commit -c`, `help rebase`) and the remaining gh/pg-connector rows.
+git flag rows (`branch --no-force|--no-delete|--no-move|--no-copy`, `rebase -X|-s|--empty|--edit-todo`,
+`push --force-if-includes|--recurse-submodules`, `log --exec`, `commit -c`, `help rebase`; see the git flag section below) and the remaining gh/pg-connector rows.
 
 ## ssh content-flow abstain: root cause (no engine change)
 
@@ -260,3 +260,24 @@ need their own decisions. Regression guards in `internal/effectpolicy` golden ca
 `ssh_vetted_wildcard_remote_filter_approves` (covered remote read through a filter approves),
 `ssh_vetted_wildcard_remote_uncovered_path_abstains` (`ssh host cat /etc/shadow` outside the covered prefix stays abstain) and
 `ssh_vetted_wildcard_remote_pipe_to_other_host_abstains` (a remote pipe to a second unvetted host stays abstain).
+
+## Git flag rows, second pass
+
+Modeled from this host's `git <verb> -h` / `git help <verb>` text (git 2.54.0), cited per flag in `internal/embeddedspecs/data/git.json`,
+inventory and negative controls in `internal/effectpolicy/git_flag_forms_test.go`:
+
+- `git fetch -u|--update-head-ok` (lifts only the guard on fetching into the checked-out branch; `--upload-pack` and URL remotes still abstain).
+- `git diff --output-indicator-new|old|context=<char>` (marker characters; `--output` and secret pathspecs are still judged).
+- `git symbolic-ref --no-quiet|--no-short|--recurse|--no-delete` (the read form; the two-operand write form and `-d` still abstain).
+- `git branch --no-contains <commit>` (a listing filter).
+
+Left approve-to-abstain, each with its reason, no row turned from not-approve to approve:
+
+- `git branch --no-force|--no-delete|--no-move|--no-copy <names>`: the negations leave a bare positional, which is branch creation (a
+  ref write); the form is not a read, so the old approval is not reproduced.
+- `git log --exec x`: `git log` has no `--exec` (it is a rebase option), so the call fails in git; there is no spec to cite.
+- `git commit -c <rev>` (opens an editor and commits), `git rebase -X|-s|--empty|--edit-todo` and `git push --force-if-includes|--recurse-submodules`
+  (history rewrite or a flag that changes what a push sends): mutating forms with no ruling to approve them; they stay abstain.
+- `git help rebase`: `git help` runs the configured man/web viewer (`help.format`, `man.viewer`), which is a program launch.
+- Still not started: env with only NAME=VALUE operands (engine work), `bash|sh <script>` shell-file rows, `yq -s`, `rc-preflight -x`,
+  `pg-hooks` bare and `--`, `just` verb rows, `X --help` on unmodeled subcommands.
