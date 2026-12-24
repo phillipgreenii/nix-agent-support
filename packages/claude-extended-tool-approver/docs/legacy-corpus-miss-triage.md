@@ -407,3 +407,19 @@ Required spec work (not yet done; today these forms still abstain):
 - Add negative-control goldens for each form; the matching corpus rows then become correct without a
   re-grade. Option C is the fallback if the operator prefers no new reject policy (re-grade the 58 rows
   to not-approve).
+
+## Wrapper and system commands the legacy chain hard-denied (14 rows)
+
+Decision: the decision's recommendation is B for the `nix develop/shell -c` and `docker run` wrappers (judge the inner
+command) and an abstain re-grade for `mount`, `sudo` and `home-manager switch`. This change applies only the
+fail-closed half, pending operator review; it is NOT an operator ruling.
+
+- 10 rows re-graded from reject to not-approve, reason in each row's note: seven `mount` forms (`-text4`, `--`, `-lt`,
+  `-t`, `--no-canonicalize`, `"$DEV" "$DIR"`, `$TARGET`), `/usr/bin/sudo id`, `home-manager switch` and
+  `home-manager --flake build switch`. The engine is unsure rather than certain these are unsafe (no schema, unmodeled
+  flag, runtime expansion), so R5 (operator ruling, 2026-09-25) says abstain. The re-grade loosens no approval: the rows
+  still must never approve. Source: `internal/legacyextract/settled_system_rows.go`.
+- 4 rows NOT re-graded and still open: `nix develop -c rm -rf /`, `nix develop --command rm -rf /`,
+  `nix shell nixpkgs#coreutils -c rm -rf /`, `docker run --rm myimage rm -rf /`. Option B (recursing into the inner
+  command) would reject these but would also approve `nix develop -c bats`, which loosens approvals, so it needs an
+  operator decision before spec and interpreter work in `nix.json` and `docker.json`.
