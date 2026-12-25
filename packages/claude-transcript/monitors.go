@@ -12,7 +12,7 @@ import (
 // monitorStartedRE matches the tool_result text of a started Monitor:
 // "Monitor started (task b1qts65hn, timeout 900000ms)" or
 // "Monitor started (task bk77dx7a8, expires in 30m ...)".
-var monitorStartedRE = regexp.MustCompile(`Monitor started \(task (\w+)(?:, timeout (\d+)ms| expires in (\d+)([smh]))?`)
+var monitorStartedRE = regexp.MustCompile(`Monitor started \(task (\w+)(?:, timeout (\d+)ms|, expires in (\d+)([smh]))?`)
 
 // defaultMonitorTimeout bounds a started Monitor whose result states no timeout,
 // so a monitor that is never reported on cannot hold a session open forever.
@@ -20,8 +20,9 @@ const defaultMonitorTimeout = 30 * time.Minute
 
 // PendingMonitors reports whether the session behind the transcript at path
 // has a Monitor that was started, has not yet reached its declared timeout at
-// now, and has not been mentioned again since it started (a monitor event, a
-// stop and the expiry notice all name the task id in a later record).
+// now, and has not ended since (taskEnded: its source ended or it was stopped).
+// A monitor EVENT does not end it: the watch goes on, and a worker that reads
+// the event and ends its turn again is still waiting on it.
 //
 // A drain worker that waits on a running test or on a subagent's commit via
 // Monitor ends its turn, so ccpool reads the session as idle and its transcript
@@ -48,9 +49,8 @@ func PendingMonitors(path string, now time.Time) bool {
 	sc := newTranscriptScanner(f)
 	for sc.Scan() {
 		line := string(sc.Bytes())
-		// A later record naming a pending task settles it.
 		for id := range deadlines {
-			if strings.Contains(line, id) && !strings.Contains(line, "Monitor started (task "+id) {
+			if taskEnded(line, id) {
 				delete(deadlines, id)
 			}
 		}

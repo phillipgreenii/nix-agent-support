@@ -225,8 +225,9 @@ func (b *timedShowBD) shows() []time.Time {
 }
 
 // showWait is the 5-minute wait: poll 10 s, max wait 5 m, bead stays claimed.
-// rowState reports the session row state at a clock reading; inFlight keeps a
-// non-active close-or-release row from counting as ended.
+// rowState reports the session row state at a clock reading. A close-or-release
+// row has a call in flight, which keeps it from counting as ended while it is not
+// active; the worker's transcript has long been quiet, so its idle row is the end.
 func showWait(t *testing.T, release bool, rowState func(elapsed time.Duration) ccpool.SessionState) (*timedShowBD, time.Time, error) {
 	t.Helper()
 	t0 := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
@@ -249,8 +250,8 @@ func showWait(t *testing.T, release bool, rowState func(elapsed time.Duration) c
 	cc := newSettleCC(leaseSess, func() ccpool.SessionState { return rowState(clk.Now().Sub(t0)) })
 	cc.transcript = "/t"
 	deps := leaseDeps(t, cc, bd, cfg, clk)
-	deps.LatestActivity = func(string) (time.Time, bool) { return clk.Now(), true }
-	deps.InFlight = func(string, time.Time) bool { return true }
+	deps.LatestActivity = func(string) (time.Time, bool) { return t0.Add(-time.Hour), true }
+	deps.InFlight = func(string, time.Time) bool { return release }
 	r := &ccpoolRun{deps: deps}
 	d := DispatchContext{Role: role, Item: item.Item{ID: "zr-w"}}
 	err := r.waitDone(context.Background(), nil, d, leaseSess)

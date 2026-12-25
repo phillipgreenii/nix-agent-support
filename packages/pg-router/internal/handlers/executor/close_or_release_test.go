@@ -334,8 +334,9 @@ func TestWaitDoneRelease_idleButSubagentRunningIsNotEnded(t *testing.T) {
 	}
 }
 
-// close-or-handback keeps reading a bare idle as the end (unchanged behavior).
-func TestWaitDoneHandback_bareIdleStillEnds(t *testing.T) {
+// A close-or-handback hand-back (the bead open again after the claim) is done at
+// the next read, whether or not the session has ended.
+func TestWaitDoneHandback_handBackNeedsNoEnd(t *testing.T) {
 	cfg := fastCfg()
 	cfg.WorktreeQuietWindow = 10 * time.Millisecond
 	cfg.WorktreeQuietMax = 20 * time.Millisecond
@@ -345,7 +346,7 @@ func TestWaitDoneHandback_bareIdleStillEnds(t *testing.T) {
 	e.deps.LatestActivity = func(string) (time.Time, bool) { return e.deps.Now(), true }
 	d := DispatchContext{Role: workerRole(cfg), Item: item.Item{ID: "zr-w"}}
 	if err := e.waitDone(context.Background(), nil, d, "pg-router-worker-zr-w"); err != nil {
-		t.Fatalf("close-or-handback must still treat idle as the end: %v", err)
+		t.Fatalf("a hand-back is done while the session still writes: %v", err)
 	}
 }
 

@@ -18,10 +18,11 @@ const defaultSubagentTimeout = 2 * time.Hour
 
 // PendingBackgroundSubagents reports whether the session behind the transcript
 // at path launched a background subagent (an Agent tool_result "Async agent
-// launched successfully" naming an agentId) that has not yet been settled and
-// whose launch is no older than timeout at now (zero => 2h). A later record
-// naming the agentId (the <task-notification> carrying its <task-id>, or a
-// handback from it) settles it.
+// launched successfully" naming an agentId) that has not yet ended (taskEnded:
+// its final <task-notification>, or a TaskStop) and whose launch is no older
+// than timeout at now (zero => 2h). Any other later mention of the agentId
+// leaves it pending: a worker commonly starts a Monitor whose command names the
+// subagent's output file.
 //
 // A drain orchestrator that dispatches its implementer in the background ends
 // its turn and sits idle for the whole run. A missing or unreadable transcript
@@ -43,13 +44,12 @@ func PendingBackgroundSubagents(path string, now time.Time, timeout time.Duratio
 	sc := newTranscriptScanner(f)
 	for sc.Scan() {
 		line := string(sc.Bytes())
-		launch := strings.Contains(line, "Async agent launched successfully")
 		for id := range deadlines {
-			if strings.Contains(line, id) && (!launch || !strings.Contains(line, "agentId: "+id)) {
+			if taskEnded(line, id) {
 				delete(deadlines, id)
 			}
 		}
-		if !launch {
+		if !strings.Contains(line, "Async agent launched successfully") {
 			continue
 		}
 		m := asyncAgentRE.FindStringSubmatch(line)

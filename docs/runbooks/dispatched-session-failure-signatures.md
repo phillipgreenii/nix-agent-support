@@ -101,7 +101,7 @@ Fixture output for the first recipe is `2026-09-23T14:01:00.000000000Z` / `worke
   facts line (`ccpool-session: state=... live=... present=... close_reason=...`) followed by
   `| tail:` and the last three non-empty transcript lines, so it is never empty. ccpool exposes
   no process exit status or signal, so none is recorded.
-- A `session-idle` on a `close-or-release` (drain) role means the session's transcripts were quiet
+- A `session-idle` on a `close-or-release` or `close-or-handback` (drain) role means the session's transcripts were quiet
   for the window AND no Bash call was still unanswered inside its declared timeout plus a 30 second
   grace (bead `pg2-r4ig2`; before it, a subagent inside one long hook run was closed as
   `session-idle` with its call killed, tool result `Exit code 137`). So a `session-idle` whose
@@ -109,6 +109,12 @@ Fixture output for the first recipe is `2026-09-23T14:01:00.000000000Z` / `worke
   call's timeout plus grace passed (a hung call, or a dead session): read the tail of the newest
   file under `<session>/subagents/`. A call started with `run_in_background` is not seen by this
   test.
+- A `session-idle` with `live=true` on any role also means that the transcript showed no unended
+  Monitor inside its timeout and no unended background subagent within two hours of its launch: a
+  session that waits on either is not ended (`INV-CCH-28`). If the evidence tail says that the
+  session waits on one, the handler that wrote it predates that rule, or the harness changed the
+  wording of its records: compare the transcript's tail with the fixtures in
+  `packages/claude-transcript/testdata/pending`.
 - An `unknown` signature means the session was still alive and working when the failure was
   recorded (for example, `not complete within MAX_WAIT`), or no session row was ever observed. It
   is not evidence of success or of a specific cause; read its evidence.

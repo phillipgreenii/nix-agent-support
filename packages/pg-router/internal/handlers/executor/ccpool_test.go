@@ -328,12 +328,13 @@ func TestWaitDone_workerDoneStopsFast_failure(t *testing.T) {
 	if !dtest.HasUpdate(bd, "update zr-w --add-label human --remove-label escalated --status=open --assignee=") {
 		t.Errorf("worker done-without-close must add human; updates=%v", bd.Updates)
 	}
-	// The poll's single list serves the edge check and active(), then closeReason
+	// The poll's single list serves the edge check and active(); the quiet test of
+	// a close-or-handback end (INV-CCH-28) lists once; then closeReason
 	// (INV-CCH-7) calls List twice more (its own bounded re-read, since this
-	// session's CloseReason is unset/present) — 3 List calls on the single
+	// session's CloseReason is unset/present) — 4 List calls on the single
 	// stopping poll proves the loop stopped immediately (not looped to MaxWait).
-	if cc.ListIdx != 3 {
-		t.Errorf("done must stop on first poll (listIdx=3: poll list+closeReason's 2), got %d (looped to MaxWait?)", cc.ListIdx)
+	if cc.ListIdx != 4 {
+		t.Errorf("done must stop on first poll (listIdx=4: poll list+quiet test+closeReason's 2), got %d (looped to MaxWait?)", cc.ListIdx)
 	}
 }
 

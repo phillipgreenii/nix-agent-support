@@ -30,8 +30,9 @@ Realization gaps for the build's one remaining residual.
 - **Claim latch** — the handler's own record that a dispatched session claimed its bead: set the
   first time the bead is read in progress. For a `close-or-release` role it is set only when the
   bead is held by the role's own actor, so a peer's claim never sets it (`INV-CCH-28`).
-- **Session ended** — for a `close-or-release` role, a session that ccpool no longer reports
-  active AND whose transcript and subagents have been quiet for the quiet window, with no Bash
+- **Session ended** — a session that ccpool no longer reports active and that is not waiting on a
+  Monitor or background subagent it started. For a `close-or-release` or `close-or-handback` role
+  its transcript and subagents must also have been quiet for the quiet window, with no Bash
   call still unanswered inside its declared timeout plus grace; never a bare `idle`
   (`INV-CCH-28`).
 - **Unclaimed end** — a session that ended, for a `close-or-release` role, without ever claiming

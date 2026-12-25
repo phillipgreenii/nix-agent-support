@@ -852,7 +852,7 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   consequence is bounded only AFTER the role's own bead has completed: removal is non-force (git
   refuses a dirty tree), the close does not purge, and a removed worktree only strands a subagent
   that was still running once the bead was done. That statement does NOT hold for the
-  close-or-release END test (`INV-CCH-28`), which asks the same question BEFORE the bead
+  END test of a session that claims its bead (`INV-CCH-28`), which asks the same question BEFORE the bead
   completes, where a wrong "quiet" kills the running call, releases the claim, parks the bead and
   counts a failure; that test therefore also treats an unanswered tool call as activity (bead
   `pg2-r4ig2`, see `INV-CCH-28`), while the window itself, and so the post-completion cleanup and
@@ -924,7 +924,8 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
 - **`INV-CCH-28`** <!-- uuid: dea93749-b558-4331-9b46-5ac4c4d399ae --> — a role whose session claims its bead and MAY legitimately give it back
   unfinished (a drain worker that escalates, parks, defers, converts or refuses a bead) MUST be able to use the
   completion mode `close-or-release`, alongside `close-only`, `close-or-handback`,
-  `close-or-triage` and `close-or-split-triage`; the other modes are unchanged. A dispatch under
+  `close-or-triage` and `close-or-split-triage`; the other modes are unchanged except for the end
+  test below. A dispatch under
   it is done when the bead is closed, or when the session has ENDED and the bead has been handed
   back: `open` or `deferred` and unassigned.
   - **Session ended.** A session counts as ended only when ccpool no longer reports it active AND
@@ -934,7 +935,22 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
     that as an end would act on a bead the session still works. While the session is not yet
     quiet, the handler keeps waiting under the same time bound as every other mode. The
     release test runs only once the session has ended, and again after the one bounded re-read
-    that `INV-CCH-7`'s death branch already makes.
+    that `INV-CCH-7`'s death branch already makes. The same end test applies to a
+    `close-or-handback` role, whose session claims its bead and may delegate the work in the same
+    way; only the end test is shared, and its hand-back is still read from an open bead at any
+    poll. ccpool keeps an idle row idle when a finished subagent or a Monitor event wakes the
+    session, so the row reads `idle` through that whole next turn and only the transcripts show it.
+  - **Waiting on work it started is activity, in every mode.** A live session that ccpool reads as
+    `idle` MUST NOT count as ended, whatever the role's completion mode and however old its
+    transcripts, while its transcript shows work it started and waits for: a Monitor that has not
+    ended and is inside its own timeout, or a background subagent that has not ended (at most two
+    hours after its launch) or that the session's last turn left running and that still writes
+    (`INV-CCH-30`). Such a session ended its turn on purpose and will be woken. Only the final
+    notification of the Monitor or subagent, or a stop of it, ends that wait: a Monitor EVENT, a
+    command that names the subagent's output file, or a subagent that reports while background work
+    of its own still runs does not. The question MUST be asked again after the quiet wait, because
+    a session can wake, start a new Monitor and end its turn again within it. The bounds keep a
+    lost watcher from holding a session for ever.
   - **An unanswered tool call is activity** (bead `pg2-r4ig2`). The transcript-write heuristic
     cannot see a subagent inside ONE long Bash call (a `git commit` running the pre-commit hooks,
     a pre-land hook run): it writes nothing until the call returns, and closing the pane then

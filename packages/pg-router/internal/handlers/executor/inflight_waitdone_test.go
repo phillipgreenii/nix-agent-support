@@ -12,6 +12,7 @@ import (
 
 	"github.com/phillipgreenii/pg-router/internal/handlers/ccpool"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
+	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 )
 
 // An unanswered tool call is activity (INV-CCH-28, pg2-r4ig2). These tests
@@ -80,12 +81,25 @@ type inflightResult struct {
 // mtime+cutoff (the "still waiting" probe); 0 lets it run to its end.
 func inflightRun(t *testing.T, mtime time.Time, transcript string, age, cutoff time.Duration) inflightResult {
 	t.Helper()
+	return inflightRunMode(t, roles.CloseOrRelease, mtime, transcript, age, cutoff, nil)
+}
+
+// inflightRunMode is inflightRun for a role of the given completion mode.
+// onTick, when not nil, runs after every clock step with the clock's new time.
+func inflightRunMode(t *testing.T, mode roles.Completion, mtime time.Time, transcript string, age, cutoff time.Duration, onTick func(now time.Time)) inflightResult {
+	t.Helper()
 	cfg := fastCfg()
 	cfg.PollInterval = time.Second
 	cfg.MaxWait = 24 * time.Hour
 	bd := &dtest.ScriptBD{
 		StatusSeq:   map[string][]string{relBead: {"in_progress"}},
 		AssigneeSeq: map[string][]string{relBead: {relActor}},
+	}
+	switch mode { // the label whose presence keeps a triage bead undone
+	case roles.CloseOrTriage:
+		bd.Labels = map[string][]string{relBead: {"escalated"}}
+	case roles.CloseOrSplitTriage:
+		bd.Labels = map[string][]string{relBead: {"needs-split-review"}}
 	}
 	row := idleRow()
 	row.TranscriptPath = transcript
@@ -98,13 +112,18 @@ func inflightRun(t *testing.T, mtime time.Time, transcript string, age, cutoff t
 		CC: cc, BD: bd, Cfg: cfg, Now: clk.Now,
 		Tick: func(c context.Context, d time.Duration) error {
 			err := adv(c, d)
+			if onTick != nil {
+				onTick(clk.Now())
+			}
 			if cutoff > 0 && !clk.Now().Before(mtime.Add(cutoff)) {
 				cancel()
 			}
 			return err
 		},
 	}}
-	err := e.waitDone(ctx, nil, releaseDispatch(cfg), relSession)
+	d := releaseDispatch(cfg)
+	d.Role.CCPool.Completion = mode
+	err := e.waitDone(ctx, nil, d, relSession)
 	return inflightResult{err: err, cc: cc, bd: bd, endAge: clk.Now().Sub(mtime)}
 }
 

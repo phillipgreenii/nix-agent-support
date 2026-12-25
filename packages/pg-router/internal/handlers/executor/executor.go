@@ -96,24 +96,24 @@ type Deps struct {
 	// ok=false means nothing observable. Tests substitute a fake.
 	LatestActivity func(transcriptPath string) (t time.Time, ok bool)
 	// a Bash call still inside its declared timeout plus grace (nil ⇒
-	// InFlightToolCall). Only the close-or-release END test asks (INV-CCH-28,
+	// InFlightToolCall). Only the END test asks (INV-CCH-28,
 	// bead pg2-r4ig2); the post-completion quiet checks never do.
 	InFlight func(transcriptPath string, now time.Time) bool
 	// BackgroundAgents reports whether the session behind a transcript ended its
 	// last turn with a background agent still running (nil => the transcript's
 	// pendingBackgroundAgentCount, claude-transcript PendingBackgroundAgents). It
 	// lets a re-offer absorb an idle orchestrator waiting on a subagent
-	// (INV-CCH-30).
+	// (INV-CCH-30), and keeps the END test from reading one as ended.
 	BackgroundAgents func(transcriptPath string) bool
 	// Monitors reports whether the session behind a transcript has a started,
-	// unexpired Monitor (nil => claude-transcript PendingMonitors). The
-	// close-or-release END test does not read an idle live session waiting on
-	// one as ended.
+	// unexpired Monitor (nil => claude-transcript PendingMonitors). The END test
+	// does not read an idle live session waiting on one as ended, in any
+	// completion mode.
 	Monitors func(transcriptPath string) bool
 	// Subagents reports whether the session behind a transcript launched a
 	// background subagent that has not yet reported (nil => claude-transcript
 	// PendingBackgroundSubagents, 2h bound). Treated like a pending Monitor by
-	// the close-or-release END test.
+	// the END test.
 	Subagents func(transcriptPath string) bool
 	// LockDir is the directory holding the per-session flocks that serialize an
 	// absorbing dispatch against the orphan reconcile (sessionlock, bead

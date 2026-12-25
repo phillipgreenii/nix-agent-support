@@ -52,8 +52,9 @@ import (
 // settled-session close): the worktree removal is non-force (git refuses a
 // dirty tree), the settled-session close is non-purge, and a removed worktree
 // only ever strands a subagent that was still running after the session's own
-// bead had already completed. It is NOT bounded for the close-or-release END
-// test, which runs before the bead completes (a wrong "quiet" kills the call,
+// bead had already completed. It is NOT bounded for the END test of a session
+// that claims its bead (close-or-release and close-or-handback), which runs
+// before the bead completes (a wrong "quiet" kills the call,
 // releases the claim and parks the bead), so that caller uses waitSessionEnded,
 // which also treats an unanswered Bash call inside its declared timeout plus
 // grace as activity (bead pg2-r4ig2, inflight.go).
@@ -64,8 +65,8 @@ func (r *ccpoolRun) waitSessionQuiet(ctx context.Context, name string, window ti
 	return r.awaitQuiet(ctx, name, window, false)
 }
 
-// waitSessionEnded is waitSessionQuiet for the close-or-release END test
-// (INV-CCH-28, bead pg2-r4ig2): the session is also NOT quiet while a Bash tool
+// waitSessionEnded is waitSessionQuiet for the END test of close-or-release and
+// close-or-handback (INV-CCH-28, bead pg2-r4ig2): the session is also NOT quiet while a Bash tool
 // call is unanswered inside its declared timeout plus grace (InFlightToolCall).
 // Before the bead completes, a wrong "quiet" kills the call, releases the
 // claim, parks the bead human and counts a failure, so the transcript-mtime

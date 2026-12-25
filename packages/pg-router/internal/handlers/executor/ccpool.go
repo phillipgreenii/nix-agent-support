@@ -1409,11 +1409,13 @@ func (r *ccpoolRun) waitingOnBackgroundAgent(transcriptPath string) bool {
 	return ct.PendingBackgroundAgents(transcriptPath, r.deps.clock(), backgroundAgentRecency)
 }
 
-// idleOnMonitor reports whether the poll shows the session live and idle (not
-// errored, not closed or being torn down) with a started Monitor that has not
-// yet reached its timeout, or an unsettled background subagent: a worker waiting on its watcher, still at work
-// although ccpool reads it as idle. The Monitor's own timeout bounds the wait.
-func (r *ccpoolRun) idleOnMonitor(p sessionPoll, externalID string) bool {
+// idleAtWork reports whether the poll shows the session live and idle (not
+// errored, not closed or being torn down) while its transcript shows work it
+// started and is waiting for: a Monitor inside its timeout, or a background
+// subagent that has not reported. Such a worker ended its turn on purpose and
+// the harness will wake it, although ccpool reads it as idle. The Monitor's own
+// timeout and the subagent bounds limit the wait.
+func (r *ccpoolRun) idleAtWork(p sessionPoll, externalID string) bool {
 	if p.err != nil {
 		return false
 	}
@@ -1424,7 +1426,8 @@ func (r *ccpoolRun) idleOnMonitor(p sessionPoll, externalID string) bool {
 		if !s.Live || s.State != ccpool.StateIdle || tornDown(s) || s.TranscriptPath == "" {
 			return false
 		}
-		return r.pendingMonitor(s.TranscriptPath) || r.pendingSubagent(s.TranscriptPath)
+		return r.pendingMonitor(s.TranscriptPath) || r.pendingSubagent(s.TranscriptPath) ||
+			r.waitingOnBackgroundAgent(s.TranscriptPath)
 	}
 	return false
 }
@@ -1437,8 +1440,8 @@ func (r *ccpoolRun) pendingMonitor(path string) bool {
 }
 
 // pendingSubagent reports a background subagent launched ("Async agent launched
-// successfully") and not yet settled by a task-notification or handback, within
-// the default 2h bound.
+// successfully") and not yet ended by its final task-notification, within the
+// default 2h bound.
 func (r *ccpoolRun) pendingSubagent(path string) bool {
 	if r.deps.Subagents != nil {
 		return r.deps.Subagents(path)
@@ -1836,6 +1839,24 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 	// showWindow (30 s at the default poll; a completion may lag by that much); a
 	// non-active row, the first poll and the deadline's final check read it every poll.
 	showWindow := beadShowWindow(r.deps.Cfg.PollInterval)
+	// sessionEnded is asked only of a session that is not active, and reports
+	// whether that is the end of it. A bare idle is not, in any mode, while the
+	// session waits on work it started (idleAtWork). For a role whose session
+	// claims its bead and may delegate the work (close-or-release, INV-CCH-28,
+	// and close-or-handback) the transcript and subagents must be quiet too:
+	// ccpool does not move an idle row back to working when a finished subagent
+	// or a Monitor event wakes the session, so it reads idle through that whole
+	// next turn.
+	quietEnd := release || completion == roles.CloseOrHandback
+	sessionEnded := func(p sessionPoll) bool {
+		if r.idleAtWork(p, name) {
+			return false
+		}
+		// The quiet wait can outlast a whole turn, one that ends on a new Monitor
+		// or subagent included, so idleAtWork is asked again after it.
+		return !quietEnd ||
+			(r.waitSessionEnded(ctx, name, r.quietWindow(d.Role.CCPool)) && !r.idleAtWork(p, name))
+	}
 	var (
 		lastShow   time.Time
 		lastObs    complete.Observation
@@ -1886,12 +1907,8 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 			return lose()
 		}
 		tr.Observe(completion, obs, actor)
-		// INV-CCH-28: a close-or-release session counts as ended only when it is
-		// not active AND its transcript and subagents are quiet; a bare idle (an
-		// orchestrator that ended its turn while an asynchronous subagent runs)
-		// keeps waiting. Every other mode treats !active as the end, as before.
-		// active is read once per poll, ahead of the end test, because the stall
-		// bound below reads the row that read observed.
+		// active is read once per poll, ahead of the end test (sessionEnded above),
+		// because the stall bound below reads the row that read observed.
 		isActive := r.activeIn(poll, name)
 		if !isActive {
 			var cerr error
@@ -1903,12 +1920,7 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 		// An unanswered Bash call inside its declared timeout is activity too
 		// (pg2-r4ig2): a subagent in one long hook run writes nothing until it
 		// returns, and closing the pane would kill the call and park the bead.
-		//
-		// A live idle row whose transcript shows a started, unexpired Monitor is a
-		// worker waiting on its watcher (a test run, a subagent's commit): its
-		// transcript is quiet for the whole wait, so the quiet test alone would
-		// read it as dead, close it and park the bead.
-		if !isActive && (!release || (!r.idleOnMonitor(poll, name) && r.waitSessionEnded(ctx, name, r.quietWindow(d.Role.CCPool)))) {
+		if !isActive && sessionEnded(poll) {
 			// re-check-after-death: the bead may have closed as the session ended.
 			if done, _, _ = check(true); done {
 				if won() {
