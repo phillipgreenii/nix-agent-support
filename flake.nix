@@ -7927,6 +7927,8 @@
                       pkgs.statix # data/statix.json
                       pkgs.nixos-rebuild # data/nixos-rebuild.json
                       pkgs.shellcheck # data/shellcheck.json
+                      pkgs.perl # prove (data/prove.json); perl itself is exempt
+                      pkgs.pre-commit # data/pre-commit.json
                       pkgs.sqlite # sqlite3 (data/sqlite3.json; pinned help fixture is nixpkgs sqlite)
                       # pg2-cjfpy.2: the plugin-instructed CLIs now embedded as built-in
                       # specs (cmddesc/registry_plugin_tools.go). Third-party:

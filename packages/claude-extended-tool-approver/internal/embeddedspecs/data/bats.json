@@ -7,7 +7,7 @@
     "provenance": "bats --help (Bats 1.x), this host 2026-10-05",
     "citations": {
       "provenance": {
-        "source": "bats --help: \"Bats 1.12.0\""
+        "source": "bats --help: \"Bats 1.14.0\""
       },
       "stdin": {
         "source": "bats --help: \"Usage: bats [OPTIONS] <tests> bats [-h | -v]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"

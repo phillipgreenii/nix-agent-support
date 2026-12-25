@@ -7,7 +7,7 @@
     "provenance": "rg --help (ripgrep), this host 2026-10-05",
     "citations": {
       "provenance": {
-        "source": "rg --help: \"ripgrep 15.1.0\""
+        "source": "rg --help: \"ripgrep 15.2.0\""
       },
       "stdin": {
         "source": "rg --help: \"USAGE: rg [OPTIONS] PATTERN [PATH ...] rg [OPTIONS] -e PATTERN ... [PATH ...]\" (no explicit stdin wording in the reviewed text; classified \"when-no-path-operands\" from the documented operand/argument shape in this same synopsis)"

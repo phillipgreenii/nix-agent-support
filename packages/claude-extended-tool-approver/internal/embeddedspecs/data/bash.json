@@ -7,7 +7,7 @@
     "provenance": "GNU bash 5.3.9, bash --help / help set",
     "citations": {
       "provenance": {
-        "source": "bash --help: \"GNU bash, version 5.3.9(1)-release-(x86_64-pc-linux-gnu)\""
+        "source": "bash --help: \"GNU bash, version 5.3.20(1)-release-(x86_64-pc-linux-gnu)\""
       },
       "stdin": {
         "source": "bash --help: \"Usage: bash [GNU long option] [option] ... bash [GNU long option] [option] script-file ...\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"

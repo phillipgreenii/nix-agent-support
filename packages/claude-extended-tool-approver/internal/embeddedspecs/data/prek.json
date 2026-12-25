@@ -92,7 +92,7 @@
         "provenance": "prek list --help, this host 2026-10-05",
         "citations": {
           "provenance": {
-            "source": "prek list --help: \"List hooks configured in the current workspace\""
+            "source": "prek list --help: \"List configured hooks\""
           },
           "stdin": {
             "source": "prek list --help: \"Usage: prek list [OPTIONS] [HOOK|PROJECT]...\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
@@ -186,7 +186,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "prek run --help: \"-a, --all-files Run on all files in the repo\""
+              "source": "prek run --help: \"-a, --all-files Run hooks on all tracked files in the repository\""
             }
           },
           "--cd": {
@@ -222,7 +222,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "prek run --help: \"-d, --directory <DIR> Run hooks on all files in the specified directories\""
+              "source": "prek run --help: \"-d, --directory <DIR> Run hooks on tracked files under the specified directory\""
             }
           },
           "--dry-run": {
@@ -258,7 +258,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "prek run --help: \"--files [<FILES>...] Specific filenames to run hooks on\""
+              "source": "prek run --help: \"--files [<FILES>...] Run hooks on the specified file paths\""
             }
           },
           "--from-ref": {
@@ -414,7 +414,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "prek run --help: \"-a, --all-files Run on all files in the repo\""
+              "source": "prek run --help: \"-a, --all-files Run hooks on all tracked files in the repository\""
             }
           },
           "-d": {
@@ -426,7 +426,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "prek run --help: \"-d, --directory <DIR> Run hooks on all files in the specified directories\""
+              "source": "prek run --help: \"-d, --directory <DIR> Run hooks on tracked files under the specified directory\""
             }
           },
           "-h": {

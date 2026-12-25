@@ -185,7 +185,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "id --help: \"print a name instead of a number, for -u,-g,-G\""
+          "source": "id --help: \"print a name instead of a number, for -u, -g, -G\""
         }
       },
       "-z": {

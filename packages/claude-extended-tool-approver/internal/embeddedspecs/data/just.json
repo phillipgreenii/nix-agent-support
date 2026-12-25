@@ -245,7 +245,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "just --help: \"-d, --working-directory <WORKING-DIRECTORY> Use <WORKING-DIRECTORY> as working directory. --justfile must also be set\""
+          "source": "just --help: \"-d, --working-directory <WORKING_DIRECTORY> Use <WORKING-DIRECTORY> as working directory\""
         }
       },
       "--yes": {
@@ -281,7 +281,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "just --help: \"-d, --working-directory <WORKING-DIRECTORY> Use <WORKING-DIRECTORY> as working directory. --justfile must also be set\""
+          "source": "just --help: \"-d, --working-directory <WORKING_DIRECTORY> Use <WORKING-DIRECTORY> as working directory\""
         }
       },
       "-f": {

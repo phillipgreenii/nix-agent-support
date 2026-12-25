@@ -53,7 +53,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "pn --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+          "source": "pn --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
         }
       },
       "--version": {
@@ -89,7 +89,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "pn --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+          "source": "pn --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
         }
       }
     },
@@ -174,7 +174,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "pn workspace --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+              "source": "pn workspace --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
             }
           },
           "-h": {
@@ -198,7 +198,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "pn workspace --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+              "source": "pn workspace --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
             }
           }
         },
@@ -295,7 +295,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace apply --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace apply --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -319,7 +319,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace apply --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace apply --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -415,7 +415,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace build --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace build --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "--wait": {
@@ -451,7 +451,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace build --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace build --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -547,7 +547,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace clone --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace clone --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -571,7 +571,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace clone --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace clone --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -667,7 +667,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace discover --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace discover --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -691,7 +691,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace discover --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace discover --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -812,7 +812,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace doctor --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace doctor --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -836,7 +836,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace doctor --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace doctor --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -968,7 +968,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace explain --help (workspace persistent flag): \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace explain --help (workspace persistent flag): \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -992,7 +992,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace explain --help (workspace persistent flag): \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace explain --help (workspace persistent flag): \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1077,7 +1077,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace flake-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace flake-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1101,7 +1101,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace flake-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace flake-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1197,7 +1197,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace format --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace format --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1221,7 +1221,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace format --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace format --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1329,7 +1329,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace info --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace info --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1353,7 +1353,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace info --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace info --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1450,7 +1450,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace lock --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace lock --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1474,7 +1474,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace lock --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace lock --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1570,7 +1570,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace pre-commit-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace pre-commit-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1594,7 +1594,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace pre-commit-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace pre-commit-check --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1726,7 +1726,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace push --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace push --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1762,7 +1762,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace push --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace push --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1858,7 +1858,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace rebase --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace rebase --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -1882,7 +1882,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace rebase --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace rebase --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -1978,7 +1978,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace status --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace status --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -2002,7 +2002,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace status --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace status --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -2087,7 +2087,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace tree --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace tree --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -2111,7 +2111,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace tree --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace tree --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -2233,7 +2233,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace update --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace update --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               },
               "-h": {
@@ -2257,7 +2257,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "pn workspace update --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                  "source": "pn workspace update --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                 }
               }
             },
@@ -2426,7 +2426,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest add --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest add --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   },
                   "-h": {
@@ -2450,7 +2450,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest add --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest add --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   }
                 },
@@ -2535,7 +2535,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest add-repo --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest add-repo --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   },
                   "-h": {
@@ -2559,7 +2559,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest add-repo --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest add-repo --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   }
                 },
@@ -2644,7 +2644,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest list --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest list --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   },
                   "-h": {
@@ -2668,7 +2668,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest list --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest list --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   }
                 },
@@ -2753,7 +2753,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest prune --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest prune --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   },
                   "-h": {
@@ -2777,7 +2777,7 @@
                       "kind": "none"
                     },
                     "citation": {
-                      "source": "pn workspace workforest prune --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry reachability notes on stderr\""
+                      "source": "pn workspace workforest prune --help: \"-v, --verbose verbose diagnostics: print the trace id hint and telemetry configuration notes on stderr\""
                     }
                   }
                 },

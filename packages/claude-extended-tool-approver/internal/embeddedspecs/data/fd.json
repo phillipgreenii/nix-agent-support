@@ -89,7 +89,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "fd --help: \"-E, --exclude <pattern>\""
+          "source": "fd --help: \"-E, --exclude <glob>\""
         }
       },
       "--extension": {
@@ -269,7 +269,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "fd --help: \"-u, --unrestricted...\""
+          "source": "fd --help: \"-u, --unrestricted\""
         }
       },
       "--version": {
@@ -317,7 +317,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "fd --help: \"-E, --exclude <pattern>\""
+          "source": "fd --help: \"-E, --exclude <glob>\""
         }
       },
       "-F": {
@@ -521,7 +521,7 @@
           "kind": "none"
         },
         "citation": {
-          "source": "fd --help: \"-u, --unrestricted...\""
+          "source": "fd --help: \"-u, --unrestricted\""
         }
       }
     },
