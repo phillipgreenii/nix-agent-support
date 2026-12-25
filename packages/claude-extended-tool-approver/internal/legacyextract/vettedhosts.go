@@ -101,7 +101,7 @@ func newEngineResponse(row goldencorpus.Row, hosts []string, reg cmddesc.Registr
 	defer tree.Cleanup()
 	defer tree.Scope()()
 	raw = []byte(tree.Expand(string(raw)))
-	input := &hookio.HookInput{ToolName: row.ToolInput.ToolName, ToolInput: raw, CWD: tree.CWD}
+	input := &hookio.HookInput{ToolName: row.ToolInput.ToolName, ToolInput: raw, CWD: tree.CWD, PermissionMode: string(row.Mode)}
 	cfg := claudecodeadapter.RequestConfig{ProjectRoot: tree.ProjectRoot, VettedHosts: hosts, SSHAllowedUsers: row.RulesConfig.SSHAllowedUsers, SSHPasswordFlagPatterns: row.RulesConfig.SSHPasswordFlagPatterns}
 	resp, err := claudecodeadapter.Evaluate(input, cfg, reg, policies, graphPolicies)
 	if err != nil {

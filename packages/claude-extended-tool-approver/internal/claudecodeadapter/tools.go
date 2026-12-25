@@ -12,6 +12,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectpolicy"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hooktypes"
 )
 
 // This file maps the non-Bash, non-file tools to effect graphs: the
@@ -76,14 +77,52 @@ func editToolPath(input *hookio.HookInput) (path, source string, err error) {
 	return p, "tool_input.file_path", err
 }
 
-// planModeCap enforces that plan mode never approves a write: an Approve for
-// a write-capable tool call made in plan mode is demoted to Abstain.
+// planModeCap enforces ADR 0075 P2 for every tool path: in plan mode the hook
+// never approves a call whose graph carries a write or exec effect, so such an
+// Approve is demoted to Abstain. A pure read (ls, git status, a Read call)
+// keeps its Approve, and a Reject or Abstain is never changed.
 func planModeCap(input *hookio.HookInput, resp evalcontract.Response) evalcontract.Response {
-	if input.PermissionMode == "plan" && resp.Decision == evalcontract.Approve {
-		resp.Decision = evalcontract.Abstain
-		resp.Reason = "plan mode: a write is never approved (" + resp.Reason + ")"
+	if input.PermissionMode != "plan" || resp.Decision != evalcontract.Approve {
+		return resp
+	}
+	for _, n := range resp.Interpreted.Nodes {
+		for _, e := range n.Effects {
+			if writesOrExecutes(e) {
+				resp.Decision = evalcontract.Abstain
+				resp.Reason = "plan mode: a write or exec is never approved (" + n.Label + ": " + e.String() + ")"
+				return resp
+			}
+		}
 	}
 	return resp
+}
+
+// writesOrExecutes reports whether e changes state outside the evaluated shell
+// or runs code. It lists the effects that are neither and answers true for
+// everything else, so an effect kind added later is capped in plan mode until
+// it is reviewed here.
+func writesOrExecutes(e cmddesc.Effect) bool {
+	switch e.Kind {
+	case cmddesc.EffectPath:
+		// A standard device sink (`2>/dev/null` as an operand) stores nothing.
+		return e.Access.IsWrite() && !hooktypes.IsSafeRedirectTarget(e.Path)
+	case cmddesc.EffectRemote:
+		// "read" and "remote-read" are the read operations of the open
+		// vocabulary (effectpolicy.RemoteMutation); a dry run changes nothing.
+		// A fetch writes this clone's refs, so it is not a read.
+		return e.Operation != "read" && e.Operation != "remote-read" && !e.DryRun
+	case cmddesc.EffectNet:
+		// An ssh or scp connection is only the transport: the remote command
+		// and the copied paths carry their own effects.
+		return e.Direction == cmddesc.NetOutbound && e.NetProducer == ""
+	case cmddesc.EffectStdio, cmddesc.EffectChdir, cmddesc.EffectEnv,
+		cmddesc.EffectProgram, cmddesc.EffectKeyMaterial:
+		// Shell-local state, a credential reference, and program text whose
+		// own effects the dialect interpreter emits separately.
+		return false
+	default:
+		return true
+	}
 }
 
 func singleNodeGraph(label string, effects []cmddesc.Effect) effectgraph.Graph {

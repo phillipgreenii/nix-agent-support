@@ -618,6 +618,24 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 		os.Exit(1)
 	}
 
+	results, counts := evaluateCorpusRows(rows)
+
+	switch format {
+	case "json":
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(results)
+	default:
+		fmt.Printf("Total rows:          %5d\n", len(results))
+		fmt.Printf("Correct:             %5d\n", counts["correct"])
+		fmt.Printf("Miss:                %5d\n", counts["miss"])
+		fmt.Printf("Not comparable:      %5d\n", counts["not-comparable"])
+	}
+}
+
+// evaluateCorpusRows grades rows through the new effect engine, each in its
+// own permission mode, and counts the categories.
+func evaluateCorpusRows(rows []goldencorpus.Row) ([]corpusEvalResult, map[string]int) {
 	reg := cmddesc.DefaultRegistry()
 	policies := effectpolicy.DefaultPolicies()
 	graphPolicies := effectpolicy.DefaultGraphPolicies()
@@ -653,9 +671,10 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 		rowCWD, rowRoot, cleanupCWD := tree.CWD, tree.ProjectRoot, tree.Cleanup
 		raw = []byte(tree.Expand(string(raw)))
 		input := &hookio.HookInput{
-			ToolName:  row.ToolInput.ToolName,
-			ToolInput: raw,
-			CWD:       rowCWD,
+			ToolName:       row.ToolInput.ToolName,
+			ToolInput:      raw,
+			CWD:            rowCWD,
+			PermissionMode: string(row.Mode),
 		}
 		cfg := claudecodeadapter.RequestConfig{
 			ProjectRoot:      rowRoot,
@@ -696,18 +715,7 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 		counts[r.Category]++
 		results = append(results, r)
 	}
-
-	switch format {
-	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(results)
-	default:
-		fmt.Printf("Total rows:          %5d\n", len(results))
-		fmt.Printf("Correct:             %5d\n", counts["correct"])
-		fmt.Printf("Miss:                %5d\n", counts["miss"])
-		fmt.Printf("Not comparable:      %5d\n", counts["not-comparable"])
-	}
+	return results, counts
 }
 
 // envSnapshotOrEmpty keeps a corpus row hermetic: a row without an

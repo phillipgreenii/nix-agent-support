@@ -282,6 +282,42 @@ func TestConvertRulesConfigFixture_RoundTrips(t *testing.T) {
 	}
 }
 
+// TestEvaluateCorpusRowsHonoursMode: --corpus evaluates a row in the row's own
+// permission mode. The checked-in plan-mode rows grade correct, and the same
+// write expected to abstain in plan mode is a miss once its mode is default.
+func TestEvaluateCorpusRowsHonoursMode(t *testing.T) {
+	all, err := loadCorpusRows([]string{"../../internal/goldencorpus/testdata/corpus.json"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan, asDefault []goldencorpus.Row
+	for _, r := range all {
+		if r.Mode != goldencorpus.ModePlan {
+			continue
+		}
+		plan = append(plan, r)
+		if r.ExpectedVerdict == goldencorpus.NotApprove {
+			r.Mode = goldencorpus.ModeDefault
+			asDefault = append(asDefault, r)
+		}
+	}
+	if len(plan) == 0 || len(asDefault) == 0 {
+		t.Fatalf("corpus.json has %d plan-mode rows, %d of them not-approve; want both", len(plan), len(asDefault))
+	}
+	results, _ := evaluateCorpusRows(plan)
+	for _, r := range results {
+		if r.Category != "correct" {
+			t.Errorf("%s: %s (%s: %s), want correct", r.Case, r.Category, r.ReplayDecision, r.ReplayReason)
+		}
+	}
+	results, _ = evaluateCorpusRows(asDefault)
+	for _, r := range results {
+		if r.Category != "miss" {
+			t.Errorf("%s in default mode: %s (%s), want miss: the row must depend on its mode", r.Case, r.Category, r.ReplayDecision)
+		}
+	}
+}
+
 // TestLoadCorpusRows_ConcatenatesMultipleFiles: --corpus is repeatable
 // (evaluate --corpus a.json --corpus b.json) specifically so a caller can
 // grade corpus.json and corpus_legacy.json together in one run.

@@ -423,7 +423,19 @@ func BuildReadToolGraph(input *hookio.HookInput) (structural, interpreted effect
 // separately what to do with a tool this adapter has no opinion on (defer
 // to Claude Code's own prompt, as production's rule chain already does for
 // tools it does not govern).
+//
+// Every route ends in planModeCap (ADR 0075 P2), so no tool path can approve a
+// write or exec effect in plan mode.
 func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, policies []effectpolicy.Policy, graphPolicies []effectpolicy.GraphPolicy) (evalcontract.Response, error) {
+	resp, err := evaluateTool(input, cfg, reg, policies, graphPolicies)
+	if err != nil {
+		return evalcontract.Response{}, err
+	}
+	return planModeCap(input, resp), nil
+}
+
+// evaluateTool is Evaluate before the plan-mode cap: the per-tool routing.
+func evaluateTool(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, policies []effectpolicy.Policy, graphPolicies []effectpolicy.GraphPolicy) (evalcontract.Response, error) {
 	switch {
 	case input.ToolName == "Bash":
 		req, err := BuildBashRequest(input, cfg)
@@ -437,7 +449,7 @@ func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, 
 			return evalcontract.Response{}, err
 		}
 		pctx := effectpolicy.BuildPolicyContext(request(input, cfg))
-		return planModeCap(input, effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx)), nil
+		return effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx), nil
 	case IsReadSearchTool(input.ToolName):
 		structural, interpreted, err := BuildReadToolGraph(input)
 		if err != nil {

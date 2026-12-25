@@ -147,9 +147,10 @@ func compareRow(row goldencorpus.Row, reg cmddesc.Registry, policies []effectpol
 	rowCWD, rowRoot := tree.CWD, tree.ProjectRoot
 	raw = []byte(tree.Expand(string(raw)))
 	input := &hookio.HookInput{
-		ToolName:  toolName,
-		ToolInput: raw,
-		CWD:       rowCWD,
+		ToolName:       toolName,
+		ToolInput:      raw,
+		CWD:            rowCWD,
+		PermissionMode: string(row.Mode),
 	}
 	cfg := claudecodeadapter.RequestConfig{ProjectRoot: rowRoot, VettedHosts: row.RulesConfig.VettedHosts, BuildToolVerbs: engineBuildToolVerbs(row.RulesConfig.BuildToolVerbs), SSHAllowedUsers: row.RulesConfig.SSHAllowedUsers, SSHPasswordFlagPatterns: row.RulesConfig.SSHPasswordFlagPatterns}
 	resp, err := claudecodeadapter.Evaluate(input, cfg, reg, policies, graphPolicies)

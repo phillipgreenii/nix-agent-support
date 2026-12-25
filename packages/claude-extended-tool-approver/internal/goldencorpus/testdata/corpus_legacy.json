@@ -58854,8 +58854,8 @@
     "mode": "plan",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old primary-push rule (and the bypass-mode push guard) is retired. Operator rulings: ADR 0075 R6 (2026-09-25) makes git push approvable, and Phillip 2026-10-29 (verbatim) \"pushing is ok\" including a push to the primary branch. The command is a plain, non-forced, non-deleting push to a configured remote name, which the engine permits (all 1 command nodes permitted)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). The legacy verdict not-approve holds for the row's own mode: ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\", and a push mutates a remote. Outside plan mode a push to the primary branch approves (ADR 0075 R6, 2026-09-25; Phillip 2026-10-29, verbatim: \"pushing is ok\")."
   },
   {
     "case": "legacy_plutil_create_outside_zone",

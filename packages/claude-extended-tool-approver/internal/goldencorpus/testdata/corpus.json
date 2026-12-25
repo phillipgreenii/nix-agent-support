@@ -157222,5 +157222,101 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "perl script-file spec: a stdin script abstains."
+  },
+  {
+    "case": "plan_mode_bash_redirect_not_approve",
+    "tags": ["plan-mode"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo x > /tmp/f"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "plan",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\". A redirect writes a file; the same command approves in default mode."
+  },
+  {
+    "case": "plan_mode_bash_push_not_approve",
+    "tags": ["plan-mode"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "plan",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\". A push mutates a remote; the same command approves in default mode (R6)."
+  },
+  {
+    "case": "plan_mode_write_tool_not_approve",
+    "tags": ["plan-mode"],
+    "tool_input": {
+      "tool_name": "Write",
+      "tool_input": {
+        "file_path": "/repo/README.md",
+        "content": "x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "plan",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\". The Write tool replaces a file; the same call approves in default mode."
+  },
+  {
+    "case": "plan_mode_bash_read_approve",
+    "tags": ["plan-mode"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ls -la"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "plan",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\". A pure read carries no write or exec effect, so it still approves."
+  },
+  {
+    "case": "plan_mode_bash_discarded_stderr_approve",
+    "tags": ["plan-mode"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ls -la 2>/dev/null"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "plan",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "ADR 0075 P2: \"In plan mode the hook MUST NOT approve any write/exec effect\". A redirect to a standard device sink stores nothing, so the read still approves."
   }
 ]
