@@ -1199,7 +1199,11 @@ Still to confirm during implementation: that the triager's prompt treats a reque
   consumer, because a session waiting for input does not count against `max_sessions` (ADR 0072).
 - **Workers run the checks before handing off, and the lander reuses the pass.** Rejected (operator ruling, 2026-11-06):
   the reuse rule reused a pass in 1 of 66 recorded decisions, so the checks would usually run twice.
-- **A merge train in version 1.** Deferred (section 11).
+- **A merge train in version 1.** Deferred (section 11). If batched landing comes back, two operator rulings on it
+  already hold (Phillip, 2026-10-01, made for an earlier split-landing design that never reached a repository): batches
+  that span repos land in dependency order, as `land-workforest` does, not independently per repo; and when a cheap
+  re-check of a member left out of a failed batch reports an interaction, the ambiguity is accepted and the lander moves
+  on, without an O(log N) bisection to find the culprit.
 - **One event per request.** Not used: the router's first-in, first-out queue would ignore priority and offer requests
   that had already closed. A trigger per repo, with the run choosing its request, replaces it (section 8.1).
 - **A stored hand-back counter.** Not used: a crash between filing a fix bead and writing the counter would leave it
