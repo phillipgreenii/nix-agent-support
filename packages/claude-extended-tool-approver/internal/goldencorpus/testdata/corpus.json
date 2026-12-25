@@ -101269,8 +101269,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--no-ext-diff,--oneline,-1,-m|paths=expansion,home|env="
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--no-ext-diff,--oneline,-1,-m|paths=expansion,home|env=; Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary => ABSTAIN\". The recorded command commits in the canonical clone itself, so the verdict is not-approve; a linked-worktree fixture would falsify the recording."
   },
   {
     "case": "spec14-fe130249d041",
@@ -101317,8 +101317,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/status>echo/|flags=--porcelain,-m|paths=expansion,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/status>echo/|flags=--porcelain,-m|paths=expansion,home|env=; Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary => ABSTAIN\". The recorded command commits in the canonical clone itself, so the verdict is not-approve; a linked-worktree fixture would falsify the recording."
   },
   {
     "case": "spec14-270dc08fbba3",
@@ -101543,8 +101543,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log|flags=--no-ext-diff,--stat,-1,-m|paths=expansion|env="
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log|flags=--no-ext-diff,--stat,-1,-m|paths=expansion|env=; Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary => ABSTAIN\". The recorded command commits in the canonical clone itself, so the verdict is not-approve; a linked-worktree fixture would falsify the recording."
   },
   {
     "case": "spec14-db785bc2ad43",
