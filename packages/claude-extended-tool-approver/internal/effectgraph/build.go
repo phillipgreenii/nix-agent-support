@@ -684,6 +684,7 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 			EnvCleared:     leaf.EnvCleared,
 			EnvGitInvoking: gitInvoking,
 			EnvPersistent:  leaf.Executable == "",
+			EnvLone:        leaf.Executable == "",
 		})
 		// Packet tc-o14i5.3.5: an assignment of an exec-SOURCE name
 		// (GIT_EXEC_PATH, SSH_ASKPASS*) additionally yields an exec-program

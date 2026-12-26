@@ -1,5 +1,5 @@
 flowchart LR
-    n0["command: FOO=bar cat README.md<br/>- env:set FOO<br/>- path:read README.md [arg 0]<br/>- stdio:stdout content<br/>mark=permitted"]
+    n0["command: FOO=bar cat README.md<br/>- env:set FOO<br/>- path:read README.md [arg 0]<br/>- stdio:stdout content<br/>mark=insufficient: env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves))"]
     n1{{"env: FOO"}}
     n2[/"file: README.md"/]
     n0 -->|"assign: FOO=bar"| n1

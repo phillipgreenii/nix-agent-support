@@ -93,8 +93,8 @@ var gitConfigKeyRows = []gitConfigRow{
 	{"GIT_CONFIG_PARAMETERS=\"'core.pager=cat'\" git status", evalcontract.Reject, "GIT_CONFIG_PARAMETERS exec-sink"},
 	{"git --config-env=core.fsmonitor=EVIL status", evalcontract.Reject, "--config-env value is unknowable, default class is exec-sink"},
 	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=$X git status", evalcontract.Abstain, "dynamic value"},
-	{"git_config_count=1 git_config_key_0=core.fsmonitor git_config_value_0=/tmp/evil git status", evalcontract.Approve, "lowercase names are not git config"},
-	{"MY_GIT_CONFIG_COUNT=1 git status", evalcontract.Approve, "prefixed name is not git config"},
+	{"git_config_count=1 git_config_key_0=core.fsmonitor git_config_value_0=/tmp/evil git status", evalcontract.Abstain, "lowercase names are not git config, so they are unknown names"},
+	{"MY_GIT_CONFIG_COUNT=1 git status", evalcontract.Abstain, "prefixed name is not git config, so it is an unknown name"},
 	{"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=x git status", evalcontract.Approve, "unlisted key keeps its verdict"},
 }
 

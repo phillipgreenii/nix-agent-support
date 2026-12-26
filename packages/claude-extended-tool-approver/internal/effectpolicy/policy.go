@@ -69,6 +69,9 @@ type Finding struct {
 // per-context policy (see evalcontract.Request's doc comment); KubeContextPolicy
 // is their only reader.
 type PolicyContext struct {
+	// EnvSnapshotNames is the set of names the environment snapshot holds;
+	// EnvAssignment reads it for a lone assignment (see Effect.EnvLone).
+	EnvSnapshotNames        map[string]bool
 	PathEval                *patheval.PathEvaluator
 	CWD                     string
 	VettedHosts             []string
@@ -563,6 +566,63 @@ var envVarClasses = map[string]envVarClass{
 	"VAULT_HTTP_PROXY": envVarVaultRedirect,
 }
 
+// knownInertEnvVars is the explicit allowlist of env names whose assignment is
+// known not to change what a program executes or where it reads its
+// configuration (docket rule P3: an unknown env name never approves; P14: each
+// entry is a sourced fact). The value is the per-name source citation. A name
+// that selects code, a config location or a search path (PAGER, EDITOR,
+// *_CONFIG, *_HOME, PYTHONPATH, NODE_OPTIONS, GOFLAGS, GOPROXY, ...) is NOT
+// inert and MUST NOT be added unless a spec models it.
+var knownInertEnvVars = map[string]string{
+	"NO_COLOR":    "https://no-color.org: disables ANSI colour output only",
+	"CLICOLOR":    "https://bixense.com/clicolors: toggles colour output only",
+	"LANG":        "POSIX.1-2017 XBD 8.2: default locale category selector",
+	"LANGUAGE":    "GNU gettext manual, 'The LANGUAGE variable': message-catalogue language preference",
+	"LC_ALL":      "POSIX.1-2017 XBD 8.2: locale override",
+	"LC_COLLATE":  "POSIX.1-2017 XBD 8.2: locale category",
+	"LC_CTYPE":    "POSIX.1-2017 XBD 8.2: locale category",
+	"LC_MESSAGES": "POSIX.1-2017 XBD 8.2: locale category",
+	"LC_NUMERIC":  "POSIX.1-2017 XBD 8.2: locale category",
+	"LC_TIME":     "POSIX.1-2017 XBD 8.2: locale category",
+	"TZ":          "POSIX.1-2017 XBD 8.3: time zone selector",
+	"TERM":        "POSIX.1-2017 XBD 8.3 / terminfo(5): terminal type name",
+	"COLUMNS":     "POSIX.1-2017 XBD 8.3: terminal width hint",
+	"LINES":       "POSIX.1-2017 XBD 8.3: terminal height hint",
+	// Names the decision log (replay of 2026-10-02 onward) really assigns.
+	"IFS":                     "POSIX.1-2017 XCU 2.5.3: field-splitting delimiters only; as a prefix it scopes to one command (a persistent assignment is refused separately)",
+	"DOCKER_API_VERSION":      "Docker CLI reference, 'Environment variables': pins the API version the CLI negotiates; selects no program, config or path",
+	"GOOS":                    "go help environment: target operating system of a build; selects no program, config or path",
+	"GOARCH":                  "go help environment: target architecture of a build; selects no program, config or path",
+	"PYTHONDONTWRITEBYTECODE": "Python docs, 'Command line and environment': stops .pyc writing; selects no code or path",
+	"GIT_CONFIG_NOSYSTEM":     "git(1), ENVIRONMENT: ignores the system config file; only removes a config source",
+	"AWS_PROFILE":             "operator ruling (Phillip, 2026-11-17, answering c: \"Keep CETA approving them\"; ADR 0129 decision 5): AWS credential-environment forms keep approving",
+	"AWS_SESSION_TOKEN":       "operator ruling (Phillip, 2026-11-17, answering c: \"Keep CETA approving them\"; ADR 0129 decision 5): AWS credential-environment forms keep approving",
+	"GIT_CONFIG_COUNT":        "git(1), ENVIRONMENT: count of GIT_CONFIG_KEY_<n>/VALUE_<n> pairs; the key/value pairs are judged by the git-config key policy, the count selects nothing",
+	"BEADS_DOLT_AUTO_START":   "operator rule 'Beads / Dolt: no rogue auto-start' (global CLAUDE.md): 0 stops bd spawning a server; selects no program or path",
+	"PG_GWM_EXCEPTION":        "global CLAUDE.md R-4: a reason marker read only by the tool approver, not by the invoked program",
+}
+
+// envNameKnownInert reports whether name is on the allowlist: an explicit
+// entry of knownInertEnvVars, or any LC_* locale category variable
+// (POSIX.1-2017 XBD 8.2).
+func envNameKnownInert(name string) bool {
+	if _, ok := knownInertEnvVars[name]; ok {
+		return true
+	}
+	if strings.HasPrefix(name, "LC_") && len(name) > len("LC_") {
+		return true
+	}
+	// GIT_CONFIG_KEY_<n> / GIT_CONFIG_VALUE_<n> (git(1), ENVIRONMENT): the pair
+	// is judged by the git-config key policy on its key and value, so the name
+	// itself selects nothing.
+	for _, prefix := range []string{"GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"} {
+		if rest, ok := strings.CutPrefix(name, prefix); ok && rest != "" && strings.Trim(rest, "0123456789") == "" {
+			return true
+		}
+	}
+	return false
+}
+
 // persistentShellBehaviorVars (pg2-dbrsg) are variables whose value changes how
 // the SHELL itself parses, resolves or expands the commands after the
 // assignment, rather than the environment one program sees. As a PREFIX
@@ -857,7 +917,13 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		}
 		return Finding{Verdict: Unknown, Reason: "ask variable; value did not match a modeled hermetic-approval shape"}, true
 	default: // envVarUnclassified
-		return Finding{Verdict: Permitted, Reason: "static name outside the known-bad vocabulary"}, true
+		if envNameKnownInert(e.EnvName) {
+			return Finding{Verdict: Permitted, Reason: "env name " + e.EnvName + " is on the known-inert allowlist"}, true
+		}
+		if e.EnvLone && !ctx.EnvSnapshotNames[e.EnvName] {
+			return Finding{Verdict: Permitted, Reason: "lone assignment of " + e.EnvName + " sets a shell variable, not an exported one (operator ruling 2026-12-25)"}, true
+		}
+		return Finding{Verdict: Unknown, Reason: "env name " + e.EnvName + " is not on the known-inert allowlist (P3: unknown env name never approves)"}, true
 	}
 }
 

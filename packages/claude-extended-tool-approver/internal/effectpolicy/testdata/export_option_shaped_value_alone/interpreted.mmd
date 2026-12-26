@@ -1,4 +1,4 @@
 flowchart LR
-    n0["command: export X=--output=/tmp/pwn<br/>- env:set X<br/>mark=permitted"]
+    n0["command: export X=--output=/tmp/pwn<br/>- env:set X<br/>mark=insufficient: env:set X: env-assignment (env name X is not on the known-inert allowlist (P3: unknown env name never approves))"]
     n1{{"env: X"}}
     n0 -->|"assign: X=--output=/tmp/pwn"| n1

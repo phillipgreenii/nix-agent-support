@@ -359,6 +359,13 @@ type Effect struct {
 	// Always false for a read and for a prefix assignment.
 	EnvPersistent bool
 
+	// EnvLone is true only when the leaf is an assignment-only statement
+	// (`X=v`, no command word): the assignment sets a shell variable, which
+	// reaches a program's environment only if the name is already exported.
+	// It is false for a prefix assignment, an `export`/`read` operand and an
+	// `env` operand. effectpolicy.EnvAssignment is the only reader.
+	EnvLone bool
+
 	// EnvResolved/EnvResolvedOK/EnvScoped: the PATH/HOME value with its
 	// in-command references resolved (cmdparse.ResolveEnvValue; markers
 	// cmdparse.EnvSelfRefMarker and cmdparse.EnvFreshTempMarker), set by the

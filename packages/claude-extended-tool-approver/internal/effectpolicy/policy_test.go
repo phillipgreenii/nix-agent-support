@@ -277,12 +277,16 @@ func TestEnvAssignmentPolicy(t *testing.T) {
 		{"another injector var forbidden", set("ZDOTDIR", false), Forbidden},
 		{"BASH_FUNC_ prefix forbidden", set("BASH_FUNC_foo", false), Forbidden},
 		{"BASH_FUNC_ with percent suffix forbidden", set("BASH_FUNC_foo%%", false), Forbidden},
-		{"BASH_FUNC without trailing underscore permitted", set("BASH_FUNC", false), Permitted},
-		{"MY_BASH_FUNC_ is not a prefix match", set("MY_BASH_FUNC_x", false), Permitted},
+		{"BASH_FUNC without trailing underscore is unknown", set("BASH_FUNC", false), Unknown},
+		{"MY_BASH_FUNC_ is not a prefix match (unknown name)", set("MY_BASH_FUNC_x", false), Unknown},
 		{"injector-ask var unknown", set("ENV", false), Unknown},
 		{"ask var PATH unknown", set("PATH", false), Unknown},
 		{"ask var HOME unknown", set("HOME", false), Unknown},
-		{"benign name permitted", set("FOO", false), Permitted},
+		{"unknown name abstains in prefix/export/env-operand form", set("FOO", false), Unknown},
+		{"allowlisted name permitted", set("NO_COLOR", false), Permitted},
+		{"allowlisted locale pattern name permitted", set("LC_ALL", false), Permitted},
+		{"config-selecting name stays unknown", set("PAGER", false), Unknown},
+		{"search-path name stays unknown", set("PYTHONPATH", false), Unknown},
 	}
 	for _, tc := range cases {
 		f, applies := EnvAssignment{}.Judge(tc.e, PolicyContext{})

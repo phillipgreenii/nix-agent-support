@@ -689,7 +689,7 @@ var pluginForms = []pluginForm{
 	{"pb", `pg-connector issue close --backend pg-connector-issue-beads-x pg2-abc12`, evalcontract.Approve, ""},
 	{"pb", `pg-connector issue comment pg2-abc12 --body hi --backend x`, evalcontract.Approve, ""},
 	{"pb", `pg-connector issue update pg2-abc12 --add-label human --remove-label escalated --status open --clear-defer`, evalcontract.Approve, ""},
-	{"pb", `PG_CONNECTOR_ISSUE_BEADS_DIR=/opt/ceta-corpus-no-zone pg-connector issue comment pg2-abc12 --body hi`, evalcontract.Approve, ""},
+	{"pb", `PG_CONNECTOR_ISSUE_BEADS_DIR=/opt/ceta-corpus-no-zone pg-connector issue comment pg2-abc12 --body hi`, evalcontract.Abstain, "a *_DIR name selects a location and is not on the known-inert allowlist (P3)"},
 	{"pb", `pg-connector router summary --since 2h --role x --outcome failed`, evalcontract.Approve, ""},
 	{"pb", `pg-connector router dispatches --backend b --until 1h`, evalcontract.Approve, ""},
 	{"pb", `pg-connector issue close pg2-abc12 --force`, evalcontract.Abstain, "--force closes past open blockers and is not modeled (UnknownFlagInsufficient)"},

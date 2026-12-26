@@ -1,4 +1,4 @@
 flowchart LR
-    n0["command: export FOO=bar<br/>- env:set FOO<br/>mark=permitted"]
+    n0["command: export FOO=bar<br/>- env:set FOO<br/>mark=insufficient: env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves))"]
     n1{{"env: FOO"}}
     n0 -->|"assign: FOO=bar"| n1

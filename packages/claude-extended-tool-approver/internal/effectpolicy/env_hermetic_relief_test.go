@@ -14,7 +14,7 @@ import (
 var envReliefRows = []gitConfigRow{
 	// Approve: preserve forms resolved from this command's own assignments.
 	{`bindir=$(dirname /usr/local/bin/go)/bin; PATH="$bindir:$PATH"; true`, evalcontract.Approve, "dirname-bound variable with a literal suffix"},
-	{`export bindir=$(dirname /usr/local/bin/go)/bin && export PATH="$bindir:$PATH"`, evalcontract.Approve, "exported binding then export"},
+	{`export bindir=$(dirname /usr/local/bin/go)/bin && export PATH="$bindir:$PATH"`, evalcontract.Abstain, "exporting an unknown name abstains (P3), even when the binding is provable"},
 	{`export PATH="$(dirname /usr/local/bin/go)/bin:$PATH"`, evalcontract.Approve, "direct dirname substitution component"},
 	{`T=$(mktemp -d); PATH="$T/bin:$PATH"`, evalcontract.Approve, "fresh temp dir lead component"},
 	{`T=$(mktemp -d); export PATH="$PATH:$T/bin"`, evalcontract.Approve, "fresh temp dir append"},

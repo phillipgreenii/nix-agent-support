@@ -106,6 +106,7 @@ func FuzzEnvAllowlist(f *testing.F) {
 			EnvCleared:     cleared,
 			EnvGitInvoking: gitInvoking,
 			EnvPersistent:  persistent,
+			EnvLone:        persistent,
 			Dynamic:        dynamic,
 		}
 		fnd, applies := EnvAssignment{}.Judge(e, pctx)
@@ -161,8 +162,13 @@ func FuzzEnvAllowlist(f *testing.F) {
 				}
 			}
 		default:
-			if v != Permitted {
-				t.Fatalf("unclassified %q=%q judged %v, want Permitted", name, value, v)
+			inert := envNameKnownInert(name)
+			want := Unknown
+			if inert || persistent {
+				want = Permitted
+			}
+			if v != want {
+				t.Fatalf("unclassified %q=%q (persistent lone=%v) judged %v, want %v", name, value, persistent, v, want)
 			}
 		}
 	})

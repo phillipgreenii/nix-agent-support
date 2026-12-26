@@ -841,7 +841,7 @@ func (st *interpState) envAssign(op pendingOp, source string, live bool) {
 	}
 	// EnvPersistent: an operand-role assignment (`export NAME`, `read NAME`) writes
 	// the SHELL's variable, not one child's environment (see Effect.EnvPersistent).
-	st.effects = append(st.effects, Effect{Kind: EffectEnv, EnvName: name, EnvSet: true, EnvPersistent: true, Source: source})
+	st.effects = append(st.effects, Effect{Kind: EffectEnv, EnvName: name, EnvSet: true, EnvPersistent: true, EnvLone: st.schema.Name == "read", Source: source})
 }
 
 // program emits the Program effect for an operand and folds in the dialect

@@ -73,6 +73,10 @@ var knownLiveLooser = []liveLooserClass{
 			"test_two_adjacent_live_operands",
 			"export_f_unmodeled",
 			"export_n_foo",
+			// P3: the spike abstains on an unknown env name in a prefix/export form.
+			"export_foo_bar",
+			"export_option_shaped_value_alone",
+			"foo_prefix_cat_readme",
 			"export_path_extend",
 			"export_dynamic_name",
 			"home_prefix_cat_readme",

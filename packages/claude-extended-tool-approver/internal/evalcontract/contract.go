@@ -99,7 +99,11 @@ type Request struct {
 	Env         map[string]string
 	// KnownEnv is the vetted environment snapshot (internal/knownenv.Filter)
 	// whose variables a path word may reference; nil means none are known.
-	KnownEnv                map[string]string
+	KnownEnv map[string]string
+	// EnvSnapshotNames lists the NAMES (never values) the environment
+	// snapshot holds, unfiltered. A lone assignment to one of them changes
+	// what later commands see, so it is judged like an environment write.
+	EnvSnapshotNames        []string
 	VettedHosts             []string
 	RemoteLifecycle         map[string]string
 	KubeContexts            map[string]KubeContextRule

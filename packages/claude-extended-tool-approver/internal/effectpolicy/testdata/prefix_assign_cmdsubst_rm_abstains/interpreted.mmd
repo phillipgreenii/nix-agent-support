@@ -1,5 +1,5 @@
 flowchart LR
-    n0["command: X=$(rm -rf foo) echo hi<br/>- env:set X<br/>- stdio:stdout content<br/>mark=permitted"]
+    n0["command: X=$(rm -rf foo) echo hi<br/>- env:set X<br/>- stdio:stdout content<br/>mark=insufficient: env:set X: env-assignment (env name X is not on the known-inert allowlist (P3: unknown env name never approves))"]
     n1{{"env: X"}}
     subgraph sg_s0["$(rm -rf foo)"]
         n2["command: rm -rf foo<br/>- path:delete foo [arg 1]<br/>mark=insufficient: path:delete foo [arg 1]: path-access (delete of a writable path needs consent (held by git workspace at <ROOT>))"]

@@ -37,6 +37,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
@@ -154,6 +155,7 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		SSHAllowedUsers:         cfg.SSHAllowedUsers,
 		SSHPasswordFlagPatterns: cfg.SSHPasswordFlagPatterns,
 		SweptRoots:              activeSweptRoots(cfg),
+		EnvSnapshotNames:        envNames(snapshotOrProcess(cfg.EnvSnapshot)),
 		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}
 }
@@ -478,4 +480,14 @@ func snapshotOrProcess(snap map[string]string) map[string]string {
 		}
 	}
 	return env
+}
+
+// envNames returns the sorted names (never values) of snap.
+func envNames(snap map[string]string) []string {
+	names := make([]string, 0, len(snap))
+	for k := range snap {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	return names
 }

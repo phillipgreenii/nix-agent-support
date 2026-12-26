@@ -2122,8 +2122,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:180 chained)."
+    "expected_verdict": "not-approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:180 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
   },
   {
     "case": "repo_base_pw40_cd_tmp_set_export_pn_workspace_root_pwd_pn_w",
@@ -2143,8 +2143,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:429 chained)."
+    "expected_verdict": "not-approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:429 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
   },
   {
     "case": "repo_base_pw41_cd_tmp_set_export_pn_workspace_root_pwd_pn_w",
@@ -2164,8 +2164,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:423 chained)."
+    "expected_verdict": "not-approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:423 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
   },
   {
     "case": "repo_base_pw42_cd_tmp_ws_export_pn_workspace_root_pwd_pn_wo",
@@ -2185,8 +2185,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:352 chained)."
+    "expected_verdict": "not-approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:352 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
   },
   {
     "case": "repo_base_pw45_pn_workspace_doctor_json_jq_r_arg_landing_la",

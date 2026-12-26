@@ -37,7 +37,8 @@ func TestShellStatementForms(t *testing.T) {
 		{"assign: one bad substitution among good ones", `X="$(git rev-parse HEAD)$(rm -rf foo)"`, evalcontract.Abstain, "rm"},
 		{"assign: inner secret read", `X=$(cat ~/.ssh/id_rsa)`, evalcontract.Reject, "credential"},
 		{"prefix assign: inner command not approved", `X=$(rm -rf foo) echo hi`, evalcontract.Abstain, "rm"},
-		{"prefix assign: inner command approved", `X=$(git rev-parse HEAD) echo hi`, evalcontract.Approve, ""},
+		{"prefix assign: unknown name abstains even with an approved inner command", `X=$(git rev-parse HEAD) echo hi`, evalcontract.Abstain, "known-inert allowlist"},
+		{"prefix assign: allowlisted name with an approved inner command", `TZ=$(git rev-parse HEAD) echo hi`, evalcontract.Approve, ""},
 		{"assign: arithmetic is unmodeled", `X=$((1+2))`, evalcontract.Abstain, "arithmetic"},
 		{"assign: arithmetic hiding a substitution", `X=$(( $(rm -rf foo) ))`, evalcontract.Abstain, "arithmetic"},
 		{"prefix assign: arithmetic is unmodeled", `X=$((1+2)) true`, evalcontract.Abstain, "arithmetic"},
@@ -173,7 +174,7 @@ func TestCapturedContentReachesTheContentFlowPolicy(t *testing.T) {
 // PREFIX assignment keep their previous verdicts.
 func TestEnvAssignmentPersistent(t *testing.T) {
 	mk := func(name string, persistent, gitInvoking bool) cmddesc.Effect {
-		return cmddesc.Effect{Kind: cmddesc.EffectEnv, EnvName: name, EnvSet: true, EnvPersistent: persistent, EnvGitInvoking: gitInvoking}
+		return cmddesc.Effect{Kind: cmddesc.EffectEnv, EnvName: name, EnvSet: true, EnvPersistent: persistent, EnvLone: persistent, EnvGitInvoking: gitInvoking}
 	}
 	tests := []struct {
 		name string
@@ -183,7 +184,7 @@ func TestEnvAssignmentPersistent(t *testing.T) {
 		{"persistent IFS", mk("IFS", true, false), Unknown},
 		{"prefix IFS", mk("IFS", false, false), Permitted},
 		{"persistent CDPATH", mk("CDPATH", true, false), Unknown},
-		{"prefix CDPATH", mk("CDPATH", false, false), Permitted},
+		{"prefix CDPATH is a search path, not inert", mk("CDPATH", false, false), Unknown},
 		{"persistent GLOBIGNORE", mk("GLOBIGNORE", true, false), Unknown},
 		{"persistent PS4", mk("PS4", true, false), Unknown},
 		{"persistent TMPDIR", mk("TMPDIR", true, false), Unknown},
@@ -191,7 +192,8 @@ func TestEnvAssignmentPersistent(t *testing.T) {
 		{"persistent GIT_INDEX_FILE", mk("GIT_INDEX_FILE", true, false), Forbidden},
 		{"prefix GIT_DIR on a non-git command", mk("GIT_DIR", false, false), Permitted},
 		{"prefix GIT_DIR on git", mk("GIT_DIR", false, true), Forbidden},
-		{"persistent ordinary name", mk("FOO", true, false), Permitted},
+		{"persistent ordinary name (lone shell variable)", mk("FOO", true, false), Permitted},
+		{"prefix ordinary name abstains", mk("FOO", false, false), Unknown},
 		{"persistent injector", mk("LD_PRELOAD", true, false), Forbidden},
 	}
 	for _, tc := range tests {

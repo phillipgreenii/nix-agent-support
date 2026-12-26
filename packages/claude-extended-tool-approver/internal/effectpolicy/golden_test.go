@@ -990,7 +990,7 @@ var goldenCases = []goldenCase{
 	// static name is Permitted, so `export FOO=bar` still Approves exactly
 	// as it did when EffectEnv rode the (now closed) unjudged-effect hole.
 	// `-f` (functions, not variables) is deliberately unmodeled.
-	{"export_foo_bar", "export FOO=bar", evalcontract.Approve, nil},
+	{"export_foo_bar", "export FOO=bar", evalcontract.Abstain, nil},
 	{"export_f_unmodeled", "export -f myfunc", evalcontract.Abstain, nil},
 	// export_n_foo: slice 3g — `-n` (unexport) is removed from exportSchema's
 	// Flags entirely (see its doc comment), so it is now an unknown flag:
@@ -1028,7 +1028,7 @@ var goldenCases = []goldenCase{
 	{"export_ld_preload", "export LD_PRELOAD=/tmp/x.so", evalcontract.Reject, nil},
 	{"ld_preload_prefix_cat_readme", "LD_PRELOAD=/tmp/x.so cat README.md", evalcontract.Reject, nil},
 	{"home_prefix_cat_readme", "HOME=/tmp/h cat README.md", evalcontract.Abstain, nil},
-	{"foo_prefix_cat_readme", "FOO=bar cat README.md", evalcontract.Approve, nil},
+	{"foo_prefix_cat_readme", "FOO=bar cat README.md", evalcontract.Abstain, nil},
 	// GIT_DIR/GIT_INDEX_FILE narrowing (docket tc-o14i5.3, packet
 	// tc-o14i5.3.3; absorbs tc-j0aa, Binding decision c): the env-prefix
 	// refusal fires only for a leaf that actually invokes git
@@ -1086,7 +1086,7 @@ var goldenCases = []goldenCase{
 	{"git_log_live_positional_cmdsubst", "git log $(echo x)", evalcontract.Abstain, nil},
 	{"git_log_assigned_option_then_live_positional", "X=--output=/tmp/pwn; git log $X", evalcontract.Abstain, nil},
 	{"git_log_export_option_then_live_positional", "export X=--output=/tmp/pwn && git log $X", evalcontract.Abstain, nil},
-	{"export_option_shaped_value_alone", "export X=--output=/tmp/pwn", evalcontract.Approve, nil},
+	{"export_option_shaped_value_alone", "export X=--output=/tmp/pwn", evalcontract.Abstain, nil},
 	{"git_log_live_positional_after_dashdash", "git log -- $X", evalcontract.Approve, nil},
 	{"git_log_literal_prefix_live_positional", "git log main..$X", evalcontract.Approve, nil},
 	{"git_log_inert_flag_value_live", "git log --format=$X", evalcontract.Approve, nil},

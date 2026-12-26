@@ -114,6 +114,7 @@ func BuildPolicyContext(req evalcontract.Request) PolicyContext {
 		SSHAllowedUsers:         req.SSHAllowedUsers,
 		SSHPasswordFlagPatterns: req.SSHPasswordFlagPatterns,
 		SweptRoots:              req.SweptRoots,
+		EnvSnapshotNames:        envNameSet(req.EnvSnapshotNames),
 	}
 }
 
@@ -362,4 +363,16 @@ func applyGraphFinding(n *effectgraph.Node, policy string, f GraphFinding) {
 			n.Mark, n.MarkReason = effectgraph.MarkInsufficient, text
 		}
 	}
+}
+
+// envNameSet turns the snapshot's name list into a lookup set.
+func envNameSet(names []string) map[string]bool {
+	if len(names) == 0 {
+		return nil
+	}
+	m := make(map[string]bool, len(names))
+	for _, n := range names {
+		m[n] = true
+	}
+	return m
 }

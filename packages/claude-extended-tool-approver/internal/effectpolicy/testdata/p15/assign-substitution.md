@@ -15,8 +15,6 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (inner) approving command with stderr discarded: `X=$(git rev-parse --show-toplevel 2>/dev/null)`
 - (inner) bare mktemp -d idiom: `X=$(mktemp -d)`
 - (inner) nested substitution holding an approving command: `X=$(echo $(pnwf resolve))`
-- (shape) prefix assignment on an approving command: `X=$(pnwf resolve) echo hi`
-- (shape) export of an approving substitution: `export X=$(pnwf resolve)`
 
 ## Every fact examined
 
@@ -42,11 +40,11 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (inner) redirect of the substitution into a forbidden path: `X=$(pnwf resolve > /nix/store/x)` => **reject**
 - (inner) substitution reading a secret: `X=$(cat ~/.ssh/id_rsa)` => **reject**
 - (shape) arithmetic expansion: `X=$((1+2))` => **abstain**
-- (shape) prefix assignment on an approving command: `X=$(pnwf resolve) echo hi` => **approve**
+- (shape) prefix assignment on an approving command: `X=$(pnwf resolve) echo hi` => **abstain**
 - (shape) prefix assignment holding an abstaining substitution: `X=$(frobnicate) echo hi` => **abstain**
 - (shape) persistent IFS assignment from an approving substitution: `IFS=$(pnwf resolve)` => **abstain**
 - (shape) persistent PATH assignment from an approving substitution: `PATH=$(pnwf resolve)` => **abstain**
 - (shape) persistent GIT_DIR assignment from an approving substitution: `GIT_DIR=$(pnwf resolve); git status` => **reject**
-- (shape) export of an approving substitution: `export X=$(pnwf resolve)` => **approve**
+- (shape) export of an approving substitution: `export X=$(pnwf resolve)` => **abstain**
 - (shape) assignment chained to an abstaining command: `X=$(pnwf resolve) && frobnicate` => **abstain**
 - (shape) array-element assignment: `a[0]=$(pnwf resolve)` => **abstain**
