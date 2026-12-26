@@ -1,0 +1,486 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "synopkg",
+  "command": {
+    "name": "synopkg",
+    "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11)",
+    "citations": {
+      "provenance": {
+        "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): top-level usage \"usage: synopkg <command> [...]\" and the command list"
+      },
+      "stdin": {
+        "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled read-only commands take no standard input"
+      },
+      "stdout": {
+        "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled read-only commands print to standard output"
+      },
+      "unknownFlag": {
+        "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only help/--help and the read-only commands list, status, version, is_onoff, query, show, showall are modeled; start, stop, restart, resume, pause, start-depend, stop-depend, onoffall, install, install_from_server, uninstall, upgradeall, checkupdate, checkupdateall and chkupgradepkg stay unmodeled and abstain (chkupgradepkg and checkupdateall \"decide whether to upgrade\" per user settings)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): top-level usage: a subcommand is required"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "help": {
+        "name": "help",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg help",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"usage: synopkg <command> [...]\" (synopkg help is identical to synopkg --help)"
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"usage: synopkg <command> [...]\" (synopkg help is identical to synopkg --help)"
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"usage: synopkg <command> [...]\" (synopkg help is identical to synopkg --help)"
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"usage: synopkg <command> [...]\" (synopkg help is identical to synopkg --help): trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "is_onoff": {
+        "name": "is_onoff",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg is_onoff",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"is_onoff <package>  Check if a package is installed and active.\""
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"is_onoff <package>  Check if a package is installed and active.\""
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"is_onoff <package>  Check if a package is installed and active.\""
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"is_onoff <package>  Check if a package is installed and active.\": trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "list": {
+        "name": "list",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg list",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"list [--name] [--depend-on <package>]  List installed package.\" and synopkg list --help"
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"list [--name] [--depend-on <package>]  List installed package.\" and synopkg list --help"
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"list [--name] [--depend-on <package>]  List installed package.\" and synopkg list --help"
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "flags": {
+          "--depend-on": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg list --help: \"--depend-on arg  Only list packages depend on which you specify (exclude itself).\" (the argument is a package name, a literal)"
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+            }
+          },
+          "--name": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg list --help: \"--name  List packages' name only.\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"list [--name] [--depend-on <package>]  List installed package.\" and synopkg list --help: trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "query": {
+        "name": "query",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg query",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"query <spk>  Get a package's basic information from the spk.\" (reads a local .spk path)"
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"query <spk>  Get a package's basic information from the spk.\" (reads a local .spk path)"
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"query <spk>  Get a package's basic information from the spk.\" (reads a local .spk path)"
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "path-read"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): query <spk>: a local .spk path that is read"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "show": {
+        "name": "show",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg show",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"show [--beta] [--lang <lang>] <package>  Show package details.\" and synopkg show --help"
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"show [--beta] [--lang <lang>] <package>  Show package details.\" and synopkg show --help"
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"show [--beta] [--lang <lang>] <package>  Show package details.\" and synopkg show --help"
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "flags": {
+          "--beta": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg show --help: \"--beta  Show beta channel packages.\" (showall usage line lists [--beta])"
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+            }
+          },
+          "--lang": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg show --help: \"--lang arg (=enu)  Show package in specified language.\" (the argument is a language code, a literal; showall usage lists [--lang <lang>])"
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"-h [ --help ]  Show this help\" (synopkg list --help / synopkg show --help)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"show [--beta] [--lang <lang>] <package>  Show package details.\" and synopkg show --help: trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "showall": {
+        "name": "showall",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg showall",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"showall [--beta] [--no-filter] [--lang <lang>]  Show all packages details.\""
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"showall [--beta] [--no-filter] [--lang <lang>]  Show all packages details.\""
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"showall [--beta] [--no-filter] [--lang <lang>]  Show all packages details.\""
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "flags": {
+          "--beta": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg show --help: \"--beta  Show beta channel packages.\" (showall usage line lists [--beta])"
+            }
+          },
+          "--lang": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): synopkg show --help: \"--lang arg (=enu)  Show package in specified language.\" (the argument is a language code, a literal; showall usage lists [--lang <lang>])"
+            }
+          },
+          "--no-filter": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"showall [--beta] [--no-filter] [--lang <lang>]\" usage line of synopkg --help"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"showall [--beta] [--no-filter] [--lang <lang>]  Show all packages details.\": trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "status": {
+        "name": "status",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg status",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"status <package>  Get status of an installed package.\""
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"status <package>  Get status of an installed package.\""
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"status <package>  Get status of an installed package.\""
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"status <package>  Get status of an installed package.\": trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "version": {
+        "name": "version",
+        "provenance": "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg version",
+        "citations": {
+          "provenance": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): command list entry \"version <package>  Get version of an installed package.\""
+          },
+          "stdin": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): no command of the modeled set reads standard input: \"version <package>  Get version of an installed package.\""
+          },
+          "stdout": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): the modeled command prints its result to standard output: \"version <package>  Get version of an installed package.\""
+          },
+          "unknownFlag": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): only the options shown in the command's usage are modeled; status, version, is_onoff and query do not parse --help (it is read as the package name, exit 1 or 255), so no flag is modeled for them and an unknown flag abstains"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "synopkg --help (Synology DSM 7.2.2-72806 Update 11, /usr/syno/bin/synopkg on synfra, captured 2026-12-25): \"version <package>  Get version of an installed package.\": trailing operands are package names or a service filter, literals"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

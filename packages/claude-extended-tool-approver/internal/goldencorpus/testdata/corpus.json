@@ -86032,7 +86032,7 @@
   },
   {
     "case": "legacy-hole-legacy_synopkg_help",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -86047,12 +86047,12 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_synopkg_help legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: synopkg help): no schema for synopkg -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "legacy_synopkg_help expected approve and the engine now agrees: the synopkg spec models only the read-only forms of synopkg --help (DSM 7.2.2-72806 Update 11), so start, stop, install, uninstall, upgradeall, the check-update family and unknown verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_synopkg_list",
-    "tags": ["old-was-a-hole", "family:legacy-ssh"],
+    "tags": ["family:legacy-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -86067,8 +86067,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_synopkg_list legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: synopkg list --name): no schema for synopkg -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "legacy_synopkg_list expected approve and the engine now agrees: the synopkg spec models only the read-only forms of synopkg --help (DSM 7.2.2-72806 Update 11), so start, stop, install, uninstall, upgradeall, the check-update family and unknown verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_systemctl_cat",

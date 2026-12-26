@@ -1,0 +1,51 @@
+{
+  "version": "v1",
+  "command": "synopkg",
+  "generatedAt": "2026-12-26",
+  "flags": {
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--name": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--depend-on": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--beta": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--lang": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "--no-filter": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "start, stop, restart, resume, pause, start-depend, stop-depend, onoffall, install, install_from_server, uninstall, upgradeall, checkupdate, checkupdateall, chkupgradepkg": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "an unmodeled subcommand makes the interpretation insufficient (fail-closed abstain)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "package-name operands are literals (no effect; stdout EffectStdio is always Permitted by effectpolicy.StdioIsLocal), but `query <spk>` reads a local path: effectpolicy.PathAccessPolicy judges it by zone, and a remote leaf by remotePathGuard against the host remote_paths rules, which is runtime context"
+  }
+}

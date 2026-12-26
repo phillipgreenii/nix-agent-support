@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, ssacliSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, ssacliSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, synopkgSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -829,6 +829,49 @@ var timedatectlSchema = func() CommandSchema {
 		EndOfOptions:   true,
 	}
 }()
+
+// synopkgSchema models only the read-only forms of `synopkg --help` (Synology
+// DSM 7.2.2-72806 Update 11): help, list, status, version, is_onoff, query,
+// show and showall. start, stop, restart, resume, pause, start-depend,
+// stop-depend, onoffall, install, install_from_server, uninstall, upgradeall
+// and the check-update family (checkupdate, checkupdateall, chkupgradepkg, the
+// last two of which "decide whether to upgrade" per user settings) change or
+// may change host state and stay unmodeled subcommands, so they abstain, as
+// does a bare `synopkg`. status, version, is_onoff and query do not parse
+// --help (they read it as the package name), so they model no flags and a
+// dashed argument abstains. query reads a local .spk path.
+func synopkgQuerySchema(verb string, flags map[string]FlagSpec, rest OperandRole) CommandSchema {
+	return CommandSchema{
+		Name:         verb,
+		Provenance:   "synopkg --help (DSM 7.2.2-72806 Update 11), command synopkg " + verb,
+		Flags:        flags,
+		Positionals:  PositionalSpec{Rest: rest},
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+var synopkgSchema = CommandSchema{
+	Name:       "synopkg",
+	Provenance: "synopkg --help (DSM 7.2.2-72806 Update 11)",
+	Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+	Subcommands: map[string]CommandSchema{
+		"help":     synopkgQuerySchema("help", map[string]FlagSpec{}, Literal),
+		"list":     synopkgQuerySchema("list", map[string]FlagSpec{"--name": inert, "--depend-on": literal1, "-h": inert, "--help": inert}, Literal),
+		"status":   synopkgQuerySchema("status", map[string]FlagSpec{}, Literal),
+		"version":  synopkgQuerySchema("version", map[string]FlagSpec{}, Literal),
+		"is_onoff": synopkgQuerySchema("is_onoff", map[string]FlagSpec{}, Literal),
+		"query":    synopkgQuerySchema("query", map[string]FlagSpec{}, PathRead),
+		"show":     synopkgQuerySchema("show", map[string]FlagSpec{"--beta": inert, "--lang": literal1, "-h": inert, "--help": inert}, Literal),
+		"showall":  synopkgQuerySchema("showall", map[string]FlagSpec{"--beta": inert, "--no-filter": inert, "--lang": literal1}, Literal),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
 
 // tcSupportQuerySchema is one read-only tc-support subcommand.
 func tcSupportQuerySchema(verb string, flags map[string]FlagSpec) CommandSchema {
