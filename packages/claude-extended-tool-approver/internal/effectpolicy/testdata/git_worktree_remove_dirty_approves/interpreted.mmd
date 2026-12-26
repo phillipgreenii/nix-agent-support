@@ -1,2 +1,4 @@
 flowchart LR
-    n0["command: git worktree remove .worktrees/dirty<br/>- stdio:stdout metadata<br/>mark=permitted"]
+    n0["command: git worktree remove .worktrees/dirty<br/>- path:modify .worktrees/dirty [arg 0]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+    n1[/"file: .worktrees/dirty"/]
+    n0 -->|"writes: modify"| n1

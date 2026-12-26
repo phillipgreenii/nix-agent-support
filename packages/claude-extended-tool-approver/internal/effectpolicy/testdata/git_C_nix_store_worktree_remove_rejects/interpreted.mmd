@@ -1,0 +1,6 @@
+flowchart LR
+    n0["command: git -C /nix/store/abc123-foo worktree remove x<br/>- path:read /nix/store/abc123-foo [arg 1] (command working directory)<br/>- path:modify /nix/store/abc123-foo/x [arg 0]<br/>- stdio:stdout metadata<br/>mark=forbidden: path:modify /nix/store/abc123-foo/x [arg 0]: path-access (forbidden by os-nix workspace at /nix)"]
+    n1[/"file: /nix/store/abc123-foo"/]
+    n2[/"file: /nix/store/abc123-foo/x"/]
+    n0 -->|"reads: read"| n1
+    n0 -->|"writes: modify"| n2

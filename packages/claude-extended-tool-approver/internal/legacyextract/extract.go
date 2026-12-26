@@ -268,6 +268,7 @@ func Run(repoRoot string) (*Result, error) {
 	applySettledSystemRows(res.Rows)
 	applySettledOpaqueRows(res.Rows)
 	applySubstitutionSuperseded(res.Rows)
+	applyAbstainEngineApproves(res.Rows)
 	res.Rows = appendCommitD3Control(res.Rows)
 	res.Rows = ApplySSHPolicyFixture(res.Rows)
 	ApplyJustVerbFixture(res.Rows)

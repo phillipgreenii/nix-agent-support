@@ -4155,8 +4155,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_bypass_non_git_bash",
@@ -4174,8 +4174,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarycommit/primarycommit_test.go:TestPrimaryCommitRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_bypass_non_git_bash_1",
@@ -4193,8 +4193,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_bypass_non_push_git_fetch",
@@ -4212,8 +4212,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_bypass_o_value_main_not_a_refspec_feature_push",
@@ -4674,8 +4674,8 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_bypass_worktree_branch_main_refspec",
@@ -4906,13 +4906,14 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/etc",
+      "project_root": "/Users/testuser/workspace/my-project"
     },
     "mode": "default",
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail (legacy RuleChain-era table test). Fixture repaired from the old test (internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail, relative-non-redirect-tail-re-roots): the whole-chain test ran from cwd /etc (a non-readable zone) with a separate project root and asserted NoOpinion (\"Origin cwd is /etc (a non-readable zone), so cat ./x Abstains\"). The extracted row had lost that state, so cwd is /etc with a project root elsewhere; cat /etc/x is a zone-unknown read and the engine abstains. The row grades not-approve."
   },
   {
     "case": "legacy_cat_relative_at_non_readable_origin_abstains_1",
@@ -4924,13 +4925,14 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/etc"
+      "cwd": "/etc",
+      "project_root": "/Users/testuser/workspace/my-project"
     },
     "mode": "default",
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail (legacy RuleChain-era table test)."
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail (legacy RuleChain-era table test). Fixture repaired from the old test (internal/engine/engine_integration_test.go:TestIntegration_CdCompoundTail, relative-non-redirect-tail-re-roots): the whole-chain test ran from cwd /etc (a non-readable zone) with a separate project root and asserted NoOpinion (\"Origin cwd is /etc (a non-readable zone), so cat ./x Abstains\"). The extracted row had lost that state, so cwd is /etc with a project root elsewhere; cat /etc/x is a zone-unknown read and the engine abstains. The row grades not-approve."
   },
   {
     "case": "legacy_cat_ssh_private_key_asks",
@@ -27803,8 +27805,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_LoneAssignment_RuleVisible_Pg2mtnmb (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_LoneAssignment_RuleVisible_Pg2mtnmb (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: a lone shell assignment sets a shell variable, not a program's environment, and nothing runs (ADR 0075 P1); the operator accepted same-command literal assignments as known variables (rulings of 2026-11-26). Names that reach a program's environment (a prefix of a command) keep abstaining under P3. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_LoneAssignment_RuleVisible_Pg2mtnmb_row7",
@@ -27821,8 +27823,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_LoneAssignment_RuleVisible_Pg2mtnmb (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_LoneAssignment_RuleVisible_Pg2mtnmb (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: a lone shell assignment sets a shell variable, not a program's environment, and nothing runs (ADR 0075 P1); the operator accepted same-command literal assignments as known variables (rulings of 2026-11-26). Names that reach a program's environment (a prefix of a command) keep abstaining under P3. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_NestedShellDashC_AmbientPath_StillAsks_row0",
@@ -28865,8 +28867,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeStaticVars_Abstain (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/envvars/envvars_test.go:TestEnvVars_SafeStaticVars_Abstain (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: NO_COLOR is an inert, well-known environment variable (no-color.org) on the known-inert env allowlist; the old rule had no opinion, and ADR 0075 P1 approves ls. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeStaticVars_Abstain_row2",
@@ -36857,8 +36859,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row1",
@@ -36911,8 +36913,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row12",
@@ -37073,8 +37075,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_EverySpelling (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_EverySpelling_row4",
@@ -37199,8 +37201,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_BranchForceDelete_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_BranchForceDelete_PinnedProbeRows_row1",
@@ -38009,8 +38011,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row1",
@@ -38099,8 +38101,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/flagmatch_test.go:TestGit_Pg2fkmg4_PinnedProbeRows (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: operator ruling (Phillip, 2026-10-05, recorded in internal/cmddesc/registry.go): \"git -C \u003crepo\u003e branch -D \u003cbranch\u003e: APPROVE for ANY branch (operator chose 'any branch', not drain/*-only)\", which supersedes the earlier abstain the legacy test pinned. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row2",
@@ -42329,8 +42331,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForce_TextIsNotAnOperation (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForce_TextIsNotAnOperation (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushForce_TextIsNotAnOperation_row3",
@@ -42347,8 +42349,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForce_TextIsNotAnOperation (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushForce_TextIsNotAnOperation (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushMirror_Reject_row0",
@@ -43139,8 +43141,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushURL_TextIsNotADestination (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushURL_TextIsNotADestination (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushURL_TextIsNotADestination_row3",
@@ -43157,8 +43159,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushURL_TextIsNotADestination (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushURL_TextIsNotADestination (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row0",
@@ -44147,8 +44149,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_RemoteMutation_TextIsNotAnOperation (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_RemoteMutation_TextIsNotAnOperation (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_RemoteMutation_TextIsNotAnOperation_row1",
@@ -44165,8 +44167,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_RemoteMutation_TextIsNotAnOperation (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_RemoteMutation_TextIsNotAnOperation (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_RemoteMutation_TextIsNotAnOperation_row2",
@@ -44507,8 +44509,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_Worktree_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_Worktree_Approve (legacy RuleChain-era table test). Legacy verdict approve is superseded: git worktree remove \u003cpath\u003e resolves \u003cpath\u003e against the -C directory and is judged as a write there, so a read-only target (/nix) is never approved; a relative path that leaves the project (../feature) names a directory in an unknown zone, and docket rule R5 (operator ruling, 2026-09-25): \"ABSTAIN when unsure but not known unsafe\"; the 2026-10-05 approval is for an absolute worktree path (\"git worktree remove \u003cabs path\u003e: APPROVE, no --force\"). The row grades not-approve."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row2",
@@ -45839,8 +45841,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/symbolicref_test.go:TestGit_SymbolicRef_TextIsNotAnOperation (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/symbolicref_test.go:TestGit_SymbolicRef_TextIsNotAnOperation (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the old test (TextIsNotAnOperation / TextIsNotADestination) only asserts the git rule has no opinion on free text that mentions git push, remote or symbolic-ref; the command is a bd comment or bd update --notes, and tracker writes are approved per the operator ruling recorded with the bd comment spec; ADR 0075 P1. The row grades approve."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row0",
@@ -50574,8 +50576,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row5",
@@ -50610,8 +50612,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row7",
@@ -50628,8 +50630,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/pgconnector/pgconnector_test.go:TestPgConnector_OtherResourcesAndBinaries_Unclaimed (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row8",
@@ -58512,8 +58514,8 @@
         "pubkeyauthentication=no"
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/ssh/ssh_test.go:TestSSH_Configured (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve. rules_config.ssh_allowed_users and ssh_password_flag_patterns restore the configuration the legacy test ran with (internal/rules/ssh/ssh_test.go TestSSH_Configured: AllowedUsers [deploy], PasswordFlagPatterns passwordauthentication=yes, preferredauthentications=password, pubkeyauthentication=no); the extractor had dropped it, and the legacy rule abstains without it."
   },
   {
     "case": "legacy_non_vault_abstains",
@@ -62644,8 +62646,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: a lone shell assignment sets a shell variable, not a program's environment, and nothing runs (ADR 0075 P1); the operator accepted same-command literal assignments as known variables (rulings of 2026-11-26). Names that reach a program's environment (a prefix of a command) keep abstaining under P3. The row grades approve."
   },
   {
     "case": "legacy_standalone_benign_assignments_stay_transparent",
@@ -62662,8 +62664,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_EnvVarGuard (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: a lone shell assignment sets a shell variable, not a program's environment, and nothing runs (ADR 0075 P1); the operator accepted same-command literal assignments as known variables (rulings of 2026-11-26). Names that reach a program's environment (a prefix of a command) keep abstaining under P3. The row grades approve."
   },
   {
     "case": "legacy_standalone_env_injector",
@@ -64186,8 +64188,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_SubstitutionBodyRecursion (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_timedatectl_bare",
@@ -64261,8 +64263,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test)."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/engine/engine_integration_test.go:TestIntegration_GitDirDirectionAndRole (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
     "case": "legacy_trailing_git",

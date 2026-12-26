@@ -10607,11 +10607,11 @@
             "implicitEffects": [
               {
                 "role": {
-                  "kind": "path-read"
+                  "kind": "path-modify"
                 },
                 "target": ".git/worktrees",
                 "citation": {
-                  "source": "git worktree prune -h: \"usage: git worktree prune [-n] [-v] [--expire <expire>]\" -- documents the optional/omittable operand shape this implicit default (target \".git/worktrees\", role \"path-read\") is derived from"
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
                 }
               }
             ],
@@ -10665,7 +10665,7 @@
             },
             "positionals": {
               "rest": {
-                "kind": "literal"
+                "kind": "path-modify"
               },
               "restOverride": {
                 "flags": ["-f", "--force"],

@@ -1146,6 +1146,12 @@ var goldenCases = []goldenCase{
 	{"git_worktree_remove_force_notaworktree", "git worktree remove --force .worktrees/notaworktree", evalcontract.Abstain, nil},
 	{"git_worktree_prune", "git worktree prune", evalcontract.Approve, nil},
 	{"git_worktree_prune_dry_run", "git worktree prune -n", evalcontract.Approve, nil},
+	// A read-only -C target (/nix is Write and Delete Forbidden, ADR 0068): the
+	// relative worktree path and the git dir resolve against it, so neither the
+	// removal nor the prune is approved. Negative controls: the same verbs in a
+	// writable repo (above) keep approving.
+	{"git_C_nix_store_worktree_remove_rejects", "git -C /nix/store/abc123-foo worktree remove x", evalcontract.Reject, nil},
+	{"git_C_nix_store_worktree_prune_rejects", "git -C /nix/store/abc123-foo worktree prune", evalcontract.Reject, nil},
 	{"git_worktree_add_new", "git worktree add .worktrees/new feature", evalcontract.Approve, nil},
 	{"git_worktree_add_branch", "git worktree add -b feat .worktrees/new", evalcontract.Approve, nil},
 	{"git_worktree_add_nix_store", "git worktree add /nix/store/x", evalcontract.Reject, nil},

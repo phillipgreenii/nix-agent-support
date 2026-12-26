@@ -978,6 +978,11 @@ var gitWorktreeListSchema = CommandSchema{
 // -f/--force appears: the force forms gain NO new approval. Residual risk the
 // ruling accepts: git does not count IGNORED files as dirty, so a no-force
 // remove can delete an ignored-only worktree (the case tc-vn5z abstained on).
+//
+// Current model (supersedes the Literal wording above): without -f/--force the
+// positional is a PathModify, a write into the named directory rebased under
+// any `git -C` directory, so a read-only target such as /nix is never approved
+// while a worktree in a writable repo still approves with no state probe.
 var gitWorktreeRemoveSchema = CommandSchema{
 	Name:       "remove",
 	Provenance: "git version 2.54.0, git worktree remove -h",
@@ -985,7 +990,7 @@ var gitWorktreeRemoveSchema = CommandSchema{
 		"-f": inert, "--force": inert,
 	},
 	Positionals: PositionalSpec{
-		Rest:         Literal,
+		Rest:         PathModify,
 		MinRest:      1,
 		RestOverride: RestOverride{Flags: []string{"-f", "--force"}, Role: PathDelete},
 	},
@@ -1012,6 +1017,10 @@ var gitWorktreeRemoveSchema = CommandSchema{
 // operator's own ff-merge/cleanup skills run regularly). `-n`/`--dry-run` is
 // modeled plain inert (not TransformDryRun): the verdict is identical either
 // way, so no transform is needed to prove it.
+//
+// Current model (supersedes the PathRead wording above): the implicit effect
+// is a PathModify of ".git/worktrees", a write into the -C repository's git
+// dir, so a read-only -C target is never approved.
 var gitWorktreePruneSchema = CommandSchema{
 	Name:       "prune",
 	Provenance: "git version 2.54.0, git worktree prune -h",
@@ -1021,7 +1030,7 @@ var gitWorktreePruneSchema = CommandSchema{
 		"--expire": literal1,
 	},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: PathRead, Target: ".git/worktrees"},
+		{Role: PathModify, Target: ".git/worktrees"},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,

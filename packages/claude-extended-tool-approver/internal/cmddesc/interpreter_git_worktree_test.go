@@ -6,10 +6,11 @@ import (
 	"testing"
 )
 
-// TestGitWorktreeRemove: WITHOUT -f/--force the positional is Literal (inert):
-// git itself refuses a dirty or locked worktree, so removal approves with no
-// path effect and no state probe (operator ruling, Phillip, 2026-10-05,
-// pg2-xu7sz). WITH -f/--force the positional is a PathDelete — the SAME
+// TestGitWorktreeRemove: WITHOUT -f/--force the positional is a PathModify (a
+// write into the named directory, judged against the -C directory): git itself
+// refuses a dirty or locked worktree, so removal needs no worktree-state probe
+// (operator ruling, Phillip, 2026-10-05), but a target in a read-only location
+// is not approved. WITH -f/--force the positional is a PathDelete — the SAME
 // access class a plain `rm -rf <worktree-root>` gets — so DeleteAccess's
 // worktree-state ladder (internal/effectpolicy) still judges the force forms.
 // This test only proves the SCHEMA SHAPE.
@@ -23,10 +24,23 @@ func TestGitWorktreeRemove(t *testing.T) {
 
 	got := in.Interpret(leaf(t, "git worktree remove .worktrees/clean"), gitSchema, Context{})
 	want := []Effect{
+		{Kind: EffectPath, Path: ".worktrees/clean", Access: AccessModify, Source: "arg 0", FromPositional: true},
 		{Kind: EffectStdio, Stream: StreamStdout, Metadata: true},
 	}
 	if !got.Sufficient || !reflect.DeepEqual(got.Effects, want) {
-		t.Errorf("git worktree remove .worktrees/clean: got %+v, want %+v (no path effect without --force)", got, want)
+		t.Errorf("git worktree remove .worktrees/clean: got %+v, want %+v (a modify of the operand without --force)", got, want)
+	}
+
+	// The operand resolves against the -C directory.
+	under := in.Interpret(leaf(t, "git -C /nix/store/abc123-foo worktree remove x"), gitSchema, Context{})
+	var rebased bool
+	for _, e := range under.Effects {
+		if e.Kind == EffectPath && e.Path == "/nix/store/abc123-foo/x" && e.Access == AccessModify {
+			rebased = true
+		}
+	}
+	if !under.Sufficient || !rebased {
+		t.Errorf("git -C /nix/store/abc123-foo worktree remove x: got %+v, want a modify of /nix/store/abc123-foo/x", under)
 	}
 
 	for _, spelling := range []string{"--force", "-f"} {
@@ -46,9 +60,9 @@ func TestGitWorktreeRemove(t *testing.T) {
 	}
 }
 
-// TestGitWorktreePrune: no positional is required; the implicit PathRead of
-// ".git/worktrees" fires regardless of -n/-v/--expire, and no delete effect
-// is ever emitted (prune's own doc comment on gitWorktreePruneSchema).
+// TestGitWorktreePrune: no positional is required; the implicit PathModify of
+// ".git/worktrees" (a write into the -C repository's git dir) fires regardless
+// of -n/-v/--expire, and no delete effect is ever emitted.
 func TestGitWorktreePrune(t *testing.T) {
 	reg := DefaultRegistry()
 	gitSchema, ok := reg.Lookup("git")
@@ -57,7 +71,7 @@ func TestGitWorktreePrune(t *testing.T) {
 	}
 	in := GenericInterpreter{}
 	want := []Effect{
-		{Kind: EffectPath, Path: ".git/worktrees", Access: AccessRead, Source: "implicit"},
+		{Kind: EffectPath, Path: ".git/worktrees", Access: AccessModify, Source: "implicit"},
 		{Kind: EffectStdio, Stream: StreamStdout, Metadata: true},
 	}
 

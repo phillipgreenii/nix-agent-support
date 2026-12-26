@@ -133,15 +133,15 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 - Comparable (Bash or a file-edit tool the adapter models): 3182
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 2305
-- Disagreed: 877
+- Agreed: 2336
+- Disagreed: 846
 
 Disposition breakdown:
 
-- new too strict: 413
+- new too strict: 380
 - accepted change: 45
 - comparison artifact (not a genuine disagreement): 34
-- needs manual review: 385
+- needs manual review: 387
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -157,26 +157,24 @@ Disposition breakdown:
 - 64: engine: approve -> not-approve
 - 43: ssh: approve -> not-approve
 - 41: secrets: not-approve -> reject
+- 37: git: not-approve -> reject
 - 37: safecmds: approve -> not-approve
 - 36: nix: approve -> not-approve
-- 35: git: not-approve -> reject
 - 31: envvars: approve -> not-approve
 - 30: git: reject -> not-approve
 - 28: secrets: not-approve -> approve
 - 26: kubectl: approve -> not-approve
-- 25: primarypush: not-approve -> approve
 - 24: safecmds: not-approve -> approve
+- 22: primarypush: not-approve -> approve
 - 18: sqlite3: approve -> not-approve
 - 17: gh: approve -> not-approve
 - 17: primarypush: reject -> approve
 - 16: gh: not-approve -> reject
 - 16: ssh: not-approve -> reject
 - 15: engine: not-approve -> reject
-- 15: git: not-approve -> approve
 - 15: pgconnector: approve -> not-approve
 - 14: envvars: not-approve -> reject
 - 9: docker: approve -> not-approve
-- 9: engine: not-approve -> approve
 - 9: envvars: approve -> reject
 - 9: git: approve -> reject
 - 8: buildtools: not-approve -> approve
@@ -185,29 +183,28 @@ Disposition breakdown:
 - 6: ssh: approve -> reject
 - 5: curl: approve -> not-approve
 - 5: git: reject -> approve
-- 5: pgconnector: not-approve -> approve
-- 4: envvars: not-approve -> approve
 - 4: gh: approve -> reject
 - 3: dangerouscmds: not-approve -> approve
+- 3: engine: not-approve -> approve
 - 3: monorepo: approve -> not-approve
 - 3: nix: reject -> not-approve
 - 2: engine: approve -> reject
 - 2: envvars: reject -> not-approve
 - 2: gitdir: not-approve -> approve
-- 2: primarycommit: not-approve -> approve
+- 2: pgconnector: not-approve -> approve
 - 2: sqlite3: approve -> reject
 - 2: vault: approve -> not-approve
 - 1: dangerouscmds: not-approve -> reject
 - 1: docker: not-approve -> approve
 - 1: docker: reject -> not-approve
 - 1: engine: reject -> not-approve
+- 1: envvars: not-approve -> approve
 - 1: ghstack: not-approve -> approve
 - 1: ghstack: not-approve -> reject
 - 1: primarypush: reject -> not-approve
 - 1: rcpreflight: approve -> not-approve
 - 1: sqlite3: not-approve -> approve
 - 1: sqlite3: not-approve -> reject
-- 1: ssh: not-approve -> approve
 
 ### `needs manual review` rows (full list -- the packet's own actual remainder for this criterion)
 
@@ -261,7 +258,7 @@ Disposition breakdown:
 | legacy_flags_after_run_id                                                                                                   | gh            | `gh run rerun 12345 --failed`                                                                                 | approve -> not-approve | node n0 (gh run rerun 12345 --failed): remote:run-rerun github [implicit]: remote-mutation (unrecognised remote operation run-rerun)                                                                                                                                                                                                          |
 | legacy_flags_before_run_id                                                                                                  | gh            | `gh run rerun --failed 12345`                                                                                 | approve -> not-approve | node n0 (gh run rerun --failed 12345): remote:run-rerun github [implicit]: remote-mutation (unrecognised remote operation run-rerun)                                                                                                                                                                                                          |
 | legacy_fsyncprobe_idiom                                                                                                     | dangerouscmds | `dd if=/dev/zero of=.fsyncprobe bs=4k count=8 oflag=dsync && rm -f .fsyncprobe`                               | not-approve -> reject  | node n0 (dd if=/dev/zero of=.fsyncprobe bs=4k count=8 oflag=dsync): remote:raw-block-copy block-device [implicit]: remote-mutation (host-level operation blocked outright (raw-block-copy): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)              |
-| legacy_git_config_f_reads_through_git                                                                                       | engine        | `git config -f /repo/.git/config --get core.fsmonitor`                                                        | approve -> reject      | node n0 (git config -f /tmp/ceta-corpus-repo-1581098243/repo/.git/config --get core.fsmonitor): path:modify /tmp/ceta-corpus-repo-1581098243/repo/.git/config [arg 1]: path-access (write inside git dir /tmp/ceta-corpus-repo-1581098243/repo/.git (P5): modify it through git commands only)                                                |
+| legacy_git_config_f_reads_through_git                                                                                       | engine        | `git config -f /repo/.git/config --get core.fsmonitor`                                                        | approve -> reject      | node n0 (git config -f /tmp/ceta-corpus-repo-787299252/repo/.git/config --get core.fsmonitor): path:modify /tmp/ceta-corpus-repo-787299252/repo/.git/config [arg 1]: path-access (write inside git dir /tmp/ceta-corpus-repo-787299252/repo/.git (P5): modify it through git commands only)                                                   |
 | legacy_global_flag_before_the_command_path                                                                                  | gh            | `gh --repo o/r run rerun 12345`                                                                               | approve -> not-approve | node n0 (gh --repo o/r run rerun 12345): remote:run-rerun github [implicit]: remote-mutation (unrecognised remote operation run-rerun)                                                                                                                                                                                                        |
 | legacy_global_flag_inside_the_command_path                                                                                  | gh            | `gh run -R o/r rerun 12345`                                                                                   | approve -> not-approve | node n0 (gh run -R o/r rerun 12345): remote:run-rerun github [implicit]: remote-mutation (unrecognised remote operation run-rerun)                                                                                                                                                                                                            |
 | legacy_granted_post_approves                                                                                                | curl          | `curl -X POST https://api.internal.example/submit`                                                            | approve -> not-approve | node n0 (curl -X POST https://api.internal.example/submit): net:outbound api.internal.example POST [arg 2]: network-access (upload to a vetted host requires consent)                                                                                                                                                                         |
@@ -481,6 +478,8 @@ Disposition breakdown:
 | legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row4                                                            | git           | `git worktree move ../old ../new`                                                                             | approve -> not-approve | node n0 (git worktree move ../old ../new): path:delete ../old [arg 0]: path-access (no workspace declaration matched)                                                                                                                                                                                                                         |
 | legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row1                                                        | git           | `git -C /home/user/project patch-id`                                                                          | approve -> not-approve | node n0 (git -C /home/user/project patch-id): path:read /home/user/project [arg 1] (command working directory): path-access (zone unknown)                                                                                                                                                                                                    |
 | legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row10                                                       | git           | `git -C /nix/store/abc123-foo worktree add ../x`                                                              | not-approve -> reject  | node n0 (git -C /nix/store/abc123-foo worktree add ../x): path:create /nix/store/x [arg 0]: path-access (forbidden by os-nix workspace at /nix)                                                                                                                                                                                               |
+| legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row11                                                       | git           | `git -C /nix/store/abc123-foo worktree remove x`                                                              | not-approve -> reject  | node n0 (git -C /nix/store/abc123-foo worktree remove x): path:modify /nix/store/abc123-foo/x [arg 0]: path-access (forbidden by os-nix workspace at /nix)                                                                                                                                                                                    |
+| legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row12                                                       | git           | `git -C /nix/store/abc123-foo worktree prune`                                                                 | not-approve -> reject  | node n0 (git -C /nix/store/abc123-foo worktree prune): path:modify /nix/store/abc123-foo/.git/worktrees [implicit]: path-access (forbidden by os-nix workspace at /nix)                                                                                                                                                                       |
 | legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row6                                                        | git           | `git -c core.fsmonitor=false -C /home/user/project log -1`                                                    | approve -> not-approve | node n0 (git -c core.fsmonitor=false -C /home/user/project log -1): path:read /home/user/project [arg 3] (command working directory): path-access (zone unknown)                                                                                                                                                                              |
 | legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row8                                                        | git           | `git -C /home/user/project worktree list --porcelain`                                                         | approve -> not-approve | node n0 (git -C /home/user/project worktree list --porcelain): path:read /home/user/project [arg 1] (command working directory): path-access (zone unknown)                                                                                                                                                                                   |
 | legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row0                                       | git           | `git_external_diff=/tmp/evil git diff`                                                                        | approve -> not-approve | node n0 (git_external_diff=/tmp/evil git diff): env:set git_external_diff: env-assignment (env name git_external_diff is not on the known-inert allowlist (P3: unknown env name never approves))                                                                                                                                              |
