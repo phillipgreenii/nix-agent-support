@@ -73,6 +73,7 @@ Commands:
 
   annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]
            [--append-description T] [--append-notes T] [--design T]
+           [--worktree PATH]
       The only way to write item content. Flags are combinable in one
       call.
 
@@ -98,7 +99,11 @@ Commands:
       New child at the workflow's entry stage (or --stage, validated
       against the child's inherited workflow). PARENT gains the container
       label in the same call and stays open. Each --blocked-by adds a
-      blocking edge from the child to ID (repeatable).
+      blocking edge from the child to ID (repeatable). When an ID is PARENT
+      itself, the new bead is a SIBLING of PARENT (PARENT's own parent, or
+      none) joined by the blocks edge only, and PARENT is not labeled
+      container. A --kind land bead copies wi_worktree from its --blocked-by
+      items when they all carry the same value.
 
   merge ID... --into SURVIVOR
       Closes each listed ID as a duplicate of SURVIVOR with related

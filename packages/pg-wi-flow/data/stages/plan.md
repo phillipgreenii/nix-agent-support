@@ -18,6 +18,11 @@ it before advancing:
 
 `pg-wi-flow create-child <item> --title "land <slug>" --kind land --stage implement --blocked-by <item>`
 
+Because the new bead waits for `<item>` itself, it is created as a sibling of the item (the item's
+own parent, or none), not as its child: `<item>` stays an open leaf you advance to implement, and
+the land bead becomes ready when `<item>` closes. It copies the item's `wi_worktree`; stamp that
+first with `pg-wi-flow annotate <item> --worktree <path>` when the item has a worktree.
+
 A direct-commit change simply has none. `advance` never creates a land bead; only this decision
 does.
 

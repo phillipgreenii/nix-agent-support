@@ -36,7 +36,7 @@ _pg_wi_flow() {
     # positional ID -- nothing sensible to offer without a live tracker.
     ;;
   annotate)
-    mapfile -t COMPREPLY < <(compgen -W "--kind --component --premise --acceptance --append-description --append-notes --design" -- "$cur")
+    mapfile -t COMPREPLY < <(compgen -W "--kind --component --premise --acceptance --append-description --append-notes --design --worktree" -- "$cur")
     ;;
   record-verdict)
     mapfile -t COMPREPLY < <(compgen -W "--concern --json" -- "$cur")

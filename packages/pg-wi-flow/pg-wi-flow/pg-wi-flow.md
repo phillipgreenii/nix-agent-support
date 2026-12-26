@@ -47,7 +47,11 @@
 
 `pg-wi-flow advance {{item-id}} --to {{implement}}`
 
-- Create a child item, blocked on another:
+- Stamp the worktree a land bead lands from on an item:
+
+`pg-wi-flow annotate {{item-id}} --worktree {{/path/to/worktree}}`
+
+- Create a child item, blocked on another (when the blocker is the parent itself, the new bead is a sibling of it instead, so the parent stays a claimable leaf; a land bead copies the blockers' worktree):
 
 `pg-wi-flow create-child {{parent-id}} --title {{"land the change"}} --kind {{land}} --stage {{implement}} --blocked-by {{item-id}}`
 

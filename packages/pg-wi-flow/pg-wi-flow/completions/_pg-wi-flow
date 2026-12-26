@@ -40,7 +40,8 @@ annotate)
     '--acceptance[Acceptance criteria]:acceptance:' \
     '--append-description[Append to the description]:text:' \
     '--append-notes[Append to notes]:text:' \
-    '--design[Design notes]:design:'
+    '--design[Design notes]:design:' \
+    '--worktree[Worktree path a land bead runs for]:path:_files -/'
   ;;
 record-verdict)
   _arguments \

@@ -310,6 +310,7 @@ write_workflow_config() {
 
   export MOCK_BD_CREATE_ID="tc-child2"
   show_fixture tc-child2 '{"id":"tc-child2","labels":[],"metadata":{}}'
+  show_fixture tc-blocker '{"id":"tc-blocker","labels":[],"metadata":{}}'
   run pgwf_cmd_create_child tc-parent --title "land it" --kind land --stage implement --blocked-by tc-blocker
   [ "$status" -eq 0 ]
   [ "$output" = "tc-child2 implement homelab" ]

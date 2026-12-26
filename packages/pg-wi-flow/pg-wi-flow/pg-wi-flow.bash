@@ -507,10 +507,11 @@ pgwf_prefixed_labels_to_remove() {
 
 # pgwf_cmd_annotate ID [--kind k] [--component c] [--premise p]
 # [--acceptance t] [--append-description t] [--append-notes t]
-# [--design t] -- the only way to write item content; flags are combinable
+# [--design t] [--worktree path] -- the only way to write item content; flags are combinable
 # in one call [design: ## Components table, annotate row]. --kind/
 # --component replace any existing same-prefixed label (single-valued, ##
-# State model Axis 3); --premise is stored in metadata (WI_PREMISE has no
+# State model Axis 3); --worktree stamps metadata wi_worktree (the
+# WI_WORKTREE a land bead's lander runs for); --premise is stored in metadata (WI_PREMISE has no
 # native bd field); --acceptance/--design/--append-notes route straight to
 # bd's own flags; --append-description reads the current description and
 # appends with a newline separator (bd has no native --append-description).
@@ -522,7 +523,8 @@ pgwf_cmd_annotate() {
   fi
   shift
 
-  local kind="" component="" premise="" acceptance="" append_description="" append_notes="" design=""
+  local kind="" component="" premise="" acceptance="" append_description="" append_notes="" design="" worktree=""
+  local have_worktree=0
   local have_kind=0 have_component=0 have_premise=0 have_acceptance=0
   local have_append_description=0 have_append_notes=0 have_design=0
   while [[ $# -gt 0 ]]; do
@@ -562,6 +564,11 @@ pgwf_cmd_annotate() {
       have_design=1
       shift 2
       ;;
+    --worktree)
+      worktree="$2"
+      have_worktree=1
+      shift 2
+      ;;
     *)
       echo "pg-wi-flow: annotate: unknown argument: $1" >&2
       return 1
@@ -570,7 +577,8 @@ pgwf_cmd_annotate() {
   done
 
   if [[ $have_kind -eq 0 && $have_component -eq 0 && $have_premise -eq 0 && $have_acceptance -eq 0 &&
-    $have_append_description -eq 0 && $have_append_notes -eq 0 && $have_design -eq 0 ]]; then
+    $have_append_description -eq 0 && $have_append_notes -eq 0 && $have_design -eq 0 &&
+    $have_worktree -eq 0 ]]; then
     echo "pg-wi-flow: annotate: at least one flag is required" >&2
     return 1
   fi
@@ -602,6 +610,7 @@ pgwf_cmd_annotate() {
   fi
 
   [[ $have_premise -eq 1 ]] && update_args+=(--set-metadata "premise=${premise}")
+  [[ $have_worktree -eq 1 ]] && update_args+=(--set-metadata "wi_worktree=${worktree}")
   [[ $have_acceptance -eq 1 ]] && update_args+=(--acceptance "$acceptance")
   [[ $have_design -eq 1 ]] && update_args+=(--design "$design")
   [[ $have_append_notes -eq 1 ]] && update_args+=(--append-notes "$append_notes")
@@ -855,7 +864,12 @@ pgwf_cmd_advance() {
 # entry stage (or --stage, validated against the child's INHERITED
 # workflow exactly like C-2); parent gains `container` in the same call and
 # STAYS OPEN; no inherited labels, no supersedes link; each --blocked-by
-# adds a blocking edge from the child to ID (repeatable) [design: ##
+# adds a blocking edge from the child to ID (repeatable). When a --blocked-by
+# names PARENT itself the new bead is a SIBLING of PARENT (PARENT's own
+# parent, or none) joined by the blocks edge only, and PARENT is not labeled
+# container (bd refuses parent-child plus blocks on one pair). A --kind land
+# bead copies wi_worktree from its --blocked-by items when they all carry
+# the same value [design: ##
 # Components table, create-child row; ## State model -> "Containers"].
 # --stage's label write (when non-entry) goes through the SAME
 # pgwf_advance_stage primitive `advance` uses, keeping "advance is the only
@@ -923,7 +937,49 @@ pgwf_cmd_create_child() {
   parent_stage="$(pgwf_effective_stage_name "$config_json" "$parent")" || return 1
   actor="$(pgwf_current_actor "$parent_stage")" || return 1
 
-  local -a create_args=(--title "$title" --parent "$parent" --no-inherit-labels)
+  # A --blocked-by naming PARENT itself means "a bead that waits for PARENT
+  # to close" (the single-item land bead). bd refuses a parent-child AND a
+  # blocks edge between the same pair, and a child would also turn PARENT
+  # into a container, so the new bead is a SIBLING of PARENT instead: PARENT's
+  # own parent (or none) is its parent, joined by the blocks edge only, and
+  # PARENT is not labeled container.
+  local sibling_mode=0 b
+  for b in "${blocked_by[@]}"; do
+    [[ $b == "$parent" ]] && sibling_mode=1
+  done
+
+  local -a create_args=(--title "$title" --no-inherit-labels)
+  local effective_parent="$parent"
+  if [[ $sibling_mode -eq 1 ]]; then
+    effective_parent="$(pgwf_tracker_parent_id "$parent")" || return 1
+  fi
+  [[ -n $effective_parent ]] && create_args+=(--parent "$effective_parent")
+
+  # Metadata the new bead carries from the start: PARENT's own workflow when
+  # the sibling's ancestry would not reach it, and, for a land bead, the
+  # worktree its blockers share (WI_WORKTREE is read from the bead's own
+  # metadata only, never inherited).
+  local meta_json='{}'
+  if [[ $sibling_mode -eq 1 ]]; then
+    local own_wf
+    own_wf="$(pgwf_tracker_metadata_field "$parent" wi_workflow)" || return 1
+    [[ -n $own_wf ]] && meta_json="$(jq -c --arg w "$own_wf" '. + {wi_workflow: $w}' <<<"$meta_json")"
+  fi
+  if [[ $kind == land && ${#blocked_by[@]} -gt 0 ]]; then
+    local wt common_wt="" mixed=0
+    for b in "${blocked_by[@]}"; do
+      wt="$(pgwf_tracker_metadata_field "$b" wi_worktree)" || return 1
+      if [[ -z $wt || (-n $common_wt && $wt != "$common_wt") ]]; then
+        mixed=1
+      fi
+      common_wt="$wt"
+    done
+    if [[ $mixed -eq 0 && -n $common_wt ]]; then
+      meta_json="$(jq -c --arg w "$common_wt" '. + {wi_worktree: $w}' <<<"$meta_json")"
+    fi
+  fi
+  [[ $meta_json != '{}' ]] && create_args+=(--metadata "$meta_json")
+
   [[ -n $description ]] && create_args+=(--description "$description")
   if [[ -n $kind ]]; then
     local kind_prefix
@@ -935,7 +991,7 @@ pgwf_cmd_create_child() {
   # blocked-by:ID,...`) so the child is never ready without them
   # [design: "every dependency edge is added before a parent is released"].
   if [[ ${#blocked_by[@]} -gt 0 ]]; then
-    local deps_csv="" b
+    local deps_csv=""
     for b in "${blocked_by[@]}"; do
       deps_csv+="${deps_csv:+,}blocked-by:${b}"
     done
@@ -954,7 +1010,7 @@ pgwf_cmd_create_child() {
     pgwf_advance_stage "$config_json" "$child_id" "$target_stage" "$actor" || return 1
   fi
 
-  if ! pgwf_tracker_has_label "$parent" container; then
+  if [[ $sibling_mode -eq 0 ]] && ! pgwf_tracker_has_label "$parent" container; then
     pgwf_tracker_update "$parent" "$actor" --add-label container >/dev/null
   fi
 
