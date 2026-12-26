@@ -93,6 +93,20 @@ D
   [ "$status" -eq 0 ]
 }
 
+@test "an Open questions heading is not also reported as a marker" {
+  printf '# D v1\n\n## Open questions\n\nNone.\n' >"$TEST_DIR/a.v1.md"
+  run "$SCRIPT" --design "$TEST_DIR/a.v1.md"
+  [ "$status" -eq 0 ]
+  printf '# D v1\n\n## Open questions\n' >"$TEST_DIR/b.v1.md"
+  run "$SCRIPT" --design "$TEST_DIR/b.v1.md"
+  [ "$status" -eq 0 ]
+  printf '# D v1\n\n## Open questions\n\n- the reply schema\n' >"$TEST_DIR/c.v1.md"
+  run "$SCRIPT" --design "$TEST_DIR/c.v1.md"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"open: line 3"* ]]
+  [[ "$output" != *"marker:"* ]]
+}
+
 @test "usage errors" {
   run "$SCRIPT"
   [ "$status" -eq 2 ]

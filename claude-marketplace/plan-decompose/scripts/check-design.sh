@@ -85,11 +85,12 @@ END {
     }
 
     # open-items sections
+    ishead = 0
     if (s ~ /^#+[[:space:]]/) {
       if (openhead && !opencontent) { }
       if (openhead && opencontent) printf "open: line %d: section \"%s\" has %d content line(s)\n", openhl, line[openhl], opencontent
       openhead = 0; opencontent = 0
-      if (tolower(s) ~ /^#+[[:space:]]+(([0-9.]+|[a-z]\.)[[:space:]]+)?open[[:space:]]+(items|questions|decisions)/) { openhead = 1; openhl = i }
+      if (tolower(s) ~ /^#+[[:space:]]+(([0-9.]+|[a-z]\.)[[:space:]]+)?open[[:space:]]+(items|questions|decisions)/) { openhead = 1; openhl = i; ishead = 1 }
     } else if (openhead && s ~ /[^[:space:]]/) {
       t = tolower(s)
       if (t !~ /^[[:space:]]*(none|n\/a|nothing)\.?[[:space:]]*$/) opencontent++
@@ -97,7 +98,7 @@ END {
 
     # decision markers
     t = tolower(s)
-    if (s ~ /(^|[^A-Za-z0-9_])(TBD|TODO|TBC|FIXME)([^A-Za-z0-9_]|$)/ || t ~ /to be decided|undecided|open question|decide later|not yet decided|decided later/) {
+    if (!ishead && (s ~ /(^|[^A-Za-z0-9_])(TBD|TODO|TBC|FIXME)([^A-Za-z0-9_]|$)/ || t ~ /to be decided|undecided|open question|decide later|not yet decided|decided later/)) {
       printf "marker: line %d: %s\n", i, s
     }
 
