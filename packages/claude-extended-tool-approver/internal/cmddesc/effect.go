@@ -514,6 +514,17 @@ type Effect struct {
 	ConfigValue string
 	ConfigClass GitConfigClass
 	ConfigScope GitConfigScope
+	// ConfigUnset marks a `--unset`/`--unset-all`/`unset` of the key (no value).
+	ConfigUnset bool
+	// ConfigRepoDir is the `git -C <dir>` directory the write ran under ("" when
+	// there is none, so the session working directory applies);
+	// ConfigRepoDirDynamic is true when that directory is a runtime value.
+	// ConfigCWDShifted is set by the graph builder when an earlier `cd` (or an
+	// unknown working directory) means the leaf did not run in the session
+	// working directory: a preceding cd is not proof of where a write lands.
+	ConfigRepoDir        string
+	ConfigRepoDirDynamic bool
+	ConfigCWDShifted     bool
 
 	// EffectOpaque detail (and free text for any kind).
 	Detail string

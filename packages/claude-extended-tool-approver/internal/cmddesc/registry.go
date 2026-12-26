@@ -1182,7 +1182,10 @@ var gitWorktreeSchema = CommandSchema{
 // gitConfigSchema (P16, tc-o14i5.3.9: the write form `<name> <value>` is now
 // interpreted by gitConfigInterpreter, interpreter_gitconfig.go, and judged per
 // key by effectpolicy.GitConfigKeyPolicy; the text below describes the READ
-// forms and still holds): read forms, via the SAME Unmodeled-positional
+// forms and still holds, except that a scope flag on a read form is now a read
+// of that scope's file judged by the path policy, and the git 2.46+ verbs
+// set/unset/get/list and the --add/--replace-all/--unset/--unset-all/--type/
+// --comment/--default flags are modeled so the KEY operand is classified): read forms, via the SAME Unmodeled-positional
 // fallback gitBranchSchema uses, now with the SAME RestOverride
 // disambiguator. `--get`/`--get-all`/`--get-regexp` take the config KEY as a
 // FLAG VALUE (Literal — a key name is inert, not a path), so `git config
@@ -1221,6 +1224,13 @@ var gitConfigSchema = CommandSchema{
 		"--get": literal1, "--get-all": literal1, "--get-regexp": literal1,
 		"-l": inert, "--list": inert,
 		"--show-origin": inert,
+		// Write-action flags (git config -h): the key (and value) stay POSITIONAL
+		// operands, so gitConfigInterpreter classifies the key exactly as in the
+		// bare `<name> <value>` spelling. -e/--edit stays unmodeled (it opens an
+		// editor). The value-taking flags consume their operand so it is never
+		// mistaken for the key (`--comment --get K V` writes K).
+		"--add": inert, "--replace-all": inert, "--unset": inert, "--unset-all": inert,
+		"--type": literal1, "-t": literal1, "--comment": literal1, "--default": literal1,
 		// Write scopes (git config -h: --global/--system/--local/--worktree
 		// "use ... config file"; -f/--file "use given config file"). The scope
 		// is a P16 POLICY input (--global/--system demote an Approve to

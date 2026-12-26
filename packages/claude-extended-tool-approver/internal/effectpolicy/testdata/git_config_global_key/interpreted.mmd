@@ -1,2 +1,6 @@
 flowchart LR
-    n0["command: git config --global user.name<br/>- stdio:stdout metadata<br/>mark=insufficient: git config scope flag on a read form is unmodeled"]
+    n0["command: git config --global user.name<br/>- stdio:stdout metadata<br/>- path:read ~/.gitconfig [git config --global read]<br/>- path:read ~/.config/git/config [git config --global read]<br/>mark=permitted"]
+    n1[/"file: ~/.gitconfig"/]
+    n2[/"file: ~/.config/git/config"/]
+    n0 -->|"reads: read"| n1
+    n0 -->|"reads: read"| n2

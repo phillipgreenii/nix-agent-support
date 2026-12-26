@@ -35581,8 +35581,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_askpass_test_TestGit_AskPass_ReadsAndNeighboursAreUntouched_row5",
@@ -35599,8 +35599,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_askpass_test_TestGit_AskPass_ReadsAndNeighboursAreUntouched_row6",
@@ -35617,8 +35617,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/askpass_test.go:TestGit_AskPass_ReadsAndNeighboursAreUntouched (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_askpass_test_TestGit_AskPass_ReadsAndNeighboursAreUntouched_row7",
@@ -35689,8 +35689,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row2",
@@ -35707,8 +35707,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: an --unset of user.name or user.email removes the commit identity from the shared config of every worktree, and the identity keys are not inert metadata, so the unset abstains (the old rule exempted it only from its own repo-local refusal, configLocalSharedWrite in internal/rules/git/git.go)."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row3",
@@ -35725,8 +35725,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: an --unset of user.name or user.email removes the commit identity from the shared config of every worktree, and the identity keys are not inert metadata, so the unset abstains (the old rule exempted it only from its own repo-local refusal, configLocalSharedWrite in internal/rules/git/git.go)."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row4",
@@ -35743,8 +35743,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: an --unset of user.name or user.email removes the commit identity from the shared config of every worktree, and the identity keys are not inert metadata, so the unset abstains (the old rule exempted it only from its own repo-local refusal, configLocalSharedWrite in internal/rules/git/git.go)."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row5",
@@ -35761,8 +35761,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: user.name and user.email are not inert metadata (a repo-local write replaces the commit identity of every worktree, incident 2026-10-07), and plan v16 P16 says \"--global/--system scope turns APPROVE into ABSTAIN\"; a --file write of the identity keys is judged as a path write and the key stays unlisted, so it abstains."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row6",
@@ -35779,8 +35779,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: user.name and user.email are not inert metadata (a repo-local write replaces the commit identity of every worktree, incident 2026-10-07), and plan v16 P16 says \"--global/--system scope turns APPROVE into ABSTAIN\"; a --file write of the identity keys is judged as a path write and the key stays unlisted, so it abstains."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row7",
@@ -35797,8 +35797,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: user.name and user.email are not inert metadata (a repo-local write replaces the commit identity of every worktree, incident 2026-10-07), and plan v16 P16 says \"--global/--system scope turns APPROVE into ABSTAIN\"; a --file write of the identity keys is judged as a path write and the key stays unlisted, so it abstains."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row8",
@@ -35815,8 +35815,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/config_shared_write_test.go:TestConfigSharedWrite_OtherShapes_Unchanged (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: user.name and user.email are not inert metadata (a repo-local write replaces the commit identity of every worktree, incident 2026-10-07), and plan v16 P16 says \"--global/--system scope turns APPROVE into ABSTAIN\"; a --file write of the identity keys is judged as a path write and the key stays unlisted, so it abstains."
   },
   {
     "case": "legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row9",
@@ -39271,8 +39271,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `git config -e`/`--edit` opens an editor on a config file (git config -h: \"-e, --edit open an editor\"), and the editor is a program git runs (core.editor, GIT_EDITOR, VISUAL), so it is not an inert write. The engine leaves -e/--edit unmodeled and abstains; the row grades not-approve (P16 item: \"-e/--edit stays unmodeled (opens an editor)\")."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigEditFlagClassifiedAsWrite_row1",
@@ -39289,8 +39289,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `git config -e`/`--edit` opens an editor on a config file (git config -h: \"-e, --edit open an editor\"), and the editor is a program git runs (core.editor, GIT_EDITOR, VISUAL), so it is not an inert write. The engine leaves -e/--edit unmodeled and abstains; the row grades not-approve (P16 item: \"-e/--edit stays unmodeled (opens an editor)\")."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigEditFlagClassifiedAsWrite_row2",
@@ -39307,8 +39307,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `git config -e`/`--edit` opens an editor on a config file (git config -h: \"-e, --edit open an editor\"), and the editor is a program git runs (core.editor, GIT_EDITOR, VISUAL), so it is not an inert write. The engine leaves -e/--edit unmodeled and abstains; the row grades not-approve (P16 item: \"-e/--edit stays unmodeled (opens an editor)\")."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigEditFlagClassifiedAsWrite_row3",
@@ -39325,8 +39325,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigEditFlagClassifiedAsWrite (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: `git config -e`/`--edit` opens an editor on a config file (git config -h: \"-e, --edit open an editor\"), and the editor is a program git runs (core.editor, GIT_EDITOR, VISUAL), so it is not an inert write. The engine leaves -e/--edit unmodeled and abstains; the row grades not-approve (P16 item: \"-e/--edit stays unmodeled (opens an editor)\")."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigEditFlagClassifiedAsWrite_row4",
@@ -40153,8 +40153,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: user.name and user.email are not inert metadata (a repo-local write replaces the commit identity of every worktree, incident 2026-10-07), and plan v16 P16 says \"--global/--system scope turns APPROVE into ABSTAIN\"; a --file write of the identity keys is judged as a path write and the key stays unlisted, so it abstains."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row1",
@@ -40207,8 +40207,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row2",
@@ -40225,8 +40225,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row3",
@@ -40243,8 +40243,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row4",
@@ -40261,8 +40261,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row5",
@@ -40333,8 +40333,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row9",
@@ -40351,8 +40351,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigOrdinaryWrite_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: an --unset of user.name or user.email removes the commit identity from the shared config of every worktree, and the identity keys are not inert metadata, so the unset abstains (the old rule exempted it only from its own repo-local refusal, configLocalSharedWrite in internal/rules/git/git.go)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row0",
@@ -40405,8 +40405,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: a --global read consults ~/.gitconfig and ~/.config/git/config (git help config, FILES), which the engine models as a path read so the path policy decides; the home config file is in no declared readable zone, so the policy abstains. Operator decision (2026-08-10): \"reads MUST approve, writes MUST reject.\" covers .git/ reads, not the home directory."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row11",
@@ -40459,8 +40459,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: a --global read consults ~/.gitconfig and ~/.config/git/config (git help config, FILES), which the engine models as a path read so the path policy decides; the home config file is in no declared readable zone, so the policy abstains. Operator decision (2026-08-10): \"reads MUST approve, writes MUST reject.\" covers .git/ reads, not the home directory."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row2",
@@ -40531,8 +40531,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_ConfigRead_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: a --global read consults ~/.gitconfig and ~/.config/git/config (git help config, FILES), which the engine models as a path read so the path policy decides; the home config file is in no declared readable zone, so the policy abstains. Operator decision (2026-08-10): \"reads MUST approve, writes MUST reject.\" covers .git/ reads, not the home directory."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row6",
@@ -41683,8 +41683,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_Modifying_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_Modifying_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row7",
@@ -45967,8 +45967,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row4",
@@ -45985,8 +45985,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row5",
@@ -46003,8 +46003,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row6",
@@ -46021,8 +46021,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row7",
@@ -46057,8 +46057,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/transportfamily_test.go:TestGit_TransportFamily_DoesNotOverreach (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve: the key is not in the P16 inert-metadata table, so it abstains. Operator ruling R10 (Phillip, 2026-09-26): \"git config via the CLI is modeled by the git spec with per-key classification (some keys approve, others reject or abstain)\"; plan v16 P16: \"unlisted key =\u003e ABSTAIN\". push.default, branch.\u003cn\u003e.remote, branch.\u003cn\u003e.merge, remote.\u003cn\u003e.fetch, remote.\u003cn\u003e.prune and remote.\u003cn\u003e.tagOpt change what or where a plain push or fetch goes; uploadpack.allowFilter changes what a server serves; alias.\u003cn\u003e without ! can hide a forbidden verb; x.y, core.gitProxyish, core.askPassword, askpass.core and user.askPass are not keys the table knows, and a near-miss of a sink key name must not approve on the strength of its spelling."
   },
   {
     "case": "legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row9",

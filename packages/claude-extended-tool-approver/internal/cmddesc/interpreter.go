@@ -629,6 +629,10 @@ func (st *interpState) rebaseUnderCommandDir(effects []Effect) []Effect {
 	copy(out, effects)
 	for i := range out {
 		e := &out[i]
+		if e.Kind == EffectConfigKey {
+			e.ConfigRepoDir, e.ConfigRepoDirDynamic = st.cmdDir, st.cmdDirDynamic
+			continue
+		}
 		if e.Kind != EffectPath || e.Detail == commandDirDetail || e.Dynamic {
 			continue
 		}

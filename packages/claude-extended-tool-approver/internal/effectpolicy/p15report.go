@@ -1519,6 +1519,46 @@ func GenerateGitRemoteReadsP15(root string) (*P15Report, error) {
 	return rep, nil
 }
 
+// GenerateGitConfigInertKeysP15 builds the P15 report for the `git config`
+// inert-metadata keys (commit.gpgsign, pull.rebase, core.autocrlf,
+// init.defaultBranch, protocol.version): each key with a plain value, with
+// values that must not match, in every scope and verb spelling, and the keys
+// that keep abstaining. Verdicts come from Evaluate, never from the key table
+// (P14). root is a project root the probes run in.
+func GenerateGitConfigInertKeysP15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	rep := &P15Report{Subject: "git config inert-metadata keys", Generator: "GenerateGitConfigInertKeysP15", Test: "TestP15ReportGitConfigInertKeys"}
+	for _, p := range []struct{ fact, probe string }{
+		{"commit.gpgsign boolean", "git config commit.gpgsign true"},
+		{"commit.gpgsign non-boolean", "git config commit.gpgsign maybe"},
+		{"commit.gpgsign via set verb", "git config set commit.gpgsign false"},
+		{"commit.gpgsign --global scope", "git config --global commit.gpgsign true"},
+		{"commit.gpgsign --unset", "git config --unset commit.gpgsign"},
+		{"pull.rebase true", "git config pull.rebase true"},
+		{"pull.rebase merges", "git config pull.rebase merges"},
+		{"pull.rebase interactive (opens an editor)", "git config pull.rebase interactive"},
+		{"core.autocrlf input", "git config core.autocrlf input"},
+		{"core.autocrlf false", "git config core.autocrlf false"},
+		{"core.autocrlf free text", "git config core.autocrlf /x"},
+		{"init.defaultBranch plain name", "git config init.defaultBranch main"},
+		{"init.defaultBranch dash-leading", "git config init.defaultBranch -x"},
+		{"init.defaultBranch path-like", "git config init.defaultBranch ../x"},
+		{"protocol.version 2", "git config protocol.version 2"},
+		{"protocol.version 3", "git config protocol.version 3"},
+		{"protocol.<n>.allow always (interlock)", "git config protocol.ext.allow always"},
+		{"push.default (abstains)", "git config push.default simple"},
+		{"branch.<n>.remote (abstains)", "git config branch.main.remote origin"},
+		{"remote.<n>.fetch (abstains)", "git config remote.origin.fetch +refs/heads/*:refs/remotes/origin/*"},
+		{"alias without ! (abstains)", "git config alias.st status"},
+		{"user.email repo-local (a temporary fixture repo abstains; a real repo rejects, see TestGitConfigIdentityWrites)", "git config user.email x@y.z"},
+		{"core.hooksPath via set verb", "git config set core.hooksPath /tmp/h"},
+		{"remote.<n>.url --unset", "git config --unset remote.origin.url"},
+	} {
+		rep.probe(root, reg, p.fact, p.probe)
+	}
+	return rep, nil
+}
+
 // GenerateKubectlKustomizeP15 builds the P15 report for `kubectl kustomize
 // [DIR]`, the local render of a kustomization. The schema models DIR as a
 // PathRead and no cluster effect; the report probes the positional shapes

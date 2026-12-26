@@ -2021,6 +2021,42 @@
           }
         },
         "flags": {
+          "--add": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--comment": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--default": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
           "--file": {
             "arity": "one",
             "operand": {
@@ -2105,6 +2141,18 @@
               "source": "git config set -h: \"--[no-]local use repository config file\""
             }
           },
+          "--replace-all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
           "--show-origin": {
             "arity": "none",
             "operand": {
@@ -2127,6 +2175,42 @@
             },
             "citation": {
               "source": "git config set -h: \"--[no-]system use system config file\""
+            }
+          },
+          "--type": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--unset": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--unset-all": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
             }
           },
           "--worktree": {
@@ -2163,6 +2247,18 @@
             },
             "citation": {
               "source": "git config -h (full): \"-l, --list Replaced by git config list.\""
+            }
+          },
+          "-t": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
             }
           }
         },

@@ -616,8 +616,8 @@ var pluginForms = []pluginForm{
 	// git config remote.pushDefault: read forms only.
 	{"pn-workspace-rules", "git -C <ROOT> config remote.pushDefault", evalcontract.Approve, ""},
 	{"pn-workspace-rules", "git -C <ROOT> config --get remote.pushDefault", evalcontract.Approve, ""},
-	{"pn-workspace-rules", "git -C <ROOT> config --local remote.pushDefault", evalcontract.Abstain, "scope flags are unmodeled; a pinned golden (git_config_global_key) keeps `git config --global <key>` abstaining"},
-	{"pn-workspace-rules", "git -C <ROOT> config --global remote.pushDefault", evalcontract.Abstain, "scope flags are unmodeled; a pinned golden (git_config_global_key) keeps `git config --global <key>` abstaining"},
+	{"pn-workspace-rules", "git -C <ROOT> config --local remote.pushDefault", evalcontract.Approve, "a scope flag on a read form is a read of that scope's file"},
+	{"pn-workspace-rules", "git -C <ROOT> config --global remote.pushDefault", evalcontract.Approve, "a --global read is a read of ~/.gitconfig, which the path policy permits here"},
 	{"pn-workspace-rules", "git -C <ROOT> config remote.pushDefault origin", evalcontract.Abstain, "the two-positional form WRITES the key (changes where every later push goes)"},
 	{"pn-workspace-rules", "git -C <ROOT> config --global remote.pushDefault origin", evalcontract.Abstain, "the two-positional form WRITES the key, now in the user-global config"},
 	{"pn-workspace-rules", "git -C <ROOT> config --global --unset remote.pushDefault", evalcontract.Abstain, "--unset is a write; unmodeled"},

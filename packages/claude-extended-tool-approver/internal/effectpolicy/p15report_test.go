@@ -645,3 +645,46 @@ func TestP15ReportKnownVars(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "known-vars.md"), md)
 }
+
+// TestP15ReportGitConfigInertKeys pins the P15 approve-reachability report for
+// the git config inert-metadata keys and asserts that only plain values at
+// local scope reach approve: a non-plain value, a global scope and every key
+// that must abstain or reject do not. Regenerate with:
+// go test ./internal/effectpolicy -run TestP15ReportGitConfigInertKeys -update
+func TestP15ReportGitConfigInertKeys(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateGitConfigInertKeysP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Probe] = true
+	}
+	for _, want := range []string{
+		"git config commit.gpgsign true", "git config set commit.gpgsign false", "git config --unset commit.gpgsign",
+		"git config pull.rebase true", "git config pull.rebase merges", "git config core.autocrlf input",
+		"git config core.autocrlf false", "git config init.defaultBranch main", "git config protocol.version 2",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, mustNot := range []string{
+		"git config commit.gpgsign maybe", "git config --global commit.gpgsign true", "git config pull.rebase interactive",
+		"git config core.autocrlf /x", "git config init.defaultBranch -x", "git config init.defaultBranch ../x",
+		"git config protocol.version 3", "git config protocol.ext.allow always", "git config push.default simple",
+		"git config branch.main.remote origin", "git config remote.origin.fetch +refs/heads/*:refs/remotes/origin/*",
+		"git config alias.st status", "git config user.email x@y.z", "git config set core.hooksPath /tmp/h",
+		"git config --unset remote.origin.url",
+	} {
+		if permitted[mustNot] {
+			t.Errorf("P15 report lists %q as feeding a Permitted path", mustNot)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "git-config-inert-keys.md"), md)
+}

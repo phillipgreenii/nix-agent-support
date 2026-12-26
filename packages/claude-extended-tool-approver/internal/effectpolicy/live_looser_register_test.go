@@ -119,7 +119,6 @@ var knownLiveLooser = []liveLooserClass{
 			"git_config_bare_key_value_pattern_write",
 			"git_config_unset_key",
 			"git_config_add_key_value",
-			"git_config_global_key",
 			"git_config_edit",
 			"git_add_unknown_flag",
 			"git_commit_no_verify",

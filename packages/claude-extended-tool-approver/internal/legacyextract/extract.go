@@ -265,6 +265,7 @@ func Run(repoRoot string) (*Result, error) {
 		}
 	}
 	applySettledGitRows(res.Rows)
+	applySettledGitConfigRows(res.Rows)
 	applySettledSystemRows(res.Rows)
 	applySettledOpaqueRows(res.Rows)
 	applySubstitutionSuperseded(res.Rows)

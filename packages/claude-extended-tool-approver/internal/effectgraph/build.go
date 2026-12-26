@@ -842,6 +842,9 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 			e.CWDUnknown = cwd.exec.unknown
 			continue
 		}
+		if e.Kind == cmddesc.EffectConfigKey && (cwd.unknown || cwd.cwd != b.baseCWD) {
+			e.ConfigCWDShifted = true
+		}
 		if e.Kind != cmddesc.EffectPath || e.Dynamic {
 			continue
 		}

@@ -53,6 +53,14 @@ const (
 	// verdict input; the interpreter additionally emits the hidden shell
 	// text as a child invocation so it is classified by ITS effects.
 	GitConfigAliasShell GitConfigClass = "alias-shell"
+	// GitConfigSharedIdentity: a repo-local write of user.name or user.email.
+	// Every worktree of a repository shares .git/config, so a write made in
+	// the wrong directory replaces the operator's commit identity for all of
+	// them (incident 2026-10-07). The class is assigned by the git config
+	// interpreter only for a LOCAL-scope SET (never for --unset, --global,
+	// --system, --file or the -c / GIT_CONFIG_* transient spellings); the
+	// policy then rejects it unless the repository is provably temporary.
+	GitConfigSharedIdentity GitConfigClass = "shared-identity"
 )
 
 // GitConfigScope is where a `git config` write lands.
@@ -147,6 +155,7 @@ type gitConfigValueFact struct {
 	section, variable string
 	match             func(value string) bool
 	class             GitConfigClass
+
 	// source cites where the fact comes from (P14).
 	source string
 }
@@ -168,6 +177,29 @@ var gitConfigValueFacts = []gitConfigValueFact{
 		"rerere", "enabled", func(v string) bool { return v == "true" || v == "false" }, GitConfigInertMetadata,
 		"git help config: rerere.enabled is a plain boolean; ADR 0050 pair set (pg2-23z9w)",
 	},
+	// P16 inert-metadata keys (git version 2.54.0, git help config). Each value
+	// predicate admits only plain values: none can name a program, path, remote
+	// or trust relaxation.
+	{
+		"commit", "gpgsign", func(v string) bool { return gitBooleanLiterals[v] }, GitConfigInertMetadata,
+		"git help config: commit.gpgSign is a boolean (sign every commit); the signing program is its own key, gpg.program, an exec-sink",
+	},
+	{
+		"pull", "rebase", func(v string) bool { return v == "true" || v == "false" || v == "merges" }, GitConfigInertMetadata,
+		"git help config: pull.rebase true|false|merges; `interactive` opens an editor and is excluded",
+	},
+	{
+		"core", "autocrlf", func(v string) bool { return v == "true" || v == "false" || v == "input" }, GitConfigInertMetadata,
+		"git help config: core.autocrlf is true, false or input",
+	},
+	{
+		"init", "defaultbranch", gitPlainBranchName, GitConfigInertMetadata,
+		"git help config: init.defaultBranch names the initial branch; only a plain branch name matches",
+	},
+	{
+		"protocol", "version", func(v string) bool { return v == "0" || v == "1" || v == "2" }, GitConfigInertMetadata,
+		"git help config: protocol.version is 0, 1 or 2",
+	},
 	// Restoring a safety interlock to its documented default is inert. git help config:
 	// clean.requireForce defaults to true; http.sslVerify defaults to true; receive.denyCurrentBranch
 	// defaults to refuse; protocol.<name>.allow=never forbids a transport.
@@ -187,6 +219,69 @@ var gitConfigValueFacts = []gitConfigValueFact{
 		"protocol", "allow", func(v string) bool { return v == "never" }, GitConfigInertMetadata,
 		"git help config: protocol.<name>.allow=never disallows the transport",
 	},
+}
+
+// gitConfigNoSubsectionFacts lists the value facts that apply only to the
+// subsection-less key (`core.autocrlf`, never `core.<x>.autocrlf`): these keys
+// take no subsection, so a subsectioned spelling is not the key git reads.
+var gitConfigNoSubsectionFacts = map[string]bool{
+	"commit.gpgsign": true, "pull.rebase": true, "core.autocrlf": true,
+	"init.defaultbranch": true, "protocol.version": true,
+}
+
+// gitPlainBranchName reports whether v is a plain branch name: letters,
+// digits, `.`, `_`, `-` and `/` separators, no leading `-` or `.`, no `..`,
+// no trailing `/`, `.` or `.lock`. It cannot name a program, path or remote.
+func gitPlainBranchName(v string) bool {
+	if v == "" || len(v) > 100 || strings.HasPrefix(v, "-") || strings.HasPrefix(v, ".") || strings.HasPrefix(v, "/") {
+		return false
+	}
+	if strings.Contains(v, "..") || strings.Contains(v, "//") || strings.HasSuffix(v, "/") || strings.HasSuffix(v, ".") || strings.HasSuffix(v, ".lock") {
+		return false
+	}
+	for _, r := range v {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '_', r == '-', r == '/':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// IsGitSharedIdentityKey reports whether key is user.name or user.email (the
+// subsection-less spellings, case-insensitive).
+func IsGitSharedIdentityKey(key string) bool {
+	k := strings.ToLower(key)
+	return k == "user.name" || k == "user.email"
+}
+
+// LookupGitConfigKeyUnset is the class of an UNSET (`--unset`, `--unset-all`,
+// `git config unset`): there is no value, so value facts cannot apply. The
+// key's default class stands (an unset of a sink, interlock, redirect or
+// trust key is still refused: removing core.hooksPath or restoring nothing
+// for clean.requireForce changes what git does next); an otherwise unlisted
+// key that has an inert value fact (rerere.enabled, commit.gpgsign, ...) is
+// inert, and any other key is unlisted.
+func LookupGitConfigKeyUnset(key string) GitConfigClass {
+	section, sub, variable, ok := splitGitConfigKey(strings.ToLower(key))
+	if !ok || section == "alias" {
+		return GitConfigUnlisted
+	}
+	for _, p := range gitConfigPatterns {
+		if p.section == section && (p.variable == "" || p.variable == variable) {
+			return p.class
+		}
+	}
+	for _, vf := range gitConfigValueFacts {
+		if vf.section == section && vf.variable == variable && vf.class == GitConfigInertMetadata {
+			if gitConfigNoSubsectionFacts[section+"."+variable] && sub != "" {
+				continue
+			}
+			return GitConfigInertMetadata
+		}
+	}
+	return GitConfigUnlisted
 }
 
 // splitGitConfigKey splits a lower-cased key into section, subsection and
@@ -216,7 +311,7 @@ func splitGitConfigKey(key string) (section, sub, variable string, ok bool) {
 // with `!` and GitConfigUnlisted otherwise.
 func LookupGitConfigKey(key, value string, scope GitConfigScope) GitConfigClass {
 	_ = scope
-	section, _, variable, ok := splitGitConfigKey(strings.ToLower(key))
+	section, sub, variable, ok := splitGitConfigKey(strings.ToLower(key))
 	if !ok {
 		return GitConfigUnlisted
 	}
@@ -228,6 +323,9 @@ func LookupGitConfigKey(key, value string, scope GitConfigScope) GitConfigClass 
 	}
 	for _, vf := range gitConfigValueFacts {
 		if vf.section == section && vf.variable == variable && vf.match(value) {
+			if gitConfigNoSubsectionFacts[section+"."+variable] && sub != "" {
+				continue
+			}
 			return vf.class
 		}
 	}

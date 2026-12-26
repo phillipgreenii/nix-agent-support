@@ -80001,24 +80001,6 @@
     "notes": "old-was-a-hole: legacy_getent legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: getent passwd deploy): no schema for getent -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled Now approves from the getent command spec."
   },
   {
-    "case": "legacy-hole-legacy_git_config_f_reads_through_git",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config -f /repo/.git/config --get core.fsmonitor"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_git_config_f_reads_through_git legacy expected approve; decision rule abstain: node n0 (git config -f /repo/.git/config --get core.fsmonitor): git config scope flag on a read form is unmodeled"
-  },
-  {
     "case": "legacy-hole-legacy_gradle_build",
     "tags": ["old-was-a-hole", "family:legacy-engine"],
     "tool_input": {
@@ -81737,24 +81719,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row8 legacy expected approve; decision rule abstain: node n0 (git config -f /tmp/x.cfg user.name x): config-key: user.name=\"x\" {file,}: git-config-key (git config key user.name has no class (P16))"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row9",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config commit.gpgsign false"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_config_shared_write_test_TestConfigSharedWrite_OtherShapes_Unchanged_row9 legacy expected approve; decision rule abstain: node n0 (git config commit.gpgsign false): config-key: commit.gpgsign=\"false\" {local,}: git-config-key (git config key commit.gpgsign has no class (P16))"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row5",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -82655,42 +82619,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row0 legacy expected approve; decision rule abstain: node n0 (git config --global user.email a@b.c): config-key: user.email=\"a@b.c\" {global,}: git-config-key (git config key user.email has no class (P16))"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row1",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config commit.gpgsign true"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row1 legacy expected approve; decision rule abstain: node n0 (git config commit.gpgsign true): config-key: commit.gpgsign=\"true\" {local,}: git-config-key (git config key commit.gpgsign has no class (P16))"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row10",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config set commit.gpgsign true"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row10 legacy expected approve; decision rule abstain: node n0 (git config set commit.gpgsign true): config-key: set=\"commit.gpgsign\" {local,}: git-config-key (git config key set has no class (P16))"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row11",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -82763,60 +82691,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row4 legacy expected approve; decision rule abstain: node n0 (git config push.default simple): config-key: push.default=\"simple\" {local,}: git-config-key (git config key push.default has no class (P16))"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row5",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config pull.rebase true"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row5 legacy expected approve; decision rule abstain: node n0 (git config pull.rebase true): config-key: pull.rebase=\"true\" {local,}: git-config-key (git config key pull.rebase has no class (P16))"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row6",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config core.autocrlf false"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row6 legacy expected approve; decision rule abstain: node n0 (git config core.autocrlf false): config-key: core.autocrlf=\"false\" {local,}: git-config-key (git config key core.autocrlf has no class (P16))"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row7",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config init.defaultBranch main"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row7 legacy expected approve; decision rule abstain: node n0 (git config init.defaultBranch main): config-key: init.defaultBranch=\"main\" {local,}: git-config-key (git config key init.defaultBranch has no class (P16))"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigOrdinaryWrite_Approve_row8",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -82871,24 +82745,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row10 legacy expected approve; decision rule abstain: node n0 (git config --global core.hooksPath): git config scope flag on a read form is unmodeled"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row11",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config get core.hooksPath"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row11 legacy expected approve; decision rule abstain: node n0 (git config get core.hooksPath): config-key: get=\"core.hooksPath\" {local,}: git-config-key (git config key get has no class (P16))"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigRead_Approve_row13",
     "tags": ["old-was-a-hole", "family:legacy-git"],
     "tool_input": {
@@ -82941,60 +82797,6 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigRedirectedContext_row0 legacy expected approve; decision rule reject: node n0 (GIT_DIR=/other git config --get user.email): env:set GIT_DIR: env-assignment (GIT_DIR/GIT_INDEX_FILE redirects git's effective repository, and this leaf invokes git (tc-j0aa: narrowed from every command to git-invoking ones only))"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row0",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config -f /repo/.git/config --get core.fsmonitor"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row0 legacy expected approve; decision rule abstain: node n0 (git config -f /repo/.git/config --get core.fsmonitor): git config scope flag on a read form is unmodeled"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row1",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config --file /repo/.git/config --get core.hooksPath"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row1 legacy expected approve; decision rule abstain: node n0 (git config --file /repo/.git/config --get core.hooksPath): git config scope flag on a read form is unmodeled"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row2",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config --type bool --get clean.requireForce"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ConfigSeparatedFlagValue_row2 legacy expected approve; decision rule abstain: node n0 (git config --type bool --get clean.requireForce): unknown flag --type"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row0",
@@ -83823,24 +83625,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row6 legacy expected approve; decision rule abstain: node n0 (git config uploadpack.allowFilter true): config-key: uploadpack.allowFilter=\"true\" {local,}: git-config-key (git config key uploadpack.allowFilter has no class (P16))"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row7",
-    "tags": ["old-was-a-hole", "family:legacy-git"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git config protocol.version 2"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row7 legacy expected approve; decision rule abstain: node n0 (git config protocol.version 2): config-key: protocol.version=\"2\" {local,}: git-config-key (git config key protocol.version has no class (P16))"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_transportfamily_test_TestGit_TransportFamily_DoesNotOverreach_row8",
@@ -90544,8 +90328,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>head/>cat/>git/config>ls/>head/>head/|flags=--local,-5|paths=agent-control,git-internal,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>head/>cat/>git/config>ls/>head/>head/|flags=--local,-5|paths=agent-control,git-internal,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted) Re-graded to approve: the old verdict approve is now reproduced. `git config --local core.hooksPath` is a read of one key in the repo-local config (a scope flag on a read form is modeled as a read of that scope's file), and every other node of the compound is a permitted read; operator decision (2026-08-10): \"reads MUST approve, writes MUST reject.\" for .git/ reads."
   },
   {
     "case": "spec14-1c2283c0213b",

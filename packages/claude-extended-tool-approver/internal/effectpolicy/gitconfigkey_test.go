@@ -30,7 +30,7 @@ var gitConfigKeyRows = []gitConfigRow{
 	{"git config rerere.enabled true", evalcontract.Approve, "inert-metadata via the ADR 0050 pair"},
 
 	// Unlisted key.
-	{"git config user.name someone", evalcontract.Abstain, "unlisted key"},
+	{"git config user.name someone", evalcontract.Abstain, "identity key in a temporary repository: no verdict of its own; a real repository rejects (TestGitConfigIdentityWrites)"},
 	{"git config core.unknownthing 1", evalcontract.Abstain, "unlisted key"},
 
 	// Value facts override the default class in both directions.
@@ -82,7 +82,7 @@ var gitConfigKeyRows = []gitConfigRow{
 	// Read forms are unchanged.
 	{"git config --get user.name", evalcontract.Approve, "read form"},
 	{"git config user.name", evalcontract.Approve, "bare read form"},
-	{"git config --global user.name", evalcontract.Abstain, "scope flag on a read form stays unmodeled (golden git_config_global_key)"},
+	{"git config --global user.name", evalcontract.Approve, "a scope flag on a read form is a read of that scope's file, judged by the path policy"},
 
 	// git reads GIT_CONFIG_COUNT/KEY_n/VALUE_n and GIT_CONFIG_PARAMETERS as
 	// `git -c`, so the env spelling is judged per key by the same table.

@@ -1178,7 +1178,7 @@ var goldenCases = []goldenCase{
 	{"git_config_list", "git config --list", evalcontract.Approve, nil},
 	{"git_config_unset_key", "git config --unset user.name", evalcontract.Abstain, nil},
 	{"git_config_add_key_value", "git config --add user.name x", evalcontract.Abstain, nil},
-	{"git_config_global_key", "git config --global user.name", evalcontract.Abstain, nil},
+	{"git_config_global_key", "git config --global user.name", evalcontract.Approve, nil},
 	{"git_config_edit", "git config --edit", evalcontract.Abstain, nil},
 	{"git_config_no_operand", "git config", evalcontract.Approve, nil},
 
