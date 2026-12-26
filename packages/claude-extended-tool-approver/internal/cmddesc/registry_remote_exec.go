@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, ssacliSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -319,6 +319,184 @@ var qmSchema = CommandSchema{
 		"showcmd": qmQuerySchema("showcmd", map[string]FlagSpec{"--pretty": literalOpt, "--snapshot": literal1}),
 		// qm listsnapshot <vmid>: "List all snapshots." and takes no options.
 		"listsnapshot": qmQuerySchema("listsnapshot", map[string]FlagSpec{}),
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// ssacliProvenance names the evidence for the ssacli schema: the tool's own
+// `ssacli help`, `ssacli help show`, `ssacli help target`, `ssacli help
+// shorthand` and `ssacli help version` output captured on the Debian package
+// ssacli 6.15-11.0 (SSACLI 6.15.11.0 2022-11-01).
+const ssacliProvenance = "ssacli help show (SSACLI 6.15.11.0 2022-11-01)"
+
+// ssacliSelectorToken accepts one token of a target selector prefix. Help
+// text: "<target> is of format: [controller all|slot=#|serialnumber=#] [array
+// all|<id>] [physicaldrive all|allunassigned|[#:]#:#|[#:]#:#-[#:]#:#]
+// [ssdphysicaldrive ...] [logicaldrive all|#] [enclosure all|#:#|
+// serialnumber=#] [licensekey all|<key>] [ssdinfo] [tapedrive all]", the
+// `ch="lab 3"` chassis-name selector of `help show`, and the shorthands of
+// `help shorthand` (ctrl, ld, pd, ssdpd, enc). Backplane (`backplane`, `bp`)
+// is the target of `help show` examples. A licensekey key is deliberately not
+// accepted. Every verb that changes state (add, create, delete, modify,
+// remove, rescan, diag, flash, heal, set, clear, the encryption and SED
+// verbs) is absent, so it is never accepted.
+func ssacliSelectorToken(tok string) bool {
+	switch tok {
+	case "ctrl", "controller", "all", "allunassigned",
+		"array", "ld", "logicaldrive", "pd", "physicaldrive", "ssdpd", "ssdphysicaldrive",
+		"enc", "enclosure", "tapedrive", "backplane", "bp", "licensekey":
+		return true
+	}
+	if v, ok := strings.CutPrefix(tok, "slot="); ok {
+		return ssacliAlnum(v)
+	}
+	if v, ok := strings.CutPrefix(tok, "serialnumber="); ok {
+		return ssacliAlnum(v)
+	}
+	if v, ok := strings.CutPrefix(tok, "ch="); ok {
+		// the chassis name may hold spaces; no shell or quote metacharacters
+		if v == "" {
+			return false
+		}
+		for _, c := range v {
+			if c != ' ' && c != '-' && c != '_' && c != '.' && !ssacliAlnumRune(c) {
+				return false
+			}
+		}
+		return true
+	}
+	return ssacliID(tok)
+}
+
+func ssacliAlnum(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		if !ssacliAlnumRune(c) {
+			return false
+		}
+	}
+	return true
+}
+
+func ssacliAlnumRune(c rune) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
+// ssacliID accepts the id forms of the help text: a number (logicaldrive 5), a
+// single array letter (array A), and port/box/bay forms `1:5`, `CN0:2:3` and
+// the ranges `1:1-1:4` built from them. A bare word is never an id, so a verb
+// the schema does not model is not mistaken for one.
+func ssacliID(tok string) bool {
+	if len(tok) == 1 && (tok[0] >= 'A' && tok[0] <= 'Z' || tok[0] >= 'a' && tok[0] <= 'z') {
+		return true
+	}
+	allDigits := true
+	for _, c := range tok {
+		if c < '0' || c > '9' {
+			allDigits = false
+		}
+	}
+	if allDigits && tok != "" {
+		return true
+	}
+	if !strings.Contains(tok, ":") {
+		return false
+	}
+	for _, part := range strings.Split(tok, "-") {
+		segs := strings.Split(part, ":")
+		if len(segs) < 2 || len(segs) > 3 {
+			return false
+		}
+		for _, sg := range segs {
+			if !ssacliAlnum(sg) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ssacliShowTail accepts the last token of a read command: the `show` verb or
+// one of its parameters from `help show`: config, detail, status, ssdinfo,
+// summary, erasepattern=<pattern>, outofband, manufacturingdata, debugtoken.
+// Requiring the LAST token to be one of these means a bare target (`ctrl all`)
+// or a trailing mutating verb abstains.
+func ssacliShowTail(tok string) bool {
+	switch tok {
+	case "show", "config", "detail", "status", "ssdinfo", "summary", "outofband", "manufacturingdata", "debugtoken":
+		return true
+	}
+	if v, ok := strings.CutPrefix(tok, "erasepattern="); ok {
+		switch v {
+		case "zero", "random_zero", "random_random_zero", "crypto", "block", "overwrite":
+			return true
+		}
+	}
+	return false
+}
+
+// ssacliReadToken accepts any token of the middle of a read command: a
+// selector token, the `show` verb or a show parameter. No other word is
+// accepted, so `ctrl slot=0 modify ... show` or `ctrl all show delete` abstain.
+func ssacliReadToken(tok string) bool {
+	return ssacliShowTail(tok) || ssacliSelectorToken(tok)
+}
+
+func init() {
+	allowedLiteralSets["ssacli-read-token"] = ssacliReadToken
+	allowedLiteralSets["ssacli-show-tail"] = ssacliShowTail
+}
+
+func ssacliTargetSchema(name string) CommandSchema {
+	return CommandSchema{
+		Name:         name,
+		Provenance:   ssacliProvenance + ", target " + name,
+		Positionals:  PositionalSpec{Rest: AllowedLiteral("ssacli-read-token"), Trailing: []OperandRole{AllowedLiteral("ssacli-show-tail")}},
+		Stdin:        StdinNever,
+		Stdout:       StdoutContent,
+		UnknownFlag:  UnknownFlagInsufficient,
+		EndOfOptions: true,
+	}
+}
+
+// ssacliSchema: ssacli, the HPE Smart Storage Administrator CLI. Modeled from
+// its own help output (see ssacliProvenance). Only these forms are modeled:
+// `help [keyword...]`, `version`, and `<target> show [config] [detail] ...`
+// where the target is a selector prefix introduced by ctrl|controller (the
+// help text's target format starts at the controller). The read verb is placed
+// after the selector prefix, as ADR 0142 requires: every token must be a
+// selector token or a show word, and the last must be a show word. Every
+// other verb (add, create, delete, modify, remove, rescan, diag, flash, heal,
+// reset, set/clear target, the encryption and SED verbs), a bare target, and
+// a bare `show target` is unmodeled and abstains.
+var ssacliSchema = CommandSchema{
+	Name:       "ssacli",
+	Provenance: ssacliProvenance,
+	Subcommands: map[string]CommandSchema{
+		"ctrl":       ssacliTargetSchema("ctrl"),
+		"controller": ssacliTargetSchema("controller"),
+		"help": {
+			Name:         "help",
+			Provenance:   ssacliProvenance + ", command help",
+			Positionals:  PositionalSpec{Rest: Literal},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"version": {
+			Name:         "version",
+			Provenance:   ssacliProvenance + ", command version",
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,

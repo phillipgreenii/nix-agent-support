@@ -26,7 +26,6 @@ type sshRemoteEvalCase struct {
 }
 
 const (
-	gapNoSpec     = "follow-up: write command specs for the remaining remote executable (ssacli); their help text is not available on the agent host, so today the engine abstains for lack of a spec"
 	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
 )
 
@@ -109,6 +108,37 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"pvesh_get_guest_config", "ssh h 'pvesh get /nodes/pve3/qemu/100/config'", nil, "not-approve", ""},
 	{"pvesh_get_api_param", "ssh h 'pvesh get /nodes/pve3/tasks --limit 500'", nil, "not-approve", ""},
 	{"pvesh_create", "ssh h 'pvesh create /nodes/pve3/qemu/100/status/stop'", nil, "not-approve", ""},
+	{"ssacli_ctrl_all_show", "ssh h 'ssacli ctrl all show'", nil, "approve", ""},
+	{"ssacli_ctrl_all_show_status", "ssh h 'ssacli ctrl all show status'", nil, "approve", ""},
+	{"ssacli_ld_all_show_detail", "ssh h 'ssacli ctrl slot=0 ld all show detail'", nil, "approve", ""},
+	{"ssacli_pd_all_show_status", "ssh h 'ssacli ctrl slot=0 pd all show status'", nil, "approve", ""},
+	{"ssacli_show_config_detail", "ssh h 'ssacli ctrl all show config detail'", nil, "approve", ""},
+	{"ssacli_chassis_name", "ssh h 'ssacli ctrl ch=lab3 show config detail'", nil, "approve", ""},
+	{"ssacli_pd_port_box_bay", "ssh h 'ssacli controller slot=1 physicaldrive CN0:2:3 show detail'", nil, "approve", ""},
+	{"ssacli_erasepattern", "ssh h 'ssacli ctrl slot=1 pd all show erasepattern=crypto'", nil, "approve", ""},
+	{"ssacli_help", "ssh h 'ssacli help show'", nil, "approve", ""},
+	{"ssacli_version", "ssh h 'ssacli version'", nil, "approve", ""},
+	{"ssacli_bare_target", "ssh h 'ssacli ctrl all'", nil, "not-approve", ""},
+	{"ssacli_bare_target_ld", "ssh h 'ssacli ctrl slot=0 ld all'", nil, "not-approve", ""},
+	{"ssacli_modify", "ssh h 'ssacli ctrl slot=0 ld 1 modify raidlevel=0'", nil, "not-approve", ""},
+	{"ssacli_modify_then_show", "ssh h 'ssacli ctrl slot=0 modify cacheratio=100/0 show'", nil, "not-approve", ""},
+	{"ssacli_show_then_modify", "ssh h 'ssacli ctrl slot=0 show modify cacheratio=100/0'", nil, "not-approve", ""},
+	{"ssacli_delete_show", "ssh h 'ssacli ctrl slot=0 ld 1 delete forced show'", nil, "not-approve", ""},
+	{"ssacli_delete", "ssh h 'ssacli ctrl slot=0 ld 1 delete'", nil, "not-approve", ""},
+	{"ssacli_create", "ssh h 'ssacli ctrl slot=0 create type=ld drives=1:1 raid=1'", nil, "not-approve", ""},
+	{"ssacli_add", "ssh h 'ssacli ctrl slot=0 ld 1 add drives=1:2'", nil, "not-approve", ""},
+	{"ssacli_remove", "ssh h 'ssacli ctrl slot=0 ld 1 remove drives=1:2'", nil, "not-approve", ""},
+	{"ssacli_rescan", "ssh h 'ssacli rescan'", nil, "not-approve", ""},
+	{"ssacli_ctrl_rescan", "ssh h 'ssacli ctrl all rescan'", nil, "not-approve", ""},
+	{"ssacli_diag_file", "ssh h 'ssacli ctrl slot=0 diag file=/tmp/x.zip'", nil, "not-approve", ""},
+	{"ssacli_flash", "ssh h 'ssacli ctrl slot=0 flash firmware=x.bin'", nil, "not-approve", ""},
+	{"ssacli_heal", "ssh h 'ssacli ctrl slot=0 ld 1 heal'", nil, "not-approve", ""},
+	{"ssacli_reset", "ssh h 'ssacli ctrl slot=0 reset'", nil, "not-approve", ""},
+	{"ssacli_set_target", "ssh h 'ssacli set target ctrl slot=3'", nil, "not-approve", ""},
+	{"ssacli_clear_target", "ssh h 'ssacli clear target'", nil, "not-approve", ""},
+	{"ssacli_encryption_verb", "ssh h 'ssacli ctrl slot=0 setmasterkeycache show'", nil, "not-approve", ""},
+	{"ssacli_instantsecureerase", "ssh h 'ssacli ctrl slot=0 pd 1:1 instantsecureerase'", nil, "not-approve", ""},
+	{"ssacli_redirect", "ssh h 'ssacli ctrl all show > /tmp/o'", nil, "not-approve", ""},
 	{"iostat_extended", "ssh h 'iostat -x 1 1'", nil, "approve", ""},
 	{"iostat_device_json", "ssh h 'iostat -dx -o JSON sda 2 3'", nil, "approve", ""},
 	{"iostat_alt_dir_secret", "ssh h 'iostat -f /etc/shadow'", nil, "not-approve", ""},

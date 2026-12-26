@@ -1,0 +1,10 @@
+{
+  "version": "v1",
+  "command": "ssacli",
+  "generatedAt": "2026-12-26",
+  "flags": {},
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "selector and show tokens are closed-set literals (ssacli-read-token, ssacli-show-tail) and produce no effect; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); any token outside the sets makes the interpretation insufficient (abstain)"
+  }
+}

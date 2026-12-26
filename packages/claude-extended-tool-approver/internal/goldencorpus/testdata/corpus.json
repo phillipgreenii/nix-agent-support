@@ -85739,8 +85739,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_show_at_a_deeper_position_behind_an_extra_selector legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ssacli ctrl slot=0 ld all show detail): no schema for ssacli -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_show_at_a_deeper_position_behind_an_extra_selector legacy expected approve; re-graded with the host vetted, the ssacli command spec models the read-only show form after the selector prefix, so the decision rule approves"
   },
   {
     "case": "legacy-hole-legacy_show_at_a_shallow_position",
@@ -85759,8 +85759,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_show_at_a_shallow_position legacy expected approve; re-graded with the host vetted, decision rule abstain: node n1 (ssh host: ssacli ctrl all show status): no schema for ssacli -- missing capability: command spec: the remote command has no command spec, so its effects are unmodeled"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_show_at_a_shallow_position legacy expected approve; re-graded with the host vetted, the ssacli command spec models the read-only show form after the selector prefix, so the decision rule approves"
   },
   {
     "case": "legacy-hole-legacy_single_quoted_value_is_a_replacement",

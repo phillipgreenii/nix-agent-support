@@ -1,0 +1,196 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "ssacli",
+  "command": {
+    "name": "ssacli",
+    "provenance": "ssacli help show (SSACLI 6.15.11.0 2022-11-01)",
+    "citations": {
+      "provenance": {
+        "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"ssacli version\" prints \"SSACLI Version: 6.15.11.0 2022-11-01\"; \"help show\" documents the show command"
+      },
+      "stdin": {
+        "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): no form reads standard input"
+      },
+      "stdout": {
+        "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): show/help/version print their result to standard output"
+      },
+      "unknownFlag": {
+        "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): the help lists no option flags; an unrecognized flag is insufficient"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): top-level forms are help, version and \"<target> <command>\"; only the controller-rooted show form is modeled"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "controller": {
+        "name": "controller",
+        "provenance": "ssacli help show (SSACLI 6.15.11.0 2022-11-01), target controller",
+        "citations": {
+          "provenance": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"ssacli version\" prints \"SSACLI Version: 6.15.11.0 2022-11-01\"; \"help show\" documents the show command"
+          },
+          "stdin": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): no form reads standard input"
+          },
+          "stdout": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): show/help/version print their result to standard output"
+          },
+          "unknownFlag": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): the help lists no option flags; an unrecognized flag is insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "ssacli-read-token"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "trailing": [
+            {
+              "kind": "allowed-literal",
+              "set": "ssacli-show-tail"
+            }
+          ],
+          "citation": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"help show\": \"<target> show [config] [detail] | [ssdinfo] [detail|summary] | [erasepattern=] | [outofband] | [manufacturingdata] | [debugtoken]\", \"<target> show [status]\"; \"help\" target format: \"[controller all|slot=#|serialnumber=#] [array ...] [physicaldrive ...] [logicaldrive ...] [enclosure ...] [licensekey ...]\"; examples \"ctrl slot=1 pd all show\", \"ctrl ch=\\\"lab 3\\\" show config detail\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "ctrl": {
+        "name": "ctrl",
+        "provenance": "ssacli help show (SSACLI 6.15.11.0 2022-11-01), target ctrl",
+        "citations": {
+          "provenance": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"ssacli version\" prints \"SSACLI Version: 6.15.11.0 2022-11-01\"; \"help show\" documents the show command"
+          },
+          "stdin": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): no form reads standard input"
+          },
+          "stdout": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): show/help/version print their result to standard output"
+          },
+          "unknownFlag": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): the help lists no option flags; an unrecognized flag is insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "allowed-literal",
+            "set": "ssacli-read-token"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "trailing": [
+            {
+              "kind": "allowed-literal",
+              "set": "ssacli-show-tail"
+            }
+          ],
+          "citation": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"help show\": \"<target> show [config] [detail] | [ssdinfo] [detail|summary] | [erasepattern=] | [outofband] | [manufacturingdata] | [debugtoken]\", \"<target> show [status]\"; \"help\" target format: \"[controller all|slot=#|serialnumber=#] [array ...] [physicaldrive ...] [logicaldrive ...] [enclosure ...] [licensekey ...]\"; examples \"ctrl slot=1 pd all show\", \"ctrl ch=\\\"lab 3\\\" show config detail\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "help": {
+        "name": "help",
+        "provenance": "ssacli help show (SSACLI 6.15.11.0 2022-11-01), command help",
+        "citations": {
+          "provenance": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"ssacli version\" prints \"SSACLI Version: 6.15.11.0 2022-11-01\"; \"help show\" documents the show command"
+          },
+          "stdin": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): no form reads standard input"
+          },
+          "stdout": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): show/help/version print their result to standard output"
+          },
+          "unknownFlag": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): the help lists no option flags; an unrecognized flag is insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): \"help <keyword> <keyword> ... <keyword>\" (help also accepts keywords and filters the output)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "version": {
+        "name": "version",
+        "provenance": "ssacli help show (SSACLI 6.15.11.0 2022-11-01), command version",
+        "citations": {
+          "provenance": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool), \"ssacli version\" prints \"SSACLI Version: 6.15.11.0 2022-11-01\"; \"help show\" documents the show command"
+          },
+          "stdin": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): no form reads standard input"
+          },
+          "stdout": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): show/help/version print their result to standard output"
+          },
+          "unknownFlag": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): the help lists no option flags; an unrecognized flag is insufficient"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ssacli help (SSACLI 6.15.11.0 2022-11-01, Debian ssacli 6.15-11.0, captured on a host with the tool): top-level forms are help, version and \"<target> <command>\"; only the controller-rooted show form is modeled"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}
