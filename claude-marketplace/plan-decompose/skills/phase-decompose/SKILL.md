@@ -3,7 +3,8 @@ name: phase-decompose
 user-invocable: false
 description: >-
   Use when a claimed phase-trigger bead is ready to run: verifies the paired phase bead's
-  design text against what actually landed from its upstream phases, escalates to a human on
+  design text against what actually landed from its upstream phases, escalates to a person (a
+  support-request blocking the trigger) on
   drift that needs judgment or on a sanity-check failure, and otherwise hands off to
   `plan-decompose` mode `decompose` to run that phase's own decomposition to completion. Fires
   on: claiming or working a `phase-trigger`-labeled bead, "run phase-decompose on this trigger",
@@ -53,7 +54,9 @@ whatever invoked the outermost skill [design: §3 Decision 9, §5.3].
 
 ## Mode (single, no sub-modes)
 
-1. **Claim the trigger bead** — standard `bd` claim hygiene, explicit actor. This prevents two
+1. **Claim the trigger bead** — standard `bd` claim hygiene, explicit actor (the ACTOR your
+   dispatcher passed; when the dispatcher already holds the claim under that actor, the claim
+   is the idempotent same-actor claim). This prevents two
    claimants from both running `phase-decompose` against the same phase. Resolve, from the
    trigger bead's own text, the phase-bead id it names, and keep the trigger bead's own id —
    both are needed by every later step, including closeout. Release the claim on EVERY exit
@@ -107,42 +110,47 @@ whatever invoked the outermost skill [design: §3 Decision 9, §5.3].
    - **Genuine open question**: the subagent ITSELF escalates via step 4's mechanism (it also
      holds `bd` access for this), reason `"open question"`, with the evidence it gathered.
    - **How you learn which outcome occurred**: the dispatched subagent's own final text report
-     states plainly which of the two it did (naming the escalation bead's id if it escalated) —
+     states plainly which of the two it did (naming the support-request id if it escalated) —
      you (phase-decomposer) branch on that report text, not a separate structured return field;
      there is no other channel [design: §8 step 3; §10 agent table row phase-plan-verifier,
      "Bash (repo inspection + bd CLI for its own direct edits/escalation bead)"].
 
 4. **Escalation** (one shared mechanism, reused by steps 2, 3, and 6's abort case — not three
-   separate patterns): `bd create` a NEW bead, labeled `human`, with no blockers of its own,
-   titled to name the phase and the failure kind. The `human` label goes on this NEW bead,
-   NEVER inline on the trigger bead itself — this reuses `beads-lifecycle`'s
-   dependency-vs-human modeling directly [design: §2 "beads-lifecycle's dependency-vs-human
-   modeling..."]. Reproduce this body template VERBATIM in the escalation bead, so a human
-   finding it cold can act on it without having read the design doc:
+   separate patterns): file a support-request on the human rung that blocks the trigger bead,
+   the same form `phase-plan-verifier` uses (filing rules: `beads-lifecycle` SR-9 to SR-11,
+   which this file does not restate). Do NOT `bd create` a new human-labelled bead, and NEVER
+   label the trigger bead itself. The text is read from files; the ask file uses this body
+   template VERBATIM, so a person finding it cold can act on it without having read the design
+   doc:
 
    ```
    Phase: <phase-bead-id> — <phase title>
    Trigger: <trigger-bead-id>
-
    What the phase design assumed: <...>
    What actually landed (or: what failed, and how): <...>
    Why this needs a person: <...>
-
    Options considered: <...>
-
-   To resolve: edit the phase bead's design field to reflect your decision (state what
-   you changed and why in your edit), then close this bead. The trigger unblocks automatically
+   To resolve: edit the phase bead's design field to reflect your decision (state what you
+   changed and why in your edit), then close this bead. The trigger unblocks automatically
    once you do — no separate step needed.
    ```
 
-   Then `bd dep add <this phase's trigger bead> --blocked-by <new bead>`; release the trigger
-   claim — it is now genuinely blocked, so it cannot be reclaimed and re-fail until the human
-   bead closes. This dependency edge is what actually stops the loop, not a retry counter.
-   Report back to whichever step invoked this: blocked, see `<new-bead-id>`. `phase-decompose`
-   halts here. Because resolving REQUIRES editing the phase bead's design as part of closing
-   the escalation bead, the next `phase-decompose` run (triggered automatically once the
-   dependency clears) sees the updated design text — `phase-plan-verifier` re-verifies against
-   the NEW text and, correctly, does not re-raise the same question [design: §8 step 4].
+   ```bash
+   support-request file --kind question --rung human --blocks <trigger-bead-id> \
+     --title-file <title-file> --ask-file <ask-file> --actor "<ACTOR>"
+   ```
+
+   The helper writes the blocking edge to the trigger bead; read back `bd dep list
+<trigger-bead-id>` to confirm it. When the helper is absent or prints `outcome=unregistered`,
+   file the decision bead as `phase-plan-verifier`'s "Degraded exit" does, with the same body.
+   Then release the trigger claim (status open, assignee cleared, using the ACTOR) — it is now
+   genuinely blocked, so it cannot be reclaimed and re-fail until the open request closes. This
+   dependency edge is what actually stops the loop, not a retry counter. Report back to
+   whichever step invoked this: blocked, see `<new-request-id>`. `phase-decompose` halts here.
+   Because resolving REQUIRES editing the phase bead's design as part of closing the request,
+   the next `phase-decompose` run (triggered automatically once the dependency clears) sees the
+   updated design text — `phase-plan-verifier` re-verifies against the NEW text and, correctly,
+   does not re-raise the same question [design: §8 step 4].
 
 5. **On a clean verify** (no drift, or drift fixed, and no escalation raised at step 3):
    invoke `plan-decompose` mode `decompose` INLINE via the Skill tool — you (phase-decomposer)
@@ -208,7 +216,7 @@ dep list <this phase's own trigger-bead id> --direction=up` — `bd`'s reverse-d
 
 `phase-decompose` is dispatched, normally via the `phase-decomposer` agent (this plugin), by
 whoever claims a `phase-trigger`-labeled bead — a drain session, an interactive session, or a
-dispatched generic worker reading its own instructions. Its output is either an escalation bead
+dispatched generic worker reading its own instructions. Its output is either an escalation support-request
 (a person's decision blocking the trigger) or a fully released `plan-decompose` docket for that
 phase, whose trigger bead closing is what unblocks the next phase's own trigger in turn.
 
@@ -217,4 +225,4 @@ phase, whose trigger bead closing is what unblocks the next phase's own trigger 
 - "this phase-trigger bead is ready — run phase-decompose on it" → claim the trigger bead, then
   run this skill's mode inline or dispatch `phase-decomposer` with the trigger bead's id and
   absolute repo root(s). Progress: the trigger bead's claim state, the phase bead's `pd_phase`,
-  and any escalation bead created along the way.
+  and any support-request filed along the way.

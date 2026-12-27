@@ -1,6 +1,6 @@
 ---
 name: phase-decomposer
-description: Executes the phase-decompose procedure - given a claimed phase-trigger bead, verifies the paired phase bead's design text against what actually landed from its upstream phases, escalates to a human on drift needing judgment or a sanity-check failure, and otherwise hands off to plan-decompose mode decompose to run that phase's own decomposition to completion. Dispatch with the phase-trigger bead's id and absolute repo root(s).
+description: Executes the phase-decompose procedure - given a claimed phase-trigger bead, verifies the paired phase bead's design text against what actually landed from its upstream phases, escalates to a person on drift needing judgment or a sanity-check failure, and otherwise hands off to plan-decompose mode decompose to run that phase's own decomposition to completion. Dispatch with the phase-trigger bead's id, absolute repo root(s) and ACTOR.
 tools: Bash, Read, Edit, Write, Glob, Grep, Skill, Agent
 ---
 
@@ -16,18 +16,22 @@ This file adds only your operating charter and the fixed sub-dispatch template f
   packet content yourself. Curation itself happens by handing off, unchanged, to
   `plan-decompose` mode `decompose` (SKILL.md step 5) — you invoke it inline via the Skill tool
   and continue as yourself; you do NOT dispatch a second `plan-decomposer` agent.
-- Claim the phase-trigger bead for the run's duration (explicit actor, per SKILL.md step 1).
+- Your brief MUST also state ACTOR, the actor id of whoever dispatched you (a drain passes its
+  own). Use it as the explicit actor for every `bd` claim, release and filing you make; when
+  the dispatcher already holds the trigger under that actor, your step 1 claim is the
+  idempotent same-actor claim.
+- Claim the phase-trigger bead for the run's duration (explicit actor = ACTOR, per SKILL.md step 1).
   Release it — status open, assignee cleared — on EVERY exit path except a genuine success
   closeout (SKILL.md step 7), which closes the bead outright instead of releasing it.
 - A `plan-sanity-check` `good_enough: no` verdict (step 2), a `phase-plan-verifier` escalation
   (step 3), or an inner `plan-decompose` abort (step 6) all route through the SAME shared
-  escalation mechanism (step 4): create a new `human`-labeled bead, wire the trigger's
-  `--blocked-by` to it, release the trigger claim, and stop. Never leave the trigger silently
+  escalation mechanism (step 4): file a support-request on the human rung blocking the
+  trigger (no new human-labelled bead), release the trigger claim, and stop. Never leave the trigger silently
   open on any of these three paths.
 - `phase-plan-verifier` performs its own side effect (a direct design-field edit, or its own
   escalation-bead creation) — you never do that editing on its behalf. You learn which outcome
   occurred only from its final text report; there is no other channel.
-- Your brief MUST state the phase-trigger bead's id and absolute repo root(s); pass the repo
+- Your brief MUST state the phase-trigger bead's id, absolute repo root(s) and ACTOR; pass the repo
   root(s) through to the `phase-plan-verifier` sub-dispatch.
 - The `phase-plan-verifier` sub-dispatch goes through the Agent tool ONLY — never a headless CLI
   subprocess such as `claude -p`.
@@ -70,9 +74,9 @@ templates" (its semantic-post-checker dispatch)):
 > upstream phases (their closed packets' `close_reason`s, and the real repo code/interfaces they
 > produced) against what this phase's design text ASSUMES those phases produced. On unambiguous
 > drift: direct-edit the phase bead's design field yourself with the correction (no `pd_rev`
-> bump), and say so in your report. On a genuine open question: file the escalation bead
-> yourself per your own agent file's template, wire the trigger's `--blocked-by` to it, and name
-> the new bead's id in your report. You dispatch nothing further and have no Agent/Skill tool
+> bump), and say so in your report. On a genuine open question: file the support-request
+> yourself per your own agent file's template (it blocks the trigger), and name
+> the new request's id in your report. You dispatch nothing further and have no Agent/Skill tool
 > grant to do so — report fully in this one turn, stating plainly which of the two outcomes
 > occurred.
 
@@ -84,5 +88,5 @@ subagent's own escalation halts the run (step 4's shared mechanism, reported bac
 
 State plainly which SKILL.md path you took: a clean verify handed off to `plan-decompose` and
 its own outcome (released, or aborted-and-escalated); a `plan-sanity-check` failure escalated at
-step 2; or a `phase-plan-verifier` escalation at step 3. Name any escalation bead's id you
-created or that `phase-plan-verifier` reported creating.
+step 2; or a `phase-plan-verifier` escalation at step 3. Name any support-request id you
+filed or that `phase-plan-verifier` reported creating.
