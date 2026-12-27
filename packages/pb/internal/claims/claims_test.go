@@ -166,7 +166,6 @@ func TestNonMatchingAssigneesAreNeverTouched(t *testing.T) {
 	e.list(strings.Join([]string{
 		row("b-1", "Phillip"),
 		row("b-2", "pgii-pool__drain-pg2"),
-		row("b-3", sid+"-unstick"),
 		row("b-4", sid+"-handoff"),
 		row("b-5", sid+"-drain-extra"),
 		row("b-6", "x"+sid+"-drain"),
@@ -214,7 +213,20 @@ func TestLiveSessionProbedOnceForSeveralBeads(t *testing.T) {
 }
 
 func TestSessionID(t *testing.T) {
-	if SessionID(sid+"-drain") != sid || SessionID(sid+"-unblock") != sid || SessionID(sid+"-unstick") != "" {
+	if SessionID(sid+"-drain") != sid || SessionID(sid+"-unblock") != sid || SessionID(sid+"-unstick") != sid || SessionID(sid+"-handoff") != "" {
 		t.Error("SessionID shape wrong")
+	}
+}
+
+func TestDeadSessionUnstickActorIsReleased(t *testing.T) {
+	e := newEnv(t)
+	e.session(100, sid, started)
+	e.ps(100, "", errors.New("exit 1"))
+	e.transcript(sid, 7*time.Hour)
+	e.list(row("b-1", sid+"-unstick"))
+	e.expectRelease("b-1", sid+"-unstick", now.Add(-7*time.Hour).Format(time.RFC3339))
+	rows := e.pass(false)
+	if len(rows) != 1 || rows[0].Outcome != OutcomeReleased || e.updates() != 1 {
+		t.Fatalf("rows=%+v updates=%d", rows, e.updates())
 	}
 }

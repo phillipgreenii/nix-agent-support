@@ -1,5 +1,5 @@
 // Package claims releases the claims of dormant loop sessions: an in_progress
-// bead whose assignee is a <session-uuid>-drain or <session-uuid>-unblock actor
+// bead whose assignee is a <session-uuid>-drain, -unblock or -unstick actor
 // (the shapes `pb actor` produces) whose session has no live process and whose
 // transcript has been idle for the threshold.
 package claims
@@ -26,12 +26,13 @@ const DefaultThreshold = 6 * time.Hour
 const psTimeout = 10 * time.Second
 
 // loopActorRe matches ONLY the actor shapes `pb actor --role drain|unblock`
-// produces. Any other assignee (a person, a pg-router pool actor such as
-// pgii-pool__drain-pg2, an -unstick or -handoff actor) never matches.
-var loopActorRe = regexp.MustCompile(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})-(drain|unblock)$`)
+// produces, plus the -unstick actor a manual /pb:unstick-beads run uses. Any
+// other assignee (a person, a pg-router pool actor such as
+// pgii-pool__drain-pg2, a -handoff actor) never matches.
+var loopActorRe = regexp.MustCompile(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})-(drain|unblock|unstick)$`)
 
 // SessionID returns the session uuid of a loop actor, or "" when assignee is
-// not a -drain/-unblock actor.
+// not a -drain/-unblock/-unstick actor.
 func SessionID(assignee string) string {
 	m := loopActorRe.FindStringSubmatch(assignee)
 	if m == nil {
