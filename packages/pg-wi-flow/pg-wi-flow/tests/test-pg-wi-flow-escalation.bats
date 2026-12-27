@@ -426,3 +426,62 @@ dep_fixture() {
   [[ "$line" == *"--status open --defer 2099-01-01T00:00:00Z"* ]]
   [[ "$line" != *"--status deferred"* ]]
 }
+
+# --- resolve: q:intent guard also covers --answer and --abandon ---
+
+@test "resolve --answer: refuses a q:intent question unless the actor's role is main" {
+  show_fixture tc-intent-a '{"id":"tc-intent-a","labels":["question","escalated","q:intent"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-agentA-resolver"
+  run pgwf_cmd_resolve tc-intent-a --answer "fine"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"--answer refused for a q:intent question"* ]]
+  ! grep -q '^close tc-intent-a' "$MOCK_BD_LOG"
+}
+
+@test "resolve --answer: succeeds on a q:intent question when the actor's role is main" {
+  show_fixture tc-intent-a2 '{"id":"tc-intent-a2","labels":["question","escalated","q:intent"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-main-main"
+  run pgwf_cmd_resolve tc-intent-a2 --answer "fine"
+  [ "$status" -eq 0 ]
+  grep -q '^close tc-intent-a2' "$MOCK_BD_LOG"
+}
+
+@test "resolve --abandon: refuses a q:intent question unless the actor's role is main" {
+  show_fixture tc-intent-b '{"id":"tc-intent-b","labels":["question","escalated","q:intent"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-agentA-resolver"
+  run pgwf_cmd_resolve tc-intent-b --abandon --reason-code wont-do
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"--abandon refused for a q:intent question"* ]]
+  ! grep -q '^close tc-intent-b' "$MOCK_BD_LOG"
+}
+
+@test "resolve --abandon: succeeds on a q:intent question when the actor's role is main" {
+  show_fixture tc-intent-b2 '{"id":"tc-intent-b2","labels":["question","escalated","q:intent"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-main-main"
+  run pgwf_cmd_resolve tc-intent-b2 --abandon --reason-code wont-do
+  [ "$status" -eq 0 ]
+  grep -q '^close tc-intent-b2' "$MOCK_BD_LOG"
+}
+
+@test "resolve --defer: not refused on a q:intent question for a non-main role" {
+  show_fixture tc-intent-d '{"id":"tc-intent-d","labels":["question","escalated","q:intent"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-agentA-resolver"
+  run pgwf_cmd_resolve tc-intent-d --defer 2027-01-01
+  [ "$status" -eq 0 ]
+}
+
+@test "resolve --answer/--abandon: not refused for a q:info question regardless of role" {
+  show_fixture tc-info-a '{"id":"tc-info-a","labels":["question","escalated","q:info"],"metadata":{}}'
+  show_fixture tc-info-b '{"id":"tc-info-b","labels":["question","escalated","q:info"],"metadata":{}}'
+  unset PGWF_EXPLICIT_ACTOR
+  export PG_WI_FLOW_IDENT="sess1234-agentA-resolver"
+  run pgwf_cmd_resolve tc-info-a --answer "fine"
+  [ "$status" -eq 0 ]
+  run pgwf_cmd_resolve tc-info-b --abandon --reason-code wont-do
+  [ "$status" -eq 0 ]
+}

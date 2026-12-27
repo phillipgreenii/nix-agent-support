@@ -137,8 +137,9 @@ Commands:
   resolve ID (--decision D --rationale R [--authorizing-doc PATH] | --answer A |
              --abandon --reason-code r | --defer d)
       Exactly one outcome. --decision/--answer record and close (the
-      parent resumes); --decision refuses a q:intent question unless the
-      actor's role is main. Approving (--decision) a question whose
+      parent resumes); --decision, --answer and --abandon refuse a
+      q:intent question unless the actor's role is main (--defer is
+      unguarded). Approving (--decision) a question whose
       originating concern is destructive-actions WITHOUT --authorizing-doc
       files one kind:docs follow-up under each parent it blocked (never
       refuses); WITH --authorizing-doc (a repo path, not checked) it files

@@ -83,7 +83,8 @@ inside Claude Code; an explicit `--actor` override only outside it).
   the label names come from the workflow config's `labels.human`/`labels.attention`/`labels.escalated`).
 - **`resolve ID (--decision D --rationale R | --answer A | --abandon --reason-code r | --defer d)`**
   -- exactly one outcome. `--decision`/`--answer` record and close (the parent resumes);
-  `--decision` refuses a `q:intent` question unless the actor's role is `main`. `--abandon
+  `--decision`, `--answer` and `--abandon` refuse a `q:intent` question unless the actor's role is
+  `main` (`--defer` settles nothing and is unguarded). `--abandon
 --reason-code <moot-premise|superseded|wont-do|duplicate>` records and closes; `moot-premise` also
   files a groom-stage follow-up; if this was the parent's last open blocker, the parent is closed
   too. `--defer` defers. A legacy `human` item (not a question) is accepted too: `--answer` appends

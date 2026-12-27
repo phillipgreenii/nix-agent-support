@@ -1315,7 +1315,7 @@ pgwf_escalation_valid_trigger() {
 }
 
 # pgwf_resolve_actor_role -- the caller's "role" for resolve --decision's
-# q:intent refusal [design: ## State model -> Axis 2, "[rev7] resolve
+# q:intent refusal (--decision, --answer, --abandon) [design: ## State model -> Axis 2, "[rev7] resolve
 # --decision MUST refuse..."; ## Identity, "role = agent_type"]:
 # PG_WI_FLOW_IDENT's THIRD hyphen-separated field (agent_type), pinned by
 # pg-wi-flow-identity.bash's pgwfi_compose_ident to always be exactly the
@@ -1633,12 +1633,15 @@ pgwf_cmd_resolve() {
     return 1
   fi
 
-  if [[ $is_question -eq 1 && $have_decision -eq 1 ]]; then
+  if [[ $is_question -eq 1 ]] && [[ $have_decision -eq 1 || $have_answer -eq 1 || $have_abandon -eq 1 ]]; then
+    local settle_verb="--decision"
+    [[ $have_answer -eq 1 ]] && settle_verb="--answer"
+    [[ $have_abandon -eq 1 ]] && settle_verb="--abandon"
     if jq -e '(.labels // []) | index("q:intent") != null' <<<"$item_json" >/dev/null; then
       local role
       role="$(pgwf_resolve_actor_role)"
       if [[ $role != main ]]; then
-        echo "pg-wi-flow: resolve: --decision refused for a q:intent question unless the actor's role is main (got: ${role:-<unknown>})" >&2
+        echo "pg-wi-flow: resolve: $settle_verb refused for a q:intent question unless the actor's role is main (got: ${role:-<unknown>})" >&2
         return 1
       fi
     fi
