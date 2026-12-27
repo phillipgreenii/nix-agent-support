@@ -15,6 +15,9 @@ const (
 	// TokenSweptRoot names a directory holding SweptMarker, usable in a swept_roots
 	// line and in the command text of a row with workspace_markers.
 	TokenSweptRoot = "{{SWEPT_ROOT}}"
+	// TokenRepoRoot names the throwaway repository of a row with git_repo, usable
+	// in a pg_gwm_repos key or glob.
+	TokenRepoRoot = "{{REPO_ROOT}}"
 )
 
 // SweptMarker is the marker file name created in the {{SWEPT_ROOT}} directory.
@@ -60,6 +63,9 @@ type MarkerTree struct {
 // Expand replaces the directory tokens in s (a no-op for a row without
 // markers, which has no tree).
 func (t MarkerTree) Expand(s string) string {
+	if t.RepoRoot != "" {
+		s = strings.ReplaceAll(s, TokenRepoRoot, t.RepoRoot)
+	}
 	if t.SyntheticRoot != "" && t.RepoRoot != "" {
 		if t.WholeRoot {
 			s = expandSyntheticRoot(s, t.SyntheticRoot, t.RepoRoot)

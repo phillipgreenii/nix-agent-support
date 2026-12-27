@@ -1,4 +1,6 @@
 flowchart LR
-    n0["command: git worktree add .worktrees/new feature<br/>- path:create .worktrees/new [arg 0]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+    n0["command: git worktree add .worktrees/new feature<br/>- path:create .worktrees/new [arg 0]<br/>- path:modify .git/worktrees [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
     n1[/"file: .worktrees/new"/]
+    n2[/"file: .git/worktrees"/]
     n0 -->|"writes: create"| n1
+    n0 -->|"writes: modify"| n2

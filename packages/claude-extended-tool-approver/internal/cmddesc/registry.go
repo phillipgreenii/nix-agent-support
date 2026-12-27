@@ -1051,13 +1051,11 @@ var gitWorktreePruneSchema = CommandSchema{
 // -> Abstain. The optional trailing <commit-ish> is Literal (a revision
 // name, inert) via Rest. `-b`/`-B <branch>` (create/create-or-reset a
 // branch) is likewise Literal — a branch NAME is inert, not a path — via
-// literal1. Deliberately NO implicit effect targets `.git/worktrees`: the
-// registration write there is git's own bookkeeping for a routine op, the
-// same choice gitWorktreePruneSchema's own doc comment makes and for the
-// same reason (a Protected-Reject on `.git` would be wrong for housekeeping
-// this spike's own precedent already treats leniently — see that doc
-// comment for why git add/commit/rm/mv's OWN implicit ".git" PathModify does
-// not trip Protected either, since NoWriteToReadOnlyPath never consults it).
+// literal1. The one implicit effect is a PathModify of `.git/worktrees`
+// stamped WorktreeCreating (the same registration bookkeeping write
+// gitWorktreePruneSchema models, not a Protected delete), so
+// effectpolicy.PgGwmWorktree can tell which repository the worktree is created
+// in: the new directory may lie outside it.
 var gitWorktreeAddSchema = CommandSchema{
 	Name:       "add",
 	Provenance: "git version 2.54.0, git worktree add -h",
@@ -1077,6 +1075,13 @@ var gitWorktreeAddSchema = CommandSchema{
 	Positionals: PositionalSpec{
 		Leading: []OperandRole{PathCreate},
 		Rest:    Literal,
+	},
+	// The worktree-creating write to the repository's git dir, so
+	// effectpolicy.PgGwmWorktree can tell the repository a worktree is created
+	// in (the new worktree directory may lie outside it). Like prune's, it is
+	// registration bookkeeping, not a Protected delete.
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathModify, Target: ".git/worktrees", WorktreeCreating: true},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,

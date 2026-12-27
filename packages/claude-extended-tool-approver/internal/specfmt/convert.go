@@ -313,6 +313,7 @@ func implicitToV1(e cmddesc.ImplicitEffect, citation Citation) ImplicitEffectV1 
 		RemoteFamily:          e.RemoteFamily,
 		RemotePersistent:      e.RemotePersistent,
 		CommitCreating:        e.CommitCreating,
+		WorktreeCreating:      e.WorktreeCreating,
 		Citation:              citation,
 	}
 }
@@ -334,6 +335,7 @@ func implicitFromV1(e ImplicitEffectV1) (cmddesc.ImplicitEffect, error) {
 		RemoteFamily:          e.RemoteFamily,
 		RemotePersistent:      e.RemotePersistent,
 		CommitCreating:        e.CommitCreating,
+		WorktreeCreating:      e.WorktreeCreating,
 	}, nil
 }
 

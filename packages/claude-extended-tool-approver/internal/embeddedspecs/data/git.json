@@ -10387,6 +10387,18 @@
                 "source": "git worktree add -h: \"usage: git worktree add [-f] [--detach] [--checkout] [--lock [--reason <string>]] [--orphan] [(-b | -B) <new-branch>] <path> [<commit-ish>]\""
               }
             },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "path-modify"
+                },
+                "target": ".git/worktrees",
+                "worktreeCreating": true,
+                "citation": {
+                  "source": "git-worktree(1): \"git worktree add ... creates a new worktree\"; its administrative files live under $GIT_DIR/worktrees/<id>, so the write is to the repository's .git/worktrees, stamped worktreeCreating for effectpolicy.PgGwmWorktree (operator rule R-4: raw worktree creation in a pg-gwm managed repository needs an exception)"
+                }
+              }
+            ],
             "stdin": "never",
             "stdout": "metadata",
             "unknownFlag": "insufficient",

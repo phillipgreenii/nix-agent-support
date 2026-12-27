@@ -247,6 +247,11 @@ type Effect struct {
 	// provenance for effectpolicy.CommitOnCanonicalPrimary (operator ruling
 	// D3), so String() does not render it.
 	CommitCreating bool
+	// WorktreeCreating is true when this path effect is the git-dir write of a
+	// worktree-creating verb (ImplicitEffect.WorktreeCreating), or the same
+	// stamp the adapter gives EnterWorktree and an isolated Agent call. It is
+	// provenance for effectpolicy.PgGwmWorktree, so String() does not render it.
+	WorktreeCreating bool
 
 	// Remote is the host a PATH effect's target lives on, when the leaf that
 	// produced it is inside a REMOTE scope (slice 3aa, tc-lc8f item 4g;

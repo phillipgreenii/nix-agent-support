@@ -769,6 +769,12 @@ type ImplicitEffect struct {
 	// this repository" without ever seeing the command name. Only meaningful
 	// on a path-role implicit effect.
 	CommitCreating bool
+	// WorktreeCreating marks a PATH implicit effect as the git-dir write of a
+	// worktree-creating verb (git worktree add, a repository's worktree create
+	// script): it stamps Effect.WorktreeCreating so effectpolicy.PgGwmWorktree
+	// can judge "a worktree is created in this repository" without ever seeing
+	// the command name. Only meaningful on a path-role implicit effect.
+	WorktreeCreating bool
 }
 
 // CommandSchema is the schema VALUE for one command. Provenance records the

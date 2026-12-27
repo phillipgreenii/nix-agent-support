@@ -129,6 +129,12 @@ type Request struct {
 	// adapter from CETA_SWEPT_ROOTS; effectpolicy.GcRootPlacement is the reader.
 	// Empty means the policy does not apply.
 	SweptRoots []sweptroots.Root
+	// PgGwmRepos maps the real path of each repository pg-gwm manages (its main
+	// checkout) to that repository's standing worktree-exception path globs,
+	// read by the adapter from the pg-gwm configuration; effectpolicy.
+	// PgGwmWorktree is the reader. Empty means no repository is managed, so the
+	// policy does not apply.
+	PgGwmRepos map[string][]string
 }
 
 // RemoteHostWildcard is the RemotePaths map key that names the
@@ -365,4 +371,23 @@ type Response struct {
 	Reason      string
 	Structural  effectgraph.Graph
 	Interpreted effectgraph.Graph
+	// Notes are the structured facts policies recorded beside their verdicts.
+	// Policies are pure (replay and monotonicity tests re-run them), so a fact
+	// that must be logged or counted travels here and the hook layer acts on it.
+	Notes []Note
+}
+
+// NoteKindExceptionHonored is the Note.Kind of an exception marker a policy
+// honored: the call is not denied for it, and the hook layer logs and counts it.
+const NoteKindExceptionHonored = "exception-honored"
+
+// Note is one structured fact a policy attached to a verdict (Response.Notes).
+// For NoteKindExceptionHonored: Tool is the call that carried the exception
+// ("EnterWorktree", "Agent", "git worktree add", "bin/worktree create"), Repo the
+// managed repository (main checkout path) and Reason the stated exception reason.
+type Note struct {
+	Kind   string
+	Tool   string
+	Repo   string
+	Reason string
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hooktypes"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pggwmconfig"
 )
 
 // This file maps the non-Bash, non-file tools to effect graphs: the
@@ -262,10 +263,55 @@ func evaluateNonBashTool(input *hookio.HookInput, cfg RequestConfig, policies []
 	if err != nil {
 		return evalcontract.Response{}, err
 	}
+	addWorktreeEffects(&g, input, cfg)
 	rc := cfg
 	if input.ToolName == "WebFetch" {
 		rc.VettedHosts = append(append([]string{}, cfg.VettedHosts...), webFetchDefaultHosts...)
 	}
 	pctx := effectpolicy.BuildPolicyContext(request(input, rc))
 	return effectpolicy.EvaluateGraph(g, g, policies, graphPolicies, pctx), nil
+}
+
+// addWorktreeEffects states the worktree-creating effect of EnterWorktree and of
+// an Agent call with isolation "worktree" (rule R-4: effectpolicy.PgGwmWorktree
+// judges it), but only when the session cwd lies in a repository pg-gwm manages,
+// so a call elsewhere keeps its no-effect approval. The effect is the git-dir
+// write `git worktree add` carries (Source "implicit", like a git verb's own
+// declared git-dir write, so the P5 direct-git-dir-write rule does not apply),
+// and the session's PG_GWM_EXCEPTION variable
+// (these tools carry no environment of their own) rides on the same node as the
+// exception marker.
+func addWorktreeEffects(g *effectgraph.Graph, input *hookio.HookInput, cfg RequestConfig) {
+	if len(g.Nodes) != 1 {
+		return
+	}
+	switch input.ToolName {
+	case "EnterWorktree":
+	case "Agent":
+		var in struct {
+			Isolation string `json:"isolation"`
+		}
+		if json.Unmarshal(input.ToolInput, &in) != nil || in.Isolation != "worktree" {
+			return
+		}
+	default:
+		return
+	}
+	main, ok := pggwmconfig.MainCheckout(input.CWD)
+	if !ok {
+		return
+	}
+	if _, listed := pgGwmRepos(input, cfg)[main]; !listed {
+		return
+	}
+	n := &g.Nodes[0]
+	n.Effects = append(n.Effects, cmddesc.Effect{
+		Kind: cmddesc.EffectPath, Path: ".git/worktrees", Access: cmddesc.AccessModify,
+		Source: "implicit", WorktreeCreating: true,
+	})
+	if v, set := snapshotOrProcess(cfg.EnvSnapshot)[effectpolicy.PgGwmExceptionEnv]; set {
+		n.Effects = append(n.Effects, cmddesc.Effect{
+			Kind: cmddesc.EffectEnv, EnvName: effectpolicy.PgGwmExceptionEnv, EnvSet: true, EnvValue: v, Source: "session",
+		})
+	}
 }

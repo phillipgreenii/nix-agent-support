@@ -123,8 +123,10 @@ type ImplicitEffectV1 struct {
 	// comment.
 	RemotePersistent bool `json:"remotePersistent,omitempty"`
 	// CommitCreating is the wire form of cmddesc.ImplicitEffect.CommitCreating.
-	CommitCreating bool     `json:"commitCreating,omitempty"`
-	Citation       Citation `json:"citation"`
+	CommitCreating bool `json:"commitCreating,omitempty"`
+	// WorktreeCreating is the wire form of cmddesc.ImplicitEffect.WorktreeCreating.
+	WorktreeCreating bool     `json:"worktreeCreating,omitempty"`
+	Citation         Citation `json:"citation"`
 }
 
 // Citation keys used in CommandSpecV1.Citations — one per top-level scalar

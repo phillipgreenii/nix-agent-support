@@ -47,6 +47,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pggwmconfig"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/userconfig"
@@ -64,6 +65,36 @@ func activeSweptRoots(cfg RequestConfig) []sweptroots.Root {
 		return nil
 	}
 	return sweptroots.Parse(raw, patheval.Exists)
+}
+
+// pgGwmRepos is the managed-repository map for this call: cfg.PgGwmRepos when
+// set, else the pg-gwm configuration file, read only for a call that could
+// create a worktree (EnterWorktree, an Agent call, or a Bash command naming
+// "worktree") because the hook runs on every call.
+func pgGwmRepos(input *hookio.HookInput, cfg RequestConfig) map[string][]string {
+	if cfg.PgGwmRepos != nil {
+		return cfg.PgGwmRepos
+	}
+	switch input.ToolName {
+	case "EnterWorktree", "Agent":
+	case "Bash":
+		if cmd, err := input.BashCommand(); err != nil || !strings.Contains(cmd, "worktree") {
+			return nil
+		}
+	default:
+		return nil
+	}
+	env := snapshotOrProcess(cfg.EnvSnapshot)
+	path := cfg.PgGwmConfigPath
+	if path == "" {
+		path = pggwmconfig.DefaultPath(func(k string) string { return env[k] })
+	}
+	repos, err := pggwmconfig.Load(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "pg-gwm-worktree: warning: cannot read pg-gwm config %s, failing open: %v\n", path, err)
+		return nil
+	}
+	return repos
 }
 
 // RequestConfig carries the OPERATOR-configured fields evalcontract.Request
@@ -102,6 +133,13 @@ type RequestConfig struct {
 	// the default allowlist (knownenv.Names): non-nil REPLACES it.
 	EnvSnapshot   map[string]string
 	KnownEnvNames []string
+	// PgGwmRepos is the managed-repository map of evalcontract.Request.PgGwmRepos.
+	// Nil reads the pg-gwm configuration file (PgGwmConfigPath, else pg-gwm's
+	// default path) when a call could create a worktree; an unreadable file fails
+	// open (warns on stderr, no repository managed). A non-nil map, even an empty
+	// one, is used as is and no file is read, which keeps a corpus row hermetic.
+	PgGwmRepos      map[string][]string
+	PgGwmConfigPath string
 }
 
 // WithUserConfig returns cfg with the user-level categorized remote paths
@@ -155,6 +193,7 @@ func request(input *hookio.HookInput, cfg RequestConfig) evalcontract.Request {
 		SSHAllowedUsers:         cfg.SSHAllowedUsers,
 		SSHPasswordFlagPatterns: cfg.SSHPasswordFlagPatterns,
 		SweptRoots:              activeSweptRoots(cfg),
+		PgGwmRepos:              pgGwmRepos(input, cfg),
 		EnvSnapshotNames:        envNames(snapshotOrProcess(cfg.EnvSnapshot)),
 		KnownEnv:                knownenv.Filter(snapshotOrProcess(cfg.EnvSnapshot), knownenv.Names(cfg.KnownEnvNames)),
 	}

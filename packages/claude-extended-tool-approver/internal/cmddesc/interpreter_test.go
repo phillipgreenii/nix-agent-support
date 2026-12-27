@@ -334,6 +334,8 @@ func TestRegistryNames(t *testing.T) {
 	want = append(want, "gradle", "gradlew", "cargo")
 	// yath test, home-manager build, nix-prefetch-url and nix-prefetch-git (registry_yath_prefetch.go).
 	want = append(want, "yath", "home-manager", "nix-prefetch-url", "nix-prefetch-git", "colima", "pmset", "log", "sw_vers")
+	// A repository's own bin/worktree script (registry_worktree_script.go).
+	want = append(want, "worktree")
 	sort.Strings(want)
 	if got := DefaultRegistry().Names(); !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

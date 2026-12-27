@@ -105,6 +105,9 @@ type PolicyContext struct {
 	// SweptRoots are the active swept tmp roots (see evalcontract.Request.SweptRoots);
 	// GcRootPlacement is the only reader.
 	SweptRoots []sweptroots.Root
+	// PgGwmRepos is evalcontract.Request.PgGwmRepos; PgGwmWorktree is its only
+	// reader.
+	PgGwmRepos map[string][]string
 	// TargetSpec is OPERATOR CONFIGURATION for P8 (docket tc-o14i5.3, packet
 	// tc-o14i5.3.4): the merged target-spec Lookup (internal/targetspec,
 	// itself built on internal/specfmt's Repository) naming which

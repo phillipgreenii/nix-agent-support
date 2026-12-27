@@ -114,6 +114,7 @@ func BuildPolicyContext(req evalcontract.Request) PolicyContext {
 		SSHAllowedUsers:         req.SSHAllowedUsers,
 		SSHPasswordFlagPatterns: req.SSHPasswordFlagPatterns,
 		SweptRoots:              req.SweptRoots,
+		PgGwmRepos:              req.PgGwmRepos,
 		EnvSnapshotNames:        envNameSet(req.EnvSnapshotNames),
 	}
 }
@@ -163,6 +164,9 @@ func EvaluateGraph(structural, interpreted effectgraph.Graph, policies []Policy,
 		for _, f := range gp.JudgeGraph(g, pctx) {
 			if n := g.Node(f.NodeID); n != nil && n.Kind == effectgraph.NodeCommand {
 				applyGraphFinding(n, gp.Name(), f)
+				if f.Note != nil {
+					resp.Notes = append(resp.Notes, *f.Note)
+				}
 			}
 		}
 	}

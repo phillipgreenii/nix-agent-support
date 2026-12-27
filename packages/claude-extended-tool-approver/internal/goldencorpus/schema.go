@@ -297,6 +297,12 @@ type RulesConfigFixture struct {
 	SSHAllowedUsers         []string `json:"ssh_allowed_users,omitempty"`
 	SSHPasswordFlagPatterns []string `json:"ssh_password_flag_patterns,omitempty"`
 	KnownEnvNames           []string `json:"known_env_names,omitempty"`
+	// PgGwmRepos names the repositories pg-gwm manages (main checkout path to
+	// its standing worktree-exception path globs), the data the pg-gwm config
+	// file supplies. Keys and globs may use the {{REPO_ROOT}} token: the
+	// throwaway repository of a row with git_repo. Absent means no repository is
+	// managed (a corpus row never reads the host's pg-gwm config).
+	PgGwmRepos map[string][]string `json:"pg_gwm_repos,omitempty"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

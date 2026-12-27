@@ -723,5 +723,5 @@ func recorderMutatingVerb(name, provenance string, flags map[string]FlagSpec, po
 
 // repoBaseToolSchemas lists the schemas this file contributes to DefaultRegistry.
 func repoBaseToolSchemas() []CommandSchema {
-	return []CommandSchema{repoBasePnSchema, repoBasePnwfSchema, darwinRebuildSchema, paMonitorSchema, recorderSchema, preLandEvalSchema, pgReconcileRepoSchema, pgGitLanderSchema}
+	return []CommandSchema{repoBasePnSchema, repoBasePnwfSchema, darwinRebuildSchema, paMonitorSchema, recorderSchema, preLandEvalSchema, pgReconcileRepoSchema, pgGitLanderSchema, worktreeScriptSchema}
 }

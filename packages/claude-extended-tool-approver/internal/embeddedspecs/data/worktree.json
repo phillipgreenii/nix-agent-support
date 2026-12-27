@@ -1,0 +1,89 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "worktree",
+  "command": {
+    "name": "worktree",
+    "provenance": "a repository's own bin/worktree script (worktree create); the verb is recorded by the operator's pg-gwm worktree rule (R-4), flags are not modeled",
+    "citations": {
+      "provenance": {
+        "source": "the script is a repository's own bin/worktree (the ZR monorepo ships one); its create verb is named by operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration; no --help text of the script is available on this host, so flags and operands are not modeled"
+      },
+      "stdin": {
+        "source": "bin/worktree create is a worktree-creating command that takes its input from argv; no stdin use is recorded by operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration"
+      },
+      "stdout": {
+        "source": "bin/worktree create reports the new worktree; modeled as a metadata stream, never as file content (see operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration)"
+      },
+      "unknownFlag": {
+        "source": "flags of the script are not documented on this host; an unmodeled flag cannot add an effect beyond the worktree-creating write the create verb already states (operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration), so it is inert"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "operands of the script are not documented on this host; modeled as literals, the effect being the implicit worktree-creating git-dir write (operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "create": {
+        "name": "create",
+        "provenance": "a repository's own bin/worktree script (worktree create); the verb is recorded by the operator's pg-gwm worktree rule (R-4), flags are not modeled",
+        "citations": {
+          "provenance": {
+            "source": "the script is a repository's own bin/worktree (the ZR monorepo ships one); its create verb is named by operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration; no --help text of the script is available on this host, so flags and operands are not modeled"
+          },
+          "stdin": {
+            "source": "bin/worktree create is a worktree-creating command that takes its input from argv; no stdin use is recorded by operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration"
+          },
+          "stdout": {
+            "source": "bin/worktree create reports the new worktree; modeled as a metadata stream, never as file content (see operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration)"
+          },
+          "unknownFlag": {
+            "source": "flags of the script are not documented on this host; an unmodeled flag cannot add an effect beyond the worktree-creating write the create verb already states (operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration), so it is inert"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "operands of the script are not documented on this host; modeled as literals, the effect being the implicit worktree-creating git-dir write (operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration)"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".git/worktrees",
+            "worktreeCreating": true,
+            "citation": {
+              "source": "`worktree create` creates a git worktree, which registers it under the repository's .git/worktrees (git-worktree(1): \"$GIT_DIR/worktrees/<id>\"); the write is stamped worktreeCreating so effectpolicy.PgGwmWorktree judges it as operator rule R-4 (global CLAUDE.md, Git Worktree / Integration Discipline), recorded 2026-12: \"EnterWorktree, git worktree add and bin/worktree create MUST NOT be used without an explicit exception\" in a repository with a pg-gwm configuration"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "inert",
+        "endOfOptions": true
+      }
+    }
+  }
+}

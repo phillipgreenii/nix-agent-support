@@ -1,4 +1,6 @@
 flowchart LR
-    n0["command: git worktree add #quot;$D#quot;<br/>- path:create $D (dynamic) [arg 0]<br/>- stdio:stdout metadata<br/>mark=insufficient: path:create $D (dynamic) [arg 0]: path-access (path is a runtime expansion)"]
+    n0["command: git worktree add #quot;$D#quot;<br/>- path:create $D (dynamic) [arg 0]<br/>- path:modify .git/worktrees [implicit]<br/>- stdio:stdout metadata<br/>mark=insufficient: path:create $D (dynamic) [arg 0]: path-access (path is a runtime expansion)"]
     n1[/"file: $D (dynamic)"/]
+    n2[/"file: .git/worktrees"/]
     n0 -->|"writes: create"| n1
+    n0 -->|"writes: modify"| n2

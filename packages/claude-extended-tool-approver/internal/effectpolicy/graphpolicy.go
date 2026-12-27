@@ -6,6 +6,7 @@ import (
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectgraph"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 )
 
 // GraphFinding is a graph-level policy's verdict on one Command node.
@@ -13,6 +14,9 @@ type GraphFinding struct {
 	NodeID  string
 	Verdict FindingVerdict
 	Reason  string
+	// Note is an optional structured fact (see evalcontract.Note) that flows to
+	// evalcontract.Response.Notes. The policy only states it: it writes no file.
+	Note *evalcontract.Note
 }
 
 // GraphPolicy judges the WHOLE interpreted graph — relations between nodes,
@@ -27,7 +31,7 @@ type GraphPolicy interface {
 
 // DefaultGraphPolicies returns the spike's graph-level policy set.
 func DefaultGraphPolicies() []GraphPolicy {
-	return []GraphPolicy{NoContentFlowToUnvettedNetwork{}, BlockedCommandPolicy{}}
+	return []GraphPolicy{NoContentFlowToUnvettedNetwork{}, BlockedCommandPolicy{}, PgGwmWorktree{}}
 }
 
 // NoContentFlowToUnvettedNetwork: for every node with an outbound net effect

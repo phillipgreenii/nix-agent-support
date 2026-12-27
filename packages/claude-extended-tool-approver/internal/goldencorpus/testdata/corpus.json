@@ -158588,5 +158588,512 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "log collect writes an archive."
+  },
+  {
+    "case": "pg-gwm-worktree-git-add-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, `git worktree add` MUST NOT be used without an explicit PG_GWM_EXCEPTION reason."
+  },
+  {
+    "case": "pg-gwm-worktree-git-add-branch-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add -b feat .worktrees/x main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, the -b form is still a raw worktree creation."
+  },
+  {
+    "case": "pg-gwm-worktree-git-C-add-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C sub worktree add ../.worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, `git -C <dir> worktree add` is judged from the effective directory."
+  },
+  {
+    "case": "pg-gwm-worktree-cd-add-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd sub && git worktree add ../.worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, `cd <dir> && git worktree add` is judged from the effective directory."
+  },
+  {
+    "case": "pg-gwm-worktree-compound-add-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo hi && git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a worktree add as a leaf of a compound command rejects it."
+  },
+  {
+    "case": "pg-gwm-worktree-bin-create-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bin/worktree create feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, `bin/worktree create` MUST NOT be used without an explicit exception."
+  },
+  {
+    "case": "pg-gwm-worktree-marker-empty-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "PG_GWM_EXCEPTION='' git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, an empty exception reason is a deny."
+  },
+  {
+    "case": "pg-gwm-worktree-marker-blank-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "PG_GWM_EXCEPTION='  ' git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a whitespace-only exception reason is a deny."
+  },
+  {
+    "case": "pg-gwm-worktree-marker-honored-add-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "PG_GWM_EXCEPTION='fixture' git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a non-empty command-text PG_GWM_EXCEPTION steps the guard aside; the engine judges the add as before (and records an exception-honored note)."
+  },
+  {
+    "case": "pg-gwm-worktree-marker-honored-bin-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "PG_GWM_EXCEPTION='fixture' bin/worktree create feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a non-empty command-text PG_GWM_EXCEPTION steps the guard aside for bin/worktree create."
+  },
+  {
+    "case": "pg-gwm-worktree-standing-exception-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/slot-a"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": ["{{REPO_ROOT}}/.worktrees/slot-*"]
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a worktree path covered by a standing exception glob of the pg-gwm config needs no marker."
+  },
+  {
+    "case": "pg-gwm-worktree-standing-exception-other-path-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/other/deep"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": ["{{REPO_ROOT}}/.worktrees/slot-*"]
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a path outside every standing exception glob still needs a marker."
+  },
+  {
+    "case": "pg-gwm-worktree-unlisted-repo-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Negative control: a repository pg-gwm does not manage is unaffected."
+  },
+  {
+    "case": "pg-gwm-worktree-list-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree list"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Negative control: only worktree creation is guarded."
+  },
+  {
+    "case": "pg-gwm-worktree-enter-worktree-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "EnterWorktree",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {},
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, EnterWorktree MUST NOT be used without an explicit exception."
+  },
+  {
+    "case": "pg-gwm-worktree-enter-worktree-marker-empty-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "EnterWorktree",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "PG_GWM_EXCEPTION": ""
+      },
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, an empty session PG_GWM_EXCEPTION is a deny."
+  },
+  {
+    "case": "pg-gwm-worktree-enter-worktree-marker-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "EnterWorktree",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "PG_GWM_EXCEPTION": "fixture"
+      },
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a non-empty session PG_GWM_EXCEPTION steps the guard aside."
+  },
+  {
+    "case": "pg-gwm-worktree-enter-worktree-unlisted-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "EnterWorktree",
+      "tool_input": {}
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {}
+    },
+    "expected_verdict": "approve",
+    "notes": "Negative control: EnterWorktree in a repository pg-gwm does not manage is unaffected."
+  },
+  {
+    "case": "pg-gwm-worktree-agent-isolation-reject",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "d",
+        "prompt": "p",
+        "isolation": "worktree"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {},
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, an Agent call with isolation worktree is a worktree creation."
+  },
+  {
+    "case": "pg-gwm-worktree-agent-isolation-marker-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "d",
+        "prompt": "p",
+        "isolation": "worktree"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "PG_GWM_EXCEPTION": "fixture"
+      },
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Operator rule R-4 (global CLAUDE.md): in a repository with a pg-gwm configuration, a non-empty session PG_GWM_EXCEPTION steps the guard aside for an isolated Agent call."
+  },
+  {
+    "case": "pg-gwm-worktree-agent-no-isolation-approve",
+    "tags": ["pg-gwm-worktree"],
+    "tool_input": {
+      "tool_name": "Agent",
+      "tool_input": {
+        "description": "d",
+        "prompt": "p"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {},
+      "pg_gwm_repos": {
+        "{{REPO_ROOT}}": []
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Negative control: an Agent call without isolation creates no worktree."
   }
 ]

@@ -14,6 +14,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pggwmconfig"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/settingseval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/settlegrade"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/setup"
@@ -691,6 +692,7 @@ func evaluateCorpusRows(rows []goldencorpus.Row) ([]corpusEvalResult, map[string
 			EnvSnapshot:             envSnapshotOrEmpty(row.RulesConfig.EnvSnapshot),
 			KnownEnvNames:           row.RulesConfig.KnownEnvNames,
 			SweptRoots:              tree.Expand(strings.Join(row.RulesConfig.SweptRoots, "\n")),
+			PgGwmRepos:              pgGwmReposOrEmpty(tree, row.RulesConfig.PgGwmRepos),
 		}
 
 		doneScope := tree.Scope()
@@ -725,4 +727,19 @@ func envSnapshotOrEmpty(m map[string]string) map[string]string {
 		return map[string]string{}
 	}
 	return m
+}
+
+// pgGwmReposOrEmpty expands a row's pg_gwm_repos tokens against its throwaway
+// tree. A row without any gets an empty (non-nil) map, so no row ever reads the
+// host's pg-gwm configuration.
+func pgGwmReposOrEmpty(tree goldencorpus.MarkerTree, repos map[string][]string) map[string][]string {
+	out := make(map[string][]string, len(repos))
+	for k, globs := range repos {
+		exp := make([]string, len(globs))
+		for i, g := range globs {
+			exp[i] = tree.Expand(g)
+		}
+		out[pggwmconfig.RealPath(tree.Expand(k))] = exp
+	}
+	return out
 }

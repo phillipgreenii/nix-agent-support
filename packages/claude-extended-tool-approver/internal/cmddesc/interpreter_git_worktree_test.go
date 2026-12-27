@@ -97,6 +97,7 @@ func TestGitWorktreeAdd(t *testing.T) {
 	got := in.Interpret(leaf(t, "git worktree add .worktrees/new feature"), gitSchema, Context{})
 	want := []Effect{
 		{Kind: EffectPath, Path: ".worktrees/new", Access: AccessCreate, Source: "arg 0", FromPositional: true},
+		{Kind: EffectPath, Path: ".git/worktrees", Access: AccessModify, Source: "implicit", WorktreeCreating: true},
 		{Kind: EffectStdio, Stream: StreamStdout, Metadata: true},
 	}
 	if !got.Sufficient || !reflect.DeepEqual(got.Effects, want) {
@@ -106,6 +107,7 @@ func TestGitWorktreeAdd(t *testing.T) {
 	branch := in.Interpret(leaf(t, "git worktree add -b feat .worktrees/new"), gitSchema, Context{})
 	wantBranch := []Effect{
 		{Kind: EffectPath, Path: ".worktrees/new", Access: AccessCreate, Source: "arg 2", FromPositional: true},
+		{Kind: EffectPath, Path: ".git/worktrees", Access: AccessModify, Source: "implicit", WorktreeCreating: true},
 		{Kind: EffectStdio, Stream: StreamStdout, Metadata: true},
 	}
 	if !branch.Sufficient || !reflect.DeepEqual(branch.Effects, wantBranch) {
@@ -113,8 +115,8 @@ func TestGitWorktreeAdd(t *testing.T) {
 	}
 
 	dyn := in.Interpret(leaf(t, `git worktree add "$D"`), gitSchema, Context{})
-	if !dyn.Sufficient || len(dyn.Effects) != 2 || !dyn.Effects[0].Dynamic {
-		t.Errorf(`git worktree add "$D": got %+v, want one Dynamic PathCreate effect plus stdout metadata`, dyn)
+	if !dyn.Sufficient || len(dyn.Effects) != 3 || !dyn.Effects[0].Dynamic {
+		t.Errorf(`git worktree add "$D": got %+v, want one Dynamic PathCreate effect, the worktree-creating git-dir write and stdout metadata`, dyn)
 	}
 
 	noArg := in.Interpret(leaf(t, "git worktree add"), gitSchema, Context{})
