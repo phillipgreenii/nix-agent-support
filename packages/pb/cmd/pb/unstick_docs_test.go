@@ -160,3 +160,18 @@ func TestUnblockHumanBeadsKeepsEscalatedOnProducerManagedBeads(t *testing.T) {
 		"MUST NOT close a producer-managed bead as a duplicate",
 	)
 }
+
+// A dated deferral is written `--status open --defer <date>`: the server-mode
+// tracker never wakes a status=deferred bead when its date passes. The texts
+// that write or retarget a deferral MUST carry that shape.
+func TestDatedDeferralShapeDocumented(t *testing.T) {
+	requireAll(t, readMarketplace(t, "agents/unstick-batch-worker.md"), "unstick-batch-worker.md",
+		"bd update <id> --status open --defer <absolute-utc-time>", "never `bd defer --until`")
+	requireAll(t, readMarketplace(t, "skills/drain-stuck/references/defer-on-event.md"), "defer-on-event.md",
+		"--defer <absolute-utc-time> --remove-label human --status open --assignee",
+		"`--status open` is part of the shape")
+	requireAll(t, readMarketplace(t, "skills/drain-stuck/SKILL.md"), "drain-stuck SKILL.md",
+		"`--status open --defer <absolute-utc-time>`, never `status=deferred` with a date")
+	requireAll(t, readMarketplace(t, "../beads-lifecycle/skills/beads-lifecycle/references/blocker-modeling.md"), "blocker-modeling.md",
+		"**Status rule:** a deferral WITH a date MUST be written `--status open --defer <absolute-utc-time>`")
+}

@@ -113,7 +113,8 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
   sooner. `human` MUST NOT be applied to this case either: it MUST NOT be reached by elimination
   merely because a blocker failed D-2's ANOTHER-ISSUE test, and "no PERSON decision is actually
   needed" MUST be checked as its own, affirmative question — not inferred from "it wasn't a bead".
-  Model it with `--defer <date>` (re-checked periodically, no label), never a dependency edge (a
+  Model it with `--status open --defer <date>` (re-checked periodically, no label; see the status
+  rule below), never a dependency edge (a
   defer is a TIMER, D-8's last sentence) and never `human`. A DEFER is "very limitedly used" and
   is for the situation that nothing can be done right now regardless of the operator's
   availability; an AUTOMATED defer MUST last about the MEASURED wait when it is known (a 25-minute wait
@@ -129,6 +130,13 @@ list` echoed both blockers as `(open) via blocks`, and the id was absent from `b
   recheck date, capped at 30 days). These supersede the earlier ruling (Phillip, 2026-10-27:
   "automated deferral should be only one day"); the same 2026-10-27 ruling that "it is acceptable
   for agents to suggest a longer deferral" still stands for anything past the 30-day cap.
+  **Status rule:** a deferral WITH a date MUST be written `--status open --defer <absolute-utc-time>`
+  and MUST NOT be left at `status=deferred` (a bare `bd update --defer <date>` and `bd defer
+--until` both set that status): on the server-mode tracker `bd` does not wake a `deferred` bead
+  when its date passes, so it vanishes from every queue, while an `open` bead with a future
+  `defer_until` is hidden from `bd ready` until the date and listed again after it. A deferral
+  with NO date (a real hold, such as the stamp refusal's `--status deferred --assignee ""`) stays
+  `status=deferred`.
   Verified live 2026-09-22:
   one bead, "confirm block-limit-hit + nudge.deferred counters on next live 100% five-hour
   window", whose own 2026-07-21 comment already ruled "No human decision required" — was

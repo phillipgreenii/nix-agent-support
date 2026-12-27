@@ -44,6 +44,9 @@ required".
    bd update <id> --defer <absolute-utc-time> --remove-label human --status open --assignee "" --actor "ID"
    ```
 
+   `--status open` is part of the shape and MUST NOT be dropped: a bare `--defer <date>` sets
+   `status=deferred`, which this tracker never wakes when the date passes (beads-lifecycle D-10).
+
    `<absolute-utc-time>` MUST be an ABSOLUTE UTC time such as `2026-12-08T09:30:00Z`, never a
    relative value: `bd` reads `+40m` as 40 MONTHS. Choose it by beads-lifecycle D-10: about the
    MEASURED wait when it is known, otherwise the bead's OWN recheck date, never more than 30 days

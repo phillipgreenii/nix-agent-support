@@ -293,7 +293,8 @@ Read `references/convert-landing-to-bead.md` in full before taking this exit.
 
 ## DEFER-ON-EVENT (STUCK step 3 found the blocker is a live external event, not a person or a bead)
 
-Read `references/defer-on-event.md` in full before taking this exit.
+Read `references/defer-on-event.md` in full before taking this exit. The dated defer is
+`--status open --defer <absolute-utc-time>`, never `status=deferred` with a date.
 
 ## CONTAINER PARK (a container hit under release policy `park`)
 

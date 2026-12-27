@@ -106,7 +106,10 @@ already cached in `WORKDIR/probes/gate-check.json`.
      2026-11-10: "we should not round up to a day if the wait time is much lower. ie, a waiting of
      25 minutes could be resolved today, a deferral of 1 day causes thing to be pushed off way too
      long."; Phillip, 2026-12-07, in the unstick sweep: he does not want daily deferments; measured
-     wait when known, otherwise the bead's own recheck date, capped at 30 days). Pass an ABSOLUTE
+     wait when known, otherwise the bead's own recheck date, capped at 30 days). Write it as
+     `bd update <id> --status open --defer <absolute-utc-time>`, never a bare `--defer` and never
+     `bd defer --until`: both store `status=deferred` with the date, and on this server-mode
+     tracker a `deferred` bead never wakes when its date passes. Pass an ABSOLUTE
      UTC time (`--defer 2026-12-08T09:30:00Z`), never a relative value: `bd` reads `+40m` as 40
      MONTHS. Make sure the bead has no `human` label (D-10).
    - An elapsed date is NOT a green light by itself. A `status=deferred` bead with an elapsed

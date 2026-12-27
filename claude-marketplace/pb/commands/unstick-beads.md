@@ -92,7 +92,10 @@ Typical entries:
 Run it with an explicit timeout of at least 300000 ms (it exports the whole bead database).
 Both `prepare` and `report` call `bd ready`, which MUTATES: it un-defers beads whose
 `defer_until` has elapsed (the export taken just before still shows them `deferred`; triage
-routes those to REVIEW).
+routes those to REVIEW). That wake runs only on an embedded bd database; on the server-mode
+tracker a `status=deferred` bead with an elapsed date is NOT woken and stays in REVIEW, so a
+worker undefers it by hand. Dated deferrals are written `--status open --defer <date>`, which
+needs no wake.
 Pass `$ARGUMENTS` narrowing through as `--full`, `--label X` or `--id-prefix P`:
 
 ```text
