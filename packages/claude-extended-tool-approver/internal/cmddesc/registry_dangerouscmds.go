@@ -76,11 +76,23 @@ func dangerousCmdsSchemas() []CommandSchema {
 // detaches a filesystem or is a usage error, so the effect is implicit.
 var umountSchema = dangerousHostSchema("umount", "umount(8) (util-linux): unmount filesystems", "filesystem-mount", "filesystem")
 
+// mountNonListingFlags are the modeled mount flags other than the listing
+// options -l/--show-labels and -t/--types.
+var mountNonListingFlags = []string{
+	"-h", "--help", "-V", "--version", "-v", "--verbose",
+	"-r", "--read-only", "-w", "--read-write", "-n", "--no-mtab", "-f", "--fake",
+	"-o", "--options", "-a", "--all", "-B", "--bind", "-R", "--rbind", "-M", "--move",
+	"-L", "-U", "--source", "--label", "--uuid", "--target",
+}
+
 // mountSchema: `mount [-lhV]` lists, `mount -a`, `mount [options] <source>
 // <directory>` and the operation forms mount. A mounting operand or flag is a
-// filesystem-mount effect; with no operand the leaf lists mounts, which is a
-// read the policy does not decide (operation "filesystem-list", an unknown
-// operation, so it abstains). Flags not listed are insufficient.
+// filesystem-mount effect; with no operand the leaf lists mounts. A listing
+// with no option, -l or -t <type> is operation "filesystem-list", which the
+// policy approves (operator ruling, Phillip, 2026-12-26, delegated). Any other
+// option on an operand-less call (-o, -r, -w, -f, -n, -v, ...) is operation
+// "filesystem-list-options", which the policy does not decide, so it abstains.
+// Flags not listed are insufficient.
 var mountSchema = CommandSchema{
 	Name:       "mount",
 	Provenance: "mount --help (util-linux): mount a filesystem",
@@ -102,7 +114,8 @@ var mountSchema = CommandSchema{
 	},
 	Positionals: PositionalSpec{Rest: Remote("filesystem-mount")},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: Remote("filesystem-list"), Target: "filesystem", WhenNoPositionals: true},
+		{Role: Remote("filesystem-list"), Target: "filesystem", WhenNoPositionals: true, UnlessFlags: mountNonListingFlags},
+		{Role: Remote("filesystem-list-options"), Target: "filesystem", WhenNoPositionals: true, WhenFlags: mountNonListingFlags},
 		{Role: Remote("filesystem-mount"), Target: "filesystem", WhenFlags: []string{
 			"-a", "--all", "-B", "--bind", "-R", "--rbind", "-M", "--move",
 		}},

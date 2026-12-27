@@ -1218,9 +1218,13 @@ func (NetworkAccess) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 //     mounting or unmounting a filesystem, partitioning or formatting a block
 //     device, copying raw blocks, opening an arbitrary network session).
 //     Forbidden unconditionally: a schema states the fact, the verdict is
-//     keyed on the operation and names no command. "filesystem-list" (the
-//     read-only listing form of a mount query) is deliberately NOT in this
-//     set and fails closed to Unknown.
+//     keyed on the operation and names no command.
+//
+//   - "filesystem-list": the read-only listing form of a mount query (no
+//     operand, no option other than -l and -t <type>). Permitted (operator
+//     ruling, Phillip, 2026-12-26, delegated). A listing with any other option
+//     is "filesystem-list-options", which is outside this vocabulary and fails
+//     closed to Unknown.
 //
 //   - "system-activation", "profile-mutation": building and ACTIVATING a system
 //     configuration (nixos-rebuild or darwin-rebuild switch|boot|test|activate)
@@ -1318,6 +1322,8 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		return Finding{Verdict: Forbidden, Reason: "activating a system configuration or rewriting the user profile (" + e.Operation + ") changes the running machine; the old nix rule rejected it outright"}, true
 	case "privilege-escalation", "host-power-state", "filesystem-mount", "disk-partition-format", "raw-block-copy", "raw-network-client":
 		return Finding{Verdict: Forbidden, Reason: "host-level operation blocked outright (" + e.Operation + "): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session"}, true
+	case "filesystem-list":
+		return Finding{Verdict: Permitted, Reason: "mount with no operand and no option other than -l/-t only lists mounted filesystems (read-only; ADR 0075 R5)"}, true
 	case "pr-merge":
 		return Finding{Verdict: Forbidden, Reason: "merging a pull request now (gh pr merge, gh stack merge, or the REST merge endpoint) bypasses the draft-first landing flow; the merge is a human step"}, true
 	case "pr-create":

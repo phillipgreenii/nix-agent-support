@@ -235,7 +235,13 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"remote_glob_abstains", "ssh h 'cat /var/log/*'", varLogReadOnly, "not-approve", ""},
 	{"remote_sibling_dir_abstains", "ssh h cat /var/logfoo/x", varLogReadOnly, "not-approve", ""},
 	{"remote_relative_path_abstains", "ssh h 'grep x f'", varLogReadOnly, "not-approve", ""},
-	{"remote_mount_list_abstains", "ssh h mount", nil, "not-approve", ""},
+	{"remote_mount_list_approves", "ssh h mount", nil, "approve", ""},
+	{"remote_mount_list_type_approves", "ssh h 'mount -t nfs4'", nil, "approve", ""},
+	{"remote_mount_list_piped_approves", "ssh h 'mount | grep x'", nil, "approve", ""},
+	{"remote_mount_operands_reject", "ssh h 'mount /dev/x /mnt'", nil, "reject", ""},
+	{"remote_mount_all_reject", "ssh h 'mount -a'", nil, "reject", ""},
+	{"remote_mount_option_abstains", "ssh h 'mount -o ro'", nil, "not-approve", ""},
+	{"remote_mount_list_unvetted_host", "ssh u mount", nil, "not-approve", ""},
 	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "approve", gapRemoteSudo},
 }
 

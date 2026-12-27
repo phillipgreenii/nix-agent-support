@@ -12,8 +12,8 @@ import (
 // denylist: each program's schema states one host-level Remote effect (privilege
 // escalation, power state, mount, partition or format, raw block copy, raw
 // network client) that RemoteMutation forbids, whatever the flags or operands.
-// A mount listing form is only a read the policy does not decide, so it
-// abstains; a form the mount schema cannot classify abstains too.
+// A mount listing (no operand, no option but -l or -t) is approved; a listing
+// with another option, or a form the mount schema cannot classify, abstains.
 func TestHostDangerIsRejected(t *testing.T) {
 	root, _ := fixture(t)
 	reg := cmddesc.DefaultRegistry()
@@ -56,8 +56,12 @@ func TestHostDangerIsRejected(t *testing.T) {
 		{"mount -o remount,rw /", evalcontract.Reject, "remount"},
 
 		// Not decided as a rejection.
-		{"mount", evalcontract.Abstain, "bare mount lists mounts"},
-		{"mount -l", evalcontract.Abstain, "mount -l lists mounts"},
+		{"mount", evalcontract.Approve, "bare mount lists mounts"},
+		{"mount -l", evalcontract.Approve, "mount -l lists mounts"},
+		{"mount -t nfs4", evalcontract.Approve, "mount -t lists mounts of a type"},
+		{"mount | grep x", evalcontract.Approve, "mount listing piped to grep"},
+		{"mount -o ro", evalcontract.Abstain, "operand-less call with another option"},
+		{"mount -r", evalcontract.Abstain, "operand-less call with -r"},
 		{"mount --no-canonicalize", evalcontract.Abstain, "unmodeled mount flag"},
 		{"echo sudo", evalcontract.Approve, "dangerous name only as an argument"},
 		{"ls -la", evalcontract.Approve, "unrelated command"},
