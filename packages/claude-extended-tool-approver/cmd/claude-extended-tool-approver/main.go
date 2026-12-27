@@ -57,6 +57,7 @@ var knownSubcommands = map[string]bool{
 	"lint":                 true,
 	"mark-excluded":        true,
 	"replay":               true,
+	"review-queue":         true,
 	"report":               true,
 	"set-correct-decision": true,
 	"shapes":               true,
@@ -99,6 +100,7 @@ and analyzing the decision log.`,
 	root.AddCommand(newMarkExcludedCmd())
 	root.AddCommand(newReplayCmd())
 	root.AddCommand(newReportCmd())
+	root.AddCommand(newReviewQueueCmd())
 	root.AddCommand(newSetCorrectDecisionCmd())
 	root.AddCommand(newShapesCmd())
 	root.AddCommand(newShowCmd())
