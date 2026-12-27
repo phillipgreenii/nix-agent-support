@@ -1,0 +1,166 @@
+{
+  "version": "v1",
+  "command": "pg-hooks",
+  "generatedAt": "2026-12-27",
+  "flags": {
+    "--": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "-a": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--all-files": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--files": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--last-commit": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--show-diff-on-failure": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--fail-fast": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--dry-run": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--no-progress": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--refresh": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "-q": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--quiet": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "-v": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--verbose": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "-h": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own"
+    },
+    "-s": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "--from-ref": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "-o": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "--to-ref": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "--stage": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "--skip": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "--color": {
+      "role": "literal",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.TrustedCheckoutExec: the node's own Exec effect (pg-hooks run) is judged by effectpolicy.TrustedCheckoutExec: approve only inside a trusted checkout, abstain elsewhere; this flag adds no effect of its own; the value is a literal handed to prek run"
+    },
+    "-d": {
+      "role": "path-read",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy: the directory is a path read, approved only inside the checkout; plus TrustedCheckoutExec for the run itself"
+    },
+    "--directory": {
+      "role": "path-read",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy: the directory is a path read, approved only inside the checkout; plus TrustedCheckoutExec for the run itself"
+    },
+    "-c": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    },
+    "--config": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    },
+    "-C": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    },
+    "--cd": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    },
+    "--files0-from": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    },
+    "--log-file": {
+      "role": "unmodeled",
+      "verdict": "not-approve",
+      "policyBasis": "unmodeled flag under unknownFlag insufficient: the whole command abstains (--config/-c name hooks from an arbitrary file; -C/--cd move prek elsewhere; --files0-from and --log-file read/write an arbitrary path)"
+    }
+  },
+  "positionals": {
+    "verdict": "context-dependent",
+    "policyBasis": "effectpolicy.PathAccessPolicy: run's file operands are path reads; effectpolicy.TrustedCheckoutExec judges the run itself"
+  }
+}

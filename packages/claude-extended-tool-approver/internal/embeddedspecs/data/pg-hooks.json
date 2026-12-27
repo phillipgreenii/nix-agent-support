@@ -299,6 +299,18 @@
           }
         },
         "flags": {
+          "--": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-hooks run --help: \"run <stage> [files...|--all-files] [-- prek-args]\" (a literal `--` hands the rest to prek run, whose flags the tail is checked against; -c/--config, -C/--cd, --files0-from and --log-file are deliberately unmodeled so they abstain)"
+            }
+          },
           "--all-files": {
             "arity": "none",
             "operand": {
@@ -309,6 +321,282 @@
             },
             "citation": {
               "source": "pg-hooks run --help: \"run <stage> [files...|--all-files] [-- prek-args]\""
+            }
+          },
+          "--color": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--color <COLOR>        Whether to use color in output [default: auto] [possible values: auto, always, never]\""
+            }
+          },
+          "--directory": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-d, --directory <DIR>      Run hooks on tracked files under the specified directory\""
+            }
+          },
+          "--dry-run": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--dry-run               Do not run the hooks, but print the hooks that would have been run\""
+            }
+          },
+          "--fail-fast": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--fail-fast             Stop running hooks after the first failure\""
+            }
+          },
+          "--files": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--files [<FILES>...]   Run hooks on the specified file paths\""
+            }
+          },
+          "--from-ref": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-s, --from-ref <FROM_REF>  The original ref in a <from_ref>...<to_ref> diff expression\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-h, --help                 Display the concise help for this command\""
+            }
+          },
+          "--last-commit": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--last-commit          Run hooks against the last commit\""
+            }
+          },
+          "--no-progress": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--no-progress          Hide all progress outputs\""
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-q, --quiet...             Use quiet output\""
+            }
+          },
+          "--refresh": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--refresh              Refresh all cached data\""
+            }
+          },
+          "--show-diff-on-failure": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--show-diff-on-failure  When hooks fail, run git diff directly afterward\""
+            }
+          },
+          "--skip": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--skip <HOOK|PROJECT>    Skip the specified hooks or projects\""
+            }
+          },
+          "--stage": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"--stage <STAGE>          The stage during which the hook is fired\""
+            }
+          },
+          "--to-ref": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-o, --to-ref <TO_REF>      The destination ref in a from_ref...to_ref diff expression\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-v, --verbose...           Use verbose output\""
+            }
+          },
+          "-a": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-a, --all-files            Run hooks on all tracked files in the repository\""
+            }
+          },
+          "-d": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-d, --directory <DIR>      Run hooks on tracked files under the specified directory\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-h, --help                 Display the concise help for this command\""
+            }
+          },
+          "-o": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-o, --to-ref <TO_REF>      The destination ref in a from_ref...to_ref diff expression\""
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-q, --quiet...             Use quiet output\""
+            }
+          },
+          "-s": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-s, --from-ref <FROM_REF>  The original ref in a <from_ref>...<to_ref> diff expression\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "prek run --help (prek 0.5.11; pg-hooks run <stage> hands its \"-- prek-args\" tail to prek run): \"-v, --verbose...           Use verbose output\""
             }
           }
         },

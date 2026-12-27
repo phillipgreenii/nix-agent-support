@@ -408,6 +408,44 @@ func hookSub(name string, flags map[string]FlagSpec, pos PositionalSpec, implici
 	}
 }
 
+// prekRunFlags is the one flag table for `prek run`, shared by the prek spec
+// and by the `-- <prek args>` tail of `pg-hooks run`. withCd adds -C/--cd (a
+// chdir operand): the pg-hooks tail leaves it out, so a tail that moves prek
+// into another directory abstains. --config/-c (hooks from an arbitrary
+// file), --files0-from and --log-file are modeled in neither: each stays an
+// unknown flag and abstains.
+func prekRunFlags(withCd bool) map[string]FlagSpec {
+	f := map[string]FlagSpec{
+		"-a": inert, "--all-files": inert, "--files": inert,
+		"-s": literal1, "--from-ref": literal1, "-o": literal1, "--to-ref": literal1,
+		"--last-commit": inert, "--stage": literal1, "--skip": literal1,
+		"--show-diff-on-failure": inert, "--fail-fast": inert, "--dry-run": inert,
+		"-d": {Arity: ArityOne, Operand: PathRead}, "--directory": {Arity: ArityOne, Operand: PathRead},
+		"--color": literal1, "--no-progress": inert, "--refresh": inert,
+		"-q": inert, "--quiet": inert, "-v": inert, "--verbose": inert,
+		"-h": inert, "--help": inert,
+	}
+	if withCd {
+		f["-C"] = FlagSpec{Arity: ArityOne, Operand: CommandDir}
+		f["--cd"] = FlagSpec{Arity: ArityOne, Operand: CommandDir}
+	}
+	return f
+}
+
+// pgHooksRunFlags: `pg-hooks run <stage> [files...] [-- <prek run args>]`.
+// Everything after a literal `--` is handed to `prek run`, so the tail is
+// parsed with prek run's own flag table (prekRunFlags, without -C/--cd).
+// `--` itself is an inert flag here, which leaves the tail's tokens to be
+// scanned as flags, so an unmodeled tail flag (--config, -c, -C, --cd,
+// --files0-from, --log-file, anything unknown) makes the whole command
+// abstain. The same flags are also accepted without a `--`; they are all
+// inert or literal/read-only, so that is no wider than the tail form.
+func pgHooksRunFlags() map[string]FlagSpec {
+	f := prekRunFlags(false)
+	f["--"] = inert
+	return f
+}
+
 // pgHooksSchema: `pg-hooks status [--porcelain] | list | explain <stage> |
 // run <stage> [files...|--all-files] | run pre-land [<ref>] | fix`. status/
 // list/explain read the clone's bundle pointer; run executes the repo's
@@ -435,7 +473,7 @@ var pgHooksSchema = CommandSchema{
 			PositionalSpec{Rest: Unmodeled}, []ImplicitEffect{{Role: PathRead, Target: ".git"}}, StdoutMetadata),
 		"explain": hookSub("explain", nil,
 			PositionalSpec{Leading: []OperandRole{Literal}, Rest: Unmodeled}, []ImplicitEffect{{Role: PathRead, Target: ".git"}}, StdoutMetadata),
-		"run": hookSub("run", map[string]FlagSpec{"--all-files": inert},
+		"run": hookSub("run", pgHooksRunFlags(),
 			PositionalSpec{Leading: []OperandRole{Literal}, Rest: PathRead},
 			[]ImplicitEffect{{Role: PathRead, Target: "."}, {Role: Exec, Target: "pg-hooks run"}}, StdoutContent),
 		"fix": hookSub("fix", nil,
@@ -461,19 +499,9 @@ var prekSchema = CommandSchema{
 	EndOfOptions: true,
 	Subcommands: map[string]CommandSchema{
 		"run": {
-			Name:       "run",
-			Provenance: "prek run --help, this host 2026-10-05",
-			Flags: map[string]FlagSpec{
-				"-a": inert, "--all-files": inert, "--files": inert,
-				"-s": literal1, "--from-ref": literal1, "-o": literal1, "--to-ref": literal1,
-				"--last-commit": inert, "--stage": literal1, "--skip": literal1,
-				"--show-diff-on-failure": inert, "--fail-fast": inert, "--dry-run": inert,
-				"-d": {Arity: ArityOne, Operand: PathRead}, "--directory": {Arity: ArityOne, Operand: PathRead},
-				"-C": {Arity: ArityOne, Operand: CommandDir}, "--cd": {Arity: ArityOne, Operand: CommandDir},
-				"--color": literal1, "--no-progress": inert, "--refresh": inert,
-				"-q": inert, "--quiet": inert, "-v": inert, "--verbose": inert,
-				"-h": inert, "--help": inert,
-			},
+			Name:        "run",
+			Provenance:  "prek run --help, this host 2026-10-05",
+			Flags:       prekRunFlags(true),
 			Positionals: PositionalSpec{Rest: PathRead},
 			ImplicitEffects: []ImplicitEffect{
 				{Role: PathRead, Target: "."},
