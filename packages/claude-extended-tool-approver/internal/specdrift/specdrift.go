@@ -60,6 +60,10 @@ var Exempt = map[string]bool{
 	// relative path, not a nixpkgs binary); data/gradlew.json shares gradle's
 	// schema and its --help evidence is gradle's, hashed under the gradle entry.
 	"gradlew": true,
+	// worktree is a repository's own bin/worktree script (worktree create), a repo
+	// file resolved by relative path with no packaged binary to pin; the spec models
+	// only the verb (see data/worktree.json), so it is recorded as null.
+	"worktree": true,
 	// pg2-02knr: uuidgen is BSD (macOS /usr/bin) on darwin and util-linux on
 	// linux, with unrelated --help text and option sets, and util-linux is not
 	// put on the check sandbox PATH; like launchctl/man there is no ONE pinned
