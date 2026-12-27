@@ -11085,7 +11085,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -13567,7 +13569,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -13585,7 +13589,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -14485,7 +14491,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -14611,7 +14619,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
@@ -54882,7 +54892,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/home/user/project"
+      "cwd": "/home/user/project",
+      "project_root": "/home/user/project",
+      "git_repo": true
     },
     "mode": "default",
     "settings": {},
