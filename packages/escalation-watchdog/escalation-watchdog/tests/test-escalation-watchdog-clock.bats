@@ -190,3 +190,13 @@ show_calls() { grep -c '^bd .* show ' "$CALL_LOG" || true; }
   [[ $output == *"would-hand-off bd-1"* ]]
   ! grep -q -e '^hand-to-human' -e ' update ' "$CALL_LOG"
 }
+
+@test "an open bead with an elapsed defer_until (dated-deferral shape) restarts the clock and is guarded with --if-status open" {
+  bead open '{}' "$(iso $((NOW - 13 * H)))"
+  escalated_at $((NOW - 14 * H))
+  run_wd
+  [ "$status" -eq 0 ]
+  [[ $output == *"handed-off bd-1 age=13h 0m clock=defer_until"* ]]
+  calls="$(tr '\n' ' ' <"$CALL_LOG")"
+  [[ $calls == *"hand-to-human bd-1 "*"--if-assignee  --if-status open"* ]]
+}

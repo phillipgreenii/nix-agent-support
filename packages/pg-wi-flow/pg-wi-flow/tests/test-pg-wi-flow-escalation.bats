@@ -417,3 +417,12 @@ dep_fixture() {
   run pgwf_cmd_resolve tc-plain --answer "no"
   [ "$status" -ne 0 ]
 }
+
+@test "resolve --defer: writes a dated deferral as --status open --defer, never status deferred" {
+  show_fixture tc-q9 '{"id":"tc-q9","labels":["question","escalated","q:info"],"metadata":{}}'
+  run pgwf_cmd_resolve tc-q9 --defer "2099-01-01T00:00:00Z"
+  [ "$status" -eq 0 ]
+  line="$(grep -- '--defer' "$MOCK_BD_LOG")"
+  [[ "$line" == *"--status open --defer 2099-01-01T00:00:00Z"* ]]
+  [[ "$line" != *"--status deferred"* ]]
+}

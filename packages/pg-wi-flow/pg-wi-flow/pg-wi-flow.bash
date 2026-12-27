@@ -1653,7 +1653,7 @@ pgwf_cmd_resolve() {
       pgwf_tracker_close "$id" "resolve --abandon --reason-code $reason_code" "$actor" >/dev/null
       return $?
     elif [[ $have_defer -eq 1 ]]; then
-      pgwf_tracker_update "$id" "$actor" --defer "$defer_date" >/dev/null
+      pgwf_tracker_update "$id" "$actor" --status open --defer "$defer_date" >/dev/null
       return $?
     else
       echo "pg-wi-flow: resolve: legacy human items only accept --answer, --abandon --reason-code, or --defer" >&2
@@ -1676,7 +1676,7 @@ pgwf_cmd_resolve() {
   fi
 
   if [[ $have_defer -eq 1 ]]; then
-    pgwf_tracker_update "$id" "$actor" --defer "$defer_date" >/dev/null
+    pgwf_tracker_update "$id" "$actor" --status open --defer "$defer_date" >/dev/null
     return $?
   fi
 
