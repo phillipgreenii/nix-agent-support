@@ -155,7 +155,7 @@ pb gate attach-verified-child --impl <beadid> --title <t> --gate <repo>=<sha> [-
     (the shared tracker has no other repo signal), minus its workflow-state labels, plus
     `has-acceptance-criteria`. pb keeps no registry of repo or project labels, so it copies by
     exclusion: `human`, `human-focus-required`, `needs-split-review`, `escalated`,
-    `refactor-campaign`, `worker-ready`, `mine`, `worktree-review`, `auto-session-wrapped`,
+    `refactor-campaign`, `no-drain`, `phased-epic`, `decompose-epic`, `worker-ready`, `mine`, `worktree-review`, `auto-session-wrapped`,
     `docket`, `phase` and `phase-trigger` are never copied (a copied `human` or `escalated`
     would park the child out of the drain queue for good). The list is
     `gate.WorkflowStateLabels`, and `--help` prints it from there.

@@ -33,11 +33,11 @@ that race again next pass, starving them exactly as this bead reported:
    (`--exclude-type epic` again). List WITHOUT `--claim`:
 
    ```bash
-   bd ready --parent <id> --exclude-type epic --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --json
+   bd ready --parent <id> --exclude-type epic --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --json
    ```
 
    Apply the SAME label filters this session's own top-level CLAIM step above uses (drain's
-   `--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign`; a sibling command
+   `--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain`; a sibling command
    sourcing work the same way, e.g. `/unblock-human-beads`, substitutes its own mirrored
    filters here instead — see the bead's DESIRED BEHAVIOR for the mapping). Filter the result array (`.data[]` under the `{"data":[…]}` envelope, the bare top-level `[]` when `BD_JSON_ENVELOPE` is unset — J-1)
    client-side, skipping any `is_template=true` entry, then claim the first surviving

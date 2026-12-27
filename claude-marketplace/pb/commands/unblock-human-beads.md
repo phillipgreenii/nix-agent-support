@@ -1501,7 +1501,8 @@ claim it with `bd update <id> --claim --actor "ID"` (the single-id claim — `bd
 --claim` cannot target a chosen id, it claims the first filter match).
 
 zr-refactor campaign beads carry their own protocol; excluded here by design (zr-refactor
-spec §3).
+spec §3). A `no-drain` bead is not excluded here: the drain queues skip it, but a
+`no-drain` bead that carries `human` stays selectable by this command.
 
 Arguments may only NARROW the query. They MUST NOT broaden scope and MUST NOT remove the
 safety filters — `--label human` (nor its campaign exclusion above) and the default

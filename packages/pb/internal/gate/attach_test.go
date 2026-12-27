@@ -361,6 +361,7 @@ func TestChildLabels(t *testing.T) {
 			[]string{
 				"agent-support", "human", "attention", "human-focus", "human-focus-required", "needs-split-review", "escalated",
 				"worker-ready", "mine", "worktree-review", "docket", "pb",
+				"no-drain", "phased-epic", "decompose-epic",
 			},
 			[]string{"agent-support", "has-acceptance-criteria", "pb"},
 		},

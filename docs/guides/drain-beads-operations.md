@@ -10,7 +10,7 @@ distinct actor id; the preview-then-claim sequence's per-id `bd update --claim` 
 bead, so a lost race just means one session's list step picked a candidate a peer claimed
 first — a transient failure to retry, never two sessions holding the same bead. Each session
 stops on its own when a successful
-`bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign -n 10` is empty of
+`bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain -n 10` is empty of
 non-template entries (zr-refactor
 campaign beads carry their own protocol; excluded here by design (zr-refactor spec
 §3)). An escalated bead (`escalated`; `human` + `attention` once the escalation-triager

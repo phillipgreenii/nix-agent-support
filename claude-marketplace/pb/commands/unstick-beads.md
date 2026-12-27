@@ -168,7 +168,7 @@ report it); `2` usage error (a bad flag: fix the call); `3` a `bd` call failed (
   empty or unparseable is triaged normally.
 - **DRAINABLE** is the subset of ready that `/pb:drain-beads` would actually claim (it excludes
   every label of the escalated and human sets, `escalated`, `attention`, `human-focus`,
-  `human-focus-required` and `human`, plus `refactor-campaign`, epics and templates).
+  `human-focus-required` and `human`, plus `refactor-campaign` and `no-drain`, epics and templates).
 - **SKIP-live-chain** is a LEAST fixpoint. LIVE is seeded with DRAINABLE plus `in_progress`
   beads updated within 24h. A TARGET joins LIVE when it carries none of the escalated or human labels (`escalated`, `attention`,
   `human-focus`, `human-focus-required`, `human`: it is held by the escalation-triager or a person), has no

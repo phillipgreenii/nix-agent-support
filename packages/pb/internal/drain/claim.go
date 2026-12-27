@@ -27,9 +27,10 @@ const (
 
 // DefaultExcludeLabels are the labels whose beads are never drain work: the
 // escalated and human label sets of the bead label vocabulary, plus the
-// refactor-campaign beads that carry their own protocol.
+// refactor-campaign beads that carry their own protocol, and the no-drain beads
+// a person set aside (that bead only, never its subtree).
 var DefaultExcludeLabels = []string{
-	"escalated", "attention", "human-focus", "human-focus-required", "human", "refactor-campaign",
+	"escalated", "attention", "human-focus", "human-focus-required", "human", "refactor-campaign", "no-drain",
 }
 
 const (

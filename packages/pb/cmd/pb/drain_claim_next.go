@@ -30,7 +30,7 @@ func newDrainClaimNextCmd() *cobra.Command {
 		Use:   "claim-next",
 		Short: "Select, claim and probe the next ready bead; print the compact understand projection",
 		Long: `The drain CLAIM step in one call: preview "bd ready" with the drain filters
-(excluding the escalated and human label sets, refactor-campaign and epics),
+(excluding the escalated and human label sets, refactor-campaign, no-drain and epics),
 skip templates (a claimed template can never be released) and --skip ids,
 claim the first survivor with --actor, then run the container probe
 (container-note check, then the children-existence probe for a non-epic).

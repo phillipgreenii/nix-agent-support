@@ -23,7 +23,7 @@ last resort.
 ## Claiming a specific bead id
 
 Honor a specific bead id via the safe path: confirm the id
-appears in `bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign [scope] --json`
+appears in `bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain [scope] --json`
 (ready, in-scope, not deferred, not `human`) AND that its `is_template` field is NOT `true` (a
 template MUST NOT be targeted even by an explicit id, for the same permanently-stranded-claim
 reason as the ordinary claim path), then claim it with

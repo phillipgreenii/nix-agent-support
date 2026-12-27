@@ -60,6 +60,7 @@ const acceptanceLabel = "has-acceptance-criteria"
 // acceptanceLabel is not copied either: the child sets it from its own criteria.
 var WorkflowStateLabels = []string{
 	"human", "attention", "human-focus", "human-focus-required", "needs-split-review", "escalated", "refactor-campaign",
+	"no-drain", "phased-epic", "decompose-epic",
 	"worker-ready", "mine", "worktree-review", "auto-session-wrapped",
 	"docket", "phase", "phase-trigger",
 	acceptanceLabel,

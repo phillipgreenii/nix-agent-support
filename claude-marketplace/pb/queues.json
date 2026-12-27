@@ -3,7 +3,7 @@
     "name": "drain-claim",
     "args": [
       "--exclude-label",
-      "escalated,attention,human-focus,human-focus-required,human,refactor-campaign",
+      "escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain",
       "--exclude-type",
       "epic"
     ]
@@ -12,7 +12,7 @@
     "name": "drain-termination",
     "args": [
       "--exclude-label",
-      "escalated,attention,human-focus,human-focus-required,human,refactor-campaign"
+      "escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain"
     ]
   },
   {

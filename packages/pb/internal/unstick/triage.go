@@ -12,7 +12,7 @@ import (
 // (docs/guides/bead-label-vocabulary.md, bead pg2-ikkpk) plus refactor-campaign.
 // It is drift-tested against the claim query in drain-beads.md. A ready bead
 // carrying any of these labels is not DRAINABLE.
-const ExcludedLabelsCSV = "escalated,attention,human-focus,human-focus-required,human,refactor-campaign"
+const ExcludedLabelsCSV = "escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain"
 
 // ExcludedLabels returns ExcludedLabelsCSV split into labels.
 func ExcludedLabels() []string { return strings.Split(ExcludedLabelsCSV, ",") }

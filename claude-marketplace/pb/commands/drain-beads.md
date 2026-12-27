@@ -39,7 +39,7 @@ for the escalation triager, and a bead handed to a person waits for the operator
 drain work. This command MUST NOT write those labels by hand: an agent that cannot finish a
 bead files support-requests through `pb:drain-stuck` (`SR-9` to `SR-13`; the work bead gets no
 label), and only its degraded exit writes `escalated`. The rest goes through the lifecycle rules `LV-1` to `LV-6` of the `beads-lifecycle` skill
-(the `hand-to-human` command). `claude-marketplace/pb/queues.json` mirrors the same sets.
+(the `hand-to-human` command). `no-drain` is set by a person and removed by hand; a drain loop never claims, decomposes or verifies that bead, and it covers that bead only, never its subtree. `/pb:unblock-human-beads` still works it when it carries `human`. `claude-marketplace/pb/queues.json` mirrors the same sets.
 
 ## Template/formula exclusion (claim-sourcing safety — DO NOT REGRESS)
 
@@ -114,7 +114,7 @@ You are DONE only when a SUCCESSFUL query returns no agent-workable, non-templat
 <!-- pb-queue:drain-termination -->
 
 ```bash
-bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --json -n 10
+bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --json -n 10
 ```
 
 zr-refactor campaign beads carry their own protocol; excluded here by design (zr-
@@ -162,7 +162,7 @@ path; NEVER the bare atomic `bd ready --claim`):
 <!-- pb-queue:drain-claim -->
 
 ```bash
-bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json
+bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --exclude-type epic --json
 ```
 
 That block is the canonical claim queue (the mirror check pins it to `queues.json`);

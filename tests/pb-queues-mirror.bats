@@ -92,7 +92,7 @@ delete_line() {
 }
 
 @test "mutant: changed label value in markdown fails" {
-  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json" "--exclude-label human,refactor-campaign --exclude-type epic --json"
+  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --exclude-type epic --json" "--exclude-label human,refactor-campaign --exclude-type epic --json"
   check
   [ "$status" -ne 0 ]
   [[ "$output" == *"drain-claim"* ]]
@@ -143,7 +143,7 @@ delete_line() {
 }
 
 @test "mutant: dropping escalated from a drain queue in the markdown fails" {
-  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json" "--exclude-label attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json"
+  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --exclude-type epic --json" "--exclude-label attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json"
   check
   [ "$status" -ne 0 ]
   [[ "$output" == *"drain-claim"* ]]
@@ -160,7 +160,7 @@ delete_line() {
 # --- mutants that MUST pass ----------------------------------------------------------------
 
 @test "reordered flags pass" {
-  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json" "--exclude-type epic --exclude-label refactor-campaign,human,human-focus-required,human-focus,attention,escalated --json"
+  mutate "$work/drain-beads.md" "--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --exclude-type epic --json" "--exclude-type epic --exclude-label no-drain,refactor-campaign,human,human-focus-required,human-focus,attention,escalated --json"
   check
   [ "$status" -eq 0 ]
 }
@@ -192,8 +192,8 @@ delete_line() {
 
 @test "wrapped lines with backslash continuations pass" {
   awk '
-    !done && index($0, "bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign --exclude-type epic --json") {
-      print "   bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign \\"
+    !done && index($0, "bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain --exclude-type epic --json") {
+      print "   bd ready --exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain \\"
       print "     --exclude-type epic \\"
       print "     --json"
       done = 1; next

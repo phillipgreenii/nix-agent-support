@@ -3,6 +3,7 @@ package drain
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ import (
 
 var readyArgs = []string{
 	"ready", "-n", "0", "--json",
-	"--exclude-label", "escalated,attention,human-focus,human-focus-required,human,refactor-campaign",
+	"--exclude-label", "escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain",
 	"--exclude-type", "epic",
 }
 
@@ -121,5 +122,21 @@ func TestClaimNext_epicSkipsProbe(t *testing.T) {
 	res, err := ClaimNext(context.Background(), f, ClaimParams{Actor: "a"})
 	if err != nil || res.Outcome != ClaimClaimed {
 		t.Fatalf("res=%+v err=%v", res, err)
+	}
+}
+
+func TestClaimNext_doesNotClaimNoDrainBead(t *testing.T) {
+	if !slices.Contains(DefaultExcludeLabels, "no-drain") {
+		t.Fatalf("DefaultExcludeLabels lacks no-drain: %v", DefaultExcludeLabels)
+	}
+	f := run.NewFakeRunner()
+	// bd applies the exclusion; the claim query must carry no-drain, so a no-drain bead is never returned.
+	f.AddResponse("bd", readyArgs, ok(`{"data":[]}`), nil)
+	res, err := ClaimNext(context.Background(), f, ClaimParams{Actor: "a"})
+	if err != nil || res.Outcome != ClaimEmpty {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if !strings.Contains(strings.Join(f.Calls()[0].Args, " "), ",no-drain") {
+		t.Fatalf("claim query lacks no-drain: %v", f.Calls()[0].Args)
 	}
 }
