@@ -278,3 +278,95 @@ func (fx PathStateFixture) materializeLinkedWorktrees(none MarkerTree) (MarkerTr
 	t.ProjectRoot = under(fx.ProjectRoot)
 	return t, nil
 }
+
+// materializeWorkspaceRoot builds the throwaway tree for a row naming
+// WorkspaceRoot: one directory holding a pn-workspace.toml, standing for the
+// declared path. The CWD and ProjectRoot are mapped onto it when they lie under
+// the declared path, and Expand rewrites every whole-path occurrence of the
+// declared path in the command text, so the grade never reads the host's own
+// copy of that path. A declared linked worktree below the root becomes a
+// directory at the same relative place whose .git is a gitdir file, exactly as
+// on a host that has the real worktree.
+func (fx PathStateFixture) materializeWorkspaceRoot(none MarkerTree) (MarkerTree, error) {
+	if fx.needsRepo() || len(fx.WorkspaceMarkers) > 0 {
+		return none, fmt.Errorf("workspace_root cannot be combined with git or workspace-marker facts")
+	}
+	w := fx.WorkspaceRoot
+	if !filepath.IsAbs(w) || filepath.Clean(w) != w || w == "/" {
+		return none, fmt.Errorf("workspace root %q must be a clean absolute path", w)
+	}
+	rel := func(p string) (string, bool) {
+		r, err := filepath.Rel(w, p)
+		return r, err == nil && r != ".." && !strings.HasPrefix(r, "../")
+	}
+	for _, lw := range append(append([]string(nil), fx.LinkedWorktrees...), fx.WorkspaceRepos...) {
+		if r, ok := rel(lw); !ok || r == "." || filepath.Clean(lw) != lw {
+			return none, fmt.Errorf("workspace repo or linked worktree %q must be a clean absolute path below workspace root %q", lw, w)
+		}
+	}
+	base, err := os.MkdirTemp("/tmp", "ceta-corpus-wsroot-")
+	if err != nil {
+		return none, fmt.Errorf("creating the workspace root: %w", err)
+	}
+	t := MarkerTree{CWD: fx.CWD, ProjectRoot: fx.ProjectRoot, Home: fx.Home, Cleanup: func() { _ = os.RemoveAll(base) }}
+	dir := filepath.Join(base, "ws")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Cleanup()
+		return none, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pn-workspace.toml"), nil, 0o644); err != nil {
+		t.Cleanup()
+		return none, err
+	}
+	for _, repo := range fx.WorkspaceRepos {
+		r, _ := rel(repo)
+		gitDir := filepath.Join(dir, r, ".git")
+		for _, d := range []string{filepath.Join(gitDir, "hooks"), filepath.Join(gitDir, "refs")} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Cleanup()
+				return none, err
+			}
+		}
+		if err := os.WriteFile(filepath.Join(gitDir, "HEAD"), []byte("ref: refs/heads/main\n"), 0o644); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+	}
+	// Linked worktrees first: Expand applies the pairs in order, and the
+	// whole-root pair would otherwise rewrite the worktree path before them.
+	for i, lw := range fx.LinkedWorktrees {
+		r, _ := rel(lw)
+		wt := filepath.Join(dir, r)
+		if err := os.MkdirAll(wt, 0o755); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+		gitdir := "gitdir: " + filepath.Join(base, "main.git", "worktrees", fmt.Sprintf("wt%d", i)) + "\n"
+		if err := os.WriteFile(filepath.Join(wt, ".git"), []byte(gitdir), 0o644); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+		t.Mapped = append(t.Mapped, [2]string{lw, wt})
+	}
+	t.Mapped = append(t.Mapped, [2]string{w, dir})
+	under := func(p string) string {
+		if r, ok := rel(p); ok {
+			return filepath.Join(dir, r)
+		}
+		return p
+	}
+	t.CWD = under(fx.CWD)
+	if t.CWD != fx.CWD {
+		if err := os.MkdirAll(t.CWD, 0o755); err != nil {
+			t.Cleanup()
+			return none, err
+		}
+	}
+	t.ProjectRoot = under(fx.ProjectRoot)
+	// The tree lives under /tmp, which the engine would classify as a temp
+	// location; the workspace it stands for is not one.
+	unregister := fixturerepo.Register(fixturerepo.Repo{Root: dir, NonTemp: true})
+	cleanup := t.Cleanup
+	t.Cleanup = func() { unregister(); cleanup() }
+	return t, nil
+}

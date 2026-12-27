@@ -95,6 +95,12 @@ func (t MarkerTree) Expand(s string) string {
 // A consumer that replays the row's command MUST pass it through Expand.
 func (fx PathStateFixture) MaterializeTree() (MarkerTree, error) {
 	none := MarkerTree{CWD: fx.CWD, ProjectRoot: fx.ProjectRoot, Home: fx.Home, Cleanup: func() {}}
+	if fx.WorkspaceRoot == "" && len(fx.WorkspaceRepos) > 0 {
+		return none, fmt.Errorf("workspace_repos requires workspace_root")
+	}
+	if fx.WorkspaceRoot != "" {
+		return fx.materializeWorkspaceRoot(none)
+	}
 	if len(fx.LinkedWorktrees) > 0 {
 		return fx.materializeLinkedWorktrees(none)
 	}

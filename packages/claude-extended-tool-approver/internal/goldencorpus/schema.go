@@ -198,6 +198,22 @@ type PathStateFixture struct {
 	// It cannot be combined with the git-repo or workspace-marker facts. The
 	// canonical-clone counterpart is a row with git_repo true.
 	LinkedWorktrees []string `json:"linked_worktrees,omitempty"`
+	// WorkspaceRoot names an absolute path (as written in CWD or in the row's
+	// command text) that PathStateFixture.MaterializeTree creates as a pn
+	// workspace root: a throwaway directory holding a pn-workspace.toml. The CWD
+	// and every literal occurrence of the path in the command text are rewritten
+	// onto it (a path below it maps below it), so a row recorded under a real
+	// workspace checkout (for example /home/tcadmin/workspace/homelab) grades
+	// the same on a host that has no such directory and on the host that does.
+	// It cannot be combined with the git-repo or workspace-marker facts; it may
+	// be combined with LinkedWorktrees, each of which must lie below it.
+	WorkspaceRoot string `json:"workspace_root,omitempty"`
+	// WorkspaceRepos names canonical clones below WorkspaceRoot (absolute
+	// paths): each becomes a directory with a real .git directory whose HEAD is
+	// on main. A row recorded in a worktree that has since been removed lists the
+	// clone, not the worktree, so the git walk finds the canonical clone, as it
+	// does on the host the row came from. Requires WorkspaceRoot.
+	WorkspaceRepos []string `json:"workspace_repos,omitempty"`
 }
 
 // SettingsFixture is the "settings fixture" field: the operator's Claude
