@@ -7919,6 +7919,8 @@
                       pkgs.go # go, gofmt
                       pkgs.just
                       pkgs.devbox
+                      pkgs.gradle # data/gradle.json (gradlew is exempt: a per-checkout wrapper script)
+                      pkgs.cargo # data/cargo.json
                       pkgs.treefmt
                       pkgs.yq-go # yq (mikefarah) -- see internal/embeddedspecs/data/yq.json's own provenance
                       pkgs.bash # bash, sh

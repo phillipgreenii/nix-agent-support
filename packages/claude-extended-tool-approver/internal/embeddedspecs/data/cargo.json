@@ -1,0 +1,130 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "cargo",
+  "command": {
+    "name": "cargo",
+    "provenance": "cargo --help (cargo 1.99.0, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+    "citations": {
+      "provenance": {
+        "source": "cargo --help (cargo 1.99.0): \"Usage: cargo [OPTIONS] [COMMAND]\"; \"Commands: ... test, t  Run the tests\""
+      },
+      "stdin": {
+        "source": "cargo --help (cargo 1.99.0): no stdin wording; a help request reads no input"
+      },
+      "stdout": {
+        "source": "cargo --help (cargo 1.99.0): classified \"metadata\": prints usage text"
+      },
+      "unknownFlag": {
+        "source": "cargo --help (cargo 1.99.0): full option listing reviewed; no behavior is documented for an unmodeled flag, so the fail-closed default (\"insufficient\") applies; the verbs that build, run or install are unmodeled"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "cargo --help (cargo 1.99.0): \"See 'cargo help <command>' for more information on a specific command.\" (topic operands are inert literals)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "help": {
+        "name": "help",
+        "provenance": "cargo --help (cargo 1.99.0): \"See 'cargo help <command>' for more information on a specific command.\"; no option is modeled",
+        "citations": {
+          "provenance": {
+            "source": "cargo --help (cargo 1.99.0): \"See 'cargo help <command>' for more information on a specific command.\""
+          },
+          "stdin": {
+            "source": "cargo --help (cargo 1.99.0): no stdin wording; a help request reads no input"
+          },
+          "stdout": {
+            "source": "cargo --help (cargo 1.99.0): classified \"content\": prints usage text"
+          },
+          "unknownFlag": {
+            "source": "cargo --help (cargo 1.99.0): full option listing reviewed; no behavior is documented for an unmodeled flag, so the fail-closed default (\"insufficient\") applies; the verbs that build, run or install are unmodeled"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "cargo --help (cargo 1.99.0): \"See 'cargo help <command>' for more information on a specific command.\" (topic operands are inert literals)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "test": {
+        "name": "test",
+        "provenance": "cargo test --help (cargo 1.99.0): \"Execute all unit and integration tests and build examples of a local package\"; only the bare --help form is modeled",
+        "citations": {
+          "interpreter": {
+            "source": "cargo test --help (cargo 1.99.0): only the bare --help form is approved (help-only interpreter, internal/cmddesc/interpreter_helponly.go)"
+          },
+          "provenance": {
+            "source": "cargo test --help (cargo 1.99.0): \"Execute all unit and integration tests and build examples of a local package\"; \"Usage: cargo test [OPTIONS] [TESTNAME] [-- [ARGS]...]\""
+          },
+          "stdin": {
+            "source": "cargo --help (cargo 1.99.0): no stdin wording; a help request reads no input"
+          },
+          "stdout": {
+            "source": "cargo --help (cargo 1.99.0): classified \"metadata\": prints usage text"
+          },
+          "unknownFlag": {
+            "source": "cargo --help (cargo 1.99.0): full option listing reviewed; no behavior is documented for an unmodeled flag, so the fail-closed default (\"insufficient\") applies; the verbs that build, run or install are unmodeled"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "cargo test --help (cargo 1.99.0): \"-h, --help  Print help\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "cargo --help (cargo 1.99.0): \"See 'cargo help <command>' for more information on a specific command.\" (topic operands are inert literals)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "interpreter": "help-only"
+      }
+    }
+  }
+}

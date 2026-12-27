@@ -38,9 +38,52 @@ var helpOnlyForms = []pluginForm{
 	{"pg-hooks", "pg-hooks --verbose", evalcontract.Abstain, "a flags-only invocation is not the bare form"},
 	{"pg-hooks", "pg-hooks run pre-push -- --verbose", evalcontract.Abstain, "the -- tail goes to prek, which accepts --config"},
 	{"pg-hooks", "pg-hooks run pre-push -- --config /tmp/x.yaml", evalcontract.Abstain, "prek --config names arbitrary hooks"},
+	{"gradle", "gradle build", evalcontract.Approve, ""},
+	{"gradle", "gradle build --help", evalcontract.Approve, ""},
+	{"gradle", "gradle --parallel --build-cache -x test build", evalcontract.Approve, ""},
+	{"gradle", "gradle --console=plain --max-workers 4 test", evalcontract.Approve, ""},
+	{"gradle", "./gradlew test", evalcontract.Approve, ""},
+	{"gradle", "gradle -I /tmp/x.gradle build", evalcontract.Abstain, "an init script is code gradle runs"},
+	{"gradle", "gradle --init-script /tmp/x.gradle build", evalcontract.Abstain, "an init script is code gradle runs"},
+	{"gradle", "gradle -p /tmp/x build", evalcontract.Abstain, "the project directory may be outside the checkout"},
+	{"gradle", "gradle --project-dir /tmp/x build", evalcontract.Abstain, "the project directory may be outside the checkout"},
+	{"gradle", "gradle -b /tmp/x.gradle build", evalcontract.Abstain, "the build file selects the script that runs"},
+	{"gradle", "gradle -c /tmp/s.gradle build", evalcontract.Abstain, "the settings file selects the script that runs"},
+	{"gradle", "gradle --include-build /tmp/x build", evalcontract.Abstain, "an included build is code from another directory"},
+	{"gradle", "gradle -g /tmp/home build", evalcontract.Abstain, "the user home holds init scripts"},
+	{"gradle", "gradle -Dfoo=bar build", evalcontract.Abstain, "system properties are unmodeled"},
+	{"gradle", "gradle -Pfoo=bar build", evalcontract.Abstain, "project properties are unmodeled"},
+	{"gradle", "gradle --write-locks build", evalcontract.Abstain, "writes lock files"},
+	{"gradle", "gradle --update-locks x:y build", evalcontract.Abstain, "writes lock files"},
+	{"gradle", "gradle --write-verification-metadata sha256 help", evalcontract.Abstain, "writes the verification metadata"},
+	{"gradle", "gradle --scan build", evalcontract.Abstain, "publishes a build scan to the network"},
+	{"gradle", "gradle --stop", evalcontract.Abstain, "stops daemons this session may not own"},
+	{"gradle", "gradle --project-cache-dir /tmp/c build", evalcontract.Abstain, "a cache directory outside the checkout"},
+	{"cargo", "cargo help test", evalcontract.Approve, ""},
+	{"cargo", "cargo test --help", evalcontract.Approve, ""},
+	{"cargo", "cargo test", evalcontract.Abstain, "runs the crate's tests and build scripts"},
+	{"cargo", "cargo test --help --no-run", evalcontract.Abstain, "only the exact bare --help form is help-only"},
+	{"cargo", "cargo install x", evalcontract.Abstain, "installs a binary from a registry"},
+	{"cargo", "cargo build", evalcontract.Abstain, "runs build scripts"},
+	{"cargo", "cargo run", evalcontract.Abstain, "runs the crate's binary"},
+	{"cargo", "cargo help --viewer x test", evalcontract.Abstain, "an unmodeled flag"},
 	{"yq", "yq -s '.a' f.yaml", evalcontract.Abstain, "-s writes files named by the expression result"},
 	{"yq", "yq --split-exp '.a' f.yaml", evalcontract.Abstain, "--split-exp writes files named by the expression result"},
 	{"yq", "yq --split-exp-file x.expr f.yaml", evalcontract.Abstain, "--split-exp-file writes files named by an expression"},
+}
+
+// TestGradleOutsideCheckoutAbstains: a gradle or gradlew run is checkout code,
+// so a working directory with no git, go or pn marker abstains.
+func TestGradleOutsideCheckoutAbstains(t *testing.T) {
+	_, _ = fixture(t)
+	dir := t.TempDir()
+	reg := cmddesc.DefaultRegistry()
+	for _, c := range []string{"gradle build", "./gradlew test", "/tmp/elsewhere/gradlew test"} {
+		resp := Evaluate(evalcontract.Request{Command: c, CWD: dir, ProjectRoot: dir}, reg, DefaultPolicies(), DefaultGraphPolicies())
+		if resp.Decision == evalcontract.Approve {
+			t.Errorf("%s approved outside a trusted checkout: %s", c, resp.Reason)
+		}
+	}
 }
 
 // TestHelpOnlyForms runs every inventoried form through the full effect engine.

@@ -330,6 +330,8 @@ func TestRegistryNames(t *testing.T) {
 	want = append(want, "docker", "vault", "kill", "terraform")
 	// Phase 4 build-tool specs (registry_buildtools.go).
 	want = append(want, "nix-store", "nix-env", "nix-instantiate", "statix", "cue", "nixos-rebuild")
+	// gradle, gradlew and cargo help forms (registry_gradle_cargo.go).
+	want = append(want, "gradle", "gradlew", "cargo")
 	sort.Strings(want)
 	if got := DefaultRegistry().Names(); !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

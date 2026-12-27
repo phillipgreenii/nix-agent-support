@@ -56,6 +56,10 @@ var Exempt = map[string]bool{
 	// on linux at all); its evidence is `darwin-rebuild --help` / the script
 	// source, cited per fact in embeddedspecs/data/darwin-rebuild.json.
 	"darwin-rebuild": true,
+	// gradlew is the per-checkout Gradle wrapper script (a repo file resolved by
+	// relative path, not a nixpkgs binary); data/gradlew.json shares gradle's
+	// schema and its --help evidence is gradle's, hashed under the gradle entry.
+	"gradlew": true,
 	// pg2-02knr: uuidgen is BSD (macOS /usr/bin) on darwin and util-linux on
 	// linux, with unrelated --help text and option sets, and util-linux is not
 	// put on the check sandbox PATH; like launchctl/man there is no ONE pinned

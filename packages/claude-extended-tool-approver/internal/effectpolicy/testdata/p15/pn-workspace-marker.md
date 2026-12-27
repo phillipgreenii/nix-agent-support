@@ -19,6 +19,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nix print-dev-env: `nix print-dev-env .#default`
 - exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host`
 - exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host`
+- exec producer gradle: `gradle build`
+- exec producer gradlew: `gradlew test`
 - exec producer go build: `go build ./...`
 - exec producer go env: `go env GOPATH`
 - exec producer go fmt: `go fmt ./...`
@@ -167,6 +169,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nix print-dev-env: `nix print-dev-env .#default` => **approve** inside, **abstain** outside
 - exec producer nixos-rebuild build: `nixos-rebuild build --flake .#host` => **approve** inside, **abstain** outside
 - exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host` => **approve** inside, **abstain** outside
+- exec producer gradle: `gradle build` => **approve** inside, **abstain** outside
+- exec producer gradlew: `gradlew test` => **approve** inside, **abstain** outside
 - exec producer go build: `go build ./...` => **approve** inside, **abstain** outside
 - exec producer go env: `go env GOPATH` => **approve** inside, **abstain** outside
 - exec producer go fmt: `go fmt ./...` => **approve** inside, **abstain** outside

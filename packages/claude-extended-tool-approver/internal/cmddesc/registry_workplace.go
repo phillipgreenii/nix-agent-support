@@ -46,9 +46,8 @@ package cmddesc
 // Still held, listed in TestWorkplaceUnlandedVerbsAreAbsent: `rc-validate`
 // (its caller-supplied gate command needs a child-command interpreter that
 // rebases the child's working directory onto <wt>, and a realistic Gradle
-// gate such as `./gradlew test` still cannot reach approve even then: no
-// `gradlew` schema exists, so the child abstains as "no schema for gradlew";
-// adding one is its own approval decision, not a fact of rc-validate).
+// gate such as `./gradlew test` is judged by its own gradlew schema, but
+// rc-validate itself has no schema, so the wrapper form still abstains).
 // Forms that collide with an explicit REJECT/ABSTAIN ruling are not
 // overridden: `gh stack merge` (mirrors `gh pr merge`, Reject),
 // `gh stack submit|link --open` (marks PRs ready, the `gh pr ready` Abstain

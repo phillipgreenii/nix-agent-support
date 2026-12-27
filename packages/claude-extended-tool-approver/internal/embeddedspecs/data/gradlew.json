@@ -1,0 +1,677 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "gradlew",
+  "command": {
+    "name": "gradlew",
+    "provenance": "gradle --help (Gradle 8.14.9, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+    "citations": {
+      "provenance": {
+        "source": "gradle --help (Gradle 8.14.9): \"Welcome to Gradle 8.14.9!\"; nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662"
+      },
+      "stdin": {
+        "source": "gradle --help (Gradle 8.14.9): \"USAGE: gradlew [option...] [task...]\" (no stdin wording; a build reads no input)"
+      },
+      "stdout": {
+        "source": "gradle --help (Gradle 8.14.9): \"USAGE: gradlew [option...] [task...]\" (classified \"content\": task output and logs go to stdout)"
+      },
+      "unknownFlag": {
+        "source": "gradle --help (Gradle 8.14.9): full option listing reviewed; no behavior is documented for an unmodeled flag, so the fail-closed default (\"insufficient\") applies. Deliberately unmodeled: -I/--init-script, -b, -c, -p, --project-cache-dir, --include-build, -g, -D, -P, --write-locks, --update-locks, -M, --export-keys, --refresh-keys, --scan, -t, --stop"
+      }
+    },
+    "flags": {
+      "--build-cache": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--build-cache  Enables the Gradle build cache.\""
+        }
+      },
+      "--configuration-cache": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--configuration-cache  Enables the configuration cache.\""
+        }
+      },
+      "--configuration-cache-problems": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--configuration-cache-problems  Configures how the configuration cache handles problems (fail or warn).\" (one value)"
+        }
+      },
+      "--configure-on-demand": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--configure-on-demand  Configure necessary projects only.\""
+        }
+      },
+      "--console": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--console  Specifies which type of console output to generate. Values are 'plain', 'auto' (default), 'rich' or 'verbose'.\" (one value)"
+        }
+      },
+      "--continue": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--continue  Continue task execution after a task failure.\""
+        }
+      },
+      "--daemon": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--daemon  Uses the Gradle daemon to run the build.\""
+        }
+      },
+      "--debug": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-d, --debug  Log in debug mode (includes normal stacktrace).\""
+        }
+      },
+      "--dependency-verification": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-F, --dependency-verification  Configures the dependency verification mode. Values are 'strict', 'lenient' or 'off'.\" (one value)"
+        }
+      },
+      "--dry-run": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-m, --dry-run  Run the builds with all task actions disabled.\""
+        }
+      },
+      "--exclude-task": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-x, --exclude-task  Specify a task to be excluded from execution.\" (one task name)"
+        }
+      },
+      "--full-stacktrace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-S, --full-stacktrace  Print out the full (very verbose) stacktrace for all exceptions.\""
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-?, -h, --help  Shows this help message.\""
+        }
+      },
+      "--info": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-i, --info  Set log level to info.\""
+        }
+      },
+      "--max-workers": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--max-workers  Configure the number of concurrent workers Gradle is allowed to use.\" (one value)"
+        }
+      },
+      "--no-build-cache": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-build-cache  Disables the Gradle build cache.\""
+        }
+      },
+      "--no-configuration-cache": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-configuration-cache  Disables the configuration cache.\""
+        }
+      },
+      "--no-configure-on-demand": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-configure-on-demand  Disables the use of configuration on demand.\""
+        }
+      },
+      "--no-continue": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-continue  Stop task execution after a task failure.\""
+        }
+      },
+      "--no-daemon": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-daemon  Do not use the Gradle daemon to run the build.\""
+        }
+      },
+      "--no-parallel": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-parallel  Disables parallel execution to build projects.\""
+        }
+      },
+      "--no-problems-report": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-problems-report  (Experimental) disables HTML problems report\""
+        }
+      },
+      "--no-rebuild": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-a, --no-rebuild  Do not rebuild project dependencies.\""
+        }
+      },
+      "--no-scan": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-scan  Disables the creation of a build scan.\""
+        }
+      },
+      "--no-watch-fs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--no-watch-fs  Disables watching the file system.\""
+        }
+      },
+      "--offline": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--offline  Execute the build without accessing network resources.\""
+        }
+      },
+      "--parallel": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--parallel  Build projects in parallel.\""
+        }
+      },
+      "--priority": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--priority  Specifies the scheduling priority for the Gradle daemon and all processes launched by it. Values are 'normal' (default) or 'low'\" (one value)"
+        }
+      },
+      "--problems-report": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--problems-report  (Experimental) enables HTML problems report\""
+        }
+      },
+      "--profile": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--profile  Profile build execution time and generates a report in the <build_dir>/reports/profile directory.\""
+        }
+      },
+      "--quiet": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-q, --quiet  Log errors only.\""
+        }
+      },
+      "--rerun-tasks": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--rerun-tasks  Ignore previously cached task results.\""
+        }
+      },
+      "--show-version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-V, --show-version  Print version info and continue.\""
+        }
+      },
+      "--stacktrace": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-s, --stacktrace  Print out the stacktrace for all exceptions.\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-v, --version  Print version info and exit.\""
+        }
+      },
+      "--warn": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-w, --warn  Set log level to warn.\""
+        }
+      },
+      "--warning-mode": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--warning-mode  Specifies which mode of warnings to generate. Values are 'all', 'fail', 'summary'(default) or 'none'\" (one value)"
+        }
+      },
+      "--watch-fs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"--watch-fs  Enables watching the file system for changes\""
+        }
+      },
+      "-?": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-?, -h, --help  Shows this help message.\""
+        }
+      },
+      "-F": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-F, --dependency-verification  Configures the dependency verification mode. Values are 'strict', 'lenient' or 'off'.\" (one value)"
+        }
+      },
+      "-S": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-S, --full-stacktrace  Print out the full (very verbose) stacktrace for all exceptions.\""
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-V, --show-version  Print version info and continue.\""
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-a, --no-rebuild  Do not rebuild project dependencies.\""
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-d, --debug  Log in debug mode (includes normal stacktrace).\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-?, -h, --help  Shows this help message.\""
+        }
+      },
+      "-i": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-i, --info  Set log level to info.\""
+        }
+      },
+      "-m": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-m, --dry-run  Run the builds with all task actions disabled.\""
+        }
+      },
+      "-q": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-q, --quiet  Log errors only.\""
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-s, --stacktrace  Print out the stacktrace for all exceptions.\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-v, --version  Print version info and exit.\""
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-w, --warn  Set log level to warn.\""
+        }
+      },
+      "-x": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"-x, --exclude-task  Specify a task to be excluded from execution.\" (one task name)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "gradle --help (Gradle 8.14.9): \"USAGE: gradlew [option...] [task...]\" (task names are free words the checkout defines)"
+      }
+    },
+    "implicitEffects": [
+      {
+        "role": {
+          "kind": "exec"
+        },
+        "target": "gradle",
+        "citation": {
+          "source": "gradle --help (Gradle 8.14.9): \"USAGE: gradlew [option...] [task...]\": tasks run the checkout's own build scripts, so the invocation is an Exec fact judged by TrustedCheckoutExec"
+        }
+      }
+    ],
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
