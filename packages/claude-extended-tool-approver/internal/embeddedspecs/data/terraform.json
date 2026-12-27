@@ -625,6 +625,310 @@
         "stdout": "content",
         "unknownFlag": "insufficient"
       },
+      "providers": {
+        "name": "providers",
+        "provenance": "terraform v1.17.2, this host 2026-12-24: terraform providers -help",
+        "citations": {
+          "bareSubcommand": {
+            "source": "terraform providers (terraform v1.17.2): usage \"terraform [global options] providers [options] [DIR]\": invoked with no arguments it prints the provider requirement tree; modeled as the internal \"tree\" entry, and only the zero-argument form is approved (lock, mirror and a DIR operand abstain)"
+          },
+          "provenance": {
+            "source": "terraform providers (terraform v1.17.2): terraform version prints \"Terraform v1.17.2 on linux_amd64\" (this host 2026-12-27)"
+          },
+          "stdin": {
+            "source": "terraform providers (terraform v1.17.2): no option or operand reads standard input"
+          },
+          "stdout": {
+            "source": "terraform providers (terraform v1.17.2): prints the provider tree or schema JSON on standard output"
+          },
+          "unknownFlag": {
+            "source": "terraform providers (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+          }
+        },
+        "flags": {
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform providers (terraform v1.17.2): -h is the short spelling of -help (usage only)"
+            }
+          },
+          "-help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "terraform providers (terraform v1.17.2): -help prints usage only"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "terraform providers (terraform v1.17.2): the usage line \"providers [options] [DIR]\" / \"providers schema -json\" is modeled with no operand; a DIR operand is left unmodeled and abstains"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "subcommands": {
+          "schema": {
+            "name": "schema",
+            "provenance": "terraform v1.17.2, this host 2026-12-24: terraform providers schema -help",
+            "citations": {
+              "provenance": {
+                "source": "terraform providers schema (terraform v1.17.2): terraform version prints \"Terraform v1.17.2 on linux_amd64\" (this host 2026-12-27)"
+              },
+              "stdin": {
+                "source": "terraform providers schema (terraform v1.17.2): no option or operand reads standard input"
+              },
+              "stdout": {
+                "source": "terraform providers schema (terraform v1.17.2): prints the provider tree or schema JSON on standard output"
+              },
+              "unknownFlag": {
+                "source": "terraform providers schema (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+              }
+            },
+            "flags": {
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): -h is the short spelling of -help (usage only)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): -help prints usage only"
+                }
+              },
+              "-json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): usage \"terraform [global options] providers schema -json\": prints a json representation of the schemas for all providers used in the current configuration (output only)"
+                }
+              },
+              "-no-color": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): -no-color is accepted by every terraform subcommand and only disables color codes in output"
+                }
+              },
+              "-var": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): -var 'foo=bar'  Set a value for one of the input variables in the root module of the configuration"
+                }
+              },
+              "-var-file": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): -var-file=filename  Load variable values from the given file, in addition to the default files terraform.tfvars and *.auto.tfvars"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "terraform providers schema (terraform v1.17.2): the usage line \"providers [options] [DIR]\" / \"providers schema -json\" is modeled with no operand; a DIR operand is left unmodeled and abstains"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "path-read"
+                },
+                "target": ".",
+                "citation": {
+                  "source": "terraform providers schema (terraform v1.17.2): \"Prints out a tree of modules in the referenced configuration\" reads the configuration in the working directory"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient"
+          },
+          "tree": {
+            "name": "tree",
+            "provenance": "terraform v1.17.2, this host 2026-12-24: terraform providers -help",
+            "citations": {
+              "provenance": {
+                "source": "terraform providers tree (terraform v1.17.2): terraform version prints \"Terraform v1.17.2 on linux_amd64\" (this host 2026-12-27)"
+              },
+              "stdin": {
+                "source": "terraform providers tree (terraform v1.17.2): no option or operand reads standard input"
+              },
+              "stdout": {
+                "source": "terraform providers tree (terraform v1.17.2): prints the provider tree or schema JSON on standard output"
+              },
+              "unknownFlag": {
+                "source": "terraform providers tree (terraform v1.17.2): the Options section lists the flags modeled here; any other spelling is unmodeled and stays insufficient"
+              }
+            },
+            "flags": {
+              "-h": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -h is the short spelling of -help (usage only)"
+                }
+              },
+              "-help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -help prints usage only"
+                }
+              },
+              "-no-color": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -no-color is accepted by every terraform subcommand and only disables color codes in output"
+                }
+              },
+              "-test-directory": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -test-directory=path  Set the Terraform test directory, defaults to \"tests\" (a directory that is read)"
+                }
+              },
+              "-var": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -var 'foo=bar'  Set a value for one of the input variables in the root module of the configuration"
+                }
+              },
+              "-var-file": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): -var-file=filename  Load variable values from the given file, in addition to the default files terraform.tfvars and *.auto.tfvars"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "terraform providers tree (terraform v1.17.2): the usage line \"providers [options] [DIR]\" / \"providers schema -json\" is modeled with no operand; a DIR operand is left unmodeled and abstains"
+              }
+            },
+            "implicitEffects": [
+              {
+                "role": {
+                  "kind": "path-read"
+                },
+                "target": ".",
+                "citation": {
+                  "source": "terraform providers tree (terraform v1.17.2): \"Prints out a tree of modules in the referenced configuration\" reads the configuration in the working directory"
+                }
+              }
+            ],
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient"
+          }
+        },
+        "bareSubcommand": "tree"
+      },
       "show": {
         "name": "show",
         "provenance": "terraform v1.17.2, this host 2026-12-24: terraform show -help",

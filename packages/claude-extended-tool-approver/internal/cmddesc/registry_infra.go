@@ -258,9 +258,17 @@ var killSchema = CommandSchema{
 //	show      prints the current state or a saved plan file.
 //	output    prints output values from the state.
 //	version   prints the version.
+//	providers prints the provider requirement tree of the configuration, and
+//	          `providers schema -json` prints the provider schemas (it launches
+//	          the provider plugins, the same exposure as plan, so it is a read
+//	          under the same operator ruling). Only the zero-argument
+//	          `terraform providers` (modeled as the "tree" entry) and
+//	          `providers schema` are approved: `providers lock` and
+//	          `providers mirror` write files and stay unmodeled subcommands,
+//	          and a DIR operand abstains.
 //
 // Everything else (apply, destroy, import, taint, untaint, refresh, state,
-// force-unlock, init, get, login, providers, workspace, console, test, ...)
+// force-unlock, init, get, login, workspace, console, test, ...)
 // is an unmodeled subcommand and abstains. `plan` and `show` may run provider
 // plugins and read remote state, which the operator ruling for this spec treats as a read.
 func terraformVerb(name, provenance string, flags map[string]FlagSpec, pos PositionalSpec, implicit ...ImplicitEffect) CommandSchema {
@@ -319,6 +327,23 @@ var terraformSchema = func() CommandSchema {
 			"output": terraformVerb("output", ver+"terraform output -help", map[string]FlagSpec{
 				"-json": inert, "-raw": inert, "-state": {Arity: ArityOne, Operand: PathRead},
 			}, PositionalSpec{Rest: Literal}, cwdRead),
+			"providers": {
+				Name:           "providers",
+				Provenance:     ver + "terraform providers -help",
+				Flags:          map[string]FlagSpec{"-help": inert, "-h": inert},
+				UnknownFlag:    UnknownFlagInsufficient,
+				Stdin:          StdinNever,
+				Stdout:         StdoutContent,
+				BareSubcommand: "tree",
+				Subcommands: map[string]CommandSchema{
+					"tree": terraformVerb("tree", ver+"terraform providers -help", varFlags(map[string]FlagSpec{
+						"-test-directory": {Arity: ArityOne, Operand: PathRead},
+					}), PositionalSpec{}, cwdRead),
+					"schema": terraformVerb("schema", ver+"terraform providers schema -help", varFlags(map[string]FlagSpec{
+						"-json": inert,
+					}), PositionalSpec{}, cwdRead),
+				},
+			},
 			"version": terraformVerb("version", ver+"terraform version -help", map[string]FlagSpec{
 				"-json": inert,
 			}, PositionalSpec{}),
