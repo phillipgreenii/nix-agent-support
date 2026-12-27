@@ -1,0 +1,59 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "pmset",
+  "command": {
+    "name": "pmset",
+    "provenance": "pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012)",
+    "citations": {
+      "interpreter": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): only `pmset -g [argument]` reports; pmsetGInterpreter requires -g as the first argument and at most one report argument"
+      },
+      "provenance": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012)"
+      },
+      "stdin": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): pmset -g only reports; it reads no standard input"
+      },
+      "stdout": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): pmset -g prints the requested report to standard output"
+      },
+      "unknownFlag": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): every form other than -g (-a/-b/-c/-u settings, schedule, repeat, relative, touch, sleepnow, displaysleepnow, boot) changes state, so any other flag stays unmodeled and abstains"
+      }
+    },
+    "flags": {
+      "-g": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): \"pmset -g [argument]\" only reports"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "allowed-literal",
+        "set": "pmset-g-argument"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "man pmset(1), keith.github.io/xcode-man-pages/pmset.1.html (dated November 9, 2012): -g arguments live, custom, cap, sched, ups, ps/batt, pslog, rawlog, therm, thermlog, assertions, assertionslog, sysload, sysloadlog, ac/adapter, log, uuid, uuidlog, history, historydetailed, powerstate, powerstatelog, stats, systemstate, everything"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "interpreter": "pmset-g"
+  }
+}

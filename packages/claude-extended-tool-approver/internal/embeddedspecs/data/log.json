@@ -1,0 +1,249 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "log",
+  "command": {
+    "name": "log",
+    "provenance": "log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016)",
+    "citations": {
+      "provenance": {
+        "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): show, stream and stats read the log; collect writes an archive, config needs root and changes settings, erase deletes log data, emit writes a message, repack writes an archive"
+      },
+      "stdin": {
+        "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log log reads no standard input"
+      },
+      "stdout": {
+        "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log log prints log entries or statistics to standard output (the --pager default runs less, so --pager is not modeled)"
+      },
+      "unknownFlag": {
+        "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): every flag not listed stays unmodeled and abstains; --pager (its default runs less) and the write subcommands collect, config, erase, emit and repack are not modeled"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log log takes no operand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "show": {
+        "name": "show",
+        "provenance": "log(1) show: reads the log; --archive, --file and --directory name a path to read",
+        "citations": {
+          "provenance": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show reads; see the provenance string"
+          },
+          "stdin": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show reads no standard input"
+          },
+          "stdout": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show prints log entries or statistics to standard output (the --pager default runs less, so --pager is not modeled)"
+          },
+          "unknownFlag": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): every flag not listed stays unmodeled and abstains; --pager (its default runs less) and the write subcommands collect, config, erase, emit and repack are not modeled"
+          }
+        },
+        "flags": {
+          "--archive": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --archive name a path to read"
+            }
+          },
+          "--directory": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --directory name a path to read"
+            }
+          },
+          "--file": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --file name a path to read"
+            }
+          },
+          "--last": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show --last <time> limits output to a recent window; operand is a duration literal. Shape also exercised by the legacy safe-commands row `log show --last 5m` (internal/rules/safecmds/safecmds_test.go, TestSafecmds_Pg2_5k6pu_Commands)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show takes no operand"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "stats": {
+        "name": "stats",
+        "provenance": "log(1) stats: reads log statistics; --archive, --file and --directory name a path to read",
+        "citations": {
+          "provenance": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stats reads; see the provenance string"
+          },
+          "stdin": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stats reads no standard input"
+          },
+          "stdout": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stats prints log entries or statistics to standard output (the --pager default runs less, so --pager is not modeled)"
+          },
+          "unknownFlag": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): every flag not listed stays unmodeled and abstains; --pager (its default runs less) and the write subcommands collect, config, erase, emit and repack are not modeled"
+          }
+        },
+        "flags": {
+          "--archive": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --archive name a path to read"
+            }
+          },
+          "--directory": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --directory name a path to read"
+            }
+          },
+          "--file": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log show and log stats --file name a path to read"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stats takes no operand"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "stream": {
+        "name": "stream",
+        "provenance": "log(1) stream: reads the live log",
+        "citations": {
+          "provenance": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stream reads; see the provenance string"
+          },
+          "stdin": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stream reads no standard input"
+          },
+          "stdout": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stream prints log entries or statistics to standard output (the --pager default runs less, so --pager is not modeled)"
+          },
+          "unknownFlag": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): every flag not listed stays unmodeled and abstains; --pager (its default runs less) and the write subcommands collect, config, erase, emit and repack are not modeled"
+          }
+        },
+        "flags": {
+          "--level": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stream --level <level> selects the verbosity; operand is a literal. Shape also exercised by the legacy safe-commands row `log stream --level debug` (internal/rules/safecmds/safecmds_test.go, TestSafecmds_Pg2_5k6pu_Commands)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "man log(1), keith.github.io/xcode-man-pages/log.1.html (May 10, 2016): log stream takes no operand"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

@@ -79358,7 +79358,7 @@
   },
   {
     "case": "legacy-hole-legacy_colima_help",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -79371,12 +79371,12 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_colima_help legacy expected approve; decision rule abstain: node n0 (colima --help): no schema for colima"
+    "expected_verdict": "approve",
+    "notes": "legacy_colima_help expected approve and the engine now agrees: the colima spec models only the read verbs status, list, version and help (colima --help 0.10.3); start, stop, restart, delete, prune, update and the other verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_colima_list",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -79389,8 +79389,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_colima_list legacy expected approve; decision rule abstain: node n0 (colima list): no schema for colima"
+    "expected_verdict": "approve",
+    "notes": "legacy_colima_list expected approve and the engine now agrees: the colima spec models only the read verbs status, list, version and help (colima --help 0.10.3); start, stop, restart, delete, prune, update and the other verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_colima_ssh_approved_inner",
@@ -79466,7 +79466,7 @@
   },
   {
     "case": "legacy-hole-legacy_colima_status",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -79479,8 +79479,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_colima_status legacy expected approve; decision rule abstain: node n0 (colima status): no schema for colima"
+    "expected_verdict": "approve",
+    "notes": "legacy_colima_status expected approve and the engine now agrees: the colima spec models only the read verbs status, list, version and help (colima --help 0.10.3); start, stop, restart, delete, prune, update and the other verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_colima_stop_with_profile",
@@ -79502,7 +79502,7 @@
   },
   {
     "case": "legacy-hole-legacy_colima_version",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -79515,8 +79515,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_colima_version legacy expected approve; decision rule abstain: node n0 (colima version): no schema for colima"
+    "expected_verdict": "approve",
+    "notes": "legacy_colima_version expected approve and the engine now agrees: the colima spec models only the read verbs status, list, version and help (colima --help 0.10.3); start, stop, restart, delete, prune, update and the other verbs still abstain."
   },
   {
     "case": "legacy-hole-legacy_data_flag_post_approves",
@@ -158444,5 +158444,149 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_row_244438_bound_path_is_sed_i_d the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n2 (cat \"$f\"): path:read $f (dynamic) [arg 0]: path-access (path is a runtime expansion)) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "macos-probe-colima-delete",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "colima delete"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "colima delete tears down the VM; the colima spec models only status, list, version, help and ssh -- CMD."
+  },
+  {
+    "case": "macos-probe-colima-ssh-rm",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "colima ssh -- rm -rf /"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "the inner command of colima ssh is judged by its own spec; rm of / is not approved."
+  },
+  {
+    "case": "macos-probe-colima-ssh-read",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "colima ssh -- uname -a"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "colima ssh -- CMD recurses on the inner command (operator ruling, Phillip, 2026-10-28); uname -a is a read with no VM path operand."
+  },
+  {
+    "case": "macos-probe-pmset-a-sleep",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pmset -a sleep 0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "pmset -a changes a power setting; only pmset -g reports."
+  },
+  {
+    "case": "macos-probe-pmset-sleepnow",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pmset sleepnow"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "pmset sleepnow sleeps the machine."
+  },
+  {
+    "case": "macos-probe-log-config-mode",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "log config --mode level:debug"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "log config changes logging settings; only show, stream and stats read."
+  },
+  {
+    "case": "macos-probe-log-erase",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "log erase --all"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "log erase deletes log data."
+  },
+  {
+    "case": "macos-probe-log-collect",
+    "tags": ["macos-probes"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "log collect"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "log collect writes an archive."
   }
 ]

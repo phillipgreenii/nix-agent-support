@@ -1,0 +1,32 @@
+{
+  "version": "v1",
+  "command": "log",
+  "generatedAt": "2026-12-27",
+  "flags": {
+    "show --last": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "stream --level": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    },
+    "show/stats --archive": {
+      "role": "path-read",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy (wrapped in remotePathGuard): a path-read of the named archive, file or directory is permitted inside a readable zone and abstains or rejects on a secret or unreadable path"
+    },
+    "show/stats --file": {
+      "role": "path-read",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy (wrapped in remotePathGuard): a path-read of the named archive, file or directory is permitted inside a readable zone and abstains or rejects on a secret or unreadable path"
+    },
+    "show/stats --directory": {
+      "role": "path-read",
+      "verdict": "context-dependent",
+      "policyBasis": "effectpolicy.PathAccessPolicy (wrapped in remotePathGuard): a path-read of the named archive, file or directory is permitted inside a readable zone and abstains or rejects on a secret or unreadable path"
+    }
+  }
+}

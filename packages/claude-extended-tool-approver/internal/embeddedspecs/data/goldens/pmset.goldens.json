@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "command": "pmset",
+  "generatedAt": "2026-12-27",
+  "flags": {
+    "-g": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "allowed-literal set pmset-g-argument (the report arguments of pmset(1)): the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal; pmsetGInterpreter additionally requires -g first and at most one argument, so every state-changing form is insufficient and abstains"
+  }
+}

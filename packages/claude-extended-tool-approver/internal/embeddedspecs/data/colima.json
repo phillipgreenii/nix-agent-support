@@ -1,0 +1,880 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "colima",
+  "command": {
+    "name": "colima",
+    "provenance": "colima version 0.10.3 (git commit 00f6c29), colima --help; nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662",
+    "citations": {
+      "provenance": {
+        "source": "colima --help, colima version 0.10.3 (git commit 00f6c29)"
+      },
+      "stdin": {
+        "source": "colima  reads no standard input (--help)"
+      },
+      "stdout": {
+        "source": "colima  prints its report or help text to standard output (--help)"
+      },
+      "unknownFlag": {
+        "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+      }
+    },
+    "flags": {
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+        }
+      },
+      "--profile": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+        }
+      },
+      "--verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--version          version for colima\""
+        }
+      },
+      "--very-verbose": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+        }
+      },
+      "-p": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+        }
+      },
+      "-v": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Usage: \"colima [command]\" (a verb, not an operand)"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "help": {
+        "name": "help",
+        "provenance": "colima --help (colima 0.10.3): \"help  Help about any command\"",
+        "citations": {
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima help reads no standard input (--help)"
+          },
+          "stdout": {
+            "source": "colima help prints its report or help text to standard output (--help)"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Available Commands: \"help  Help about any command\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "list": {
+        "name": "list",
+        "provenance": "colima-list --help (colima 0.10.3): colima list [flags]",
+        "citations": {
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima list reads no standard input (--help)"
+          },
+          "stdout": {
+            "source": "colima list prints its report or help text to standard output (--help)"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "--profile": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          },
+          "--very-verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "-j": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima-list --help: \"colima list [flags]\" (no operand)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "ls": {
+        "name": "ls",
+        "provenance": "colima-list --help (colima 0.10.3): Aliases: list, ls",
+        "citations": {
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima ls reads no standard input (--help)"
+          },
+          "stdout": {
+            "source": "colima ls prints its report or help text to standard output (--help)"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "--profile": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          },
+          "--very-verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "-j": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima-list --help: \"Aliases: list, ls\"; \"colima list [flags]\" (no operand)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "ssh": {
+        "name": "ssh",
+        "provenance": "colima-ssh --help (colima 0.10.3): colima ssh [flags]; \"Appending additional command runs the command instead\"",
+        "citations": {
+          "interpreter": {
+            "source": "ssh handoff: colima-ssh --help \"colima ssh -- htop\" hands the words after -- to the VM; operator ruling (Phillip, 2026-10-28, verbatim): \"colima ssh -- cmd recurse on the inner command.\" The inner command is a shell-dialect child tagged remote because its paths are inside the VM"
+          },
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima-ssh --help: \"Appending additional command runs the command instead\"; the command inherits stdin"
+          },
+          "stdout": {
+            "source": "colima-ssh --help: the inner command's output is the command's output"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "--profile": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          },
+          "--very-verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima-ssh --help: \"Appending additional command runs the command instead. e.g. 'colima ssh -- htop' will run htop. It is recommended to specify '--' to differentiate from colima flags.\"; the interpreter accepts only words introduced by --"
+          }
+        },
+        "stdin": "always",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "interpreter": "colima-ssh"
+      },
+      "status": {
+        "name": "status",
+        "provenance": "colima-status --help (colima 0.10.3): colima status [profile] [flags]",
+        "citations": {
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima status reads no standard input (--help)"
+          },
+          "stdout": {
+            "source": "colima status prints its report or help text to standard output (--help)"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "flags": {
+          "--extended": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help: \"-e, --extended   include additional details\""
+            }
+          },
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "--json": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "--profile": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          },
+          "--very-verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+            }
+          },
+          "-e": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help: \"-e, --extended   include additional details\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "-j": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima-status --help / colima-list --help: \"-j, --json   print json output\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima-status --help: \"colima status [profile] [flags]\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "version": {
+        "name": "version",
+        "provenance": "colima --help (colima 0.10.3): \"version  print the version of Colima\"",
+        "citations": {
+          "provenance": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29); verb help as named in the provenance string"
+          },
+          "stdin": {
+            "source": "colima version reads no standard input (--help)"
+          },
+          "stdout": {
+            "source": "colima version prints its report or help text to standard output (--help)"
+          },
+          "unknownFlag": {
+            "source": "fail closed: every flag not listed in the colima --help text for this verb stays unmodeled and abstains (colima start/stop/restart/delete/prune/update/template and the ssh aliases exec and x are not modeled at all)"
+          }
+        },
+        "flags": {
+          "--help": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "--profile": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "--verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          },
+          "--very-verbose": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"--very-verbose   enable more verbose log\""
+            }
+          },
+          "-h": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-h, --help             help for colima\""
+            }
+          },
+          "-p": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-p, --profile string   profile name, for multiple instances (default \\\"default\\\")\""
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Flags: \"-v, --verbose          enable verbose log\""
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "colima --help, colima version 0.10.3 (git commit 00f6c29), Available Commands: \"version  print the version of Colima\" (no operand documented)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

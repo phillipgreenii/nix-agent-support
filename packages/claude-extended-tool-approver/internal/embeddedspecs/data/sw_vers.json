@@ -1,0 +1,126 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "sw_vers",
+  "command": {
+    "name": "sw_vers",
+    "provenance": "sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021)",
+    "citations": {
+      "provenance": {
+        "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): \"sw_vers prints macOS version information for the currently running operating system on the local machine.\""
+      },
+      "stdin": {
+        "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): sw_vers reads no standard input"
+      },
+      "stdout": {
+        "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): sw_vers prints version information to standard output"
+      },
+      "unknownFlag": {
+        "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): only the documented property options are modeled; any other flag abstains"
+      }
+    },
+    "flags": {
+      "--buildVersion": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): options --productName, --productVersion, --productVersionExtra, --buildVersion, each \"Print only the value of the ... property.\""
+        }
+      },
+      "--productName": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): options --productName, --productVersion, --productVersionExtra, --buildVersion, each \"Print only the value of the ... property.\""
+        }
+      },
+      "--productVersion": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): options --productName, --productVersion, --productVersionExtra, --buildVersion, each \"Print only the value of the ... property.\""
+        }
+      },
+      "--productVersionExtra": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): options --productName, --productVersion, --productVersionExtra, --buildVersion, each \"Print only the value of the ... property.\""
+        }
+      },
+      "-buildVersion": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "internal/rules/safecmds/safecmds_test.go TestSafecmds_Pg2_5k6pu_Commands row `sw_vers -productVersion` (the legacy rule approved the single-dash spelling); the pre-2021 sw_vers(1) documented -productName, -productVersion and -buildVersion. The man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021) revision documents the double-dash spellings"
+        }
+      },
+      "-productName": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "internal/rules/safecmds/safecmds_test.go TestSafecmds_Pg2_5k6pu_Commands row `sw_vers -productVersion` (the legacy rule approved the single-dash spelling); the pre-2021 sw_vers(1) documented -productName, -productVersion and -buildVersion. The man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021) revision documents the double-dash spellings"
+        }
+      },
+      "-productVersion": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "internal/rules/safecmds/safecmds_test.go TestSafecmds_Pg2_5k6pu_Commands row `sw_vers -productVersion` (the legacy rule approved the single-dash spelling); the pre-2021 sw_vers(1) documented -productName, -productVersion and -buildVersion. The man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021) revision documents the double-dash spellings"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "unmodeled"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "man sw_vers(1), keith.github.io/xcode-man-pages/sw_vers.1.html (May 3, 2021): sw_vers takes options only, no operand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
