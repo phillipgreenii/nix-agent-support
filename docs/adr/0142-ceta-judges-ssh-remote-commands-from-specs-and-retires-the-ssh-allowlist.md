@@ -64,13 +64,19 @@ yet approve, for three independent reasons (items 1, 3, 6).
    and host-independent, unlike a zone). The guard MUST keep turning non-secret Permitted findings into
    Unknown.
 5. **Non-path remote effects.** Only `EffectPath` carries the `Remote` tag (`effectgraph/build.go`
-   ~782-787), so remote `curl`, `git push`, `kubectl` and `sudo` are judged as if local. Remote
-   `sudo -n -l` therefore Rejects as privilege escalation (row `ssh_eval_remote_sudo_list`), where the
-   live rule's sudo peel approves it. Operator decision: (a) keep judging as local: consistent and
-   safe, but `sudo -n -l` (a list of the caller's own privileges) keeps prompting; (b) approve only a
-   spec-modelled list-only sudo (`-l`, `-n -l`) when remote: removes the prompt, one narrow carve-out;
-   (c) tag every effect kind Remote and judge each from the remote host's own policy: principled, large
-   change, and needs per-host policy that does not exist. Recommended: (b) now, (c) as a later design.
+   ~782-787), so remote `curl`, `git push`, `kubectl` and `sudo` are judged as if local. Decided
+   (2026-12-26, by an agent session under a delegated instruction from Phillip, 2026-12-26, verbatim:
+   "if they are waiting on a decision and the decision alignes with existing standards or best
+   practices or is very easily reverted, then approve it."; Phillip did not rule on this option
+   individually and can overturn it): no exception for `sudo`. Every `sudo` form stays rejected,
+   including the list form `sudo -n -l`, locally and over ssh. Basis: the operator's global agent rule
+   "NEVER use sudo". Remote `sudo -n -l` therefore Rejects as privilege escalation (row
+   `ssh_eval_remote_sudo_list`, now expecting a rejection). Measured 2026-12-26 with the installed hook,
+   the live rule does not approve it: `ssh <host> 'sudo -n -l'` and `ssh <host> 'sudo -l'` ask ("remote
+   command is not a recognized read-only command"), and a local `sudo -n -l` is denied, so the cutover
+   turns an ask into a rejection, not an approval into one. An agent that needs this check asks the
+   operator to run it. This decision covers `sudo` only; it chooses no per-host policy for remote `curl`,
+   `git push` or `kubectl`, which stay judged as local as they are now.
 6. **VettedHosts.** No live source exists: the hook still runs the rule chain, only `cmd_evaluate.go`
    (corpus) fills `VettedHosts`/`RemotePaths`, userconfig has neither, and
    `shapereplay.go` ~115 passes only `ProjectRoot`, so every ssh shape replays "host is not vetted".
@@ -95,7 +101,7 @@ yet approve, for three independent reasons (items 1, 3, 6).
    | `qm guest exec` recursion                                     | needs work      | The `qm` spec MUST model the trailing argv as a child invocation, the shape `sshpass` and `sudo` already use.                                                                                                               |
    | `ssacli show`                                                 | covered by spec | The `ssacli` spec MUST place the read verb after the selector prefix.                                                                                                                                                       |
    | loopback `curl`                                               | needs work      | Remote curl is judged as local (item 5); loopback on the REMOTE host reads as the local loopback, which is wrong for a remote host.                                                                                         |
-   | `sudo` / `sudo -n` peel                                       | needs work      | Item 5, operator decision.                                                                                                                                                                                                  |
+   | `sudo` / `sudo -n` peel                                       | needs work      | Item 5: every `sudo` form stays rejected (decided 2026-12-26), so no peel is ported.                                                                                                                                        |
    | interactive `ssh` (no remote command) asks                    | kept            | The interpreter fails the parse and the engine abstains.                                                                                                                                                                    |
    | `scp` download vs upload, mixed, secret                       | kept            | The `scp` interpreter shares the connection mechanism; the local-secret-upload graph policy covers upload. A remote secret download MUST be added to the item 4 rows.                                                       |
 
@@ -107,7 +113,7 @@ yet approve, for three independent reasons (items 1, 3, 6).
    written. Until cutover the live rule keeps running and the homelab list keeps being maintained.
 2. The remote executables in item 1 MUST receive command specs before cutover, and `sshpass` MUST be
    Rejected by a spec.
-3. Items 3, 5 and 6 are operator decisions (recommendations above). Items 2 and 4 are implementation
+3. Items 3 and 6 are operator decisions (recommendations above); item 5 is decided (2026-12-26, see item 5). Items 2 and 4 are implementation
    follow-ups that need no ruling beyond acceptance of this record.
    Mechanism for item 3 (no default shipped): the user-level config file
    (`userconfig.DefaultPath`) accepts `remotePaths`, keyed by host or `*`, each value an ordered list of

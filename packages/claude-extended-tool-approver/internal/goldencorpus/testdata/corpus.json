@@ -153032,7 +153032,7 @@
   },
   {
     "case": "ssh_eval_remote_sudo_list",
-    "tags": ["ssh-remote-eval", "expected-failing"],
+    "tags": ["ssh-remote-eval"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -153048,8 +153048,8 @@
     "rules_config": {
       "vetted_hosts": ["h"]
     },
-    "expected_verdict": "approve",
-    "notes": "Expected-failing and an open operator decision: the live ssh rule approves a remote sudo -n -l, the engine rejects it as local privilege escalation because non-path remote effects carry no Remote tag. The row records the live rule's verdict, not a ruling."
+    "expected_verdict": "reject",
+    "notes": "Every sudo form stays rejected, including sudo -n -l over ssh (decided 2026-12-26 under a delegated instruction from Phillip; basis: the global rule never to use sudo). The live hook asks here; the cutover turns the ask into a rejection."
   },
   {
     "case": "credstore_ls_vault_secrets_dir",

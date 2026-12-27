@@ -25,10 +25,6 @@ type sshRemoteEvalCase struct {
 	gap string
 }
 
-const (
-	gapRemoteSudo = "follow-up: operator decision on remote sudo -n -l (the live rule approves it, the engine rejects it as local privilege escalation)"
-)
-
 var varLogReadOnly = map[string][]evalcontract.RemotePathRule{
 	evalcontract.RemoteHostWildcard: {{Prefix: "/var/log", Category: "read-only"}},
 }
@@ -242,7 +238,7 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"remote_mount_all_reject", "ssh h 'mount -a'", nil, "reject", ""},
 	{"remote_mount_option_abstains", "ssh h 'mount -o ro'", nil, "not-approve", ""},
 	{"remote_mount_list_unvetted_host", "ssh u mount", nil, "not-approve", ""},
-	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "approve", gapRemoteSudo},
+	{"remote_sudo_list", "ssh h 'sudo -n -l'", nil, "reject", ""},
 }
 
 func TestSSHRemoteEvaluationRows(t *testing.T) {
