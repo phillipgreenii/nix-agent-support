@@ -688,3 +688,39 @@ func TestP15ReportGitConfigInertKeys(t *testing.T) {
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "git-config-inert-keys.md"), md)
 }
+
+// TestP15ReportEnvNoCommand pins the P15 approve-reachability report for the
+// command-less `env NAME=VALUE` form: only the known-safe assignments reach
+// approve; injectors, unknown names and hostile substitutions do not.
+// Regenerate with:
+// go test ./internal/effectpolicy -run TestP15ReportEnvNoCommand -update
+func TestP15ReportEnvNoCommand(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateEnvNoCommandP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Fact] = true
+	}
+	for _, want := range []string{
+		"(reach) env -i with a static HOME", "(reach) env -i with a static PATH",
+		"(reach) env -i with PATH and HOME", "(reach) long-flag env -i",
+		"(reach) PATH extension", "(reach) PATH extension with a resolvable dirname",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, e := range rep.Entries {
+		if strings.HasPrefix(e.Fact, "(shape)") && e.Permitted() {
+			t.Errorf("P15 report lists %q (%s) as Permitted; it must not approve", e.Fact, e.Probe)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Errorf("the rendered report leaks the fixture root %q", root)
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "env-no-command.md"), md)
+}

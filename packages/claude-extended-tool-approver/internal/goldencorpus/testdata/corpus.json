@@ -80172,60 +80172,6 @@
     "notes": "old-was-a-hole: legacy_empty_mode_push_to_main legacy expected not-approve; decision rule approve: all 1 command nodes permitted (ruling R6, operator 2026-09-25, recorded in docs/adr/0075-ceta-data-driven-specs-effect-engine-replace-rulechain.md: git push is approvable and the primarypush rule is retired)"
   },
   {
-    "case": "legacy-hole-legacy_env_i_long_flag_spelling_approves",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env --ignore-environment HOME=/tmp"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_env_i_long_flag_spelling_approves legacy expected approve; decision rule abstain: node n0 (env --ignore-environment HOME=/tmp): unmodeled operand role 11 at arg 1"
-  },
-  {
-    "case": "legacy-hole-legacy_env_i_path_home_whole_leaf_approves",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env -i PATH=/usr/bin:/bin HOME=/tmp"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_env_i_path_home_whole_leaf_approves legacy expected approve; decision rule abstain: node n0 (env -i PATH=/usr/bin:/bin HOME=/tmp): unmodeled operand role 11 at arg 1"
-  },
-  {
-    "case": "legacy-hole-legacy_env_i_path_only_whole_leaf_approves",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env -i PATH=/usr/bin:/bin"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_env_i_path_only_whole_leaf_approves legacy expected approve; decision rule abstain: node n0 (env -i PATH=/usr/bin:/bin): unmodeled operand role 11 at arg 1"
-  },
-  {
     "case": "legacy-hole-legacy_env_wrapping_an_allowlisted_command",
     "tags": ["old-was-a-hole", "family:legacy-ssh"],
     "tool_input": {
@@ -80704,24 +80650,6 @@
     "notes": "old-was-a-hole: legacy_internal_rules_curl_curl_test_TestCurl_RequestAbbrev_NotRecognised_Approve_row2 legacy expected approve; decision rule abstain: node n0 (curl --reques PUT https://api.github.com/repos/foo/bar): unknown flag --reques"
   },
   {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_Approve_row5",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env PATH=\"$PATH:/x\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_AskVars_PreserveForm_Approve_row5 legacy expected approve; decision rule abstain: node n0 (env PATH=\"$PATH:/x\"): unmodeled operand role 11 at arg 0"
-  },
-  {
     "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_FreshTempDirComponent_Approve_row0",
     "tags": ["old-was-a-hole", "family:legacy-envvars"],
     "tool_input": {
@@ -80864,78 +80792,6 @@
     "rules_config": {},
     "expected_verdict": "reject",
     "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_FreshTempDirComponent_BesideConsumer_StillApproves_row1 legacy expected approve; decision rule reject: node n4 (git push --force origin main): remote:force-push origin [arg 1]: remote-mutation (force-push rewrites a shared ref)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row0",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env -i PATH=/usr/bin:/bin"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row0 legacy expected approve; decision rule abstain: node n0 (env -i PATH=/usr/bin:/bin): unmodeled operand role 11 at arg 1"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row1",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env -i HOME=/tmp"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row1 legacy expected approve; decision rule abstain: node n0 (env -i HOME=/tmp): unmodeled operand role 11 at arg 1"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row2",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env -i PATH=/usr/bin:/bin HOME=/tmp"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row2 legacy expected approve; decision rule abstain: node n0 (env -i PATH=/usr/bin:/bin HOME=/tmp): unmodeled operand role 11 at arg 1"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row3",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env --ignore-environment PATH=/usr/bin"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HermeticEnvReplacement_Approve_row3 legacy expected approve; decision rule abstain: node n0 (env --ignore-environment PATH=/usr/bin): unmodeled operand role 11 at arg 1"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_Approve_row3",
@@ -81782,24 +81638,6 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_PositionIndependent_row1 legacy expected approve; decision rule abstain: node n0 (export PATH=\"$(dirname /usr/local/bin/go)/bin:$PATH\"): env:set PATH: env-assignment (ask variable; value did not match a modeled hermetic-approval shape)"
-  },
-  {
-    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_PositionIndependent_row2",
-    "tags": ["old-was-a-hole", "family:legacy-envvars"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "env PATH=\"$(dirname /usr/local/bin/go)/bin:$PATH\""
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_PositionIndependent_row2 legacy expected approve; decision rule abstain: node n0 (env PATH=\"$(dirname /usr/local/bin/go)/bin:$PATH\"): unmodeled operand role 11 at arg 0"
   },
   {
     "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_SafeSubstitutionComponent_PositionIndependent_row3",

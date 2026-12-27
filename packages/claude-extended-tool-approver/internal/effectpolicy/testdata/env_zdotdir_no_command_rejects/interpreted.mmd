@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: env ZDOTDIR=/evil<br/>- env:set ZDOTDIR<br/>- stdio:stdout content<br/>mark=forbidden: env:set ZDOTDIR: env-assignment (injector variable (loader/exec hijack))"]
+    n1{{"env: ZDOTDIR"}}
+    n0 -->|"assign: ZDOTDIR=/evil"| n1

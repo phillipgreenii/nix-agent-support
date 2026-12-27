@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: env ZDOTDIR=/evil"]
+    n1{{"env: ZDOTDIR"}}
+    n0 -->|"assign: ZDOTDIR=/evil"| n1

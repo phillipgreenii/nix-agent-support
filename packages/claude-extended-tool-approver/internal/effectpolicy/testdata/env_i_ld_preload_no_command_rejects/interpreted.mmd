@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: env -i LD_PRELOAD=/evil.so<br/>- env:set LD_PRELOAD<br/>- stdio:stdout content<br/>mark=forbidden: env:set LD_PRELOAD: env-assignment (injector variable (loader/exec hijack))"]
+    n1{{"env: LD_PRELOAD"}}
+    n0 -->|"assign: LD_PRELOAD=/evil.so"| n1

@@ -77,6 +77,7 @@ var knownLiveLooser = []liveLooserClass{
 			"export_foo_bar",
 			"export_option_shaped_value_alone",
 			"foo_prefix_cat_readme",
+			"env_unknown_name_no_command_abstains",
 			"export_path_extend",
 			"export_dynamic_name",
 			"home_prefix_cat_readme",

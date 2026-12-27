@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: env -i HOME=/tmp<br/>- env:set HOME<br/>- stdio:stdout content<br/>mark=permitted"]
+    n1{{"env: HOME"}}
+    n0 -->|"assign: HOME=/tmp"| n1

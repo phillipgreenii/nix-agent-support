@@ -1681,7 +1681,7 @@ const unmodeledEnvExecutable = "env:unmodeled-option"
 // value. inner/ok are then meaningless and the caller MUST NOT fall back to the
 // bare-`env` leaf — safe-commands approves a bare `env` unconditionally, so
 // that fallback would approve `env -S "rm -rf x"`.
-func unwrapExecPrefix(base string, args []string) (inner string, innerArgs []string, envAssigns []EnvAssignment, hermetic, refused, ok bool) {
+func unwrapExecPrefix(base string, args []string) (inner string, innerArgs []string, envAssigns []EnvAssignment, assignAt []int, hermetic, refused, ok bool) {
 	i := 0
 	for i < len(args) {
 		a := args[i]
@@ -1693,12 +1693,13 @@ func unwrapExecPrefix(base string, args []string) (inner string, innerArgs []str
 		// execute NAME. Do not unwrap: leave the bare `command` for the safe-commands
 		// rule to approve as a read-only lookup. (`command -p` DOES execute → unwrap.)
 		if base == "command" && (a == "-v" || a == "-V") {
-			return "", nil, nil, false, false, false
+			return "", nil, nil, nil, false, false, false
 		}
 		// env NAME=VALUE assignment (command has none) — capture it so the env-var
 		// guard can inspect it, then continue past it to the inner command.
 		if base == "env" && !strings.HasPrefix(a, "-") && strings.Contains(a, "=") {
 			envAssigns = append(envAssigns, newEnvAssignment(a))
+			assignAt = append(assignAt, i)
 			i++
 			continue
 		}
@@ -1706,7 +1707,7 @@ func unwrapExecPrefix(base string, args []string) (inner string, innerArgs []str
 			if base == "env" {
 				consumesNext, ignoresEnv, refuse := envOption(a)
 				if refuse {
-					return "", nil, envAssigns, hermetic, true, false
+					return "", nil, envAssigns, assignAt, hermetic, true, false
 				}
 				hermetic = hermetic || ignoresEnv
 				i++
@@ -1721,9 +1722,9 @@ func unwrapExecPrefix(base string, args []string) (inner string, innerArgs []str
 		break // first bare, non-assignment token is the inner executable
 	}
 	if i >= len(args) {
-		return "", nil, envAssigns, hermetic, false, false
+		return "", nil, envAssigns, assignAt, hermetic, false, false
 	}
-	return args[i], args[i+1:], envAssigns, hermetic, false, true
+	return args[i], args[i+1:], envAssigns, assignAt, hermetic, false, true
 }
 
 // envOption classifies ONE `env` option token (pg2-6c2rm). consumesNext is true
@@ -2005,6 +2006,35 @@ func argLiveSuffix(live []bool, leadingCount int) []bool {
 	return live[leadingCount:]
 }
 
+// dropArgsAt returns args (and the parallel live slice, when it is the same
+// length) without the elements at the given ascending indexes. It copies, so
+// the caller's backing arrays are untouched.
+func dropArgsAt(args []string, live []bool, at []int) ([]string, []bool) {
+	skip := make(map[int]bool, len(at))
+	for _, i := range at {
+		skip[i] = true
+	}
+	keepLive := len(live) == len(args)
+	outArgs := make([]string, 0, len(args))
+	var outLive []bool
+	if keepLive {
+		outLive = make([]bool, 0, len(live))
+	}
+	for i, a := range args {
+		if skip[i] {
+			continue
+		}
+		outArgs = append(outArgs, a)
+		if keepLive {
+			outLive = append(outLive, live[i])
+		}
+	}
+	if !keepLive {
+		outLive = live
+	}
+	return outArgs, outLive
+}
+
 func unwrapCommand(pc ParsedCommand) ParsedCommand {
 	base := filepath.Base(pc.Executable)
 	// `export VAR=VALUE ...` is an assignment builtin: lift each NAME=VALUE arg
@@ -2023,7 +2053,7 @@ func unwrapCommand(pc ParsedCommand) ParsedCommand {
 		return liftAssignmentArgs(pc)
 	}
 	if execPrefixes[base] {
-		inner, innerArgs, envAssigns, hermetic, refused, ok := unwrapExecPrefix(base, pc.Args)
+		inner, innerArgs, envAssigns, assignAt, hermetic, refused, ok := unwrapExecPrefix(base, pc.Args)
 		if refused {
 			// An env option this unwrap cannot model (pg2-6c2rm). Neither lowering to
 			// the next token (the option's VALUE, e.g. `env -P echo /bin/rm`) nor
@@ -2055,6 +2085,12 @@ func unwrapCommand(pc ParsedCommand) ParsedCommand {
 			// `env DANGEROUS=…` does not slip past it (pg2-gkd5e).
 			pc.EnvVars = appendEnvAssignments(pc.EnvVars, reclassifyEnvAssignsAfterProcSubFabrication(envAssigns, pc.ProcessSubstitutions))
 			pc.EnvCleared = pc.EnvCleared || hermetic
+			// The assignments now live in EnvVars, where the env-var guard judges
+			// them. Drop their tokens from Args so the env schema sees only the
+			// flags: with no COMMAND, env just prints the resulting environment
+			// and runs nothing, so a NAME=VALUE operand is no reason to abstain.
+			// ArgLiveExpansion is trimmed in lockstep.
+			pc.Args, pc.ArgLiveExpansion = dropArgsAt(pc.Args, pc.ArgLiveExpansion, assignAt)
 			return pc
 		}
 		// No inner command and no assignments (bare `env`/`command` or flags only) —

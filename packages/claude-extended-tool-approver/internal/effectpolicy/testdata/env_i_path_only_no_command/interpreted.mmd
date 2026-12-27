@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: env -i PATH=/usr/bin:/bin<br/>- env:set PATH<br/>- stdio:stdout content<br/>mark=permitted"]
+    n1{{"env: PATH"}}
+    n0 -->|"assign: PATH=/usr/bin:/bin"| n1
