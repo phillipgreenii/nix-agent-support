@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -289,5 +290,39 @@ func TestSend_confirmIngest_blockedMarkDeliversWithinTheMarkBudget(t *testing.T)
 	}
 	if len(tm.pasted) != 1 {
 		t.Errorf("pasted = %q; want the prompt delivered once", tm.pasted)
+	}
+}
+
+// TestEnsure_existingRowRecorderDownFailsClearlyAndKeepsRow: resuming an id that
+// already has a row needs the recorder's answer; with it down, Ensure fails with
+// a message naming the new-id and purge ways out, and the row is left untouched.
+func TestEnsure_existingRowRecorderDownFailsClearlyAndKeepsRow(t *testing.T) {
+	ctx := context.Background()
+	st := newMemStore(t)
+	cwd := t.TempDir()
+	if err := st.Insert(ctx, store.Session{ExternalID: "old", ClaudeSessionID: "csid-1", CWD: cwd, TranscriptPath: "/p/old.jsonl", State: store.Idle, TmuxSession: "cc-old"}); err != nil {
+		t.Fatal(err)
+	}
+	ft := &fakeTmux{live: map[string]bool{}}
+	s := New(Deps{
+		Tmux: ft, Trust: &fakeTrust{}, Store: st, Exister: checkedExister{err: errors.New("daemon_offline")},
+		Socket: "ccpool", Prefix: "cc-", PluginDir: "/plugin", ClaudeBin: "claude",
+		NewUUID: func() string { return "csid-new" },
+		Now:     func() time.Time { return time.Unix(100, 0) },
+	})
+	_, err := s.Ensure(ctx, "old", cwd, "", EnsureOpts{})
+	if err == nil {
+		t.Fatal("Ensure succeeded with the recorder down on an existing row")
+	}
+	for _, want := range []string{"daemon_offline", "new id", "ccpool close old --purge"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q lacks %q", err, want)
+		}
+	}
+	if _, ok, _ := st.GetByExternalID(ctx, "old"); !ok {
+		t.Error("the existing row was deleted by a recorder outage")
+	}
+	if len(ft.newCalls) != 0 {
+		t.Errorf("a launch happened: %v", ft.newCalls)
 	}
 }

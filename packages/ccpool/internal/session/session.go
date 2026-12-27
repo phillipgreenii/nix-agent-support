@@ -476,7 +476,10 @@ func (s *Service) ensureLocked(ctx context.Context, externalID, cwd, model strin
 		// 3. Resume IFF the Claude session still exists on disk (a fact, not a state).
 		resumable, rerr := s.resumable(row)
 		if rerr != nil {
-			return Handle{}, fmt.Errorf("check resumable: %w", rerr)
+			// The row is kept: an outage never reads as "the session is gone".
+			return Handle{}, fmt.Errorf("check resumable for existing session %q: %w; "+
+				"the existing session was left untouched. Start a new session under a new id, "+
+				"or delete this one with `ccpool close %s --purge` and launch again", externalID, rerr, externalID)
 		}
 		if resumable {
 			// Flip to `starting` BEFORE launch so `list` doesn't show the stale prior
