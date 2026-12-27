@@ -11,6 +11,7 @@ package effectpolicy
 import (
 	"fmt"
 	"net"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -341,8 +342,12 @@ func remotePathOverride(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
 // remotePathOverride's two lookups (host-specific, then wildcard) so the
 // matching loop itself is written once.
 func matchRemotePathRules(rules []evalcontract.RemotePathRule, e cmddesc.Effect) (Finding, bool) {
+	p, ok := normalizeRemotePath(e.Path)
+	if !ok {
+		return Finding{}, false
+	}
 	for _, rule := range rules {
-		if rule.Prefix == "" || !strings.HasPrefix(e.Path, rule.Prefix) {
+		if !remotePrefixCovers(rule.Prefix, p) {
 			continue
 		}
 		if f, ok := remotePathCategoryFinding(rule.Category, e.Access); ok {
@@ -350,6 +355,34 @@ func matchRemotePathRules(rules []evalcontract.RemotePathRule, e cmddesc.Effect)
 		}
 	}
 	return Finding{}, false
+}
+
+// normalizeRemotePath cleans repeated slashes and "." segments of an
+// absolute remote path. ok is false (the caller abstains) when the path
+// holds a ".." segment (a remote symlink makes it ambiguous) or a character
+// the remote shell would glob-expand, so neither can step outside, or
+// around, a configured directory.
+func normalizeRemotePath(p string) (string, bool) {
+	if strings.ContainsAny(p, "*?[]{}") {
+		return "", false
+	}
+	for _, seg := range strings.Split(p, "/") {
+		if seg == ".." {
+			return "", false
+		}
+	}
+	return path.Clean(p), true
+}
+
+// remotePrefixCovers reports whether the cleaned path p is the directory
+// prefix or lies beneath it, on a directory boundary (/var/log does not
+// cover /var/logfoo).
+func remotePrefixCovers(prefix, p string) bool {
+	if prefix == "" {
+		return false
+	}
+	dir := strings.TrimRight(path.Clean(prefix), "/")
+	return p == dir || strings.HasPrefix(p, dir+"/")
 }
 
 // remotePathCategoryFinding maps one RemotePathRule.Category to the Finding
