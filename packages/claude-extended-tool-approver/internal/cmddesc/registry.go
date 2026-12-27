@@ -482,6 +482,7 @@ var gitSchema = CommandSchema{
 		"rev-parse": gitRevParseSchema,
 		"rev-list":  gitRevListSchema,
 		"branch":    gitBranchSchema,
+		"reset":     gitResetSchema,
 		"worktree":  gitWorktreeSchema,
 		"config":    gitConfigSchema,
 		"add":       gitAddSchema,
@@ -901,16 +902,60 @@ var gitBranchSchema = CommandSchema{
 		// The long `--delete --force` spelling and the `-Df`/`-Dt` clusters
 		// stay unmodeled and abstain.
 		"-D": inert,
+		// Operator ruling (agent session 59874cef, 2026-12-26, under Phillip's
+		// delegated instruction of the same day): a plain branch create
+		// (`git branch <new> [<start>]`) and the lower-case rename/copy
+		// (`-m`/`--move`, `-c`/`--copy`) approve, except where a ref move on
+		// the canonical clone's primary branch abstains (RefMoving). `-M`/`-C`
+		// (force), `-f`/`--force`, `-t`/`--track` and the upstream flags stay
+		// unmodeled and abstain.
+		"-m": inert, "--move": inert,
+		"-c": inert, "--copy": inert,
 	},
 	Positionals: PositionalSpec{
-		Rest:         Unmodeled,
+		Rest:         Literal,
 		RestOverride: RestOverride{Flags: []string{"-l", "--list", "-d", "--delete", "-D"}, Role: Literal},
 	},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathModify, Target: ".git", WhenFlags: []string{"-d", "--delete", "-D"}},
+		// A positional with no list or delete flag creates (or, under -m/-c,
+		// renames or copies to) a branch ref: a local ref write.
+		// Only `-l`/`--list` and the delete flags are skipped: git's own docs name
+		// `--list` as what makes a positional a pattern, and the other listing
+		// flags stay conservative (a ref write is judged, never missed).
+		{Role: PathModify, Target: ".git", RefMoving: true, WhenPositionals: true, UnlessFlags: []string{
+			"-l", "--list", "-d", "--delete", "-D",
+		}},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// gitResetSchema: the non-hard `git reset [--soft | --mixed | --keep | --merge]
+// [<tree-ish>] [-- <pathspec>...]` (git help reset). It moves the current
+// branch's ref (or only the index) and keeps working-tree content, so it is a
+// RefMoving write of ".git"; --keep and --merge also touch the working tree
+// (and refuse to overwrite local changes). Operator ruling (agent session
+// 59874cef, 2026-12-26, under Phillip's delegated instruction of the same
+// day): approve, except on the canonical clone's primary branch. --hard
+// (pg2-4yy4r item 4), -p/--patch and --pathspec-from-file stay unmodeled and
+// abstain.
+var gitResetSchema = CommandSchema{
+	Name:       "reset",
+	Provenance: "git version 2.54.0, git reset -h",
+	Flags: map[string]FlagSpec{
+		"--soft": inert, "--mixed": inert, "--keep": inert, "--merge": inert,
+		"-q": inert, "--quiet": inert,
+	},
+	Positionals: PositionalSpec{Rest: Literal},
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathModify, Target: ".git", RefMoving: true},
+		{Role: PathModify, Target: ".", WhenFlags: []string{"--keep", "--merge"}},
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutNone,
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
 }

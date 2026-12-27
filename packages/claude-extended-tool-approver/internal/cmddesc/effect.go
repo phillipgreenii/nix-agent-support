@@ -252,6 +252,11 @@ type Effect struct {
 	// stamp the adapter gives EnterWorktree and an isolated Agent call. It is
 	// provenance for effectpolicy.PgGwmWorktree, so String() does not render it.
 	WorktreeCreating bool
+	// RefMoving is true when this path effect is the git-dir write of a verb
+	// that moves or creates a local branch ref without a commit
+	// (ImplicitEffect.RefMoving). It is provenance for
+	// effectpolicy.RefMoveOnCanonicalPrimary, so String() does not render it.
+	RefMoving bool
 
 	// Remote is the host a PATH effect's target lives on, when the leaf that
 	// produced it is inside a REMOTE scope (slice 3aa, tc-lc8f item 4g;

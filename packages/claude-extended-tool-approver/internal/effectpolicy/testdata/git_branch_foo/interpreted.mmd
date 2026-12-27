@@ -1,2 +1,4 @@
 flowchart LR
-    n0["command: git branch foo<br/>- stdio:stdout metadata<br/>mark=insufficient: unmodeled operand role 11 at arg 0"]
+    n0["command: git branch foo<br/>- path:modify .git [implicit]<br/>- stdio:stdout metadata<br/>mark=permitted"]
+    n1[/"file: .git"/]
+    n0 -->|"writes: modify"| n1

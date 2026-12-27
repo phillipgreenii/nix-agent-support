@@ -10,15 +10,32 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) gh pr ready --undo, no number: `gh pr ready --undo`
 - (positional) gh pr ready --undo, URL: `gh pr ready --undo https://github.com/o/r/pull/12`
 - (combination) --undo with --repo: `gh pr ready --repo o/r --undo 12`
+- flag --all: `git branch --all feature`
+- flag --contains: `git branch --contains x feature`
+- flag --copy: `git branch --copy feature`
 - flag --delete: `git branch --delete feature`
+- flag --format: `git branch --format x feature`
 - flag --list: `git branch --list feature`
+- flag --merged: `git branch --merged feature`
+- flag --move: `git branch --move feature`
+- flag --no-contains: `git branch --no-contains x feature`
+- flag --no-merged: `git branch --no-merged feature`
+- flag --remotes: `git branch --remotes feature`
+- flag --show-current: `git branch --show-current feature`
+- flag --verbose: `git branch --verbose feature`
 - flag -D: `git branch -D feature`
+- flag -a: `git branch -a feature`
+- flag -c: `git branch -c feature`
 - flag -d: `git branch -d feature`
 - flag -l: `git branch -l feature`
+- flag -m: `git branch -m feature`
+- flag -r: `git branch -r feature`
+- flag -v: `git branch -v feature`
 - (positional) -D of a drain branch: `git branch -D drain/pg2-abc12`
 - (positional) -D of the primary branch: `git branch -D main`
 - (positional) -D of a remote-tracking ref: `git branch -r -D origin/feature`
 - (positional) -D with -C repo: `git -C <ROOT> branch -D feature`
+- (combination) -D with -m: `git branch -D -m feature other`
 - flag --force: `git worktree remove --force .worktrees/clean`
 - flag -f: `git worktree remove -f .worktrees/clean`
 - (positional) clean worktree, no --force: `git worktree remove .worktrees/clean`
@@ -42,23 +59,27 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (positional) gh pr ready after end-of-options: `gh pr ready -- --undo` => **abstain**
 - (combination) --undo with a value: `gh pr ready --undo=false 12` => **abstain**
 - (combination) --undo with --repo: `gh pr ready --repo o/r --undo 12` => **approve**
-- flag --all: `git branch --all feature` => **abstain**
-- flag --contains: `git branch --contains x feature` => **abstain**
+- flag --all: `git branch --all feature` => **approve**
+- flag --contains: `git branch --contains x feature` => **approve**
+- flag --copy: `git branch --copy feature` => **approve**
 - flag --delete: `git branch --delete feature` => **approve**
-- flag --format: `git branch --format x feature` => **abstain**
+- flag --format: `git branch --format x feature` => **approve**
 - flag --list: `git branch --list feature` => **approve**
-- flag --merged: `git branch --merged feature` => **abstain**
-- flag --no-contains: `git branch --no-contains x feature` => **abstain**
-- flag --no-merged: `git branch --no-merged feature` => **abstain**
-- flag --remotes: `git branch --remotes feature` => **abstain**
-- flag --show-current: `git branch --show-current feature` => **abstain**
-- flag --verbose: `git branch --verbose feature` => **abstain**
+- flag --merged: `git branch --merged feature` => **approve**
+- flag --move: `git branch --move feature` => **approve**
+- flag --no-contains: `git branch --no-contains x feature` => **approve**
+- flag --no-merged: `git branch --no-merged feature` => **approve**
+- flag --remotes: `git branch --remotes feature` => **approve**
+- flag --show-current: `git branch --show-current feature` => **approve**
+- flag --verbose: `git branch --verbose feature` => **approve**
 - flag -D: `git branch -D feature` => **approve**
-- flag -a: `git branch -a feature` => **abstain**
+- flag -a: `git branch -a feature` => **approve**
+- flag -c: `git branch -c feature` => **approve**
 - flag -d: `git branch -d feature` => **approve**
 - flag -l: `git branch -l feature` => **approve**
-- flag -r: `git branch -r feature` => **abstain**
-- flag -v: `git branch -v feature` => **abstain**
+- flag -m: `git branch -m feature` => **approve**
+- flag -r: `git branch -r feature` => **approve**
+- flag -v: `git branch -v feature` => **approve**
 - (positional) -D of a drain branch: `git branch -D drain/pg2-abc12` => **approve**
 - (positional) -D of the primary branch: `git branch -D main` => **approve**
 - (positional) -D of a remote-tracking ref: `git branch -r -D origin/feature` => **approve**
@@ -67,7 +88,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - (combination) -D with -f: `git branch -D -f feature` => **abstain**
 - (combination) -D with --force: `git branch -D --force feature` => **abstain**
 - (combination) -Df cluster: `git branch -Df feature` => **abstain**
-- (combination) -D with -m: `git branch -D -m feature other` => **abstain**
+- (combination) -D with -m: `git branch -D -m feature other` => **approve**
 - (combination) -f alone (force-move): `git branch -f main origin/main` => **abstain**
 - flag --force: `git worktree remove --force .worktrees/clean` => **approve**
 - flag -f: `git worktree remove -f .worktrees/clean` => **approve**

@@ -41,6 +41,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --push: `git remote get-url --push origin`
 - (positional) ls-remote of a configured remote NAME: `git ls-remote origin`
 - (positional) ls-remote with a ref pattern: `git ls-remote origin refs/heads/main`
+- (positional) ls-remote with no remote (default remote): `git ls-remote`
 - (positional) remote show of a configured remote NAME: `git remote show origin`
 - (positional) remote get-url of a configured remote NAME: `git remote get-url origin`
 - (positional) remote listing: `git remote`
@@ -91,7 +92,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --push: `git remote set-url --push origin https://example.invalid/x` => **reject**
 - (positional) ls-remote of a configured remote NAME: `git ls-remote origin` => **approve**
 - (positional) ls-remote with a ref pattern: `git ls-remote origin refs/heads/main` => **approve**
-- (positional) ls-remote with no remote (default remote): `git ls-remote` => **abstain**
+- (positional) ls-remote with no remote (default remote): `git ls-remote` => **approve**
 - (positional) ls-remote of a URL: `git ls-remote https://example.invalid/r.git` => **abstain**
 - (positional) ls-remote of a path: `git ls-remote ../other` => **abstain**
 - (positional) ls-remote of a runtime-expanded remote: `git ls-remote "$R"` => **abstain**

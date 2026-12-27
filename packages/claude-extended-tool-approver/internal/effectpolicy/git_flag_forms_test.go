@@ -30,7 +30,9 @@ var gitFlagForms = []pluginForm{
 	{"git", "git symbolic-ref -d HEAD", evalcontract.Abstain, "-d deletes the symbolic ref: unmodeled"},
 	// branch --no-contains is a listing filter.
 	{"git", "git branch --no-contains HEAD", evalcontract.Approve, ""},
-	{"git", "git branch --no-contains HEAD newbranch", evalcontract.Abstain, "a positional without -l/--list creates a branch"},
+	// A positional without -l/--list creates a branch, which now approves (a
+	// RefMoving write, abstaining only on the canonical clone's primary branch).
+	{"git", "git branch --no-contains HEAD newbranch", evalcontract.Approve, ""},
 }
 
 func TestGitFlagForms(t *testing.T) {

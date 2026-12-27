@@ -1142,6 +1142,9 @@ func (st *interpState) implicit() {
 		if ie.WhenNoPositionals && n > 0 {
 			continue
 		}
+		if ie.WhenPositionals && n == 0 {
+			continue
+		}
 		if ie.WhenNoRestPositionals && st.schema.Positionals.restCount(n, st.flagsSeen) > 0 {
 			continue
 		}
@@ -1181,6 +1184,7 @@ func (st *interpState) emitImplicit(ie ImplicitEffect) {
 
 			CommitCreating:   ie.CommitCreating,
 			WorktreeCreating: ie.WorktreeCreating,
+			RefMoving:        ie.RefMoving,
 		})
 		if ie.WhenNoRestPositionals && ie.Role.pathAccess() == AccessRead {
 			st.pathOps++

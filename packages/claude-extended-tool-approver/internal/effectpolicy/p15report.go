@@ -1523,6 +1523,66 @@ func GenerateGitRemoteReadsP15(root string) (*P15Report, error) {
 	return rep, nil
 }
 
+// GenerateGitRefMovesP15 builds the P15 report for the local ref-moving git
+// forms the operator ruling of agent session 59874cef (2026-12-26, under
+// Phillip's delegated instruction of the same day) approves: non-hard `git
+// reset`, `git branch <new>` and the -m/-c rename and copy, `git checkout -b`,
+// and a bare `git fetch` / `git ls-remote`. Every flag of the reset, branch,
+// checkout and fetch schemas is probed, then the positional and combination
+// shapes, including the ones that must NOT approve (hard reset, forced branch
+// verbs, tag creation, `git switch -c`, `git fetch --all`). Verdicts come from
+// Evaluate, never from reading a spec value (P14). root is a project root the
+// probes run in; it is not a canonical clone on its primary branch, where the
+// ref-moving forms abstain (see TestRefMovingForms).
+func GenerateGitRefMovesP15(root string) (*P15Report, error) {
+	reg := cmddesc.DefaultRegistry()
+	git, ok := reg.Lookup("git")
+	if !ok {
+		return nil, fmt.Errorf("p15: no git schema registered")
+	}
+	rep := &P15Report{Subject: "git ref-moving forms (reset, branch create/rename/copy, checkout -b) and bare fetch/ls-remote", Generator: "GenerateGitRefMovesP15", Test: "TestP15ReportGitRefMoves"}
+	for _, v := range []struct{ name, suffix string }{
+		{"reset", " HEAD~1"}, {"branch", " feature"}, {"checkout", " feature"}, {"fetch", " origin"},
+	} {
+		sub, ok := git.Subcommands[v.name]
+		if !ok {
+			return nil, fmt.Errorf("p15: no git %s schema registered", v.name)
+		}
+		rep.probeFlags(root, reg, sub, "git "+v.name, v.suffix)
+	}
+	for _, p := range []struct{ fact, probe string }{
+		{"(positional) reset to a commit (default --mixed)", "git reset HEAD~1"},
+		{"(positional) reset --soft", "git reset --soft HEAD~1"},
+		{"(positional) reset --hard", "git reset --hard HEAD~1"},
+		{"(positional) reset unstaging a path", "git reset -- README.md"},
+		{"(positional) branch create", "git branch feat"},
+		{"(positional) branch create at a start point", "git branch feat main"},
+		{"(positional) branch rename", "git branch -m old new"},
+		{"(positional) branch copy", "git branch -c old new"},
+		{"(positional) branch force-rename", "git branch -M old new"},
+		{"(positional) branch force-copy", "git branch -C old new"},
+		{"(positional) branch -f", "git branch -f a b"},
+		{"(positional) branch listing", "git branch"},
+		{"(positional) branch delete", "git branch -d old"},
+		{"(positional) checkout -b", "git checkout -b feat"},
+		{"(positional) checkout -b at a start point", "git checkout -b feat main"},
+		{"(positional) checkout -B", "git checkout -B feat"},
+		{"(positional) checkout an existing branch", "git checkout main"},
+		{"(positional) switch -c", "git switch -c feat"},
+		{"(positional) tag create", "git tag v1"},
+		{"(positional) tag create annotated", "git tag -a v1 -m msg"},
+		{"(positional) bare fetch", "git fetch"},
+		{"(positional) fetch --all", "git fetch --all"},
+		{"(positional) fetch of a configured remote NAME", "git fetch origin"},
+		{"(positional) fetch of a URL", "git fetch https://example.invalid/r.git"},
+		{"(positional) bare ls-remote", "git ls-remote"},
+		{"(positional) ls-remote of a URL", "git ls-remote https://example.invalid/r.git"},
+	} {
+		rep.probe(root, reg, p.fact, p.probe)
+	}
+	return rep, nil
+}
+
 // GenerateGitConfigInertKeysP15 builds the P15 report for the `git config`
 // inert-metadata keys (commit.gpgsign, pull.rebase, core.autocrlf,
 // init.defaultBranch, protocol.version): each key with a plain value, with

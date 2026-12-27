@@ -775,6 +775,17 @@ type ImplicitEffect struct {
 	// can judge "a worktree is created in this repository" without ever seeing
 	// the command name. Only meaningful on a path-role implicit effect.
 	WorktreeCreating bool
+	// RefMoving marks a PATH implicit effect as the git-dir write of a verb
+	// that moves, creates or renames a local branch ref (or HEAD) without
+	// creating a commit (`git reset`, `git branch <new>`, `git checkout -b`):
+	// it stamps Effect.RefMoving so effectpolicy.RefMoveOnCanonicalPrimary can
+	// judge "a local ref moves in this repository" without ever seeing the
+	// command name. Only meaningful on a path-role implicit effect.
+	RefMoving bool
+	// WhenPositionals is WhenNoPositionals' converse: emission requires at
+	// least one resolved positional (`git branch <new>` creates a ref, bare
+	// `git branch` lists).
+	WhenPositionals bool
 }
 
 // CommandSchema is the schema VALUE for one command. Provenance records the

@@ -28,22 +28,62 @@ func (CommitOnCanonicalPrimary) Name() string { return "commit-on-canonical-prim
 
 // Judge implements Policy.
 func (CommitOnCanonicalPrimary) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
-	if e.Kind != cmddesc.EffectPath || !e.CommitCreating || e.Dynamic {
+	if !e.CommitCreating {
 		return Finding{}, false
+	}
+	branch, ok := canonicalPrimaryBranch(e, ctx)
+	if !ok {
+		return Finding{}, false
+	}
+	return Finding{Verdict: Unknown, Reason: "ruling D3: an agent commit on the canonical clone's primary branch (" + branch + ") abstains; commit on a feature branch in a linked worktree"}, true
+}
+
+// RefMoveOnCanonicalPrimary abstains on the effect "a local branch ref moves
+// (git reset, a branch create or rename, checkout -b) in the canonical clone
+// while its HEAD is the primary branch": the same state ruling D3 abstains on
+// for a commit, and agent rule R-3 (the canonical clone stays on its primary
+// branch). Operator ruling (agent session 59874cef, 2026-12-26, under
+// Phillip's delegated instruction of the same day): these forms approve in a
+// linked worktree or on a feature branch and abstain here. It is keyed on the
+// effect (cmddesc.Effect.RefMoving), never on a command name, and reuses the
+// D3 repository-state check.
+type RefMoveOnCanonicalPrimary struct{}
+
+// Name implements Policy.
+func (RefMoveOnCanonicalPrimary) Name() string { return "ref-move-on-canonical-primary" }
+
+// Judge implements Policy.
+func (RefMoveOnCanonicalPrimary) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
+	if !e.RefMoving {
+		return Finding{}, false
+	}
+	branch, ok := canonicalPrimaryBranch(e, ctx)
+	if !ok {
+		return Finding{}, false
+	}
+	return Finding{Verdict: Unknown, Reason: "a local ref move on the canonical clone's primary branch (" + branch + ") abstains (R-3); work on a feature branch in a linked worktree"}, true
+}
+
+// canonicalPrimaryBranch reports the primary branch name when e is a git-dir
+// path effect inside a canonical clone (a main working tree) whose HEAD is that
+// primary branch: the shared D3 check.
+func canonicalPrimaryBranch(e cmddesc.Effect, ctx PolicyContext) (string, bool) {
+	if e.Kind != cmddesc.EffectPath || e.Dynamic {
+		return "", false
 	}
 	abs := resolvePathAccessAbs(ctx.PathEval, e.Path)
 	if abs == "" || !filepath.IsAbs(abs) {
-		return Finding{}, false
+		return "", false
 	}
 	root, gitIsDir, found := enclosingGitRoot(filepath.Dir(abs))
 	if !found || !gitIsDir {
-		return Finding{}, false // no repository, or a linked worktree
+		return "", false // no repository, or a linked worktree
 	}
 	branch, ok := currentBranchOf(root)
 	if !ok || branch != primaryBranchOf(root) {
-		return Finding{}, false // detached, unreadable, or off the primary branch
+		return "", false // detached, unreadable, or off the primary branch
 	}
-	return Finding{Verdict: Unknown, Reason: "ruling D3: an agent commit on the canonical clone's primary branch (" + branch + ") abstains; commit on a feature branch in a linked worktree"}, true
+	return branch, true
 }
 
 // enclosingGitRoot walks up from dir to the first ".git" entry; gitIsDir is

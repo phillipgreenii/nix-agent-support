@@ -369,9 +369,9 @@ var gitRemoteSchema = CommandSchema{
 // gitLsRemoteSchema: `git ls-remote [--heads|--tags|--refs|-q] <name>
 // [<pattern>...]` (git help ls-remote) lists the refs of a CONFIGURED remote
 // NAME: the "remote-read" operation, Permitted only for a plain remote name
-// (a URL or path stays Unknown). The remote operand is REQUIRED: a bare `git
-// ls-remote` resolves a default remote from git config at runtime, which
-// stays unmodeled until the operator rules on the default-remote question.
+// (a URL or path stays Unknown). A bare `git ls-remote` reads the default
+// remote from the repository's own config and is Permitted (see the implicit
+// effect below).
 // --upload-pack/--exec (a program run on the remote side), --get-url,
 // --symref, -o/--server-option, --sort and every other flag stay unmodeled.
 var gitLsRemoteSchema = CommandSchema{
@@ -382,8 +382,15 @@ var gitLsRemoteSchema = CommandSchema{
 		"-q": inert, "--quiet": inert,
 	},
 	Positionals: PositionalSpec{
-		Leading: []OperandRole{Remote("remote-read")},
-		Rest:    Literal,
+		Leading:         []OperandRole{Remote("remote-read")},
+		LeadingOptional: true,
+		Rest:            Literal,
+	},
+	ImplicitEffects: []ImplicitEffect{
+		// A bare ls-remote reads the repository's own configured default
+		// remote (operator ruling, agent session 59874cef, 2026-12-26:
+		// approve everywhere).
+		{Role: Remote("remote-read"), Target: "<default-remote>", Dynamic: true, WhenNoPositionals: true},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutMetadata,
@@ -514,7 +521,12 @@ var gitFetchSchema = CommandSchema{
 		Rest:            Literal,
 	},
 	ImplicitEffects: []ImplicitEffect{
-		{Role: Remote("fetch"), Target: "<default-remote>", Dynamic: true, WhenNoPositionals: true},
+		// A bare fetch uses the repository's own configured default remote
+		// (operator ruling, agent session 59874cef, 2026-12-26: approve
+		// everywhere). --all fans out to every remote and stays a runtime
+		// expansion (abstain).
+		{Role: Remote("fetch"), Target: "<default-remote>", Dynamic: true, WhenNoPositionals: true, UnlessFlags: []string{"--all"}},
+		{Role: Remote("fetch"), Target: "<all-remotes>", Dynamic: true, WhenNoPositionals: true, WhenFlags: []string{"--all"}},
 	},
 	Stdin:        StdinNever,
 	Stdout:       StdoutNone,
@@ -600,10 +612,18 @@ var gitCheckoutSchema = CommandSchema{
 	Flags: map[string]FlagSpec{
 		"--":       inert,
 		"--theirs": inert, "--ours": inert,
+		// `-b <new>` creates a branch at HEAD and switches to it (operator
+		// ruling, agent session 59874cef, 2026-12-26: approve except on the
+		// canonical clone's primary branch). `-B`, a start-point and `-t`
+		// stay unmodeled and abstain.
+		"-b": literal1,
 	},
 	Positionals: PositionalSpec{
 		Rest:         Unmodeled,
 		RestOverride: RestOverride{Flags: []string{"--"}, Role: PathModify},
+	},
+	ImplicitEffects: []ImplicitEffect{
+		{Role: PathModify, Target: ".git", RefMoving: true, WhenFlags: []string{"-b"}},
 	},
 	Stdin:       StdinNever,
 	Stdout:      StdoutNone,

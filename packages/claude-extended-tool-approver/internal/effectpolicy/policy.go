@@ -256,6 +256,7 @@ func DefaultPolicies() []Policy {
 		ConfigExecSourcePolicy{},
 		GcRootPlacement{},
 		CommitOnCanonicalPrimary{},
+		RefMoveOnCanonicalPrimary{},
 	}
 }
 
@@ -1283,7 +1284,11 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 	// expansion in the sense the check below guards (a `$REMOTE` the shell
 	// substitutes) — the plain push forms treat it as a configured remote.
 	defaultRemotePush := e.Dynamic && e.Resource == defaultRemoteResource && e.Source == "implicit" && isGitPushOperation(e.Operation)
-	if e.Dynamic && !defaultRemotePush {
+	// A bare `git fetch` / `git ls-remote` likewise names the repository's own
+	// configured default remote (operator ruling, agent session 59874cef,
+	// 2026-12-26).
+	defaultRemoteRead := e.Dynamic && e.Resource == defaultRemoteResource && e.Source == "implicit" && (e.Operation == "fetch" || e.Operation == "remote-read")
+	if e.Dynamic && !defaultRemotePush && !defaultRemoteRead {
 		return Finding{Verdict: Unknown, Reason: "remote resource is a runtime expansion"}, true
 	}
 	switch e.Operation {
@@ -1294,7 +1299,7 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		// get-url <name>`: a read, but only of a configured remote NAME; a
 		// URL or path is not a configured name (P3; D8, operator ruling
 		// 2026-09-26: "only approve to configured remote names").
-		if isPlainRemoteName(e.Resource) {
+		if defaultRemoteRead || isPlainRemoteName(e.Resource) {
 			return Finding{Verdict: Permitted, Reason: "read of a configured git remote name"}, true
 		}
 		return Finding{Verdict: Unknown, Reason: "remote read target is not a plain configured remote name"}, true
@@ -1358,7 +1363,7 @@ func (RemoteMutation) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool)
 		}
 		return Finding{Verdict: Unknown, Reason: "stack-link is only covered for the github resource"}, true
 	case "fetch":
-		if isPlainRemoteName(e.Resource) {
+		if defaultRemoteRead || isPlainRemoteName(e.Resource) {
 			return Finding{Verdict: Permitted, Reason: "fetch from a named git remote only brings objects into this clone's own refs"}, true
 		}
 		return Finding{Verdict: Unknown, Reason: "fetch source is not a plain configured remote name"}, true

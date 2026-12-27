@@ -125,8 +125,12 @@ type ImplicitEffectV1 struct {
 	// CommitCreating is the wire form of cmddesc.ImplicitEffect.CommitCreating.
 	CommitCreating bool `json:"commitCreating,omitempty"`
 	// WorktreeCreating is the wire form of cmddesc.ImplicitEffect.WorktreeCreating.
-	WorktreeCreating bool     `json:"worktreeCreating,omitempty"`
-	Citation         Citation `json:"citation"`
+	WorktreeCreating bool `json:"worktreeCreating,omitempty"`
+	// RefMoving is the wire form of cmddesc.ImplicitEffect.RefMoving.
+	RefMoving bool `json:"refMoving,omitempty"`
+	// WhenPositionals is the wire form of cmddesc.ImplicitEffect.WhenPositionals.
+	WhenPositionals bool     `json:"whenPositionals,omitempty"`
+	Citation        Citation `json:"citation"`
 }
 
 // Citation keys used in CommandSpecV1.Citations — one per top-level scalar

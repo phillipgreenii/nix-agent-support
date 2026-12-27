@@ -112,7 +112,13 @@ func TestRemoteMutationPolicy(t *testing.T) {
 		{"push-bulk forbidden", on("push-bulk", "origin"), PolicyContext{}, Forbidden},
 		{"fetch plain remote permitted", on("fetch", "origin"), PolicyContext{}, Permitted},
 		{"fetch url unknown", on("fetch", "https://example.invalid/r.git"), PolicyContext{}, Unknown},
-		{"fetch dynamic default unknown", cmddesc.Effect{Kind: cmddesc.EffectRemote, Resource: "<default-remote>", Operation: "fetch", Dynamic: true, Source: "implicit"}, PolicyContext{}, Unknown},
+		// A bare fetch / ls-remote names the repository's own configured default
+		// remote (ruling of agent session 59874cef, 2026-12-26); any other
+		// dynamic resource, and --all's "<all-remotes>", stays a runtime expansion.
+		{"fetch default remote permitted", cmddesc.Effect{Kind: cmddesc.EffectRemote, Resource: "<default-remote>", Operation: "fetch", Dynamic: true, Source: "implicit"}, PolicyContext{}, Permitted},
+		{"remote-read default remote permitted", cmddesc.Effect{Kind: cmddesc.EffectRemote, Resource: "<default-remote>", Operation: "remote-read", Dynamic: true, Source: "implicit"}, PolicyContext{}, Permitted},
+		{"fetch all remotes unknown", cmddesc.Effect{Kind: cmddesc.EffectRemote, Resource: "<all-remotes>", Operation: "fetch", Dynamic: true, Source: "implicit"}, PolicyContext{}, Unknown},
+		{"fetch explicit dynamic default unknown", cmddesc.Effect{Kind: cmddesc.EffectRemote, Resource: "<default-remote>", Operation: "fetch", Dynamic: true}, PolicyContext{}, Unknown},
 		{"tracker-write on beads permitted", on("tracker-write", "beads"), PolicyContext{}, Permitted},
 		{"tracker-write on another resource unknown", on("tracker-write", "dolt"), PolicyContext{}, Unknown},
 		{"tracker-write on jira permitted (pg2-19hdz)", on("tracker-write", "jira"), PolicyContext{}, Permitted},

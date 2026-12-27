@@ -743,6 +743,18 @@
               "source": "git branch -h: \"--contains <commit> print only branches that contain the commit\""
             }
           },
+          "--copy": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
           "--delete": {
             "arity": "none",
             "operand": {
@@ -789,6 +801,18 @@
             },
             "citation": {
               "source": "git branch -h: \"--merged <commit> print only branches that are merged\""
+            }
+          },
+          "--move": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
             }
           },
           "--no-contains": {
@@ -875,6 +899,18 @@
               "source": "git branch -h: \"-a, --all list both remote-tracking and local branches\""
             }
           },
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
           "-d": {
             "arity": "none",
             "operand": {
@@ -897,6 +933,18 @@
             },
             "citation": {
               "source": "git branch -h: \"-l, --[no-]list list branch names\""
+            }
+          },
+          "-m": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
             }
           },
           "-r": {
@@ -926,7 +974,7 @@
         },
         "positionals": {
           "rest": {
-            "kind": "unmodeled"
+            "kind": "literal"
           },
           "restOverride": {
             "flags": ["-l", "--list", "-d", "--delete", "-D"],
@@ -945,6 +993,18 @@
             },
             "target": ".git",
             "whenFlags": ["-d", "--delete", "-D"],
+            "citation": {
+              "source": "git branch --help: \"usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>] or: git branch [<options>] [-l] [<pattern>...]\" -- documents the command whose implicit effect (target \".git\", role \"path-modify\") is derived from this synopsis"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".git",
+            "unlessFlags": ["-l", "--list", "-d", "--delete", "-D"],
+            "refMoving": true,
+            "whenPositionals": true,
             "citation": {
               "source": "git branch --help: \"usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>] or: git branch [<options>] [-l] [<pattern>...]\" -- documents the command whose implicit effect (target \".git\", role \"path-modify\") is derived from this synopsis"
             }
@@ -1450,6 +1510,18 @@
             "citation": {
               "source": "git checkout --help: \"-3, --theirs checkout their version for unmerged files\""
             }
+          },
+          "-b": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
           }
         },
         "positionals": {
@@ -1466,6 +1538,19 @@
             "source": "git checkout --help: \"usage: git checkout [<options>] <branch> or: git checkout [<options>] [<branch>] -- <file>...\""
           }
         },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".git",
+            "whenFlags": ["-b"],
+            "refMoving": true,
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          }
+        ],
         "stdin": "never",
         "stdout": "none",
         "unknownFlag": "insufficient"
@@ -3902,8 +3987,22 @@
             "target": "<default-remote>",
             "dynamic": true,
             "whenNoPositionals": true,
+            "unlessFlags": ["--all"],
             "citation": {
               "source": "git fetch --help: \"usage: git fetch [<options>] [<repository> [<refspec>...]] or: git fetch [<options>] <group> or: git fetch --multiple [<options>] [(<repository>|<group>)...]\" -- documents the command whose implicit effect (target \"<default-remote>\", role \"remote:fetch\") is derived from this synopsis"
+            }
+          },
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "fetch"
+            },
+            "target": "<all-remotes>",
+            "dynamic": true,
+            "whenNoPositionals": true,
+            "whenFlags": ["--all"],
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
             }
           }
         ],
@@ -5533,6 +5632,7 @@
               "operation": "remote-read"
             }
           ],
+          "leadingOptional": true,
           "rest": {
             "kind": "literal"
           },
@@ -5545,6 +5645,20 @@
             "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
           }
         },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "remote",
+              "operation": "remote-read"
+            },
+            "target": "<default-remote>",
+            "dynamic": true,
+            "whenNoPositionals": true,
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          }
+        ],
         "stdin": "never",
         "stdout": "metadata",
         "unknownFlag": "insufficient",
@@ -7901,6 +8015,137 @@
             "endOfOptions": true
           }
         }
+      },
+      "reset": {
+        "name": "reset",
+        "provenance": "git version 2.54.0, git reset -h",
+        "citations": {
+          "provenance": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          },
+          "stdin": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          },
+          "stdout": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          },
+          "unknownFlag": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          }
+        },
+        "flags": {
+          "--keep": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--merge": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--mixed": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--quiet": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "--soft": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          "-q": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".git",
+            "refMoving": true,
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-modify"
+            },
+            "target": ".",
+            "whenFlags": ["--keep", "--merge"],
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "none",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
       },
       "rev-list": {
         "name": "rev-list",

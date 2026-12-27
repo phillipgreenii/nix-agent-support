@@ -155,8 +155,12 @@ func TestP15ReportZRWriteForms(t *testing.T) {
 // TestP15ReportHeldForms pins the committed P15 approve-reachability report
 // for pg2-xu7sz (gate 5 of the operator rulings, Phillip, 2026-10-05): the
 // three forms the rulings approve -- `gh pr ready --undo`, `git branch -D`,
-// `git worktree remove` without --force -- and ONLY those. Every other spec
-// fact of those three commands must stay non-approving.
+// `git worktree remove` without --force -- and ONLY those, plus the later
+// ruling (agent session 59874cef, 2026-12-26) that a plain `git branch <new>`
+// create and `-m`/`-c` rename or copy approve too. Every other spec fact of
+// those three commands must stay non-approving. `git branch -D -m a b` now
+// reaches Permitted, which is harmless: git itself rejects the combination
+// with a usage error (exit 129) and changes nothing.
 func TestP15ReportHeldForms(t *testing.T) {
 	root, _ := fixture(t)
 	rep, err := GenerateHeldFormsP15(root)
@@ -181,7 +185,7 @@ func TestP15ReportHeldForms(t *testing.T) {
 	for _, mustNot := range []string{
 		"gh pr ready 12", "gh pr ready", "gh pr ready --undo=false 12", "gh pr ready -- --undo",
 		"git branch -D -f feature", "git branch -Df feature", "git branch -D --force feature",
-		"git branch -D -m feature other", "git branch -f main origin/main",
+		"git branch -f main origin/main", "git branch -M feature other", "git branch -C feature other",
 		"git worktree remove",
 		"git worktree remove --force .worktrees/dirty", "git worktree remove -f .worktrees/ignored-only",
 	} {
@@ -545,13 +549,14 @@ func TestP15ReportGitRemoteReads(t *testing.T) {
 		"git ls-remote origin", "git ls-remote origin refs/heads/main",
 		"git remote show origin", "git remote get-url origin", "git remote",
 		"git reflog", "git reflog show HEAD", "git reflog list", "git fsck",
+		"git ls-remote", // a bare ls-remote reads the configured default remote (ruling of 2026-12-26)
 	} {
 		if !permitted[want] {
 			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
 		}
 	}
 	for _, mustNot := range []string{
-		"git ls-remote", "git ls-remote https://example.invalid/r.git", "git ls-remote ../other", `git ls-remote "$R"`,
+		"git ls-remote https://example.invalid/r.git", "git ls-remote ../other", `git ls-remote "$R"`,
 		"git remote show https://example.invalid/r.git", "git remote get-url",
 		"git remote add up https://example.invalid/x", "git remote set-url origin https://example.invalid/x",
 		"git remote set-url --push origin https://example.invalid/x", "git remote remove up", "git remote rename up down",
@@ -566,6 +571,46 @@ func TestP15ReportGitRemoteReads(t *testing.T) {
 		t.Error("report leaks the fixture root")
 	}
 	compareGolden(t, filepath.Join("testdata", "p15", "git-remote-reads.md"), md)
+}
+
+// TestP15ReportGitRefMoves pins the P15 approve-reachability report for the
+// local ref-moving git forms and the bare fetch and ls-remote (ruling of agent
+// session 59874cef, 2026-12-26), and asserts that the forms the ruling names
+// approve and the ones it excludes do not.
+func TestP15ReportGitRefMoves(t *testing.T) {
+	root, _ := fixture(t)
+	rep, err := GenerateGitRefMovesP15(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	permitted := map[string]bool{}
+	for _, e := range rep.PermittedEntries() {
+		permitted[e.Probe] = true
+	}
+	for _, want := range []string{
+		"git reset HEAD~1", "git reset --soft HEAD~1", "git reset --mixed HEAD~1", "git reset --keep HEAD~1", "git reset --merge HEAD~1",
+		"git branch feat", "git branch feat main", "git branch -m old new", "git branch -c old new",
+		"git checkout -b feat", "git fetch", "git fetch origin", "git ls-remote",
+	} {
+		if !permitted[want] {
+			t.Errorf("P15 report does not list %q as feeding a Permitted path", want)
+		}
+	}
+	for _, mustNot := range []string{
+		"git reset --hard HEAD~1", "git branch -M old new", "git branch -C old new", "git branch -f a b",
+		"git checkout -B feat", "git checkout main", "git checkout -b feat main", "git switch -c feat",
+		"git tag v1", "git tag -a v1 -m msg", "git fetch --all",
+		"git fetch https://example.invalid/r.git", "git ls-remote https://example.invalid/r.git",
+	} {
+		if permitted[mustNot] {
+			t.Errorf("P15 report lists %q as Permitted; it must not approve", mustNot)
+		}
+	}
+	md := rep.Markdown()
+	if strings.Contains(md, root) {
+		t.Error("report leaks the fixture root")
+	}
+	compareGolden(t, filepath.Join("testdata", "p15", "git-ref-moves.md"), md)
 }
 
 // TestP15ReportKubectlKustomize pins the P15 approve-reachability report for

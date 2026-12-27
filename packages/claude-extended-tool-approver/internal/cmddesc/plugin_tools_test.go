@@ -403,7 +403,7 @@ func TestPluginToolSpotChecks(t *testing.T) {
 		"claude-extended-tool-approver spec-drift-check --embedded --record", "git stash pop", "git stash -u",
 		"git checkout main", "git rebase -i main", "git rebase --exec x main", "git merge origin/main", "git fetch --upload-pack=x origin",
 		"uuidgen -hdr", "uuidgen -r", "tr -u a b",
-		"git branch -Df f", "git branch -D -f f", "git branch f", "git apply p.diff", "man -P less jq",
+		"git branch -Df f", "git branch -D -f f", "git branch -f f", "git apply p.diff", "man -P less jq",
 		"assemble-packet.sh --design d.md --in draft.md --out body.md --force",
 		"update-packet.sh --id pg2-abc --body-file b.md --metadata {}", "update-packet.sh --id pg2-abc --body-file b.md --label x",
 	}

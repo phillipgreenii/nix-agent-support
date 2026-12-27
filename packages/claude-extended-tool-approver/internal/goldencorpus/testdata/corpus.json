@@ -82282,8 +82282,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row16",
@@ -82300,8 +82300,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row16 legacy expected approve; decision rule abstain: node n0 (git checkout -b feat): unknown flag -b"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row16 legacy expected approve; decision rule abstain: node n0 (git checkout -b feat): unknown flag -b Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row17",
@@ -82354,8 +82354,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row0 legacy expected approve; decision rule abstain: node n0 (git reset -- --hard): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row0 legacy expected approve; decision rule abstain: node n0 (git reset -- --hard): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row1",
@@ -82372,8 +82372,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row1 legacy expected approve; decision rule abstain: node n0 (git reset -- --har): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row1 legacy expected approve; decision rule abstain: node n0 (git reset -- --har): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row2",
@@ -82390,8 +82390,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row2 legacy expected approve; decision rule abstain: node n0 (git reset -- --h): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row2 legacy expected approve; decision rule abstain: node n0 (git reset -- --h): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_LongFlagAbbrev_RespectsEndOfOptions_row4",
@@ -82444,8 +82444,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row0 legacy expected approve; decision rule abstain: node n0 (git reset HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row0 legacy expected approve; decision rule abstain: node n0 (git reset HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row1",
@@ -82462,8 +82462,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row2",
@@ -82480,8 +82480,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row2 legacy expected approve; decision rule abstain: node n0 (git reset --mixed HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row2 legacy expected approve; decision rule abstain: node n0 (git reset --mixed HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row3",
@@ -82498,8 +82498,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row3 legacy expected approve; decision rule abstain: node n0 (git reset --keep HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row3 legacy expected approve; decision rule abstain: node n0 (git reset --keep HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row4",
@@ -82516,8 +82516,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row4 legacy expected approve; decision rule abstain: node n0 (git reset --merge HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row4 legacy expected approve; decision rule abstain: node n0 (git reset --merge HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_NonHardResetSpellings_Unchanged_row5",
@@ -82570,8 +82570,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row8 legacy expected approve; decision rule abstain: node n0 (git branch -m old new): unknown flag -m"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_Pg2fkmg4_PinnedProbeRows_row8 legacy expected approve; decision rule abstain: node n0 (git branch -m old new): unknown flag -m Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_chdir_test_TestGit_Chdir_ModifyingSub_WritableZone_Approve_row0",
@@ -82750,8 +82750,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Checkout_Approve_row2 legacy expected approve; decision rule abstain: node n0 (git checkout -b new-branch): unknown flag -b"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Checkout_Approve_row2 legacy expected approve; decision rule abstain: node n0 (git checkout -b new-branch): unknown flag -b Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ConfigEditFlagClassifiedAsWrite_row0",
@@ -83146,8 +83146,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row2 legacy expected approve; decision rule abstain: node n0 (git branch feat): unmodeled operand role 11 at arg 0"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row2 legacy expected approve; decision rule abstain: node n0 (git branch feat): unmodeled operand role 11 at arg 0 Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row3",
@@ -83164,8 +83164,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row3 legacy expected approve; decision rule abstain: node n0 (git fetch): remote:fetch <default-remote> (dynamic) [implicit]: remote-mutation (remote resource is a runtime expansion)"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row3 legacy expected approve; decision rule abstain: node n0 (git fetch): remote:fetch <default-remote> (dynamic) [implicit]: remote-mutation (remote resource is a runtime expansion) Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row5",
@@ -83470,8 +83470,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row14 legacy expected approve; decision rule abstain: node n0 (git ls-remote): unmodeled subcommand ls-remote"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row14 legacy expected approve; decision rule abstain: node n0 (git ls-remote): unmodeled subcommand ls-remote Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row28",
@@ -83650,8 +83650,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ResetSoft_Approve_row0 legacy expected approve; decision rule abstain: node n0 (git reset HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ResetSoft_Approve_row0 legacy expected approve; decision rule abstain: node n0 (git reset HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_ResetSoft_Approve_row1",
@@ -83668,8 +83668,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ResetSoft_Approve_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset"
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_ResetSoft_Approve_row1 legacy expected approve; decision rule abstain: node n0 (git reset --soft HEAD~1): unmodeled subcommand reset Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row0",
@@ -102972,8 +102972,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=fetch|seq=cd/>git/fetch>git/log>git/rebase>tail/>git/status>head/|flags=--oneline,--short,-1,-5,-q|paths=home,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=fetch|seq=cd/>git/fetch>git/log>git/rebase>tail/>git/status>head/|flags=--oneline,--short,-1,-5,-q|paths=home,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted) Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "spec14-d1abf336e177",
@@ -114058,8 +114058,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>head/>git/fetch>tail/>git/worktree>cd/>pg-hooks/status>true/>cd/>cat/>grep/>grep/>sort/>head/|flags=--include,--porcelain,--short,-0,-2,-4,-E,-b,-i,-l,-n,-q,-r,-u,-v|paths=home,parent-escape,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted)"
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>head/>git/fetch>tail/>git/worktree>cd/>pg-hooks/status>true/>cd/>cat/>grep/>grep/>sort/>head/|flags=--include,--porcelain,--short,-0,-2,-4,-E,-b,-i,-l,-n,-q,-r,-u,-v|paths=home,parent-escape,project,system,word|env= | decision rule: recorded old verdict approve but the engine decides abstain; expected follows the decision rule (approve only when every effect is positively permitted) Re-graded 2026-12-27: the ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day) approves non-hard git reset, a plain git branch create/rename/copy, git checkout -b, and a bare git fetch or git ls-remote everywhere except a ref move in a canonical clone on its primary branch (a row with git_repo true abstains); this row's cwd is not that state, so it approves."
   },
   {
     "case": "spec14-06b6917b415b",
@@ -160102,5 +160102,573 @@
     },
     "expected_verdict": "approve",
     "notes": "Negative control: an Agent call without isolation creates no worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_reset_soft",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset --soft HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset --soft HEAD~1 moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_reset_soft",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset --soft HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset --soft HEAD~1 approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_reset_soft",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset --soft HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset --soft HEAD~1 approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_reset_mixed",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset HEAD~1 moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_reset_mixed",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset HEAD~1 approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_reset_mixed",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset HEAD~1 approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_branch_create",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch feat moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_branch_create",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch feat approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_branch_create",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch feat approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_branch_rename",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -m old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -m old new moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_branch_rename",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -m old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -m old new approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_branch_rename",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -m old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -m old new approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_branch_copy",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -c old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -c old new moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_branch_copy",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -c old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -c old new approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_branch_copy",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -c old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -c old new approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_abstains_checkout_b",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git checkout -b feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git checkout -b feat moves a local ref, so it abstains in a canonical clone while HEAD is the primary branch (agent rule R-3, ruling D3 check)."
+  },
+  {
+    "case": "refmove_feature_branch_approves_checkout_b",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git checkout -b feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git checkout -b feat approves on a feature branch."
+  },
+  {
+    "case": "refmove_linked_worktree_approves_checkout_b",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git checkout -b feat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/nobody/ws/repo/.worktrees/wt",
+      "linked_worktrees": ["/home/nobody/ws/repo/.worktrees/wt"]
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git checkout -b feat approves in a linked worktree."
+  },
+  {
+    "case": "refmove_canonical_primary_approves_fetch_bare",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git fetch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git fetch moves no local branch, so it approves even in the canonical clone on its primary branch."
+  },
+  {
+    "case": "refmove_canonical_primary_approves_ls_remote_bare",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git ls-remote"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git ls-remote moves no local branch, so it approves even in the canonical clone on its primary branch."
+  },
+  {
+    "case": "refmove_never_approves_tag_create",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag v1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git tag v1 is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_tag_annotated",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag -a v1 -m msg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git tag -a v1 -m msg is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_switch_c",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git switch -c x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git switch -c x is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_reset_hard",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git reset --hard HEAD~1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git reset --hard HEAD~1 is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_branch_force",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -f a b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -f a b is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_branch_M",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -M old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -M old new is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_branch_C",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git branch -C old new"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git branch -C old new is deliberately not approved."
+  },
+  {
+    "case": "refmove_never_approves_fetch_all",
+    "tags": ["ref-moving-ruling"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git fetch --all"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true,
+      "git_branch": "feature"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git fetch --all is deliberately not approved."
   }
 ]

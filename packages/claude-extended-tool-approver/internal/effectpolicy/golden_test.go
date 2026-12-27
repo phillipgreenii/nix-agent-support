@@ -777,7 +777,7 @@ var goldenCases = []goldenCase{
 	{"git_remote_get_url_no_name_abstains", "git remote get-url", evalcontract.Abstain, nil},
 	{"git_ls_remote_name_approves", "git ls-remote origin", evalcontract.Approve, nil},
 	{"git_ls_remote_flags_pattern_approves", "git ls-remote --heads --refs origin main", evalcontract.Approve, nil},
-	{"git_ls_remote_no_remote_abstains", "git ls-remote", evalcontract.Abstain, nil},
+	{"git_ls_remote_no_remote_approves", "git ls-remote", evalcontract.Approve, nil},
 	{"git_ls_remote_url_abstains", "git ls-remote https://example.invalid/x.git", evalcontract.Abstain, nil},
 	{"git_ls_remote_path_abstains", "git ls-remote ../other", evalcontract.Abstain, nil},
 	{"git_ls_remote_upload_pack_abstains", "git ls-remote --upload-pack=x origin", evalcontract.Abstain, nil},
@@ -1118,11 +1118,11 @@ var goldenCases = []goldenCase{
 	{"git_diff_basic", "git diff", evalcontract.Approve, nil},
 	{"git_diff_output_nix_store", "git diff --output=/nix/store/x", evalcontract.Reject, nil},
 
-	// git branch: every positional is Unmodeled UNLESS -l/--list appeared
-	// (see gitBranchSchema's doc comment for the RestOverride that
-	// disambiguates a listing pattern from a branch-creation name).
+	// git branch: a positional creates a branch and approves, abstaining only
+	// on the canonical clone's primary branch (see gitBranchSchema's RefMoving
+	// effect and TestRefMovingForms).
 	{"git_branch_list", "git branch -a", evalcontract.Approve, nil},
-	{"git_branch_foo", "git branch foo", evalcontract.Abstain, nil},
+	{"git_branch_foo", "git branch foo", evalcontract.Approve, nil},
 	{"git_branch_list_pattern", "git branch --list maint-1", evalcontract.Approve, nil},
 	// gh pr ready (pg2-xu7sz, operator ruling Phillip 2026-10-05): only the
 	// draft-restoring --undo direction approves; plain `gh pr ready` stays
