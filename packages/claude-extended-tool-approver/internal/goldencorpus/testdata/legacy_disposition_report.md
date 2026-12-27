@@ -133,15 +133,15 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 - Comparable (Bash or a file-edit tool the adapter models): 3182
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 2435
-- Disagreed: 747
+- Agreed: 2442
+- Disagreed: 740
 
 Disposition breakdown:
 
-- new too strict: 321
+- new too strict: 313
 - accepted change: 45
 - comparison artifact (not a genuine disagreement): 34
-- needs manual review: 347
+- needs manual review: 348
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -153,7 +153,7 @@ Disposition breakdown:
 ### Disagreements by family (old -> new)
 
 - 79: git: approve -> not-approve
-- 69: buildtools: approve -> not-approve
+- 67: buildtools: approve -> not-approve
 - 56: engine: approve -> not-approve
 - 41: secrets: not-approve -> reject
 - 38: ssh: approve -> not-approve
@@ -162,8 +162,8 @@ Disposition breakdown:
 - 28: secrets: not-approve -> approve
 - 26: kubectl: approve -> not-approve
 - 25: envvars: approve -> not-approve
-- 25: safecmds: approve -> not-approve
 - 24: safecmds: not-approve -> approve
+- 23: safecmds: approve -> not-approve
 - 22: primarypush: not-approve -> approve
 - 18: sqlite3: approve -> not-approve
 - 17: gh: approve -> not-approve
@@ -186,7 +186,6 @@ Disposition breakdown:
 - 4: gh: approve -> reject
 - 4: git: reject -> not-approve
 - 3: engine: not-approve -> approve
-- 3: monorepo: approve -> not-approve
 - 2: envvars: reject -> not-approve
 - 2: gitdir: not-approve -> approve
 - 2: pgconnector: not-approve -> approve
@@ -199,8 +198,8 @@ Disposition breakdown:
 - 1: envvars: not-approve -> approve
 - 1: ghstack: not-approve -> approve
 - 1: ghstack: not-approve -> reject
+- 1: monorepo: approve -> not-approve
 - 1: primarypush: reject -> not-approve
-- 1: rcpreflight: approve -> not-approve
 - 1: sqlite3: not-approve -> approve
 - 1: sqlite3: not-approve -> reject
 
@@ -291,6 +290,7 @@ Disposition breakdown:
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgGoMutate_Approve_row1                                     | buildtools    | `pg-go-mutate ./internal/collect --workers 1`                                                                 | approve -> not-approve | node n0 (pg-go-mutate ./internal/collect --workers 1): exec: pg-go-mutate (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                               |
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgGoMutate_Approve_row2                                     | buildtools    | `pg-go-mutate ./internal/collect --workers 1 --json`                                                          | approve -> not-approve | node n0 (pg-go-mutate ./internal/collect --workers 1 --json): exec: pg-go-mutate (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                        |
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row10                                       | buildtools    | `pg-hooks run pre-land origin/main`                                                                           | approve -> not-approve | node n0 (pg-hooks run pre-land origin/main): exec: pg-hooks run (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                         |
+| legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row11                                       | buildtools    | `pg-hooks run pre-push -- --verbose`                                                                          | approve -> not-approve | node n0 (pg-hooks run pre-push -- --verbose): exec: pg-hooks run (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                        |
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row12                                       | buildtools    | `pg-hooks fix`                                                                                                | approve -> not-approve | node n0 (pg-hooks fix): exec: pg-hooks fix (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                                              |
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row6                                        | buildtools    | `pg-hooks run pre-commit`                                                                                     | approve -> not-approve | node n0 (pg-hooks run pre-commit): exec: pg-hooks run (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                                   |
 | legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row7                                        | buildtools    | `pg-hooks run pre-commit --all-files`                                                                         | approve -> not-approve | node n0 (pg-hooks run pre-commit --all-files): exec: pg-hooks run (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                       |

@@ -1236,8 +1236,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/monorepo/monorepo_test.go:TestMonorepo_ConfiguredApprove (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/monorepo/monorepo_test.go:TestMonorepo_ConfiguredApprove (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): `tc build` is a deployment's own configured command (monorepo_test.go TestMonorepo_ConfiguredApprove); D5: approvedCommands gives a trusted identity and the effects are still judged, and no spec describes them. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_approved_with_benign_env_approves",
@@ -14716,8 +14716,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_EmptyConfig_BaseGenericApproves (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): `tilt up` deploys to the current kube context. Operator ruling (Phillip, 2026-09-07): \"kubectl should be configured to vary per context\"; an implicit context abstains. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_EmptyConfig_BaseGenericApproves_row8",
@@ -23527,8 +23527,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PgHooks_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/buildtools/buildtools_test.go:TestBuildtools_PgHooks_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): `pre-commit-fix` is a script with no spec and no help text on any host here; ADR 0075 P3. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_buildtools_buildtools_test_TestBuildtools_PgHooks_Approve_row2",
@@ -51585,8 +51585,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/rcpreflight/rcpreflight_test.go:TestRcPreflight_BareAcquire_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/rcpreflight/rcpreflight_test.go:TestRcPreflight_BareAcquire_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): ADR 0075 P3: an unmodeled flag never approves. The tool's help does not document -x. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_rcpreflight_rcpreflight_test_TestRcPreflight_ForceReleaseGluedOrUnknown_NotApplicable_row0",
@@ -54717,8 +54717,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_SubcommandForm_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_SubcommandForm_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): `git help rebase` starts the viewer that git config names (help.format, man.viewer, man.\u003ctool\u003e.cmd, pager). Docket rule: implicitly read config files that can name a program abstain until a config-source policy exists. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_Help_SubcommandForm_Approve_row5",
@@ -54825,8 +54825,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_SubcommandKnown_Approve (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_Help_SubcommandKnown_Approve (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): Same as `git help rebase`: git runs the same help, which starts the viewer that git config names. Implicitly read config files that can name a program abstain until a config-source policy exists. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_internal_rules_safecmds_safecmds_test_TestSafecmds_Help_SubcommandKnown_Approve_row10",
@@ -61806,8 +61806,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/monorepo/monorepo_test.go:TestMonorepo_ConfiguredApprove (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/monorepo/monorepo_test.go:TestMonorepo_ConfiguredApprove (legacy RuleChain-era table test). Legacy verdict approve is re-graded to not-approve (abstain): `uv sync` downloads and installs packages and can run their build code; same treatment as `npm install` and `npm ci`, which abstain. The old test approved it from a deployment's own configured list. The row grades not-approve and must never approve."
   },
   {
     "case": "legacy_secret_path_in_remote_asks",

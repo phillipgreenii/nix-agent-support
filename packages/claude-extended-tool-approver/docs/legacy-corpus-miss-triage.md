@@ -233,9 +233,9 @@ Not done (still approve-to-abstain, listed for a follow-up): env with only NAME=
 command-less form, engine work), the 18 kubectl rows (the kube context is not statically known by design; a `kubectl events|wait`
 spec alone would not flip them), `nix store delete|gc|repair` and `launchctl bootstrap` (an operator ruling of 2026-10-28 kept them
 approved; no store-deletion or launchctl spec exists), `nix why-depends .#a .#b`, `bash|sh <script>` shell-file rows, `yq -s`,
-`rc-preflight -x`, `pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
+`pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
 git flag rows (`branch --no-force|--no-delete|--no-move|--no-copy`, `rebase -X|-s|--empty|--edit-todo`,
-`push --force-if-includes|--recurse-submodules`, `log --exec`, `commit -c`, `help rebase`; see the git flag section below) and the remaining gh/pg-connector rows.
+`push --force-if-includes|--recurse-submodules`, `log --exec`, `commit -c`; see the git flag section below) and the remaining gh/pg-connector rows.
 
 ## ssh content-flow abstain: root cause (no engine change)
 
@@ -481,12 +481,9 @@ Done, each from local help run on this host (no loosening beyond the cited form)
 
 Remainder, not done:
 
-- `rc-preflight -x`: the script is not installed on this host and no citable help documents a `-x` form (the legacy rule
-  inferred it from the script's case statement). Left abstain.
 - `pg-hooks run <stage> -- <prek-args>`: the tail goes to prek, which accepts `--config <file>` (hooks from an arbitrary
   file); approving it needs the tail parsed against prek's flag table, not a spec row.
 - `just` verb rows: none remain as misses in corpus_legacy after the fixture work above.
-- `git rebase --help` (and `git help rebase`): launches a viewer; needs the operator ruling already recorded as open.
 - `gradle build --help`, `cargo test --help`: no schema for the tools and neither binary is installed here, so there is no
   citable local help.
 - env with only NAME=VALUE operands: engine work, still open. `env -i`/`--ignore-environment` rows unchanged.
@@ -494,3 +491,12 @@ Remainder, not done:
   --edit-todo, push --force-if-includes|--recurse-submodules) are untouched.
 - help-hashes entries for docker, npm and pg-hooks are not re-recorded: the hash covers the tool's top-level `--help`,
   which this change does not read, and this host's tool versions differ from the pinned check environment.
+
+## Seven approve rows settled as abstain
+
+Seven legacy approve rows that the engine abstains on are re-graded to not-approve in the generator
+(`internal/legacyextract/settled_unmodeled_rows.go`), each with its reason in the row note: `rc-preflight -x` (ADR 0075 P3, an
+unmodeled flag), `git help rebase` and `git rebase --help` (the viewer that git config names; implicitly read config files that
+can name a program abstain until a config-source policy exists), `tilt up` (the current kube context is implicit; operator ruling
+2026-09-07), `uv sync` (installs packages and can run their build code, like `npm install`), `tc build` (a deployment's own
+configured command with no spec, D5) and `pre-commit-fix` (no spec and no help text, P3). No engine or spec change.
