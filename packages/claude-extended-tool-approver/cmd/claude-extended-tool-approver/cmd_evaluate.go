@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -630,9 +631,17 @@ func runEvaluateCorpus(corpusPaths []string, format string) {
 		fmt.Printf("Total rows:          %5d\n", len(results))
 		fmt.Printf("Correct:             %5d\n", counts["correct"])
 		fmt.Printf("Miss:                %5d\n", counts["miss"])
+		fmt.Printf("Excluded:            %5d\n", counts["excluded"])
 		fmt.Printf("Not comparable:      %5d\n", counts["not-comparable"])
 	}
 }
+
+// excludedTag marks a corpus row whose expected verdict is under review: a row
+// that would grade "miss" and carries this tag grades "excluded" instead, so it
+// stays visible in the report without counting as a miss. The row's notes
+// carry the sourced reason. A row tagged excluded that grades correct stays
+// correct.
+const excludedTag = "excluded"
 
 // evaluateCorpusRows grades rows through the new effect engine, each in its
 // own permission mode, and counts the categories.
@@ -641,7 +650,7 @@ func evaluateCorpusRows(rows []goldencorpus.Row) ([]corpusEvalResult, map[string
 	policies := effectpolicy.DefaultPolicies()
 	graphPolicies := effectpolicy.DefaultGraphPolicies()
 
-	counts := map[string]int{"correct": 0, "miss": 0, "not-comparable": 0}
+	counts := map[string]int{"correct": 0, "miss": 0, "excluded": 0, "not-comparable": 0}
 	var results []corpusEvalResult
 
 	for _, row := range rows {
@@ -711,6 +720,8 @@ func evaluateCorpusRows(rows []goldencorpus.Row) ([]corpusEvalResult, map[string
 		r.ReplayReason = resp.Reason
 		if gradeCorpusRow(row.ExpectedVerdict, resp.Decision) {
 			r.Category = "correct"
+		} else if slices.Contains(row.Tags, excludedTag) {
+			r.Category = "excluded"
 		} else {
 			r.Category = "miss"
 		}

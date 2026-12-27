@@ -523,3 +523,34 @@ func TestEvaluateReport_WriteLoadRoundTrip(t *testing.T) {
 		t.Errorf("Delta = %+v, want nil on a freshly captured report", got.Delta)
 	}
 }
+
+// TestEvaluateCorpusRowsExcludedTag: a row tagged excluded that would grade
+// miss grades excluded and is counted apart from the misses; the same row
+// untagged is a miss, and a tagged row that grades correct stays correct.
+func TestEvaluateCorpusRowsExcludedTag(t *testing.T) {
+	// "ls -la" approves, so an expected reject is a miss.
+	row := func(name string, verdict goldencorpus.Verdict, tags ...string) goldencorpus.Row {
+		return goldencorpus.Row{
+			Case:            name,
+			Tags:            tags,
+			ToolInput:       goldencorpus.ToolInputFixture{ToolName: "Bash", ToolInput: map[string]any{"command": "ls -la"}},
+			CWDPathState:    goldencorpus.PathStateFixture{CWD: "/repo", ProjectRoot: "/repo"},
+			Mode:            goldencorpus.ModeDefault,
+			ExpectedVerdict: verdict,
+		}
+	}
+	results, counts := evaluateCorpusRows([]goldencorpus.Row{
+		row("plain", goldencorpus.Reject),
+		row("tagged", goldencorpus.Reject, "excluded"),
+		row("tagged-correct", goldencorpus.Approve, "excluded"),
+	})
+	want := map[string]string{"plain": "miss", "tagged": "excluded", "tagged-correct": "correct"}
+	for _, r := range results {
+		if r.Category != want[r.Case] {
+			t.Errorf("%s: category %q, want %q (%s)", r.Case, r.Category, want[r.Case], r.ReplayDecision)
+		}
+	}
+	if counts["miss"] != 1 || counts["excluded"] != 1 || counts["correct"] != 1 {
+		t.Errorf("counts = %v, want one each of miss, excluded, correct", counts)
+	}
+}
