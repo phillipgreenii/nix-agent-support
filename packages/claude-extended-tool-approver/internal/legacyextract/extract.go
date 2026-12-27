@@ -268,6 +268,7 @@ func Run(repoRoot string) (*Result, error) {
 	applySettledGitConfigRows(res.Rows)
 	applySettledSystemRows(res.Rows)
 	applySettledOpaqueRows(res.Rows)
+	applySettledFixtureRows(res.Rows)
 	applySubstitutionSuperseded(res.Rows)
 	applyAbstainEngineApproves(res.Rows)
 	res.Rows = appendCommitD3Control(res.Rows)

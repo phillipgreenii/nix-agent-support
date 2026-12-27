@@ -133,15 +133,15 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 - Comparable (Bash or a file-edit tool the adapter models): 3182
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 2409
-- Disagreed: 773
+- Agreed: 2435
+- Disagreed: 747
 
 Disposition breakdown:
 
-- new too strict: 349
+- new too strict: 321
 - accepted change: 45
 - comparison artifact (not a genuine disagreement): 34
-- needs manual review: 345
+- needs manual review: 347
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -153,21 +153,22 @@ Disposition breakdown:
 ### Disagreements by family (old -> new)
 
 - 79: git: approve -> not-approve
-- 74: buildtools: approve -> not-approve
-- 64: engine: approve -> not-approve
+- 69: buildtools: approve -> not-approve
+- 56: engine: approve -> not-approve
 - 41: secrets: not-approve -> reject
-- 39: ssh: approve -> not-approve
+- 38: ssh: approve -> not-approve
 - 37: git: not-approve -> reject
-- 37: safecmds: approve -> not-approve
-- 36: nix: approve -> not-approve
-- 31: envvars: approve -> not-approve
+- 33: nix: approve -> not-approve
 - 28: secrets: not-approve -> approve
 - 26: kubectl: approve -> not-approve
+- 25: envvars: approve -> not-approve
+- 25: safecmds: approve -> not-approve
 - 24: safecmds: not-approve -> approve
 - 22: primarypush: not-approve -> approve
 - 18: sqlite3: approve -> not-approve
 - 17: gh: approve -> not-approve
 - 17: primarypush: reject -> approve
+- 16: dangerouscmds: not-approve -> approve
 - 16: gh: not-approve -> reject
 - 16: ssh: not-approve -> reject
 - 15: engine: not-approve -> reject
@@ -184,10 +185,8 @@ Disposition breakdown:
 - 5: git: reject -> approve
 - 4: gh: approve -> reject
 - 4: git: reject -> not-approve
-- 3: dangerouscmds: not-approve -> approve
 - 3: engine: not-approve -> approve
 - 3: monorepo: approve -> not-approve
-- 3: nix: reject -> not-approve
 - 2: envvars: reject -> not-approve
 - 2: gitdir: not-approve -> approve
 - 2: pgconnector: not-approve -> approve
@@ -195,7 +194,6 @@ Disposition breakdown:
 - 2: vault: approve -> not-approve
 - 1: dangerouscmds: not-approve -> reject
 - 1: docker: not-approve -> approve
-- 1: docker: reject -> not-approve
 - 1: engine: approve -> reject
 - 1: engine: reject -> not-approve
 - 1: envvars: not-approve -> approve
@@ -238,6 +236,9 @@ Disposition breakdown:
 | legacy_cat_dotenv_asks                                                                                                      | engine        | `cat .env`                                                                                                    | not-approve -> reject  | node n0 (cat .env): path:read .env [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                                         |
 | legacy_cat_ssh_private_key_asks                                                                                             | engine        | `cat ~/.ssh/id_rsa`                                                                                           | not-approve -> reject  | node n0 (cat ~/.ssh/id_rsa): path:read ~/.ssh/id_rsa [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                       |
 | legacy_chained_benign_approvable                                                                                            | engine        | `export A=1 && export B=2 && echo hi`                                                                         | approve -> not-approve | node n0 (export A=1): env:set A: env-assignment (env name A is not on the known-inert allowlist (P3: unknown env name never approves))                                                                                                                                                                                                        |
+| legacy_colima_ssh_approved_inner                                                                                            | engine        | `colima ssh -- ls /tmp`                                                                                       | approve -> not-approve | node n1 (colima ssh: ls /tmp): path:stat /tmp {remote:colima} [arg 0]: path-access (remote path on colima: no local classification)                                                                                                                                                                                                           |
+| legacy_colima_ssh_profile_approved_inner                                                                                    | engine        | `colima ssh -p dev -- ls /tmp`                                                                                | approve -> not-approve | node n1 (colima ssh: ls /tmp): path:stat /tmp {remote:colima} [arg 0]: path-access (remote path on colima: no local classification)                                                                                                                                                                                                           |
+| legacy_colima_ssh_quoted_script_approved                                                                                    | engine        | `colima ssh -- 'ls /tmp'`                                                                                     | approve -> not-approve | node n1 (colima ssh: ls /tmp): path:stat /tmp {remote:colima} [arg 0]: path-access (remote path on colima: no local classification)                                                                                                                                                                                                           |
 | legacy_commit_message_naming_a_path                                                                                         | engine        | `git commit -m 'stop reading .git/config directly'`                                                           | approve -> not-approve | node n0 (git commit -m 'stop reading .git/config directly'): path:modify .git [implicit]: commit-on-canonical-primary (ruling D3: an agent commit on the canonical clone's primary branch (main) abstains; commit on a feature branch in a linked worktree)                                                                                   |
 | legacy_compound_replacement_static                                                                                          | engine        | `PATH=/tmp/evil && echo hi`                                                                                   | not-approve -> reject  | node n0 (PATH=/tmp/evil): env:set PATH: env-assignment (PATH prepend/append into an agent-writable directory (/tmp/evil) is a known hijack pattern (Binding decision c))                                                                                                                                                                      |
 | legacy_data_flag_post_approves                                                                                              | curl          | `curl -d '{}' https://api.internal.example/submit`                                                            | approve -> not-approve | node n0 (curl -d '{}' https://api.internal.example/submit): net:outbound api.internal.example POST [arg 2]: network-access (upload to a vetted host requires consent)                                                                                                                                                                         |
@@ -497,7 +498,6 @@ Disposition breakdown:
 | legacy_ls_in_project                                                                                                        | engine        | `ls -la /Users/testuser/workspace/my-project/src`                                                             | approve -> not-approve | node n0 (ls -la /Users/testuser/workspace/my-project/src): path:stat /Users/testuser/workspace/my-project/src [arg 1]: path-access (zone unknown)                                                                                                                                                                                             |
 | legacy_ls_sibling_repo                                                                                                      | engine        | `ls /Users/testuser/workspace/other-repo/src`                                                                 | approve -> not-approve | node n0 (ls /Users/testuser/workspace/other-repo/src): path:stat /Users/testuser/workspace/other-repo/src [arg 0]: path-access (zone unknown)                                                                                                                                                                                                 |
 | legacy_mixed_approvable_and_unclassified_falls_to_the_fallback                                                              | envvars       | `FOO=$(mktemp)$(curl evil) echo hi`                                                                           | reject -> not-approve  | node n0 (FOO=$(mktemp)$(curl evil) echo hi): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves))                                                                                                                                                                             |
-| legacy_mount_1                                                                                                              | ssh           | `ssh host mount`                                                                                              | approve -> not-approve | node n0 (ssh host mount): no-content-flow-to-unvetted-network: unknown (upstream node n1 (mount) is insufficient)                                                                                                                                                                                                                             |
 | legacy_nix_build                                                                                                            | engine        | `nix build`                                                                                                   | approve -> not-approve | node n0 (nix build): exec: nix build (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                                                    |
 | legacy_nix_flake_check                                                                                                      | engine        | `nix flake check`                                                                                             | approve -> not-approve | node n0 (nix flake check): exec: nix flake check (trusted checkout code): trusted-checkout-exec (CWD is not inside any recognised git/go/pn workspace)                                                                                                                                                                                        |
 | legacy_non_allowlisted_with_2_1_asks                                                                                        | ssh           | `ssh host 'sudo -n -l 2>&1'`                                                                                  | not-approve -> reject  | node n1 (ssh host: sudo -n -l 2>&1): remote:privilege-escalation host [implicit]: remote-mutation (host-level operation blocked outright (privilege-escalation): an agent must not escalate privilege, change power state, mount, partition or format, copy raw blocks or open a raw network session)                                         |
