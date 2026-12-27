@@ -357,6 +357,7 @@ var pgWiFlowSchema = CommandSchema{
 	Provenance: "pg-wi-flow --help ('bead-workflow CLI framework'), packages/pg-wi-flow/pg-wi-flow.sh, this repo 2026-10-05",
 	Flags: map[string]FlagSpec{
 		"-h": inert, "--help": inert, "-v": inert, "--version": inert,
+		"--actor": literal1,
 	},
 	UnknownFlag:  UnknownFlagInsufficient,
 	EndOfOptions: true,
@@ -368,19 +369,19 @@ var pgWiFlowSchema = CommandSchema{
 		"duplicates": pgWiFlowVerb("duplicates", false, nil, nil),
 		"docs":       pgWiFlowVerb("docs", false, nil, nil),
 		"context":    pgWiFlowVerb("context", false, []string{"--role", "--concern", "--gap"}, []string{"--render"}),
-		"next":       pgWiFlowVerb("next", true, []string{"--stage", "--id"}, nil),
+		"next":       pgWiFlowVerb("next", true, []string{"--stage", "--id"}, []string{"--attended", "--questions"}),
 		"claim":      pgWiFlowVerb("claim", true, nil, nil),
 		"release":    pgWiFlowVerb("release", true, nil, nil),
 		"round":      pgWiFlowVerb("round", true, nil, nil),
 		"escalate":   pgWiFlowVerb("escalate", true, []string{"--question", "--trigger", "--concern"}, nil),
 		"annotate": pgWiFlowVerb("annotate", true, []string{
-			"--kind", "--component", "--premise", "--acceptance", "--append-description", "--append-notes", "--design",
+			"--kind", "--component", "--premise", "--acceptance", "--append-description", "--append-notes", "--design", "--worktree",
 		}, nil),
 		"record-verdict": pgWiFlowRecordVerdict(),
 		"advance":        pgWiFlowVerb("advance", true, []string{"--to", "--reason"}, nil),
 		"create-child":   pgWiFlowVerb("create-child", true, []string{"--title", "--kind", "--stage", "--blocked-by", "--description"}, nil),
 		"close":          pgWiFlowVerb("close", true, []string{"--reason", "--trace"}, nil),
-		"resolve":        pgWiFlowVerb("resolve", true, []string{"--decision", "--rationale", "--answer", "--reason-code", "--defer"}, []string{"--abandon"}),
+		"resolve":        pgWiFlowVerb("resolve", true, []string{"--decision", "--rationale", "--authorizing-doc", "--answer", "--reason-code", "--defer"}, []string{"--abandon"}),
 	},
 }
 

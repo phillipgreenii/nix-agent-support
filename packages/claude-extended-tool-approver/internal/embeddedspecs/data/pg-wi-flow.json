@@ -20,6 +20,18 @@
       }
     },
     "flags": {
+      "--actor": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "pg-wi-flow --help: \"--actor NAME   Explicit actor override.\""
+        }
+      },
       "--help": {
         "arity": "none",
         "operand": {
@@ -296,6 +308,18 @@
             },
             "citation": {
               "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"annotate ID [--kind K] [--component C] [--premise P] [--acceptance T]\""
+            }
+          },
+          "--worktree": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow annotate (pg-wi-flow --help) --help: \"[--design T] [--worktree PATH]\""
             }
           },
           "-h": {
@@ -1341,6 +1365,18 @@
           }
         },
         "flags": {
+          "--attended": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow next (pg-wi-flow --help) --help: \"next [--stage S]... [--attended | --questions] | next --id ID\""
+            }
+          },
           "--help": {
             "arity": "none",
             "operand": {
@@ -1363,6 +1399,18 @@
             },
             "citation": {
               "source": "pg-wi-flow next --help: \"next [--stage S]... | next --id ID\""
+            }
+          },
+          "--questions": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow next (pg-wi-flow --help) --help: \"next [--stage S]... [--attended | --questions] | next --id ID\""
             }
           },
           "--stage": {
@@ -1727,6 +1775,18 @@
             },
             "citation": {
               "source": "pg-wi-flow resolve --help: \"resolve ID (--decision D --rationale R | --answer A |\""
+            }
+          },
+          "--authorizing-doc": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "pg-wi-flow resolve (pg-wi-flow --help) --help: \"--decision D --rationale R [--authorizing-doc PATH]\""
             }
           },
           "--decision": {

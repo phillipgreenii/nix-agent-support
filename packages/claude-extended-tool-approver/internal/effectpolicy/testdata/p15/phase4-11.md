@@ -188,6 +188,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --help: `pg-wi-flow annotate --help tc-1`
 - flag --kind: `pg-wi-flow annotate --kind x tc-1`
 - flag --premise: `pg-wi-flow annotate --premise x tc-1`
+- flag --worktree: `pg-wi-flow annotate --worktree x tc-1`
 - flag -h: `pg-wi-flow annotate -h tc-1`
 - pg-wi-flow advance (plain invocation): `pg-wi-flow advance tc-1`
 - flag --help: `pg-wi-flow advance --help tc-1`
@@ -399,6 +400,7 @@ Each row is one spec fact probed through the real engine (default registry and p
 - flag --help: `pg-wi-flow annotate --help tc-1` => **approve**
 - flag --kind: `pg-wi-flow annotate --kind x tc-1` => **approve**
 - flag --premise: `pg-wi-flow annotate --premise x tc-1` => **approve**
+- flag --worktree: `pg-wi-flow annotate --worktree x tc-1` => **approve**
 - flag -h: `pg-wi-flow annotate -h tc-1` => **approve**
 - pg-wi-flow advance (plain invocation): `pg-wi-flow advance tc-1` => **approve**
 - flag --help: `pg-wi-flow advance --help tc-1` => **approve**
