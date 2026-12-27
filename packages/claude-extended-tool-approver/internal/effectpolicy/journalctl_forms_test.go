@@ -21,6 +21,12 @@ var journalctlForms = []struct {
 	{"journalctl --list-boots", evalcontract.Approve, ""},
 	{"journalctl -b -p err -n 50 --no-pager", evalcontract.Approve, ""},
 	{"journalctl --disk-usage", evalcontract.Approve, ""},
+	// -b takes an optional GLUED argument (--boot[=ID]): `-b -1` is -b alone
+	// followed by an option word, so the unknown-flag abstain is correct; the
+	// glued and long spellings are the approving forms.
+	{"journalctl -b-1 --no-pager", evalcontract.Approve, "glued boot offset"},
+	{"journalctl --boot=-1 -u foo --no-pager", evalcontract.Approve, "long form with a boot offset"},
+	{"journalctl -b -1 --no-pager", evalcontract.Abstain, "decision: -1 after a spaced -b parses as an unknown flag -1"},
 	{"journalctl --vacuum-size=1G", evalcontract.Abstain, "vacuum deletes journal files"},
 	{"journalctl --vacuum-time=2d", evalcontract.Abstain, "vacuum deletes journal files"},
 	{"journalctl --vacuum-files=2", evalcontract.Abstain, "vacuum deletes journal files"},

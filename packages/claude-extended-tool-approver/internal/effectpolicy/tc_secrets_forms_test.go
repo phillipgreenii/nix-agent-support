@@ -21,6 +21,22 @@ var tcSecretsForms = []struct {
 	{"tc-secrets put --help", evalcontract.Approve},
 	{"tc-secrets auth status", evalcontract.Approve},
 	{"tc-secrets auth --help", evalcontract.Approve},
+	// The root persistent flags --role and --non-interactive only pick the
+	// credential cache and forbid the prompt; auth status stays read-only.
+	{"tc-secrets --role tcdeploy --non-interactive auth status", evalcontract.Approve},
+	{"tc-secrets auth status --role tcdeploy --non-interactive", evalcontract.Approve},
+	{"bin/tc-secrets --non-interactive --role tcmetadata auth status", evalcontract.Approve},
+	{"TC_SECRETS_NONINTERACTIVE=1 tc-secrets auth status", evalcontract.Approve},
+	// Decision: the flags do not unlock value reads, writes or the cache.
+	{"tc-secrets --role tcdeploy --non-interactive get s3 --field access_key", evalcontract.Abstain},
+	{"tc-secrets --non-interactive get secret/app/x", evalcontract.Abstain},
+	{"TC_SECRETS_NONINTERACTIVE=1 tc-secrets get secret/app/x --field k", evalcontract.Abstain},
+	{"tc-secrets --role tcdeploy --non-interactive auth get-token", evalcontract.Abstain},
+	{"tc-secrets --role tcdeploy --non-interactive", evalcontract.Abstain},
+	// Decision: an absolute argv0 is an untrusted executable identity (ADR
+	// 0129 Decision 3, operator ruled 2026-11-17); the earlier approve came
+	// from a stale binary and is not a regression to fix.
+	{"/home/tcadmin/workspace/homelab/bin/tc-secrets --help", evalcontract.Abstain},
 	// Secret values, writes, sync and credential cache forms.
 	{"tc-secrets get secret/data/app/x", evalcontract.Abstain},
 	{"tc-secrets get secret/app/x --field password --format raw", evalcontract.Abstain},

@@ -1123,14 +1123,28 @@ var forgejoAPISchema = CommandSchema{
 // the cobra command definitions, read 2026-12-24.
 const tcSecretsProvenance = "homelab development/tc-secrets (cobra CLI; tc-secrets --help and per-subcommand --help, internal/cli/auth.go), read 2026-12-24"
 
-// tcSecretsHelpOnly is a subcommand that models only -h/--help: its own usage
-// text. Any operand or other flag (a secret path, --field, --format, --mode,
-// --role, ...) stays unmodeled and abstains.
+// tcSecretsRootFlags are the help flags plus the root persistent flags
+// --non-interactive and --role (cmd/tc-secrets/main.go:57-58). Neither reads a
+// value nor writes anything: --non-interactive forbids the Bitwarden prompt and
+// --role selects which credential cache the command consults, so on the
+// modeled forms (help, auth status) they only change which role name is
+// printed. They never unlock get/put operands, which stay unmodeled.
+func tcSecretsRootFlags() map[string]FlagSpec {
+	return map[string]FlagSpec{
+		"-h": inert, "--help": inert,
+		"--non-interactive": inert,
+		"--role":            literal1,
+	}
+}
+
+// tcSecretsHelpOnly is a subcommand that models only the help flags and the
+// root persistent flags. Any operand or other flag (a secret path, --field,
+// --format, --mode, ...) stays unmodeled and abstains.
 func tcSecretsHelpOnly(verb string) CommandSchema {
 	return CommandSchema{
 		Name:         verb,
 		Provenance:   tcSecretsProvenance + ", subcommand " + verb + " --help",
-		Flags:        map[string]FlagSpec{"-h": inert, "--help": inert},
+		Flags:        tcSecretsRootFlags(),
 		Stdin:        StdinNever,
 		Positionals:  PositionalSpec{Rest: Unmodeled},
 		Stdout:       StdoutContent,
@@ -1149,14 +1163,14 @@ func tcSecretsHelpOnly(verb string) CommandSchema {
 var tcSecretsSchema = CommandSchema{
 	Name:       "tc-secrets",
 	Provenance: tcSecretsProvenance,
-	Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+	Flags:      tcSecretsRootFlags(),
 	Subcommands: map[string]CommandSchema{
 		"get": tcSecretsHelpOnly("get"),
 		"put": tcSecretsHelpOnly("put"),
 		"auth": {
 			Name:       "auth",
 			Provenance: tcSecretsProvenance + ", subcommand auth",
-			Flags:      map[string]FlagSpec{"-h": inert, "--help": inert},
+			Flags:      tcSecretsRootFlags(),
 			Subcommands: map[string]CommandSchema{
 				"status": tcSecretsHelpOnly("status"),
 			},
