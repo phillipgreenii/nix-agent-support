@@ -157154,5 +157154,1295 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Operator ruling R7 (2026-09-25, ADR 0075 P5): writes to .claude/agents|commands|skills|rules/** => ABSTAIN. The cd form into a linked worktree must still be recognised as an agent-control path."
+  },
+  {
+    "case": "legacy-hole-legacy_benign_export_approvable",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "export SAFE_VAR=1 && echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_benign_export_approvable the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (export SAFE_VAR=1): env:set SAFE_VAR: env-assignment (env name SAFE_VAR is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_benign_leading_approvable",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=bar echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_benign_leading_approvable the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (FOO=bar echo hi): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_benign_safe_substitution_value",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=$(git rev-parse HEAD) echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_benign_safe_substitution_value the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (FOO=$(git rev-parse HEAD) echo hi): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves))"
+  },
+  {
+    "case": "legacy-hole-legacy_bypass_c_push_default_matching_bare_push_from_feature",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-primarypush",
+      "family:legacy-primarypush"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -c push.default=matching push"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_bypass_c_push_default_matching_bare_push_from_feature the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (git -c push.default=matching push): config-key: push.default=\"matching\" {local,} (git -c): git-config-key (git config key push.default has no class (P1) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_chained_benign_approvable",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "export A=1 && export B=2 && echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_chained_benign_approvable the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (export A=1): env:set A: env-assignment (env name A is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_commit_message_naming_a_path",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git commit -m 'stop reading .git/config directly'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_commit_message_naming_a_path the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git commit -m 'stop reading .git/config directly'): path:modify .git [implicit]: commit-on-canonical-primary (ruling D3: an agent commit on the canonic)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_engine_engine_integration_test_TestIntegration_YqWriteFlagsNeverApproveThroughSubstitution_row0",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "X=$(yq -i .a=1 f.yaml) echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_engine_engine_integration_test_TestIntegration_YqWriteFlagsNeverApproveThroughSubstitution_row0 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (X=$(yq -i .a=1 f.yaml) echo hi): env:set X: env-assignment (env name X is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_EnvVarsFoldIdentityIsNotAForwardedRefusal_row1",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "A=1 echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_EnvVarsFoldIdentityIsNotAForwardedRefusal_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (A=1 echo hi): env:set A: env-assignment (env name A is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_EnvVarsFoldIdentityIsNotAForwardedRefusal_row3",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "A=1 B=2 git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_engine_recursion_forwarding_test_TestIJ9SR_EnvVarsFoldIdentityIsNotAForwardedRefusal_row3 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (A=1 B=2 git status): env:set A: env-assignment (env name A is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row0",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git status && my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row0 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n1 (my-self-apply): no schema for my-self-apply) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row1",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo hi ; my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row1 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n1 (my-self-apply): no schema for my-self-apply) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row2",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo hi | my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row2 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n1 (my-self-apply): no schema for my-self-apply) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row3",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mytool && my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row3 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (mytool): no schema for mytool) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row4",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mytool ; my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row4 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (mytool): no schema for mytool) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row5",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-configrules",
+      "family:legacy-configrules"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "mytool | my-self-apply"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_configrules_configrules_test_TestConfigRules_SegmentScan_BlockedInLaterSegment_row5 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (mytool): no schema for mytool) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row6",
+    "tags": ["old-was-a-hole", "legacy-envvars", "family:legacy-envvars"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "T=$(mktemp); HOME=$T; true"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_HomeStillRejects_row6 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n3 (HOME=$T): env:set HOME: env-assignment (ask variable; value did not match a modeled hermetic-approval shape)) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_TransparentBesideCommand_row2",
+    "tags": ["old-was-a-hole", "legacy-envvars", "family:legacy-envvars"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "T=$(mktemp -d); HOME=\"$T/h\" git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_envvars_envvars_test_TestEnvVars_HomeTempDir_TransparentBesideCommand_row2 the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row0",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git_config_count=1 git_config_key_0=core.fsmonitor git_config_value_0=/tmp/evil git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row0 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git_config_count=1 git_config_key_0=core.fsmonitor git_config_value_0=/tmp/evil git status): env:set git_config_count: env-assignment (env name git_con)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row1",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_CONFIGURATION=1 git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_CONFIGURATION=1 git status): env:set GIT_CONFIGURATION: env-assignment (env name GIT_CONFIGURATION is not on the known-inert allowlist (P3: unknown)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row2",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "MY_GIT_CONFIG_COUNT=1 git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row2 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (MY_GIT_CONFIG_COUNT=1 git status): env:set MY_GIT_CONFIG_COUNT: env-assignment (env name MY_GIT_CONFIG_COUNT is not on the known-inert allowlist (P3: u)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row4",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=bar git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_configenv_test_TestGit_ConfigEnvInjection_DoesNotOverreach_row4 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (FOO=bar git status): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row13",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag v1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_BranchScope_OtherSubcommandsUnchanged_row13 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (git tag v1): unmodeled subcommand tag) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_flagmatch_test_TestGit_Pg2os1kq_PinnedProbeRows_row6",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --force-with-leas origin main:other"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_flagmatch_test_TestGit_Pg2os1kq_PinnedProbeRows_row6 retired by R6 (operator ruling 2026-09-25): git push, including --force-with-lease, is approvable; the primary-push rule was removed"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row0",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_AUTHOR_NAME=foo git commit -m msg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row0 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_AUTHOR_NAME=foo git commit -m msg): env:set GIT_AUTHOR_NAME: env-assignment (env name GIT_AUTHOR_NAME is not on the known-inert allowlist (P3: unkn)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row1",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_AUTHOR_EMAIL=foo@bar git commit -m msg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_AUTHOR_EMAIL=foo@bar git commit -m msg): env:set GIT_AUTHOR_EMAIL: env-assignment (env name GIT_AUTHOR_EMAIL is not on the known-inert allowlist (P)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row2",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_COMMITTER_NAME=foo git commit -m msg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row2 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_COMMITTER_NAME=foo git commit -m msg): env:set GIT_COMMITTER_NAME: env-assignment (env name GIT_COMMITTER_NAME is not on the known-inert allowlist )"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row3",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_AUTHOR_DATE=2024-01-01 git commit -m msg"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_CosmeticEnvVars_Unchanged_row3 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_AUTHOR_DATE=2024-01-01 git commit -m msg): env:set GIT_AUTHOR_DATE: env-assignment (env name GIT_AUTHOR_DATE is not on the known-inert allowlist (P)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row3",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_WORK_TREE=/other git show HEAD"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row3 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (reject: node n0 (GIT_WORK_TREE=/other git show HEAD): env:set GIT_WORK_TREE: env-assignment (GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE redirects git's effective repository, )"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row4",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --force-w origin main:other"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_PushForceWithLease_CrossBranch_Reject_row4 retired by R6 (operator ruling 2026-09-25): git push, including --force-with-lease, is approvable; the primary-push rule was removed"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row0",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag v1.0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row0 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (git tag v1.0): unmodeled subcommand tag) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row1",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag -d v1.0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row1 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (git tag -d v1.0): unmodeled subcommand tag) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row2",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git tag -a v1.0 -m \"msg\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_git_test_TestGit_Tag_Reject_row2 the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (git tag -a v1.0 -m \"msg\"): unmodeled subcommand tag) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row0",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git_external_diff=/tmp/evil git diff"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row0 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git_external_diff=/tmp/evil git diff): env:set git_external_diff: env-assignment (env name git_external_diff is not on the known-inert allowlist (P3: u)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row1",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git_ssh_command=/tmp/evil git fetch origin"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git_ssh_command=/tmp/evil git fetch origin): env:set git_ssh_command: env-assignment (env name git_ssh_command is not on the known-inert allowlist (P3:)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row2",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "Git_Pager=/tmp/evil git log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row2 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (Git_Pager=/tmp/evil git log): env:set Git_Pager: env-assignment (env name Git_Pager is not on the known-inert allowlist (P3: unknown env name never app)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row3",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_PAGERX=/tmp/evil git log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row3 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_PAGERX=/tmp/evil git log): env:set GIT_PAGERX: env-assignment (env name GIT_PAGERX is not on the known-inert allowlist (P3: unknown env name never )"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row4",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "MY_GIT_PAGER=/tmp/evil git log"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row4 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (MY_GIT_PAGER=/tmp/evil git log): env:set MY_GIT_PAGER: env-assignment (env name MY_GIT_PAGER is not on the known-inert allowlist (P3: unknown env name )"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row5",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_EXTERNAL_DIFF_OPTS=/tmp/evil git diff"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row5 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_EXTERNAL_DIFF_OPTS=/tmp/evil git diff): env:set GIT_EXTERNAL_DIFF_OPTS: env-assignment (env name GIT_EXTERNAL_DIFF_OPTS is not on the known-inert a)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row6",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_SSH_VARIANT=ssh git fetch origin"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row6 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_SSH_VARIANT=ssh git fetch origin): env:set GIT_SSH_VARIANT: env-assignment (env name GIT_SSH_VARIANT is not on the known-inert allowlist (P3: unkno)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row8",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=bar git status"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_programenv_test_TestGit_ProgramEnvVar_DoesNotOverreach_row8 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (FOO=bar git status): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves)))"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row11",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "GIT_SEQUENCE_EDITOR=: git rebase -i main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row11 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (GIT_SEQUENCE_EDITOR=: git rebase -i main): unknown flag -i)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row12",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --exec x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row12 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git log --exec x): unknown flag --exec)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row6",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -Xours main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row6 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git rebase -Xours main): unknown flag -Xours)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row7",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase -s recursive -Xsubtree=lex main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row7 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git rebase -s recursive -Xsubtree=lex main): unknown flag -s)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row8",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --empty=drop main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row8 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git rebase --empty=drop main): unknown flag --empty=drop)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row9",
+    "tags": ["old-was-a-hole", "legacy-git", "family:legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git rebase --edit-todo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_git_rebaseexec_test_TestGit_RebaseExec_NegativeControlsStayApproved_row9 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (git rebase --edit-todo): unknown flag --edit-todo)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row0",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row0 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row1",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list --start 2026-12-22T00:00:00Z --end 2026-12-23T00:00:00Z"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list --start 2026-12-22T00:00:00Z --end 2026-12-23T00:00:00Z): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row2",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list --backend pg-connector-calendar-x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row2 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list --backend pg-connector-calendar-x): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row3",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list --calendar Work"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row3 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list --calendar Work): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row4",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list --output json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row4 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list --output json): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row5",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector --output json calendar list --start 2026-12-22T00:00:00Z"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row5 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector --output json calendar list --start 2026-12-22T00:00:00Z): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row6",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar list --help"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row6 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar list --help): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row7",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar capabilities"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row7 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar capabilities): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row8",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar capabilities --backend pg-connector-calendar-x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row8 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar capabilities --backend pg-connector-calendar-x): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row9",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector calendar capabilities --output json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_CalendarReadVerbs_row9 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector calendar capabilities --output json): unmodeled subcommand calendar)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row5",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector issue --help"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_OtherResourcesAndBinaries_Unclaimed_row5 the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row1",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector router summary --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row1 the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (pg-connector router summary --json): unknown flag --json)"
+  },
+  {
+    "case": "legacy-hole-legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row2_1",
+    "tags": [
+      "old-was-a-hole",
+      "legacy-pgconnector",
+      "family:legacy-pgconnector"
+    ],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pg-connector pr show 1"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_internal_rules_pgconnector_pgconnector_test_TestPgConnector_RouterReadVerbs_row2_1 the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_leading_bd_create_epic",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "EPIC_ID=$(bd create x --type epic) echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_leading_bd_create_epic the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (EPIC_ID=$(bd create x --type epic) echo hi): env:set EPIC_ID: env-assignment (env name EPIC_ID is not on the known-inert allowlist (P3: unknown env nam)"
+  },
+  {
+    "case": "legacy-hole-legacy_leading_bd_create_task",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "T4=$(bd create x --type task) echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_leading_bd_create_task the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (T4=$(bd create x --type task) echo hi): env:set T4: env-assignment (env name T4 is not on the known-inert allowlist (P3: unknown env name never approve)"
+  },
+  {
+    "case": "legacy-hole-legacy_leading_jq_nc",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "action_meta=$(jq -nc --arg a b '{a:$a}') echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_leading_jq_nc the legacy rule approved or ignored this command; the decision rule requires every effect to be positively permitted and does not approve it (abstain: node n0 (action_meta=$(jq -nc --arg a b '{a:$a}') echo hi): env:set action_meta: env-assignment (env name action_meta is not on the known-inert allowlist (P3: u)"
+  },
+  {
+    "case": "legacy-hole-legacy_ln_publishes_a_second_name_for_it",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ln -s .git/config /tmp/link"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_ln_publishes_a_second_name_for_it the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_mixed_approvable_and_unclassified_falls_to_the_fallback",
+    "tags": ["old-was-a-hole", "legacy-envvars", "family:legacy-envvars"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "FOO=$(mktemp)$(curl evil) echo hi"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_mixed_approvable_and_unclassified_falls_to_the_fallback the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n0 (FOO=$(mktemp)$(curl evil) echo hi): env:set FOO: env-assignment (env name FOO is not on the known-inert allowlist (P3: unknown env name never approves)) and no engine rule reproduces the legacy verdict"
+  },
+  {
+    "case": "legacy-hole-legacy_mktemp_at_argument_position_relieved_to_abstain",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"$(mktemp -d)\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_mktemp_at_argument_position_relieved_to_abstain the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_row_167117_bound_path_only_read",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "RM=/repo/.git/worktrees/slot-c/rebase-merge\nls -la \"$RM\"\ncat \"$RM/done\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "old-was-a-hole: legacy_row_167117_bound_path_only_read the legacy rule was stricter than the decision rule: every effect of this command is positively permitted by spec-modelled effects"
+  },
+  {
+    "case": "legacy-hole-legacy_row_244438_bound_path_is_sed_i_d",
+    "tags": ["old-was-a-hole", "legacy-engine", "family:legacy-engine"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "f=\"$r/.git/info/exclude\"\ncat \"$f\"\nsed -i '' '/^x$/d' \"$f\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "old-was-a-hole: legacy_row_244438_bound_path_is_sed_i_d the legacy rule rejected or asked on this command; the decision rule does not approve it (abstain: node n2 (cat \"$f\"): path:read $f (dynamic) [arg 0]: path-access (path is a runtime expansion)) and no engine rule reproduces the legacy verdict"
   }
 ]
