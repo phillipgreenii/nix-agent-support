@@ -26,11 +26,13 @@ var nixExecSettingFlags = map[string]FlagSpec{
 // derivation"; default installable is the current directory's flake). The
 // installable is a FlakeRef: its flake's shellHook and inputs are code the
 // engine cannot see, judged only by whether the reference is local
-// (ConfigExecSourcePolicy). `-c/--command` is deliberately absent (Insufficient):
-// it runs an arbitrary trailing argv.
+// (ConfigExecSourcePolicy). `-c/--command ARGV...` (nix develop --help: "--command / -c command
+// args") is handled by nixExecInterpreter: the trailing argv is judged as a
+// child command and the wrapper is never sufficient.
 var nixDevelopSchema = CommandSchema{
-	Name:       "develop",
-	Provenance: "nix develop --help (Nix 2.34.8), this host 2026-10-11",
+	Name:        "develop",
+	Interpreter: "nix-exec-command",
+	Provenance:  "nix develop --help (Nix 2.34.8), this host 2026-10-11",
 	Flags: mergeFlags(nixExecSettingFlags, map[string]FlagSpec{
 		"-L": inert, "--print-build-logs": inert, "--help": inert,
 	}),
@@ -47,10 +49,11 @@ var nixDevelopSchema = CommandSchema{
 
 // nixShellSchema: `nix shell [flags] installables...` (nix shell --help, Nix
 // 2.34.8: "Run a shell in which the specified packages are available").
-// Same treatment as nixDevelopSchema; `-c/--command` absent.
+// Same treatment as nixDevelopSchema, including `-c/--command ARGV...` (nix shell --help: "--command / -c command args").
 var nixShellSchema = CommandSchema{
-	Name:       "shell",
-	Provenance: "nix shell --help (Nix 2.34.8), this host 2026-10-11",
+	Name:        "shell",
+	Interpreter: "nix-exec-command",
+	Provenance:  "nix shell --help (Nix 2.34.8), this host 2026-10-11",
 	Flags: mergeFlags(nixExecSettingFlags, map[string]FlagSpec{
 		"-L": inert, "--print-build-logs": inert, "--help": inert,
 	}),

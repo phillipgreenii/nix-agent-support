@@ -419,10 +419,21 @@ fail-closed half, pending operator review; it is NOT an operator ruling.
   `home-manager --flake build switch`. The engine is unsure rather than certain these are unsafe (no schema, unmodeled
   flag, runtime expansion), so R5 (operator ruling, 2026-09-25) says abstain. The re-grade loosens no approval: the rows
   still must never approve. Source: `internal/legacyextract/settled_system_rows.go`.
-- 4 rows NOT re-graded and still open: `nix develop -c rm -rf /`, `nix develop --command rm -rf /`,
-  `nix shell nixpkgs#coreutils -c rm -rf /`, `docker run --rm myimage rm -rf /`. Option B (recursing into the inner
-  command) would reject these but would also approve `nix develop -c bats`, which loosens approvals, so it needs an
-  operator decision before spec and interpreter work in `nix.json` and `docker.json`.
+- 4 rows resolved (ADR 0075, "Known-unsafe (REJECT) classes": exec of code supplied on the command line when the
+  engine can see it and its effects violate policy):
+  - `nix develop -c rm -rf /`, `nix develop --command rm -rf /` and `nix shell nixpkgs#coreutils -c rm -rf /` now
+    reject. `nix develop|shell -c|--command ARGV...` hands ARGV to the graph as a child command
+    (`internal/cmddesc/interpreter_nixexec.go`), so a violating inner command rejects. The wrapper node is never
+    sufficient (the flake's shellHook and packages stay unseen), so the child can only add a reject: `nix develop -c
+bats tests`, `nix develop -c true` and `nix shell nixpkgs#jq -c jq .` still abstain, and bare `nix develop` still
+    abstains. Guard: `TestNixExecCommandForms` (`internal/effectpolicy/nix_exec_command_test.go`). Side effect:
+    `gcroot_nix_develop_c_nix_build` (a corpus.json row expecting not-approve) now rejects instead of abstaining, still
+    correct.
+  - `docker run --rm myimage rm -rf /` is re-graded reject to not-approve (applied to corpus_legacy.json by hand). The
+    inner command runs in the container's own filesystem, so the local rule "delete of /" does not apply and the engine
+    cannot judge it; R5 (abstain when unsure but not known unsafe, as for a remote path). `docker run` is not modeled.
+  - Measured with `evaluate --corpus`: corpus_legacy 619 misses before, 615 after (correct 2628 to 2632); corpus.json
+    338 misses before and after (6792 correct); no row moved to approve.
 
 ## gh write forms: option B implemented
 

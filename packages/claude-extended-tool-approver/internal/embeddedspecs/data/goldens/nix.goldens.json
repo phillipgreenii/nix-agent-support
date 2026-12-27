@@ -32,6 +32,16 @@
       "role": "literal",
       "verdict": "approve",
       "policyBasis": "help-only invocation (interpretSubcommand): a stdout metadata effect only; no policy judges anything beyond StdioIsLocal"
+    },
+    "nix develop|shell -c <command> (inner command violates policy)": {
+      "role": "child-argv",
+      "verdict": "not-approve",
+      "policyBasis": "the trailing argv is judged as a child command; a violating inner command (rm -rf /) rejects the line"
+    },
+    "nix develop|shell -c <command> (inner command otherwise approvable)": {
+      "role": "child-argv",
+      "verdict": "not-approve",
+      "policyBasis": "the wrapper node stays insufficient (the flake's shellHook and packages are unseen), so the line abstains: the child can add a reject, never an approve"
     }
   },
   "positionals": {

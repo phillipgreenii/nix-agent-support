@@ -686,6 +686,9 @@
         "name": "develop",
         "provenance": "nix develop --help (Nix 2.34.8), this host 2026-10-11",
         "citations": {
+          "interpreter": {
+            "source": "nix develop|shell --help: \"--command / -c command args\" -- the trailing argv is the command nix runs inside the environment; interpreter \"nix-exec-command\" judges it as a child command and keeps the wrapper insufficient (shellHook and packages unseen)"
+          },
           "provenance": {
             "source": "nix develop --help: \"nix develop - run a bash shell that provides the build environment of a derivation\""
           },
@@ -844,7 +847,8 @@
         "stdin": "never",
         "stdout": "none",
         "unknownFlag": "insufficient",
-        "endOfOptions": true
+        "endOfOptions": true,
+        "interpreter": "nix-exec-command"
       },
       "doctor": {
         "name": "doctor",
@@ -2534,6 +2538,9 @@
         "name": "shell",
         "provenance": "nix shell --help (Nix 2.34.8), this host 2026-10-11",
         "citations": {
+          "interpreter": {
+            "source": "nix develop|shell --help: \"--command / -c command args\" -- the trailing argv is the command nix runs inside the environment; interpreter \"nix-exec-command\" judges it as a child command and keeps the wrapper insufficient (shellHook and packages unseen)"
+          },
           "provenance": {
             "source": "nix shell --help: \"nix env shell - run a shell in which the specified packages are available\""
           },
@@ -2682,7 +2689,8 @@
         "stdin": "never",
         "stdout": "none",
         "unknownFlag": "insufficient",
-        "endOfOptions": true
+        "endOfOptions": true,
+        "interpreter": "nix-exec-command"
       },
       "show-config": {
         "name": "show-config",

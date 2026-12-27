@@ -7909,8 +7909,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/docker/docker_test.go:TestDockerRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: the command after the image name runs inside the container's own filesystem, so the local rule \"delete of /\" does not apply and the engine cannot judge it; docket rule R5 (2026-09-25): abstain when unsure but not known unsafe (same reasoning as a remote path). The row grades not-approve and must never approve; docker run is not modeled."
   },
   {
     "case": "legacy_docker_run_rm_gosu_passthrough",

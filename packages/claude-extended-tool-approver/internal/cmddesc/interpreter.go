@@ -90,8 +90,11 @@ type Interpreter interface {
 var interpreters = map[string]Interpreter{
 	"":      GenericInterpreter{},
 	"xargs": xargsInterpreter{},
-	"curl":  curlInterpreter{},
-	"yq":    yqInterpreter{},
+	// nix develop|shell -c ARGV: the inner command is judged as a child and
+	// the wrapper stays insufficient - see interpreter_nixexec.go.
+	"nix-exec-command": nixExecInterpreter{},
+	"curl":             curlInterpreter{},
+	"yq":               yqInterpreter{},
 	// gh api: read-vs-write classification by method, fields and GraphQL
 	// document - see interpreter_ghapi.go.
 	"gh-api":       ghAPIInterpreter{},
