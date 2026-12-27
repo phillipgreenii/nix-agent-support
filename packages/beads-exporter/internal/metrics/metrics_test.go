@@ -302,7 +302,7 @@ func TestQueueCandidatesHelpStatesTheDefinition(t *testing.T) {
 		"bd ready",
 		"not a template",
 		"drain-claim",
-		"--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign",
+		"--exclude-label escalated,attention,human-focus,human-focus-required,human,refactor-campaign,no-drain",
 		"--exclude-type epic",
 	} {
 		if !strings.Contains(help, want) {
