@@ -7921,6 +7921,9 @@
                       pkgs.devbox
                       pkgs.gradle # data/gradle.json (gradlew is exempt: a per-checkout wrapper script)
                       pkgs.cargo # data/cargo.json
+                      pkgs.perlPackages.Test2Harness # yath (data/yath.json)
+                      pkgs.home-manager # data/home-manager.json
+                      pkgs.nix-prefetch-git # data/nix-prefetch-git.json (nix-prefetch-url ships in pkgs.nix above)
                       pkgs.treefmt
                       pkgs.yq-go # yq (mikefarah) -- see internal/embeddedspecs/data/yq.json's own provenance
                       pkgs.bash # bash, sh

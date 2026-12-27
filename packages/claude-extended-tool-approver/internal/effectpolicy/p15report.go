@@ -561,6 +561,8 @@ var markerExecProbes = []struct{ path, probe string }{
 	{"nixos-rebuild dry-build", "nixos-rebuild dry-build --flake .#host"},
 	{"gradle", "gradle build"},
 	{"gradlew", "gradlew test"},
+	{"yath test", "yath test t"},
+	{"home-manager build", "home-manager build --flake . --no-out-link"},
 	{"go build", "go build ./..."},
 	{"go env", "go env GOPATH"},
 	{"go fmt", "go fmt ./..."},

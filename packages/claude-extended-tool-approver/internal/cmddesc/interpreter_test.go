@@ -332,6 +332,8 @@ func TestRegistryNames(t *testing.T) {
 	want = append(want, "nix-store", "nix-env", "nix-instantiate", "statix", "cue", "nixos-rebuild")
 	// gradle, gradlew and cargo help forms (registry_gradle_cargo.go).
 	want = append(want, "gradle", "gradlew", "cargo")
+	// yath test, home-manager build, nix-prefetch-url and nix-prefetch-git (registry_yath_prefetch.go).
+	want = append(want, "yath", "home-manager", "nix-prefetch-url", "nix-prefetch-git")
 	sort.Strings(want)
 	if got := DefaultRegistry().Names(); !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

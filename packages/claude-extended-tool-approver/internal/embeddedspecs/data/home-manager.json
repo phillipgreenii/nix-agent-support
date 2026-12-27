@@ -1,0 +1,215 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "home-manager",
+  "command": {
+    "name": "home-manager",
+    "provenance": "home-manager --help (home-manager 0-unstable-2026-08-06, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+    "citations": {
+      "provenance": {
+        "source": "home-manager --help (home-manager 0-unstable-2026-08-06), nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662"
+      },
+      "stdin": {
+        "source": "home-manager --help (home-manager 0-unstable-2026-08-06): no stdin wording"
+      },
+      "stdout": {
+        "source": "home-manager --help (home-manager 0-unstable-2026-08-06): classified \"none\": the top level prints nothing of its own"
+      },
+      "unknownFlag": {
+        "source": "home-manager --help (home-manager 0-unstable-2026-08-06): Options and Commands listing reviewed; only the build and help verbs are modeled, every other verb and option is unmodeled so the fail-closed default (\"insufficient\") applies"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"Usage: home-manager [OPTION] COMMAND\"; the verb is dispatched as a subcommand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "build": {
+        "name": "build",
+        "provenance": "home-manager --help (home-manager 0-unstable-2026-08-06): \"build  Build configuration into result directory\"",
+        "citations": {
+          "provenance": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"build  Build configuration into result directory\""
+          },
+          "stdin": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): no stdin wording; build reads no input"
+          },
+          "stdout": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): classified \"metadata\": build output is progress and the result path, not file content"
+          },
+          "unknownFlag": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): full option listing reviewed; -f, -A, -I, -b, --impure, --arg, --option, --refresh and the other verbs are unmodeled so the fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--flake": {
+            "arity": "one",
+            "operand": {
+              "kind": "allowed-literal",
+              "set": "local-flake-installable"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"--flake flake-uri  Use Home Manager configuration at flake-uri\" (closed to the local-flake-installable set)"
+            }
+          },
+          "--no-out-link": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"--no-out-link  Do not create a symlink to the output path\""
+            }
+          },
+          "--print-build-logs": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"-L, --print-build-logs\" under \"Options passed on to nix-build(1)\""
+            }
+          },
+          "--show-trace": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"Options passed on to nix-build(1) ... --show-trace\""
+            }
+          },
+          "-L": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"-L, --print-build-logs\" under \"Options passed on to nix-build(1)\""
+            }
+          },
+          "-n": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"-n  Do a dry run, only prints what actions would be taken\""
+            }
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "unmodeled"
+            }
+          ],
+          "leadingSkippedByFlags": ["--flake"],
+          "rest": {
+            "kind": "unmodeled"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"--flake flake-uri  Use Home Manager configuration at flake-uri\"; --flake is required and closed to a local flake, so the leading operand is skipped only when --flake appeared"
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "home-manager build",
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"build  Build configuration into result directory\"; builds the checkout's own nix configuration, an Exec judged by TrustedCheckoutExec"
+            }
+          },
+          {
+            "role": {
+              "kind": "path-create",
+              "gcRoot": true
+            },
+            "target": "result",
+            "unlessFlags": ["--no-out-link", "-n"],
+            "citation": {
+              "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"build  Build configuration into result directory\" and \"--no-out-link  Do not create a symlink to the output path\"; the result link is a Nix GC root unless --no-out-link or -n is given (GcRootPlacement, ADR 0133)"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "metadata",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
+      "help": {
+        "name": "help",
+        "provenance": "home-manager --help: \"help  Print this help\"",
+        "citations": {
+          "provenance": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"help  Print this help\""
+          },
+          "stdin": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): no stdin wording"
+          },
+          "stdout": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): classified \"content\": prints the help text"
+          },
+          "unknownFlag": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): full option listing reviewed; -f, -A, -I, -b, --impure, --arg, --option, --refresh and the other verbs are unmodeled so the fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "home-manager --help (home-manager 0-unstable-2026-08-06): \"help  Print this help\" (topic operands are inert literals)"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

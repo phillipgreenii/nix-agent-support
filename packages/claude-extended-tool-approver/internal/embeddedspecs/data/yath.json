@@ -1,0 +1,114 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "yath",
+  "command": {
+    "name": "yath",
+    "provenance": "yath --help and yath test --help (perlPackages.Test2Harness 1.000161, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+    "citations": {
+      "provenance": {
+        "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161), nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662"
+      },
+      "stdin": {
+        "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): no stdin wording; yath reads no standard input for the verbs modeled"
+      },
+      "stdout": {
+        "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): classified \"none\": no output wording is modeled at the top level"
+      },
+      "unknownFlag": {
+        "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): full option listing reviewed; the top-level and every unmodeled flag (-D, -p/--plugin, --finder, --persist-*, --project) load code or name files, so the fail-closed default (\"insufficient\") applies"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): \"Usage: yath [YATH OPTIONS] test [COMMAND OPTIONS]\"; only the test verb is modeled, so no top-level operand"
+      }
+    },
+    "stdin": "never",
+    "stdout": "none",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "subcommands": {
+      "test": {
+        "name": "test",
+        "provenance": "yath test --help (perlPackages.Test2Harness 1.000161, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+        "citations": {
+          "provenance": {
+            "source": "yath test --help (perlPackages.Test2Harness 1.000161, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)"
+          },
+          "stdin": {
+            "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): no stdin wording in yath test --help; test files come from the command line"
+          },
+          "stdout": {
+            "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): classified \"content\": yath test prints the test run's TAP/formatter output"
+          },
+          "unknownFlag": {
+            "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): yath test --help option listing reviewed; -I, plugin, finder, dev-lib and persistence flags are unmodeled so the fail-closed default (\"insufficient\") applies"
+          }
+        },
+        "flags": {
+          "--max-open-jobs": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): \"--max-open-jobs 18, --no-max-open-jobs  Maximum number of jobs a collector can process at a time\" (numeric literal)"
+            }
+          },
+          "--max-poll-events": {
+            "arity": "one",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): \"--max-poll-events 1000, --no-max-poll-events  Maximum number of events to poll from a job before jumping to the next job.\" (numeric literal)"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "path-read"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): \"Any command line argument that is not an option will be treated as a test file or directory of test files to be run.\""
+          }
+        },
+        "implicitEffects": [
+          {
+            "role": {
+              "kind": "exec"
+            },
+            "target": "yath test",
+            "citation": {
+              "source": "yath --help / yath test --help (perlPackages.Test2Harness 1.000161): \"This yath command ... will run all the test files for the current project\"; the harness executes the test files, so the verb is an Exec judged by TrustedCheckoutExec"
+            }
+          }
+        ],
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      }
+    }
+  }
+}

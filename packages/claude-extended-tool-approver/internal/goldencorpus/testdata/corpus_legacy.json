@@ -13151,7 +13151,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -48299,7 +48301,9 @@
       }
     },
     "cwd_path_state": {
-      "cwd": "/repo"
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "workspace_markers": ["pn-workspace.toml"]
     },
     "mode": "default",
     "settings": {},
@@ -49456,8 +49460,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_PrefetchAndStatix (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_PrefetchAndStatix (legacy RuleChain-era table test). Re-graded not-approve: the effect engine decides a prefetch by the URL host, and this host is not vetted, so it abstains (the legacy rule approved any host)."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_PrefetchAndStatix_row1",
@@ -49474,8 +49478,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_PrefetchAndStatix (legacy RuleChain-era table test)."
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/nix/nix_test.go:TestNix_PrefetchAndStatix (legacy RuleChain-era table test). Re-graded not-approve: the effect engine decides a prefetch by the URL host, and this host is not vetted, so it abstains (the legacy rule approved any host)."
   },
   {
     "case": "legacy_internal_rules_nix_nix_test_TestNix_PrefetchAndStatix_row2",

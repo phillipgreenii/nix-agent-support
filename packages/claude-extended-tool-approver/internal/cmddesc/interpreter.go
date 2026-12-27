@@ -129,6 +129,9 @@ var interpreters = map[string]Interpreter{
 	"git-reflog":               gitReflogInterpreter{},
 	// A subcommand whose only approvable form is a bare `--help`.
 	"help-only": helpOnlyInterpreter{},
+	// nix-prefetch-url / nix-prefetch-git: the first positional URL becomes one
+	// inbound EffectNet - see registry_yath_prefetch.go.
+	"prefetch": prefetchInterpreter{},
 }
 
 // LookupInterpreter resolves a schema's Interpreter name. The empty name

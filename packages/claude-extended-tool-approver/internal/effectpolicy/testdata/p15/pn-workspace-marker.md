@@ -21,6 +21,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host`
 - exec producer gradle: `gradle build`
 - exec producer gradlew: `gradlew test`
+- exec producer yath test: `yath test t`
+- exec producer home-manager build: `home-manager build --flake . --no-out-link`
 - exec producer go build: `go build ./...`
 - exec producer go env: `go env GOPATH`
 - exec producer go fmt: `go fmt ./...`
@@ -171,6 +173,8 @@ What to check: the newly approved facts are ONLY Exec producers (one section per
 - exec producer nixos-rebuild dry-build: `nixos-rebuild dry-build --flake .#host` => **approve** inside, **abstain** outside
 - exec producer gradle: `gradle build` => **approve** inside, **abstain** outside
 - exec producer gradlew: `gradlew test` => **approve** inside, **abstain** outside
+- exec producer yath test: `yath test t` => **approve** inside, **abstain** outside
+- exec producer home-manager build: `home-manager build --flake . --no-out-link` => **approve** inside, **abstain** outside
 - exec producer go build: `go build ./...` => **approve** inside, **abstain** outside
 - exec producer go env: `go env GOPATH` => **approve** inside, **abstain** outside
 - exec producer go fmt: `go fmt ./...` => **approve** inside, **abstain** outside

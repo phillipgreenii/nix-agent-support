@@ -1,0 +1,94 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nix-prefetch-url",
+  "command": {
+    "name": "nix-prefetch-url",
+    "provenance": "man nix-prefetch-url(1) (Nix 2.35.6)",
+    "citations": {
+      "interpreter": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6): the URL operand becomes one inbound net effect from its host (prefetch interpreter, registry_yath_prefetch.go); only http, https, git, ssh and ftp schemes are accepted"
+      },
+      "provenance": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6), Nix 2.35.6 on this host"
+      },
+      "stdin": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6): no stdin wording; the URL is a command-line operand"
+      },
+      "stdout": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6): classified \"content\": \"prints the hash on standard output\" (and the store path under --print-path)"
+      },
+      "unknownFlag": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6): full option listing reviewed (--type, --print-path, --unpack, --executable, --name); --name and every undocumented flag are unmodeled so the fail-closed default (\"insufficient\") applies"
+      }
+    },
+    "flags": {
+      "--executable": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man nix-prefetch-url(1) (Nix 2.35.6): \"--executable  Set the executable bit on the downloaded file.\""
+        }
+      },
+      "--print-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man nix-prefetch-url(1) (Nix 2.35.6): \"--print-path  Print the store path of the downloaded file on standard output.\""
+        }
+      },
+      "--type": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man nix-prefetch-url(1) (Nix 2.35.6): \"--type hashAlgo  Use the specified cryptographic hash algorithm\" (literal)"
+        }
+      },
+      "--unpack": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "man nix-prefetch-url(1) (Nix 2.35.6): \"--unpack  Unpack the archive (which must be a tarball or zip file) and add the result to the Nix store.\""
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "man nix-prefetch-url(1) (Nix 2.35.6): \"nix-prefetch-url url [hash] [--type hashAlgo] [--print-path] [--unpack] [--name name]\"; the first operand is the URL, turned into an inbound net effect by the prefetch interpreter"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "interpreter": "prefetch"
+  }
+}

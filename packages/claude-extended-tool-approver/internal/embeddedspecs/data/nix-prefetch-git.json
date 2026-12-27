@@ -1,0 +1,142 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "nix-prefetch-git",
+  "command": {
+    "name": "nix-prefetch-git",
+    "provenance": "nix-prefetch-git --help (nix-prefetch-git 26.05, nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662)",
+    "citations": {
+      "interpreter": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"[URL [REVISION [EXPECTED-HASH]]]\"; the URL operand becomes one inbound net effect from its host (prefetch interpreter, registry_yath_prefetch.go); only http, https, git, ssh and ftp schemes are accepted"
+      },
+      "provenance": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05), nixpkgs ed6469a1edf67078e198fe16bb792bd6e69ad662"
+      },
+      "stdin": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): no stdin wording; the URL is a command-line operand"
+      },
+      "stdout": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): classified \"content\": \"--quiet  Only print the final json summary.\" implies the tool prints a JSON summary"
+      },
+      "unknownFlag": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): full option listing reviewed; --out, --name, --builder, --root-dir, --leave-dotGit, --sparse-checkout, --non-cone-mode, --url, --fetch-submodules and --fetch-lfs are unmodeled so the fail-closed default (\"insufficient\") applies"
+      }
+    },
+    "flags": {
+      "--branch-name": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--branch-name  Branch name to check out into\" (literal)"
+        }
+      },
+      "--deepClone": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--deepClone  Clone the entire repository.\""
+        }
+      },
+      "--fetch-tags": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--fetch-tags  Fetch all tags (useful for git describe).\""
+        }
+      },
+      "--hash": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--hash h  Expected hash.\" (literal)"
+        }
+      },
+      "--no-add-path": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--no-add-path  Do not actually add the contents of the git repo to the store.\""
+        }
+      },
+      "--no-deepClone": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--no-deepClone  Make a shallow clone of just the required ref.\""
+        }
+      },
+      "--quiet": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--quiet  Only print the final json summary.\""
+        }
+      },
+      "--rev": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"--rev ref  Any sha1 or references (such as refs/heads/master)\" (literal)"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "nix-prefetch-git --help (nix-prefetch-git 26.05): \"syntax: nix-prefetch-git [options] [URL [REVISION [EXPECTED-HASH]]]\"; the first operand is the URL, turned into an inbound net effect by the prefetch interpreter"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true,
+    "interpreter": "prefetch"
+  }
+}
