@@ -320,6 +320,18 @@ in `alerting/runbooks`, promtool cases in `alerting/tests`; the Grafana original
 `metricsTargets` (the keeper pushes OTel and listens on no port), no `logSources` (no jsonl event
 log) and no `dashboardProviders` (none designed). Check: `test-pg-keep-awake-darwin-module`.
 
+### pg-gwm (`phillipgreenii.programs.pg-gwm`)
+
+One flag (ADR 0143): `enable` turns on the CLI and config file, the `pg-gwm` plugin (its `requires`),
+the reaper and the weekly unmanaged-worktree audit, and, through `darwin/modules/pg-gwm-exporter`
+(which follows the HM flag across `home-manager.users`, opt-out `followHomeFlag`), the metrics
+exporter. The reaper and the audit are launchd agents on darwin (registry stub, as above) and
+home-manager `systemd.user` services plus timers on Linux, both from the same command lines in
+`home/programs/pg-gwm`. Enabling on darwin without the launchd registry is an assertion; an empty
+`repos` is a warning. Any eval test that loads the module MUST stub `assertions`, `warnings` and
+`systemd.user.services` and `.timers`. Checks: `test-pg-gwm-hm` (`tests/pg-gwm-hm.nix`) and
+`test-pg-gwm-exporter-darwin-module`.
+
 ### pg-claude-code-recorder daemon (`phillipgreenii.programs.pg-claude-code-recorder`)
 
 The fifth HM-scoped launchd agent (docket `pg2-v77tsx`, phase 7a): `home/programs/pg-claude-code-recorder`

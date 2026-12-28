@@ -10,6 +10,7 @@ let
   cfg = config.phillipgreenii.programs.pg-gwm;
   tomlFormat = pkgs.formats.toml { };
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
   # Read from the `options` argument, never from `config`/`pkgs` (using those to
   # choose attribute NAMES is infinite recursion; see home/programs/pa-monitor).
@@ -37,12 +38,78 @@ let
   # The count file `pg-gwm serve` reads for pg_gwm_unmanaged_worktrees
   # (state.UnmanagedPath: $XDG_STATE_HOME/pg-gwm/unmanaged-worktrees.json).
   auditCountFile = "${config.xdg.stateHome}/pg-gwm/unmanaged-worktrees.json";
+
+  # The same commands on both platforms: launchd (darwin) and systemd --user
+  # (linux) run these lines, so the reaper and the audit behave identically.
+  reapCommand = [
+    "${cfg.package}/bin/pg-gwm"
+    "reap"
+    "--all-repos"
+    "--deadline"
+    "10m"
+    "--format=json"
+  ];
+  auditCommand = [
+    (lib.getExe' cfg.unmanagedAudit.package "wtaudit")
+    "unmanaged"
+  ]
+  ++ lib.concatMap (r: [
+    "--repo"
+    r
+  ]) (lib.attrNames cfg.repos)
+  ++ [
+    "--metrics-file"
+    auditCountFile
+  ];
+
+  # One ExecStart line: every word double-quoted, with systemd's own `%` and `$`
+  # specifiers doubled (the same quoting as nixpkgs' NixOS-module-only escapeSystemdExecArgs,
+  # which home-manager does not have).
+  systemdExecArgs =
+    args:
+    lib.concatMapStringsSep " " (
+      a: builtins.toJSON (lib.replaceStrings [ "%" "$" ] [ "%%" "$$" ] a)
+    ) args;
+
+  # systemd's OnCalendar names the weekday (the option counts 0 or 7 as Sunday).
+  weekdayName = lib.elemAt [
+    "Sun"
+    "Mon"
+    "Tue"
+    "Wed"
+    "Thu"
+    "Fri"
+    "Sat"
+    "Sun"
+  ] cfg.unmanagedAudit.weekday;
+  twoDigits = n: lib.fixedWidthString 2 "0" (toString n);
+
+  # A systemd user unit starts with a bare PATH: give git (worktree commands and the
+  # repository's hooks) and the per-user profile.
+  unitPath = lib.concatStringsSep ":" [
+    "${config.home.profileDirectory}/bin"
+    "/etc/profiles/per-user/${config.home.username}/bin"
+    "/run/current-system/sw/bin"
+    "/nix/var/nix/profiles/default/bin"
+    (lib.makeBinPath [ pkgs.git ])
+  ];
+  unitEnvironment = [
+    "HOME=${config.home.homeDirectory}"
+    "XDG_CONFIG_HOME=${config.xdg.configHome}"
+    "XDG_STATE_HOME=${config.xdg.stateHome}"
+    "PATH=${unitPath}"
+  ];
 in
 {
   options.phillipgreenii.programs.pg-gwm = {
     enable = lib.mkEnableOption ''
-      pg-gwm: leases of git worktrees, kept bounded and reaped. Installs the CLI,
-      its shell completion and tldr page, and renders the configuration file
+      pg-gwm: leases of git worktrees, kept bounded and reaped. This is the one
+      switch: it installs the CLI, its shell completion and tldr page, renders
+      the configuration file, enables the `pg-gwm` Claude plugin (its skill),
+      schedules the reaper and the unmanaged-worktree audit (launchd on darwin,
+      systemd user timers on Linux), and turns on the darwin metrics exporter
+      (`phillipgreenii.services.pg-gwm-exporter`) where the observability stack
+      is enabled. Set at least one `repos` entry, or no repository is managed
     '';
 
     package = lib.mkPackageOption pkgs "pg-gwm" { };
@@ -75,18 +142,19 @@ in
         type = lib.types.bool;
         default = true;
         description = ''
-          Run `pg-gwm reap --all-repos` on a schedule (launchd user agent
-          `com.phillipg.pg-gwm-reaper`, darwin only). It needs
+          Run `pg-gwm reap --all-repos` on a schedule: a launchd user agent
+          (`com.phillipg.pg-gwm-reaper`) on darwin, a systemd user timer
+          (`pg-gwm-reaper.timer`) on Linux. Darwin needs
           `phillipgreenii.programs.launchdServices`, which
           phillipgreenii-nix-personal's home module declares; without that
-          option the agent is skipped.
+          option the build fails (set this to `false` to opt out).
         '';
       };
 
       intervalSeconds = lib.mkOption {
         type = lib.types.ints.positive;
         default = 600;
-        description = "How often launchd runs the reaper (StartInterval). One machine runs one reaper, so this is not a per-repository setting.";
+        description = "How often the reaper runs (launchd StartInterval; systemd OnUnitActiveSec). One machine runs one reaper, so this is not a per-repository setting.";
       };
     };
   };
@@ -97,8 +165,9 @@ in
       default = true;
       description = ''
         Run `wtaudit unmanaged` weekly over every repository in `repos`
-        (launchd user agent `com.phillipg.pg-gwm-unmanaged-audit`, darwin only,
-        same registry requirement as the reaper). It reports each worktree that
+        (launchd user agent `com.phillipg.pg-gwm-unmanaged-audit` on darwin,
+        systemd user timer `pg-gwm-unmanaged-audit.timer` on Linux; the darwin
+        registry requirement is the reaper's). It reports each worktree that
         is neither locked by pg-gwm nor covered by the repository's exceptions
         list, appends the report to
         `$XDG_STATE_HOME/pg-gwm-unmanaged-audit/audit.log`, and writes the count
@@ -109,7 +178,7 @@ in
     weekday = lib.mkOption {
       type = lib.types.ints.between 0 7;
       default = 1;
-      description = "Day of the week the audit runs (launchd Weekday: 0 or 7 is Sunday, 1 Monday).";
+      description = "Day of the week the audit runs (0 or 7 is Sunday, 1 Monday).";
     };
     hour = lib.mkOption {
       type = lib.types.ints.between 0 23;
@@ -200,9 +269,7 @@ in
           {
             label = "com.phillipg.pg-gwm-unmanaged-audit";
             script = ''
-              ${lib.getExe' cfg.unmanagedAudit.package "wtaudit"} unmanaged ${
-                lib.concatMapStringsSep " " (r: "--repo ${lib.escapeShellArg r}") (lib.attrNames cfg.repos)
-              } --metrics-file ${lib.escapeShellArg auditCountFile}
+              ${lib.escapeShellArgs auditCommand}
             '';
             runAtLoad = false;
             keepAlive = false;
@@ -238,5 +305,75 @@ in
             };
           };
     })
+
+    # Linux: the same two jobs as systemd user timers, per user, from the same flag. Nothing
+    # here needs the launchd registry, so no import is required for them.
+    (lib.mkIf (cfg.enable && isLinux) {
+      systemd.user = {
+        services = {
+          pg-gwm-reaper = lib.mkIf cfg.reaper.enable {
+            Unit.Description = "pg-gwm: reap the managed worktrees of every configured repository";
+            Service = {
+              Type = "oneshot";
+              ExecStart = systemdExecArgs reapCommand;
+              Nice = 10;
+              Environment = unitEnvironment;
+              # A run lasts at most about 10m plus one worktree create (the --deadline above).
+              TimeoutStartSec = "20m";
+            };
+          };
+
+          pg-gwm-unmanaged-audit = lib.mkIf cfg.unmanagedAudit.enable {
+            Unit.Description = "pg-gwm: report worktrees outside pg-gwm and write the exporter's count";
+            Service = {
+              Type = "oneshot";
+              ExecStart = systemdExecArgs auditCommand;
+              Nice = 10;
+              Environment = unitEnvironment ++ [ "PG_GWM_BIN=${cfg.package}/bin/pg-gwm" ];
+              # wtaudit exits 1 when it finds any; that is a finding, not a failed unit.
+              SuccessExitStatus = 1;
+            };
+          };
+        };
+
+        timers = {
+          pg-gwm-reaper = lib.mkIf cfg.reaper.enable {
+            Unit.Description = "pg-gwm: run the reaper periodically";
+            Timer = {
+              OnBootSec = "${toString cfg.reaper.intervalSeconds}s";
+              OnUnitActiveSec = "${toString cfg.reaper.intervalSeconds}s";
+            };
+            Install.WantedBy = [ "timers.target" ];
+          };
+
+          pg-gwm-unmanaged-audit = lib.mkIf cfg.unmanagedAudit.enable {
+            Unit.Description = "pg-gwm: run the unmanaged-worktree audit weekly";
+            Timer = {
+              OnCalendar = "${weekdayName} *-*-* ${twoDigits cfg.unmanagedAudit.hour}:${twoDigits cfg.unmanagedAudit.minute}:00";
+              # A host asleep at the appointed time still runs it on the next wake.
+              Persistent = true;
+            };
+            Install.WantedBy = [ "timers.target" ];
+          };
+        };
+      };
+    })
+
+    {
+      assertions = [
+        {
+          # Not a silent skip: without the registry the scheduled jobs would never exist.
+          assertion =
+            !(cfg.enable && (cfg.reaper.enable || cfg.unmanagedAudit.enable) && isDarwin) || hasLaunchdRegistry;
+          message = "phillipgreenii.programs.pg-gwm.enable on darwin schedules the reaper and the unmanaged audit through phillipgreenii.programs.launchdServices, which phillipgreenii-nix-personal's home module declares; import it, or set phillipgreenii.programs.pg-gwm.reaper.enable and phillipgreenii.programs.pg-gwm.unmanagedAudit.enable to false.";
+        }
+      ];
+
+      # Without a repository entry the config names no worktree-root, so
+      # `pg-gwm config check` shows none and agents keep using plain worktrees.
+      warnings =
+        lib.optional (cfg.enable && cfg.repos == { })
+          "phillipgreenii.programs.pg-gwm.enable is set but phillipgreenii.programs.pg-gwm.repos is empty: no repository is managed, so pg-gwm leases no worktree and the reaper has nothing to reap. Add a repos entry for each repository.";
+    }
   ];
 }

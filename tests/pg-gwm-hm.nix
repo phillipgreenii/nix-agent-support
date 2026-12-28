@@ -1,5 +1,5 @@
-# Eval-level test of home/programs/pg-gwm: the scheduled reaper's launchd entry,
-# the rendered configuration file and the options. Consumed by
+# Eval-level test of home/programs/pg-gwm: the scheduled reaper's launchd entry and
+# systemd user timers, the guards, the rendered configuration file and the options. Consumed by
 # checks.<system>.test-pg-gwm-hm. The real module is evaluated against stubbed
 # home-manager options and personal's HM launchd registry option
 # (tests/launchd-registry-stub.nix); the stub cannot render a plist, so these cases
@@ -21,6 +21,7 @@ let
       stdenv = pkgs.stdenv // {
         hostPlatform = pkgs.stdenv.hostPlatform // {
           inherit isDarwin;
+          isLinux = !isDarwin;
         };
       };
     };
@@ -61,6 +62,22 @@ let
         assertions = lib.mkOption {
           type = lib.types.listOf lib.types.anything;
           default = [ ];
+        };
+        warnings = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
+        # home-manager's systemd user units (Linux): the module hands them over as
+        # attribute sets, which these cases read back.
+        systemd.user = {
+          services = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+          timers = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
         };
         home = {
           packages = lib.mkOption {
@@ -132,6 +149,51 @@ let
   disabledC = evalWith { cfg.phillipgreenii.programs.pg-gwm.enable = lib.mkForce false; };
   noRegistryC = evalWith { declareLaunchd = false; };
   linuxC = evalWith { isDarwin = false; };
+  linuxNoRegistryC = evalWith {
+    isDarwin = false;
+    declareLaunchd = false;
+  };
+  linuxCustomC = evalWith {
+    isDarwin = false;
+    cfg.phillipgreenii.programs.pg-gwm = {
+      reaper.intervalSeconds = 300;
+      unmanagedAudit = {
+        weekday = 0;
+        hour = 5;
+        minute = 7;
+      };
+    };
+  };
+  linuxReaperOffC = evalWith {
+    isDarwin = false;
+    cfg.phillipgreenii.programs.pg-gwm.reaper.enable = false;
+  };
+  linuxAuditOffC = evalWith {
+    isDarwin = false;
+    cfg.phillipgreenii.programs.pg-gwm.unmanagedAudit.enable = false;
+  };
+  linuxDisabledC = evalWith {
+    isDarwin = false;
+    cfg.phillipgreenii.programs.pg-gwm.enable = lib.mkForce false;
+  };
+  noRegistryOptOutC = evalWith {
+    declareLaunchd = false;
+    cfg.phillipgreenii.programs.pg-gwm = {
+      reaper.enable = false;
+      unmanagedAudit.enable = false;
+    };
+  };
+  emptyReposC = evalWith { cfg.phillipgreenii.programs.pg-gwm.repos = lib.mkForce { }; };
+  emptyReposDisabledC = evalWith {
+    cfg.phillipgreenii.programs.pg-gwm = {
+      repos = lib.mkForce { };
+      enable = lib.mkForce false;
+    };
+  };
+
+  units = c: c.systemd.user;
+  svc = c: n: (units c).services.${n};
+  tmr = c: n: (units c).timers.${n};
 
   agents = c: c.phillipgreenii.programs.launchdServices.userAgents;
   agent = c: (agents c).pg-gwm-reaper;
@@ -224,8 +286,94 @@ let
         && !(disabledC.xdg.configFile ? "pg-gwm/config.toml");
     }
     {
-      name = "without the launchd registry, or off darwin, the module evaluates with no entry";
-      ok = noRegistryC.home.packages != [ ] && agents linuxC == { };
+      name = "off darwin the module evaluates with no launchd entry, and on darwin it makes no systemd unit";
+      ok = agents linuxC == { } && (units defaultC).services == { } && (units defaultC).timers == { };
+    }
+    {
+      name = "darwin without the launchd registry is a failed assertion, not a silent skip";
+      ok =
+        noRegistryC.home.packages != [ ]
+        && lib.length (failedAssertions noRegistryC) == 1
+        && has "phillipgreenii.programs.pg-gwm.reaper.enable" (lib.head (failedAssertions noRegistryC))
+        .message
+        && failedAssertions defaultC == [ ];
+    }
+    {
+      name = "darwin without the registry passes once the reaper and the audit are both switched off";
+      ok = failedAssertions noRegistryOptOutC == [ ];
+    }
+    {
+      name = "linux needs no launchd registry: no assertion fails and the units exist";
+      ok = failedAssertions linuxNoRegistryC == [ ] && (units linuxNoRegistryC).timers ? pg-gwm-reaper;
+    }
+    {
+      name = "linux: one enable makes the reaper service and a timer that fires every 600 seconds from boot";
+      ok =
+        (svc linuxC "pg-gwm-reaper").Service.Type == "oneshot"
+        && (svc linuxC "pg-gwm-reaper").Service.Nice == 10
+        && has "\"reap\" \"--all-repos\" \"--deadline\" \"10m\" \"--format=json\"" (svc linuxC "pg-gwm-reaper")
+        .Service.ExecStart
+        && (tmr linuxC "pg-gwm-reaper").Timer.OnBootSec == "600s"
+        && (tmr linuxC "pg-gwm-reaper").Timer.OnUnitActiveSec == "600s"
+        && (tmr linuxC "pg-gwm-reaper").Install.WantedBy == [ "timers.target" ];
+    }
+    {
+      name = "linux: the reaper interval follows reaper.intervalSeconds";
+      ok = (tmr linuxCustomC "pg-gwm-reaper").Timer.OnUnitActiveSec == "300s";
+    }
+    {
+      name = "linux: the reaper unit has a PATH with git and the per-user profile, and the XDG directories";
+      ok =
+        let
+          env = (svc linuxC "pg-gwm-reaper").Service.Environment;
+          path = lib.head (lib.filter (lib.hasPrefix "PATH=") env);
+        in
+        has "/etc/profiles/per-user/example/bin" path
+        && has "-git-" path
+        && lib.elem "XDG_CONFIG_HOME=/example/home/.config" env
+        && lib.elem "XDG_STATE_HOME=/example/home/.local/state" env
+        && lib.elem "HOME=/example/home" env;
+    }
+    {
+      name = "linux: the unmanaged audit runs weekly (Monday 09:00), catches up after sleep, audits every repository and writes the exporter's count file";
+      ok =
+        let
+          s = (svc linuxC "pg-gwm-unmanaged-audit").Service;
+          t = (tmr linuxC "pg-gwm-unmanaged-audit").Timer;
+        in
+        t.OnCalendar == "Mon *-*-* 09:00:00"
+        && t.Persistent
+        && has "\"unmanaged\" \"--repo\" \"/x\" \"--metrics-file\" \"/example/home/.local/state/pg-gwm/unmanaged-worktrees.json\"" s.ExecStart
+        && s.SuccessExitStatus == 1
+        && lib.any (lib.hasSuffix "/bin/pg-gwm") (
+          map (lib.removePrefix "PG_GWM_BIN=") (lib.filter (lib.hasPrefix "PG_GWM_BIN=") s.Environment)
+        );
+    }
+    {
+      name = "linux: the audit calendar follows weekday, hour and minute (weekday 0 is Sunday, two digits)";
+      ok = (tmr linuxCustomC "pg-gwm-unmanaged-audit").Timer.OnCalendar == "Sun *-*-* 05:07:00";
+    }
+    {
+      name = "linux: reaper.enable = false drops only the reaper, unmanagedAudit.enable = false only the audit";
+      ok =
+        !((units linuxReaperOffC).services ? pg-gwm-reaper)
+        && !((units linuxReaperOffC).timers ? pg-gwm-reaper)
+        && (units linuxReaperOffC).timers ? pg-gwm-unmanaged-audit
+        && !((units linuxAuditOffC).services ? pg-gwm-unmanaged-audit)
+        && !((units linuxAuditOffC).timers ? pg-gwm-unmanaged-audit)
+        && (units linuxAuditOffC).timers ? pg-gwm-reaper;
+    }
+    {
+      name = "linux: a disabled module makes no unit";
+      ok = (units linuxDisabledC).services == { } && (units linuxDisabledC).timers == { };
+    }
+    {
+      name = "an empty repos table with the module enabled warns once; a repos entry or a disabled module does not";
+      ok =
+        lib.length emptyReposC.warnings == 1
+        && has "phillipgreenii.programs.pg-gwm.repos is empty" (lib.head emptyReposC.warnings)
+        && defaultC.warnings == [ ]
+        && emptyReposDisabledC.warnings == [ ];
     }
     {
       name = "the repos table has /x with min = 2, and the config file is installed";

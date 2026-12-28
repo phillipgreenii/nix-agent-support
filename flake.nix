@@ -9870,8 +9870,10 @@
               # scrape target, and nothing at all while off or while observability is off.
               test-pg-gwm-exporter-darwin-module =
                 let
-                  evalModule =
-                    obsEnable: poolCfg:
+                  # hm: null (no home-manager option at all, the `or { }` path) or the
+                  # attribute set of per-user phillipgreenii.programs.pg-gwm settings.
+                  evalModuleHm =
+                    obsEnable: poolCfg: hm:
                     (lib.evalModules {
                       specialArgs = { inherit pkgs lib; };
                       modules = [
@@ -9882,6 +9884,10 @@
                             options = {
                               assertions = lib.mkOption {
                                 type = lib.types.listOf lib.types.anything;
+                                default = [ ];
+                              };
+                              warnings = lib.mkOption {
+                                type = lib.types.listOf lib.types.str;
                                 default = [ ];
                               };
                               phillipgreenii = {
@@ -9922,8 +9928,18 @@
                           }
                         )
                         { phillipgreenii.services.pg-gwm-exporter = poolCfg; }
-                      ];
+                      ]
+                      ++ lib.optional (hm != null) {
+                        options.home-manager.users = lib.mkOption {
+                          type = lib.types.attrsOf lib.types.anything;
+                          default = { };
+                        };
+                        config.home-manager.users = lib.mapAttrs (_: pg: {
+                          phillipgreenii.programs.pg-gwm = pg;
+                        }) hm;
+                      };
                     }).config;
+                  evalModule = obsEnable: poolCfg: evalModuleHm obsEnable poolCfg null;
 
                   enabled = evalModule true { enable = true; };
                   rooted = evalModule true {
@@ -9936,6 +9952,16 @@
                     enable = true;
                     pprof.enable = false;
                   };
+
+                  # The one flag: a home-manager user's programs.pg-gwm.enable alone runs the
+                  # exporter, and the exporter's own flag stays an explicit opt-in or opt-out.
+                  followed = evalModuleHm true { } { alice.enable = true; };
+                  followedOptOut = evalModuleHm true { followHomeFlag = false; } { alice.enable = true; };
+                  noUserEnabled = evalModuleHm true { } {
+                    alice.enable = false;
+                    bob = { };
+                  };
+                  followedObsOff = evalModuleHm false { } { alice.enable = true; };
 
                   inertOk =
                     c:
@@ -9951,6 +9977,17 @@
                     lib.hasInfix (builtins.unsafeDiscardStringContext needle) (builtins.unsafeDiscardStringContext hay);
                 in
                 assert inertOk obsOff;
+                assert inertOk followedOptOut;
+                assert inertOk noUserEnabled;
+                assert inertOk followedObsOff;
+                assert
+                  followed.phillipgreenii.system.launchdServices.userAgents.pg-gwm-exporter.label
+                  == "com.phillipg.pg-gwm-exporter";
+                assert followed.phillipgreenii.observability.metricsTargets.pg-gwm.port == 9148;
+                # A user enabled pg-gwm while observability is off: one warning, no agent.
+                assert lib.length followedObsOff.warnings == 1;
+                assert followed.warnings == [ ];
+                assert noUserEnabled.warnings == [ ];
                 assert inertOk moduleOff;
                 assert ua.label == "com.phillipg.pg-gwm-exporter";
                 assert ua.keepAlive == true;
