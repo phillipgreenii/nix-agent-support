@@ -20,6 +20,8 @@ import (
 // "origin-unavailable" instead of the branch the test targets (bead pg2-sljo4).
 var ambientEnvInputs = []string{
 	rolefile.EnvConfig,
+	"PG_ROUTER_HANDLER_STATE_DIR",
+	"PG_ROUTER_CONFIG",
 	envQueryConfig,
 	coreclient.EnvSocket,
 	coreclient.EnvToken,

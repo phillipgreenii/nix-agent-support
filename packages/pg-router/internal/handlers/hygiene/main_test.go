@@ -16,6 +16,8 @@ import (
 // host's live configuration, so TestMain unsets them.
 var ambientEnvInputs = []string{
 	rolefile.EnvConfig,
+	"PG_ROUTER_HANDLER_STATE_DIR",
+	"PG_ROUTER_CONFIG",
 	coreclient.EnvSocket,
 	coreclient.EnvToken,
 	"CCPOOL_POOL",
