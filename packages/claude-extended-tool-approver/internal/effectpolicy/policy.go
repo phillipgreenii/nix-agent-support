@@ -1454,6 +1454,9 @@ func (KubeContextPolicy) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bo
 		if ctx.KubeContextAllows(context, op) {
 			return Finding{Verdict: Permitted, Reason: fmt.Sprintf("kube context %q allows %s (operator configuration, tc-vn5z)", context, op)}, true
 		}
+		if ctx.KubeContexts[context].AbstainOther {
+			return Finding{Verdict: Unknown, Reason: fmt.Sprintf("kube context %q does not approve %s without review (operator configuration, abstain_other)", context, op)}, true
+		}
 		return Finding{Verdict: Forbidden, Reason: fmt.Sprintf("kube context %q does not allow %s (operator configuration, tc-vn5z)", context, op)}, true
 	}
 	if ctx.KubeContextAllows(context, op) {

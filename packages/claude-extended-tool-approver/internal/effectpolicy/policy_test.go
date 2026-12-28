@@ -184,6 +184,7 @@ func TestKubeContextPolicy(t *testing.T) {
 		KubeContexts: map[string]evalcontract.KubeContextRule{
 			"dev":  {Allow: []string{"read", "mutation", "exec"}},
 			"prod": {Allow: []string{"read"}},
+			"ro":   {Allow: []string{"read"}, AbstainOther: true},
 		},
 	}
 	cases := []struct {
@@ -200,6 +201,9 @@ func TestKubeContextPolicy(t *testing.T) {
 		{"prod read permitted", kube("read", "prod", false, false), ctx, Permitted},
 		{"prod mutation forbidden", kube("mutation", "prod", false, false), ctx, Forbidden},
 		{"prod exec forbidden", kube("exec", "prod", false, false), ctx, Forbidden},
+		{"abstain_other read permitted", kube("read", "ro", false, false), ctx, Permitted},
+		{"abstain_other mutation abstains", kube("mutation", "ro", false, false), ctx, Unknown},
+		{"abstain_other exec abstains", kube("exec", "ro", false, false), ctx, Unknown},
 		{"unlisted context abstains by default", kube("read", "staging", false, false), ctx, Unknown},
 		{"unlisted context, unrelated default configured", kube("read", "staging", false, false), PolicyContext{KubeContextDefaultAllow: []string{"exec"}}, Unknown},
 		{"unlisted context, matching default configured", kube("read", "staging", false, false), PolicyContext{KubeContextDefaultAllow: []string{"read"}}, Permitted},

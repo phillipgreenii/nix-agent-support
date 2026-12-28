@@ -27052,6 +27052,171 @@
     "notes": "owner: kube-context-policy (effectpolicy.KubeContextPolicy). Paired with spec19-61f1f13630db and spec10-f894e09d2bfa: the same kubectl --context=kagents get shape that abstains when the context is unconfigured approves once rules_config.kube_contexts allows read for it."
   },
   {
+    "case": "spec_kube_ro_kagents_get_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context=kagents get pods -A"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. read on kagents approves."
+  },
+  {
+    "case": "spec_kube_ro_kinfra_logs_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra logs deploy/x -n monitoring"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. read on kinfra approves."
+  },
+  {
+    "case": "spec_kube_ro_kprod_rollout_status_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod rollout status deploy/x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. rollout status is a read."
+  },
+  {
+    "case": "spec_kube_ro_kprod_delete_abstain",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. mutation on a listed context abstains instead of rejecting."
+  },
+  {
+    "case": "spec_kube_ro_kagents_exec_abstain",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents exec -it pod -- sh"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. exec abstains (the earlier plan allowed exec on kagents; the ruling says read only)."
+  },
+  {
     "case": "spec10-f894e09d2bfa",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>sleep/>curl/>echo/>curl/>kill/|flags=--context=kagents,-n=monitoring,-s|paths=expansion,flag-like,system,temp,url,word|env=PF_PID",

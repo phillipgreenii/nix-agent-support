@@ -236,7 +236,8 @@ type SettingsFixture struct {
 // field-for-field; see this package's own doc comment for why it is a
 // separate declaration rather than an import).
 type KubeContextRule struct {
-	Allow []string `json:"allow"`
+	Allow        []string `json:"allow"`
+	AbstainOther bool     `json:"abstain_other,omitempty"`
 }
 
 // RemotePathRule is one categorized-path override entry — see

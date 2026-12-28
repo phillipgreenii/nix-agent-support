@@ -327,9 +327,15 @@ type RemotePathRule struct {
 // KubeContextRule is one kube context's operator-configured allow-list (see
 // Request.KubeContexts's doc comment). Allow names the EffectRemote
 // Operation classes ("read", "mutation", "exec") permitted for an
-// invocation naming this context.
+// invocation naming this context. AbstainOther changes what a class NOT in
+// Allow yields for this context: false (default) rejects it, true abstains
+// (hands it to the auto-mode classifier), so a listed context can approve
+// reads without hard-blocking everything else (operator ruling, Phillip
+// 2026-12-28: read approved per context; the rest is not approved by the
+// engine).
 type KubeContextRule struct {
-	Allow []string
+	Allow        []string
+	AbstainOther bool
 }
 
 // Decision is the verdict vocabulary. Ask exists in the vocabulary but nothing
