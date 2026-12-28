@@ -86460,7 +86460,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/|flags=-F|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/|flags=-F|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-042188e4b9e0",
@@ -86507,7 +86507,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=wtdone|sub=|seq=cd/>wtdone/>git/worktree>grep/>bd/comment>head/>echo/>bd/close>head/>echo/>bd/update>jq/>bd/list>jq/>pb/drain>tail/|flags=--actor,--bead,--cc,--claim,--json,--parent,--reason,--repo,--status,-1,-c,-c=30,-c=40,-n=0,-r|paths=expansion,home,project,system,word|env=ID; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=wtdone|sub=|seq=cd/>wtdone/>git/worktree>grep/>bd/comment>head/>echo/>bd/close>head/>echo/>bd/update>jq/>bd/list>jq/>pb/drain>tail/|flags=--actor,--bead,--cc,--claim,--json,--parent,--reason,--repo,--status,-1,-c,-c=30,-c=40,-n=0,-r|paths=expansion,home,project,system,word|env=ID; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5b3cfd55357d",
@@ -86533,7 +86533,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-7b902e17af48",
@@ -86704,7 +86704,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit>echo/|flags=-F|paths=expansion,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit>echo/|flags=-F|paths=expansion,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-48f494e7104b",
@@ -86867,7 +86867,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=git/add>git/commit|flags=-F|paths=flag-like,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=git/add>git/commit|flags=-F|paths=flag-like,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-6e2a13439cbc",
@@ -86890,7 +86890,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/config>pb/drain>tail/|flags=--bead,--get,--repo,--show-current,-2,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/config>pb/drain>tail/|flags=--bead,--get,--repo,--show-current,-2,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-d3466053d1d7",
@@ -86913,7 +86913,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/status>head/>pb/drain>echo/|flags=--bead,--repo,--short,--show-current,-3,-C|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/status>head/>pb/drain>echo/|flags=--bead,--repo,--short,--show-current,-3,-C|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-b8054c9982d2",
@@ -86939,7 +86939,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log|flags=--oneline,-1,-F,-q|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log|flags=--oneline,-1,-F,-q|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-7b26f1e53b65",
@@ -86965,7 +86965,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-acc5f97a75e5",
@@ -86988,7 +86988,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--oneline,-1,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log|flags=--oneline,-1,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-f241bf9cb0a7",
@@ -87215,7 +87215,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>echo/|flags=-8|paths=expansion,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>echo/|flags=-8|paths=expansion,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-fda4d7e8bb34",
@@ -87239,7 +87239,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/|flags=-5,-C|paths=word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/|flags=-5,-C|paths=word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-66b1b368f059",
@@ -87359,7 +87359,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>git/config|flags=--bead,--get,--repo,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>git/config|flags=--bead,--get,--repo,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-3d2d9cda97fa",
@@ -87955,7 +87955,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bash|sub=|seq=bash/>tail/>git/log|flags=--format,-1,-8,-C,-c=until grep -q COMMIT-EXIT %2Ftmp%2Fcommit-a44l5.2.log; do sleep 5; d|paths=temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bash|sub=|seq=bash/>tail/>git/log|flags=--format,-1,-8,-C,-c=until grep -q COMMIT-EXIT %2Ftmp%2Fcommit-a44l5.2.log; do sleep 5; d|paths=temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-f38e1dfe8b60",
@@ -87978,7 +87978,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bash|sub=|seq=bash/>tail/>git/log|flags=--oneline,-1,-5,-C,-c=until git -C %2Fhome%2Ftcadmin%2Fworkspace%2Fhomelab%2F.worktrees%2Fcb00-hoo|paths=temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bash|sub=|seq=bash/>tail/>git/log|flags=--oneline,-1,-5,-C,-c=until git -C %2Fhome%2Ftcadmin%2Fworkspace%2Fhomelab%2F.worktrees%2Fcb00-hoo|paths=temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-2fd3521628ee",
@@ -88024,7 +88024,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bash|sub=|seq=cd/>bash/>git/log>cat/>tail/|flags=--oneline,-0,-1,-2,-c=until git log -1 --format=%25s %7C rg -q cw7sf; do sleep 5; done|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bash|sub=|seq=cd/>bash/>git/log>cat/>tail/|flags=--oneline,-0,-1,-2,-c=until git log -1 --format=%25s %7C rg -q cw7sf; do sleep 5; done|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-fd5a56ccb573",
@@ -88462,7 +88462,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=dep|seq=bd/dep>jq/>pb/drain>git/config|flags=--bead,--get,--json,--repo,-C,-c|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=dep|seq=bd/dep>jq/>pb/drain>git/config|flags=--bead,--get,--json,--repo,-C,-c|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-1f720a82ff28",
@@ -88794,7 +88794,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>bd/comments>jq/>cut/>cd/>git/status>head/>git/status>head/>git/cherry>head/|flags=--json,--porcelain,-2,-C,-c=1-2500,-r,-v|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>bd/comments>jq/>cut/>cd/>git/status>head/>git/status>head/>git/cherry>head/|flags=--json,--porcelain,-2,-C,-c=1-2500,-r,-v|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-268b9f7a3cf6",
@@ -88886,7 +88886,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/branch>pb/drain|flags=--bead,--json,--repo,--show-current,-C,-c|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/branch>pb/drain|flags=--bead,--json,--repo,--show-current,-C,-c|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-2261f14fcbd7",
@@ -88932,7 +88932,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/ls-tree>git/rev-parse>rg/>head/>pb/drain|flags=--actor,--bead,--include-comments,--json,--name-only,--repo,--short,-3,-C,-c,-n|paths=expansion,home,project,system,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=bd/show>jq/>git/ls-tree>git/rev-parse>rg/>head/>pb/drain|flags=--actor,--bead,--include-comments,--json,--name-only,--repo,--short,-3,-C,-c,-n|paths=expansion,home,project,system,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-d9667ebde1d3",
@@ -89461,7 +89461,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>bd/list>jq/>pb/drain>tail/>git/config|flags=--actor,--bead,--claim,--json,--parent,--repo,--status,-4,-C,-c,-n=0|paths=home,system,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>bd/list>jq/>pb/drain>tail/>git/config|flags=--actor,--bead,--claim,--json,--parent,--repo,--status,-4,-C,-c,-n=0|paths=home,system,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5db69fe5c8f9",
@@ -89530,7 +89530,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>echo/>git/cherry>git/cat-file>git/ls-tree>grep/|flags=--actor,--claim,--json,--name-only,--parent,--status,-C,-E,-e=main:infrastructure,-n=0,-r,-v|paths=expansion,flag-like,project,system,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>echo/>git/cherry>git/cat-file>git/ls-tree>grep/|flags=--actor,--claim,--json,--name-only,--parent,--status,-C,-E,-e=main:infrastructure,-n=0,-r,-v|paths=expansion,flag-like,project,system,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-65eeb831669b",
@@ -89553,7 +89553,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>git/log>git/status>head/>git/cherry>head/|flags=--actor,--claim,--json,--oneline,--parent,--porcelain,--status,-3,-5,-C,-c,-n=0|paths=expansion,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>git/log>git/status>head/>git/cherry>head/|flags=--actor,--claim,--json,--oneline,--parent,--porcelain,--status,-3,-5,-C,-c,-n=0|paths=expansion,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-615a07fc38e0",
@@ -89576,7 +89576,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>pb/drain>git/check-ignore|flags=--actor,--bead,--claim,--json,--parent,--repo,--status,-C,-n=0,-r,-v|paths=agent-control,expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>bd/list>jq/>pb/drain>git/check-ignore|flags=--actor,--bead,--claim,--json,--parent,--repo,--status,-C,-n=0,-r,-v|paths=agent-control,expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-fd7dd5c114da",
@@ -89599,7 +89599,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>pb/drain>git/status>wc/|flags=--actor,--bead,--claim,--json,--porcelain,--repo,-C,-l,-r|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=bd/update>jq/>pb/drain>git/status>wc/|flags=--actor,--bead,--claim,--json,--porcelain,--repo,-C,-l,-r|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-510ecd2b34b8",
@@ -89669,7 +89669,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=bd|sub=update|seq=cd/>bd/update>echo/>echo/>git/branch>git/branch>wc/>git/worktree>head/|flags=--actor,--claim,--dry-run,--json,--list,-3,-C,-D,-l|paths=home,project,system,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=bd|sub=update|seq=cd/>bd/update>echo/>echo/>git/branch>git/branch>wc/>git/worktree>head/|flags=--actor,--claim,--dry-run,--json,--list,-3,-C,-D,-l|paths=home,project,system,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0fb4f2a3bba1",
@@ -90118,7 +90118,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit>echo/>tail/>git/log|flags=--oneline,-1,-5,-F|paths=expansion,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit>echo/>tail/>git/log|flags=--oneline,-1,-5,-F|paths=expansion,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-92a9d198ed67",
@@ -90193,7 +90193,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit|flags=-F|paths=temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>git/commit|flags=-F|paths=temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0f6dec5ee8f0",
@@ -90988,7 +90988,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>echo/|flags=-F|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>echo/|flags=-F|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-63f1d9806e74",
@@ -91037,7 +91037,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-4c3d9536472e",
@@ -91086,7 +91086,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>tail/>git/log|flags=--oneline,-0,-2,-3,-F|paths=expansion,home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/>tail/>git/log|flags=--oneline,-0,-2,-3,-F|paths=expansion,home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-69dbc369f831",
@@ -91136,7 +91136,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/|flags=-F|paths=expansion,home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>echo/|flags=-F|paths=expansion,home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-1dd7fc6c7253",
@@ -91162,7 +91162,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>echo/|flags=-0,-3,-F|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>echo/|flags=-0,-3,-F|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-23089786d09b",
@@ -91303,7 +91303,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log>head/|flags=--oneline,-1,-2,-5,-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log>head/|flags=--oneline,-1,-2,-5,-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-92ae94ce590d",
@@ -91329,7 +91329,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log>head/|flags=--oneline,-1,-5,-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log>head/|flags=--oneline,-1,-5,-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-12ff8bca2ef8",
@@ -91446,7 +91446,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log|flags=--oneline,-1,-2,-5,-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/>git/log|flags=--oneline,-1,-2,-5,-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-b972d0a88516",
@@ -91564,7 +91564,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/|flags=-0,-3,-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit>tail/|flags=-0,-3,-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-66d1bbf5dbad",
@@ -91589,7 +91589,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit|flags=-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>git/commit|flags=-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-dcfe6589d2ca",
@@ -92629,7 +92629,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rm/>git/diff>sed/>sed/|flags=--no-ext-diff,--stat,-n|paths=home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rm/>git/diff>sed/>sed/|flags=--no-ext-diff,--stat,-n|paths=home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-e77f6ee116f2",
@@ -92674,7 +92674,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rm/>sd/>git/diff>sed/|flags=--no-ext-diff,--stat,-n|paths=expansion,home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>rm/>sd/>git/diff>sed/|flags=--no-ext-diff,--stat,-n|paths=expansion,home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-59b3ee0244a1",
@@ -92763,7 +92763,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>cd/>cat/>git/status>grep/>ls/>grep/>cat/>head/|flags=--short,-0,-3,-i,-n|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>cd/>cat/>git/status>grep/>ls/>grep/>cat/>head/|flags=--short,-0,-3,-i,-n|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-ec3a5f3f4509",
@@ -92851,7 +92851,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>sed/>cd/>git/add>git/status|flags=--short,-A,-i,-n|paths=expansion,home,parent-escape,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>sed/>cd/>git/add>git/status|flags=--short,-A,-i,-n|paths=expansion,home,parent-escape,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-49c9d1af71b0",
@@ -92896,7 +92896,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>sed/>git/status|flags=--short,-i,-n|paths=home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>sed/>sed/>git/status|flags=--short,-i,-n|paths=home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-eef03c7afb63",
@@ -92963,7 +92963,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>yq/>git/diff>git/diff|flags=--stat,-i|paths=expansion,home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>yq/>git/diff>git/diff|flags=--stat,-i|paths=expansion,home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-9b54507be2fe",
@@ -94935,7 +94935,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=GFH_LIB; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
   },
   {
     "case": "spec14-27cac06c4435",
@@ -94959,7 +94959,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-3,-F,-q,-s|paths=flag-like,home|env=GFH_LIB; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-3,-F,-q,-s|paths=flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
   },
   {
     "case": "spec14-a5cf908a1607",
@@ -94986,7 +94986,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=GFH_LIB; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
   },
   {
     "case": "spec14-acd35c8d58c4",
@@ -95218,7 +95218,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,-2,-A,-F,-q|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,-2,-A,-F,-q|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5e0464c0037c",
@@ -95267,7 +95267,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>echo/>tail/>git/log>cat/|flags=--oneline,-2,-5,-F|paths=agent-control,expansion,home,project,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>echo/>tail/>git/log>cat/|flags=--oneline,-2,-5,-F|paths=agent-control,expansion,home,project,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-de476c8d54b4",
@@ -95293,7 +95293,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>sleep/>echo/|flags=-A,-F|paths=home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>sleep/>echo/|flags=-A,-F|paths=home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-04ce73851505",
@@ -95319,7 +95319,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>tail/|flags=-2,-5,-A,-F|paths=home,project,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>cat/>git/commit>tail/|flags=-2,-5,-A,-F|paths=home,project,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-6e5700a3b212",
@@ -95572,7 +95572,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-A,-F,-q|paths=flag-like,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-A,-F,-q|paths=flag-like,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-36f31b6a62c7",
@@ -95598,7 +95598,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-A,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-A,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-d7d267fc4e30",
@@ -95624,7 +95624,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-A,-F,-q|paths=flag-like,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-A,-F,-q|paths=flag-like,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c74a1d385812",
@@ -95650,7 +95650,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-2,-A,-F,-q|paths=flag-like,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status>head/|flags=--oneline,--short,-2,-A,-F,-q|paths=flag-like,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-40429bbfff3f",
@@ -95675,7 +95675,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status|flags=--oneline,--short,-1,-A,-C,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status|flags=--oneline,--short,-1,-A,-C,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-167ff782b5fd",
@@ -95698,7 +95698,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status|flags=--oneline,--short,-3,-A,-F,-q|paths=agent-control,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit>git/log>git/status|flags=--oneline,--short,-3,-A,-F,-q|paths=agent-control,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-014c588005f5",
@@ -95746,7 +95746,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit|flags=-A,-F|paths=flag-like,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=cd/>git/add>git/commit|flags=-A,-F|paths=flag-like,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c737c879b1cc",
@@ -97471,7 +97471,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=add|seq=git/add>git/diff>git/commit>git/log>git/status|flags=--cached,--no-ext-diff,--oneline,--short,--stat,-1,-F,-q|paths=expansion,flag-like,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=add|seq=git/add>git/diff>git/commit>git/log>git/status|flags=--cached,--no-ext-diff,--oneline,--short,--stat,-1,-F,-q|paths=expansion,flag-like,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-03bb26008ff9",
@@ -97970,7 +97970,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>echo/>git/log|flags=--oneline,--show-current,-1,-F,-q|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>echo/>git/log|flags=--oneline,--show-current,-1,-F,-q|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-359581da068a",
@@ -97996,7 +97996,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>tail/>git/log>head/|flags=--oneline,--show-current,-1,-2,-5,-F,-q|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>tail/>git/log>head/|flags=--oneline,--show-current,-1,-2,-5,-F,-q|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-af6d59329cf1",
@@ -98044,7 +98044,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>tail/|flags=--show-current,-0,-3,-F|paths=home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>cat/>git/commit>tail/|flags=--show-current,-0,-3,-F|paths=home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-a52e9263e904",
@@ -98139,7 +98139,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/add>git/commit>git/log>git/status>head/|flags=--amend,--oneline,--short,--show-current,-2,-3,-A,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/add>git/commit>git/log>git/status>head/|flags=--amend,--oneline,--short,--show-current,-2,-3,-A,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-2272cc4bff93",
@@ -98469,7 +98469,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/commit>git/rev-parse>git/status>head/|flags=--short,--show-current,-F,-q|paths=flag-like,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/commit>git/rev-parse>git/status>head/|flags=--short,--show-current,-F,-q|paths=flag-like,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-8189f162132f",
@@ -98495,7 +98495,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/commit>tail/>git/log|flags=--oneline,--show-current,-1,-5,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/commit>tail/>git/log|flags=--oneline,--show-current,-1,-5,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0a69f639aca8",
@@ -98636,7 +98636,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/log>ls/>pb/drain|flags=--bead,--oneline,--repo,--show-current,-1|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/log>ls/>pb/drain|flags=--bead,--oneline,--repo,--show-current,-1|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-89348ccad7e1",
@@ -98824,7 +98824,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/status>cat/>git/add>git/commit>echo/>tail/>git/log|flags=--oneline,--short,--show-current,-1,-3,-A,-F|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=cd/>git/branch>git/status>cat/>git/add>git/commit>echo/>tail/>git/log|flags=--oneline,--short,--show-current,-1,-3,-A,-F|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-9178d8639001",
@@ -99368,7 +99368,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/add>git/status>cat/>git/commit>echo/>grep/>head/>git/log|flags=--oneline,--short,--show-current,-0,-1,-A,-E,-F,-i|paths=expansion,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/add>git/status>cat/>git/commit>echo/>grep/>head/>git/log|flags=--oneline,--short,--show-current,-0,-1,-A,-E,-F,-i|paths=expansion,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0a1e53eb95b2",
@@ -99419,7 +99419,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/add>git/status>git/commit>git/log>cat/>git/status>head/|flags=--oneline,--short,--show-current,-2,-A,-F,-b,-q,-s|paths=flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/add>git/status>git/commit>git/log>cat/>git/status>head/|flags=--oneline,--short,--show-current,-2,-A,-F,-b,-q,-s|paths=flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-87190bb6a221",
@@ -99517,7 +99517,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,--show-current,-1,-F,-q|paths=expansion,flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,--show-current,-1,-F,-q|paths=expansion,flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-a2e5ef82012d",
@@ -99544,7 +99544,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>git/log>git/status>head/|flags=--oneline,--short,--show-current,-1,-3,-F,-q|paths=flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>git/log>git/status>head/|flags=--oneline,--short,--show-current,-1,-3,-F,-q|paths=flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-ead2cce13fbf",
@@ -99571,7 +99571,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>git/log>git/status>head/|flags=--oneline,--short,--show-current,-2,-3,-F,-q|paths=flag-like|env=GFH_LIB; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>git/log>git/status>head/|flags=--oneline,--short,--show-current,-2,-3,-F,-q|paths=flag-like|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-3af69a135f9c",
@@ -99598,7 +99598,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>tail/>echo/|flags=--show-current,-0,-4,-F,-q|paths=expansion,flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/commit>tail/>echo/|flags=--show-current,-0,-4,-F,-q|paths=expansion,flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-876852c4ca22",
@@ -99759,7 +99759,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/rev-parse>git/branch>bd/update>tail/>bd/show>jq/|flags=--actor,--append-notes,--assignee,--json,--remove-label,--show-current,--status,-1,-C,-D,-r|paths=expansion,project,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>git/rev-parse>git/branch>bd/update>tail/>bd/show>jq/|flags=--actor,--append-notes,--assignee,--json,--remove-label,--show-current,--status,-1,-C,-D,-r|paths=expansion,project,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-131d0aa644b1",
@@ -99907,7 +99907,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>pb/drain>tail/|flags=--bead,--list,--repo,-5,-v|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>pb/drain>tail/|flags=--bead,--list,--repo,-5,-v|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-49903b259423",
@@ -99931,7 +99931,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>pb/drain|flags=--bead,--repo,--show-current,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=branch|seq=git/branch>pb/drain|flags=--bead,--repo,--show-current,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5e46b5f615d4",
@@ -101005,7 +101005,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0919dba5878e",
@@ -101030,7 +101030,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-048558fc5f99",
@@ -101056,7 +101056,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>head/>git/status>head/|flags=--oneline,--short,-2,-F,-q|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>head/>git/status>head/|flags=--oneline,--short,-2,-F,-q|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-92354b9c06f1",
@@ -101082,7 +101082,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>head/>git/status|flags=--oneline,--short,-2,-F,-q|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log>head/>git/status|flags=--oneline,--short,-2,-F,-q|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-261842560e65",
@@ -101129,7 +101129,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log|flags=--oneline,-1,-F|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/>git/log|flags=--oneline,-1,-F|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-02716e3db390",
@@ -101176,7 +101176,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/|flags=-F|paths=expansion,flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>echo/|flags=-F|paths=expansion,flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5ec36af36f74",
@@ -101199,7 +101199,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>cat/>git/status>head/|flags=--oneline,--short,-1,-3,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>cat/>git/status>head/|flags=--oneline,--short,-1,-3,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-aa746180eec6",
@@ -101342,7 +101342,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-3,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-fe8f50f30150",
@@ -101365,7 +101365,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-F,-q,-s|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-F,-q,-s|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c9d7c461afa6",
@@ -101414,7 +101414,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>head/>git/status|flags=--oneline,--short,-2,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>head/>git/status|flags=--oneline,--short,-2,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-f30dae42c553",
@@ -101484,7 +101484,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>which/>grep/>head/|flags=--oneline,-1,-F,-n,-q|paths=flag-like,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>git/log>which/>grep/>head/|flags=--oneline,-1,-F,-n,-q|paths=flag-like,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-aacc6d11929f",
@@ -101608,7 +101608,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>tail/>git/log>git/status>head/|flags=--format,--short,-0,-1,-2,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>tail/>git/log>git/status>head/|flags=--format,--short,-0,-1,-2,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-ef96612e8973",
@@ -101660,7 +101660,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=cd/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-b0846782cdae",
@@ -101684,7 +101684,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>echo/>git/log>git/status|flags=--oneline,--porcelain,-1,-F,-q|paths=expansion,flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>echo/>git/log>git/status|flags=--oneline,--porcelain,-1,-F,-q|paths=expansion,flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-4d0abe76beaa",
@@ -101737,7 +101737,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log>git/status>head/|flags=--oneline,--short,-1,-F,-q|paths=flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-7e1a7a05aebc",
@@ -101764,7 +101764,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log>git/status>wc/|flags=--oneline,--short,-1,-F,-l,-q|paths=flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=commit|seq=git/commit>git/log>git/status>wc/|flags=--oneline,--short,-1,-F,-l,-q|paths=flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0a06c8399d80",
@@ -102681,7 +102681,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=diff|seq=git/diff>git/log>git/commit>git/log|flags=--cached,--format,--no-ext-diff,--stat,-1,-3,-F,-q|paths=flag-like|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=diff|seq=git/diff>git/log>git/commit>git/log|flags=--cached,--format,--no-ext-diff,--stat,-1,-3,-F,-q|paths=flag-like|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-93d6279cfdb2",
@@ -108623,7 +108623,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/cherry>bd/close>jq/>cd/>bd/ready>jq/|flags=--actor,--exclude-label,--exclude-type,--is-ancestor,--json,--reason,-c,-r|paths=expansion,home,project,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=merge-base|seq=cd/>git/merge-base>echo/>git/cherry>bd/close>jq/>cd/>bd/ready>jq/|flags=--actor,--exclude-label,--exclude-type,--is-ancestor,--json,--reason,-c,-r|paths=expansion,home,project,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-cb6410c328d1",
@@ -109392,7 +109392,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=cd/>git/push>tail/>git/fetch>tail/>echo/|flags=-1,-4|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=cd/>git/push>tail/>git/fetch>tail/>echo/|flags=-1,-4|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-cdc14480d8ff",
@@ -109416,7 +109416,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/|flags=-3|paths=word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/|flags=-3|paths=word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-648826f26e5f",
@@ -110860,7 +110860,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>ls/>pb/drain|flags=--bead,--repo,--show-toplevel,-C|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=rev-parse|seq=git/rev-parse>ls/>pb/drain|flags=--bead,--repo,--show-toplevel,-C|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c8ceb31c3ee4",
@@ -110883,7 +110883,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=rm|seq=cd/>git/rm>sed/>cat/>sed/>sed/>sed/>sed/|flags=-i,-n,-q|paths=home,other-absolute,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=rm|seq=cd/>git/rm>sed/>cat/>sed/>sed/>sed/>sed/|flags=-i,-n,-q|paths=home,other-absolute,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-648ee2b19191",
@@ -113501,7 +113501,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>cat/>git/commit>echo/>echo/|flags=--porcelain,-F|paths=expansion,home,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>cat/>git/commit>echo/>echo/|flags=--porcelain,-F|paths=expansion,home,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-30cd96e7d158",
@@ -113731,7 +113731,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/branch>git/commit>git/log>git/status|flags=--oneline,--short,--show-current,-1,-F,-q|paths=flag-like,home|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/branch>git/commit>git/log>git/status|flags=--oneline,--short,--show-current,-1,-F,-q|paths=flag-like,home|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-1273319a30b6",
@@ -113779,7 +113779,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/commit>echo/>git/rev-parse>git/status|flags=--short,-F,-q|paths=expansion,flag-like,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>git/commit>echo/>git/rev-parse>git/status|flags=--short,-F,-q|paths=expansion,flag-like,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-14603e6fb79e",
@@ -113897,7 +113897,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>grep/>git/status>wc/>git/branch>cat/>git/add>git/status>wc/|flags=--short,--show-current,-A,-l,-v|paths=home,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=cd/>git/status>grep/>git/status>wc/>git/branch>cat/>git/add>git/status>wc/|flags=--short,--show-current,-A,-l,-v|paths=home,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-ed5a63063360",
@@ -114834,7 +114834,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/cherry>bd/comment>bd/close|flags=--actor,--porcelain,--reason,-C,-v|paths=expansion,project,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/cherry>bd/comment>bd/close|flags=--actor,--porcelain,--reason,-C,-v|paths=expansion,project,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-42cb17fa0d19",
@@ -114976,7 +114976,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/log>wc/>pb/drain>bd/comment>bd/close>head/|flags=--actor,--bead,--json,--oneline,--porcelain,--reason,--repo,-C,-c=60,-l|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/log>wc/>pb/drain>bd/comment>bd/close>head/|flags=--actor,--bead,--json,--oneline,--porcelain,--reason,--repo,-C,-c=60,-l|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-20c7977aae99",
@@ -114999,7 +114999,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/log>wc/>pb/drain>echo/|flags=--actor,--bead,--oneline,--porcelain,--repo,-C,-l|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>git/log>wc/>pb/drain>echo/|flags=--actor,--bead,--oneline,--porcelain,--repo,-C,-l|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-688e9b155b75",
@@ -115425,7 +115425,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>bd/list>jq/>bd/show>jq/>rg/>echo/|flags=--id,--include-comments,--json,--porcelain,--status,-C,-l,-o,-r,-v|paths=expansion,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>bd/list>jq/>bd/show>jq/>rg/>echo/|flags=--id,--include-comments,--json,--porcelain,--status,-C,-l,-o,-r,-v|paths=expansion,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-19ac61f80e7a",
@@ -115449,7 +115449,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>bd/show>jq/>rg/>echo/>bd/comment>tail/>bd/update>bd/update>cd/>wtdone/>tail/>bd/show>jq/|flags=--actor,--add-label,--assignee,--json,--porcelain,--status,-1,-C,-c,-l,-o,-r,-v|paths=expansion,project,system,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>bd/show>jq/>rg/>echo/>bd/comment>tail/>bd/update>bd/update>cd/>wtdone/>tail/>bd/show>jq/|flags=--actor,--add-label,--assignee,--json,--porcelain,--status,-1,-C,-c,-l,-o,-r,-v|paths=expansion,project,system,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-bbbf9fd73e16",
@@ -115473,7 +115473,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>cd/>wtdone/>tail/>bd/close>tail/|flags=--actor,--porcelain,--reason,-1,-3,-C,-l,-v|paths=project,word|env=A; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/cherry>wc/>cd/>wtdone/>tail/>bd/close>tail/|flags=--actor,--porcelain,--reason,-1,-3,-C,-l,-v|paths=project,word|env=A; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-8098cc7c2825",
@@ -115518,7 +115518,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/rev-list>pb/drain|flags=--actor,--bead,--count,--porcelain,--repo,-C,-l|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=status|seq=git/status>wc/>git/rev-list>pb/drain|flags=--actor,--bead,--count,--porcelain,--repo,-C,-l|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-968d1ce6a48b",
@@ -115632,7 +115632,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>git/branch>git/status>git/worktree|flags=--short,-D|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>git/branch>git/status>git/worktree|flags=--short,-D|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-d5ecb93a8dbb",
@@ -115655,7 +115655,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>rg/>git/status>head/>git/status>head/>git/cherry>head/|flags=--porcelain,-3,-C,-v|paths=home,project,system,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=git|sub=worktree|seq=cd/>git/worktree>rg/>git/status>head/>git/status>head/>git/cherry>head/|flags=--porcelain,-3,-C,-v|paths=home,project,system,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-97e272fa7474",
@@ -117745,7 +117745,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>grep/>cd/>cat/>git/status>sed/>head/|flags=--short,-0,-4,-c,-n|paths=home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>grep/>cd/>cat/>git/status>sed/>head/|flags=--short,-0,-4,-c,-n|paths=home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-4f2b292f2619",
@@ -118692,7 +118692,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cp/>git/diff>which/|flags=--slurpfile,--stat|paths=expansion,home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cp/>git/diff>which/|flags=--slurpfile,--stat|paths=expansion,home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-268395bc84e6",
@@ -120334,7 +120334,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>sed/>sed/>sed/>cat/>git/diff|flags=--stat,-i|paths=expansion,home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=ls|sub=|seq=cd/>ls/>sed/>sed/>sed/>cat/>git/diff|flags=--stat,-i|paths=expansion,home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-4536e5fd7926",
@@ -120476,7 +120476,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=ls|sub=|seq=ls/>git/branch>git/worktree>head/>pb/drain>tail/|flags=--bead,--repo,--show-current,-2,-C|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=ls|sub=|seq=ls/>git/branch>git/worktree>head/>pb/drain>tail/|flags=--bead,--repo,--show-current,-2,-C|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-2ba2f51a3159",
@@ -121489,7 +121489,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=cd/>pb/drain>tail/>git/branch|flags=--bead,--repo,--show-current,-0,-1,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=cd/>pb/drain>tail/>git/branch|flags=--bead,--repo,--show-current,-0,-1,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0e5bfb814805",
@@ -121513,7 +121513,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>git/config>ls/>head/|flags=--bead,--get,--repo,-0,-2,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>git/config>ls/>head/|flags=--bead,--get,--repo,-0,-2,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-60186dc86d8e",
@@ -121537,7 +121537,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>echo/>git/config|flags=--bead,--get,--repo,-3,-C|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>echo/>git/config|flags=--bead,--get,--repo,-3,-C|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c174866e007c",
@@ -121560,7 +121560,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/check-ignore|flags=--bead,--repo,-8,-C,-v|paths=agent-control,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/check-ignore|flags=--bead,--repo,-8,-C,-v|paths=agent-control,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-e542a2a164e0",
@@ -121583,7 +121583,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config>bd/show>jq/|flags=--bead,--json,--repo,-3,-C,-c|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config>bd/show>jq/|flags=--bead,--json,--repo,-3,-C,-c|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-8c387e66f9bb",
@@ -121606,7 +121606,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config|flags=--bead,--get,--repo,-2,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config|flags=--bead,--get,--repo,-2,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-67751dd36a3c",
@@ -121629,7 +121629,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config|flags=--bead,--get,--repo,-3,-C|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=pb|sub=drain|seq=pb/drain>tail/>git/config|flags=--bead,--get,--repo,-3,-C|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-0eafc792c776",
@@ -124158,7 +124158,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=printf|sub=|seq=cd/>printf/>cat/>cp/>sed/>sd/>sd/>awk/>cp/>git/diff>sed/>sed/|flags=--no-ext-diff,--stat,-n|paths=expansion,home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=printf|sub=|seq=cd/>printf/>cat/>cp/>sed/>sd/>sd/>awk/>cp/>git/diff>sed/>sed/|flags=--no-ext-diff,--stat,-n|paths=expansion,home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-a14a5dbc3f51",
@@ -127102,7 +127102,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>git/diff>rg/>sd/>sd/>sd/>rg/|flags=-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>git/diff>rg/>sd/>sd/>sd/>rg/|flags=-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-21d0350ac5c8",
@@ -127169,7 +127169,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>rg/>head/>git/status|flags=--short,-n|paths=home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>rg/>head/>git/status|flags=--short,-n|paths=home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c8efee8f1f08",
@@ -127214,7 +127214,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>head/>grep/|flags=-0,-3,-A,-n|paths=home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>head/>grep/|flags=-0,-3,-A,-n|paths=home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-09725a620c3f",
@@ -127258,7 +127258,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>head/|flags=--no-ext-diff,-0,-4|paths=expansion,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>head/|flags=--no-ext-diff,-0,-4|paths=expansion,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-a805a91a95d9",
@@ -127280,7 +127280,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/>head/>rg/|flags=--no-ext-diff,--stat,-l,-n|paths=agent-control,expansion,home,project,system,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/>head/>rg/|flags=--no-ext-diff,--stat,-l,-n|paths=agent-control,expansion,home,project,system,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-94d8e4018b6c",
@@ -127302,7 +127302,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/>rg/>head/>grep/>head/|flags=--no-ext-diff,-3,-n|paths=expansion,home,parent-escape,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/>rg/>head/>grep/>head/|flags=--no-ext-diff,-3,-n|paths=expansion,home,parent-escape,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-61675a0c9ab3",
@@ -127324,7 +127324,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/|flags=--no-ext-diff|paths=expansion,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>git/diff>rg/|flags=--no-ext-diff|paths=expansion,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-d395310a65c1",
@@ -127392,7 +127392,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>git/diff>git/diff>rg/>rg/>head/|flags=--no-ext-diff,--stat,-5,-n|paths=expansion,home,parent-escape,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>git/diff>git/diff>rg/>rg/>head/|flags=--no-ext-diff,--stat,-5,-n|paths=expansion,home,parent-escape,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-13a6c0df5e7b",
@@ -127439,7 +127439,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>git/diff>rg/|flags=--stat,-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>git/diff>rg/|flags=--stat,-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-1887425a7094",
@@ -127505,7 +127505,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>head/|flags=--no-ext-diff,-0,-9|paths=expansion,home,project|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>head/|flags=--no-ext-diff,-0,-9|paths=expansion,home,project|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-922b09f162f4",
@@ -127527,7 +127527,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>rg/>head/|flags=--stat,-f=ms,-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>rg/>head/|flags=--stat,-f=ms,-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-5ce7d04c4b6a",
@@ -127549,7 +127549,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>rg/|flags=-f=m|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>git/diff>rg/|flags=-f=m|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c8386eac0e28",
@@ -127593,7 +127593,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>sd/>git/diff|flags=--stat,-f=s|paths=expansion,home,other-absolute,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>sd/>git/diff|flags=--stat,-f=s|paths=expansion,home,other-absolute,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-4ede449d00d7",
@@ -127615,7 +127615,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>sd/>sd/>sd/>cat/>git/status>git/diff>rg/>head/|flags=--short,--stat,-4,-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sd/>sd/>sd/>sd/>sd/>cat/>git/status>git/diff>rg/>head/|flags=--short,--stat,-4,-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-afa130a5989e",
@@ -127637,7 +127637,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sed/>git/status|flags=--short,-n|paths=expansion,home,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sed/>git/status|flags=--short,-n|paths=expansion,home,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-86ab8a07aab0",
@@ -127659,7 +127659,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sed/>pg-hooks/status>git/status|flags=--porcelain,--short,-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sd|sub=|seq=cd/>sd/>sd/>sed/>pg-hooks/status>git/status|flags=--porcelain,--short,-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-255203b58568",
@@ -128023,7 +128023,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>echo/>git/worktree>rg/>git/status>head/>git/status>head/>echo/>git/cherry>head/>echo/>git/range-diff>head/>echo/>git/log>head/|flags=--cherry,--grep,--oneline,--porcelain,--range-diff,--subject on main?,-2,-3,-5,-C,-i,-n,-v|paths=home,project,system,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>echo/>git/worktree>rg/>git/status>head/>git/status>head/>echo/>git/cherry>head/>echo/>git/range-diff>head/>echo/>git/log>head/|flags=--cherry,--grep,--oneline,--porcelain,--range-diff,--subject on main?,-2,-3,-5,-C,-i,-n,-v|paths=home,project,system,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-6042d247bdbc",
@@ -128729,7 +128729,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>grep/>head/>cat/>cd/>git/status|flags=--short,-2,-i,-n|paths=expansion,home,parent-escape,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>grep/>head/>cat/>cd/>git/status|flags=--short,-2,-i,-n|paths=expansion,home,parent-escape,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-93617127e9f5",
@@ -129359,7 +129359,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>sed/>git/diff>sed/|flags=--stat,-i,-n|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>sed/>git/diff>sed/|flags=--stat,-i,-n|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-8cebd8d0d299",
@@ -129703,7 +129703,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>git/add>cat/>git/commit>echo/|flags=-A,-F,-i,-q|paths=expansion,project,temp|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>git/add>cat/>git/commit>echo/|flags=-A,-F,-i,-q|paths=expansion,project,temp|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-ed3fd859e1a0",
@@ -129913,7 +129913,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>grep/>sed/>git/add>git/rebase>tail/>git/status>head/>git/log|flags=--continue,--oneline,-3,-E,-b,-c,-i,-n,-s|paths=expansion,project,word|env=GIT_EDITOR; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>grep/>sed/>git/add>git/rebase>tail/>git/status>head/>git/log|flags=--continue,--oneline,-3,-E,-b,-c,-i,-n,-s|paths=expansion,project,word|env=GIT_EDITOR; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
   },
   {
     "case": "spec14-b10fec15f3b4",
@@ -131023,7 +131023,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=cd/>wtnew/>echo/>git/worktree>rg/>rg/>head/|flags=--glob,-n|paths=expansion,home,project,system,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=cd/>wtnew/>echo/>git/worktree>rg/>rg/>head/|flags=--glob,-n|paths=expansion,home,project,system,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-38620068613a",
@@ -131046,7 +131046,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=cd/>wtnew/>echo/>git/worktree>rg/>rg/>head/|flags=-8,-n|paths=expansion,home,project,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=cd/>wtnew/>echo/>git/worktree>rg/>rg/>head/|flags=-8,-n|paths=expansion,home,project,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-a476068d8680",
@@ -131069,7 +131069,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=wtnew/>echo/>git/worktree>rg/|flags=|paths=expansion,temp,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=wtnew|sub=|seq=wtnew/>echo/>git/worktree>rg/|flags=|paths=expansion,temp,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-625ca469bce1",
@@ -131137,7 +131137,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=yq|sub=|seq=cd/>yq/>git/diff>git/diff>head/|flags=--no-ext-diff,--stat,-0,-8,-i|paths=expansion,home,project,word|env=; LLM-proposed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
+    "notes": "shape tool=Bash|prog=yq|sub=|seq=cd/>yq/>git/diff>git/diff>head/|flags=--no-ext-diff,--stat,-0,-8,-i|paths=expansion,home,project,word|env=; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review"
   },
   {
     "case": "spec14-c3abb9c89c49",
