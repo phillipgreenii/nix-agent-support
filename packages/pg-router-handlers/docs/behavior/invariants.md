@@ -935,7 +935,14 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
     that as an end would act on a bead the session still works. While the session is not yet
     quiet, the handler keeps waiting under the same time bound as every other mode. The
     release test runs only once the session has ended, and again after the one bounded re-read
-    that `INV-CCH-7`'s death branch already makes. The same end test applies to a
+    that `INV-CCH-7`'s death branch already makes. A `close-or-handback` dispatch whose session
+    has ended with the bead `in_progress` and assigned to an actor that is neither the
+    role's own actor nor a claim made by the dispatched session (an assignee equal to the session's
+    Claude session id or prefixed by it) MUST be treated as a peer end: NO bead write, NO
+    unclaim, NO support-request, NO strike, no verb, ahead of the external-close and
+    session-died handling, so a peer's claim is never released and no false session-died request
+    is filed. When the dispatched session's Claude session id is not known, ownership cannot be
+    judged and the ordinary session-ended handling applies. The same end test applies to a
     `close-or-handback` role, whose session claims its bead and may delegate the work in the same
     way; only the end test is shared, and its hand-back is still read from an open bead at any
     poll. ccpool keeps an idle row idle when a finished subagent or a Monitor event wakes the
