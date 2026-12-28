@@ -199,6 +199,84 @@ let
         }
       ];
     }
+    {
+      # Measured 2026-12-27 on a Linux host at 87 percent full: 28 GiB, the single
+      # largest item, of which 16.1 GiB was unused for 3 days. A host that exports
+      # GOCACHE elsewhere (the shared build_tmp cache) configures its own item for
+      # that path with the same two built-in commands.
+      id = "go-build-cache";
+      description = "~/.cache/go-build: Go build cache entries unused for 3 days (Go's own trim rule)";
+      path = "~/.cache/go-build";
+      displayCommand = "du -sh ~/.cache/go-build";
+      displayTimeoutSeconds = 300;
+      sizeKind = "upper_bound";
+      sizeMethod = "du-whole-root";
+      sizeBasis = "du -sk over the whole build cache, including entries used within 3 days that the trim keeps, so a reclaim frees at most this much.";
+      variants = [
+        {
+          # Level 3 (deep): the Go build cache is the reference case of the scale.
+          # A trimmed entry is rebuilt from local sources (minutes of CPU, the
+          # standard library twice under -race), with no network. 3 days keeps the
+          # entries a working week still touches, and the trim never removes
+          # README, trim.txt, testexpire.txt or fuzz/.
+          aggressiveness = 3;
+          variantDescription = "go-cache-trim: remove Go build cache entries unused for 3 days";
+          dryRunCommand = "${reclaimerBin} go-cache-trim --cache ~/.cache/go-build --older-than-days 3 --dry-run";
+          removeCommand = "${reclaimerBin} go-cache-trim --cache ~/.cache/go-build --older-than-days 3";
+        }
+      ];
+    }
+    {
+      # Measured 2026-12-27: 14 GiB of rootless podman storage holding only
+      # images (build layers and base images), no containers and no volumes.
+      id = "podman-storage";
+      description = "~/.local/share/containers/storage: unused rootless podman images (containers and volumes are never touched)";
+      path = "~/.local/share/containers/storage";
+      displayCommand = "du -sh ~/.local/share/containers/storage";
+      displayTimeoutSeconds = 300;
+      sizeKind = "upper_bound";
+      sizeMethod = "du-whole-root";
+      sizeBasis = "du -sk over the whole storage directory, which also holds containers and volumes and the images a container uses that the prune keeps, so a reclaim frees at most this much.";
+      variants = [
+        {
+          # Level 4 (costly or irreversible): a removed image comes back only by a
+          # pull or a rebuild, which needs the network (the scale's level 4 rule),
+          # so it sits behind the confirmation gate and the scheduled run never
+          # reaches it. `image prune --all` removes only images no container uses;
+          # containers and volumes are not touched. Exit 75 (skipped, not failed)
+          # on a host with no podman, where the directory may still exist.
+          aggressiveness = 4;
+          variantDescription = "podman image prune --all: remove every image no container uses (re-pulled or rebuilt on demand)";
+          dryRunCommand = "command -v podman >/dev/null 2>&1 || exit 75; podman system df";
+          removeCommand = "command -v podman >/dev/null 2>&1 || exit 75; podman image prune --all --force";
+        }
+      ];
+    }
+    {
+      id = "nix-store-gc";
+      description = "/nix/store: unrooted store paths, removed by nix-collect-garbage (no generations are deleted)";
+      path = "/nix/store";
+      displayCommand = "command -v nix-collect-garbage >/dev/null 2>&1 && nix-collect-garbage --dry-run 2>&1 | tail -1";
+      displayTimeoutSeconds = 300;
+      sizeCommand = "echo 0";
+      sizeKind = "lower_bound";
+      sizeMethod = "not-measured";
+      sizeBasis = "nix-collect-garbage --dry-run reports a path count, not bytes, and sizing the dead set needs a walk of the store, so the size is reported as 0 and the real freed amount is only known after the run (6.4 GiB on 2026-12-27 after stale out-links were removed).";
+      variants = [
+        {
+          # Level 4 (touches live shared state), not the level 2 the scale gives a
+          # plain content-addressed GC: an unrooted path is also the output of a
+          # `nix build --no-link` that a concurrent agent session has built but not
+          # yet used, so a collection can delete it from under that session. It
+          # deletes no generation and no GC root, so nothing is forfeited. Never
+          # part of the scheduled run (levels 1 to 3 only).
+          aggressiveness = 4;
+          variantDescription = "nix-collect-garbage: delete unrooted store paths (no generations or roots are removed)";
+          dryRunCommand = "command -v nix-collect-garbage >/dev/null 2>&1 || exit 75; nix-collect-garbage --dry-run";
+          removeCommand = "command -v nix-collect-garbage >/dev/null 2>&1 || exit 75; nix-collect-garbage";
+        }
+      ];
+    }
   ];
 
   # The stray-nix-gcroots item (see the strayGcRoots options). The library is
@@ -454,8 +532,10 @@ in
         volume: the pg-claude-code-recorder store (through the recorder's own
         retention command only), the pg-ccaudit index (pruned to 45 days) and
         the claude-extended-tool-approver decision log (pruned to 90 days),
-        both level 4, `~/.cache/pg2-*-scratch` and `~/Library/Caches`. Each has a size, a dry-run command and an age
-        cutoff.
+        both level 4, `~/.cache/pg2-*-scratch` and `~/Library/Caches`, the
+        Go build cache `~/.cache/go-build` (entries unused for 3 days, level 3),
+        rootless podman image storage (level 4) and the Nix store GC (level 4).
+        Each has a size, a dry-run command and an age cutoff.
       '';
     };
 

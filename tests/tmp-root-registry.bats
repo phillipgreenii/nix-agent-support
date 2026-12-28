@@ -135,6 +135,72 @@ populate() {
   [ -f "$d/notes.txt" ]
 }
 
+# go-build-cache: the registry's own commands run the REAL go-cache-trim against a
+# fixture Go build cache (README plus shard directories), HOME at a throwaway directory.
+@test "go-build-cache: listed at level 3; dry run counts the 2 old entries; remove keeps the 2-day entry, README and trim.txt" {
+  if [ -z "${REG_GROWERS:-}" ]; then
+    skip "REG_GROWERS not provided; run checks.<system>.test-tmp-root-registry"
+  fi
+  local only="$BATS_TEST_TMPDIR/gocache-only.json"
+  jq '[.[] | select(.id == "go-build-cache")]' "$REG_GROWERS" >"$only"
+  [ "$(jq 'length' "$only")" = "1" ]
+  run env HOME="$VOL" pg-disk-reclaimer validate "$only"
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.[] | select(.id == "go-build-cache") | [.variants[].aggressiveness] | join(",")' "$REG_GROWERS")" = "3" ]
+  local dry rm_cmd d
+  dry="$(jq -r '.[] | select(.id == "go-build-cache") | .variants[0].dryRunCommand' "$REG_GROWERS")"
+  rm_cmd="$(jq -r '.[] | select(.id == "go-build-cache") | .variants[0].removeCommand' "$REG_GROWERS")"
+  d="$VOL/.cache/go-build"
+  mkdir -p "$d/ab" "$d/cd"
+  echo "This directory holds cached build artifacts from the Go build system." >"$d/README"
+  : >"$d/trim.txt"
+  : >"$d/ab/old4-a"
+  : >"$d/ab/old9-d"
+  : >"$d/cd/new2-a"
+  : >"$d/cd/old9-notmatching"
+  age "$d/ab/old4-a" $((4 * 24 * 60))
+  age "$d/ab/old9-d" $((9 * 24 * 60))
+  age "$d/cd/new2-a" $((2 * 24 * 60))
+  age "$d/cd/old9-notmatching" $((9 * 24 * 60))
+  age "$d/trim.txt" $((9 * 24 * 60))
+  run env HOME="$VOL" bash -c "$dry"
+  [ "$status" -eq 0 ]
+  grep -qF "2 entr(ies) would be removed" <<<"$output"
+  [ -e "$d/ab/old4-a" ]
+  run env HOME="$VOL" bash -c "$rm_cmd"
+  [ "$status" -eq 0 ]
+  [ ! -e "$d/ab/old4-a" ]
+  [ ! -e "$d/ab/old9-d" ]
+  [ -e "$d/cd/new2-a" ]
+  [ -e "$d/cd/old9-notmatching" ]
+  [ -e "$d/README" ]
+  [ -e "$d/trim.txt" ]
+}
+
+# podman-storage: with no podman on PATH both commands exit 75 (skipped, not failed).
+@test "podman-storage: listed at level 4; both commands exit 75 when podman is absent" {
+  if [ -z "${REG_GROWERS:-}" ]; then
+    skip "REG_GROWERS not provided; run checks.<system>.test-tmp-root-registry"
+  fi
+  [ "$(jq -r '.[] | select(.id == "podman-storage") | [.variants[].aggressiveness] | join(",")' "$REG_GROWERS")" = "4" ]
+  local dry rm_cmd
+  dry="$(jq -r '.[] | select(.id == "podman-storage") | .variants[0].dryRunCommand' "$REG_GROWERS")"
+  rm_cmd="$(jq -r '.[] | select(.id == "podman-storage") | .variants[0].removeCommand' "$REG_GROWERS")"
+  # an empty directory as PATH: only shell builtins resolve, so `command -v podman` fails
+  run env PATH="$BATS_TEST_TMPDIR" HOME="$VOL" "$BASH" -c "$dry"
+  [ "$status" -eq 75 ]
+  run env PATH="$BATS_TEST_TMPDIR" HOME="$VOL" "$BASH" -c "$rm_cmd"
+  [ "$status" -eq 75 ]
+}
+
+# nix-store-gc: registered at level 4 only, so the scheduled run (levels 1 to 3) never runs it.
+@test "nix-store-gc: only a level 4 variant" {
+  if [ -z "${REG_GROWERS:-}" ]; then
+    skip "REG_GROWERS not provided; run checks.<system>.test-tmp-root-registry"
+  fi
+  [ "$(jq -r '.[] | select(.id == "nix-store-gc") | [.variants[].aggressiveness] | join(",")' "$REG_GROWERS")" = "4" ]
+}
+
 @test "level selection: --aggressiveness 1 picks the level-1 variants of both items" {
   need_ps
   use "$REG_BOTH"
