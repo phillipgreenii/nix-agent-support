@@ -25,6 +25,10 @@ type sshRemoteEvalCase struct {
 	gap string
 }
 
+var varLibEtcReadOnly = map[string][]evalcontract.RemotePathRule{
+	evalcontract.RemoteHostWildcard: {{Prefix: "/var/lib", Category: "read-only"}, {Prefix: "/etc", Category: "read-only"}},
+}
+
 var varLogReadOnly = map[string][]evalcontract.RemotePathRule{
 	evalcontract.RemoteHostWildcard: {{Prefix: "/var/log", Category: "read-only"}},
 }
@@ -222,6 +226,14 @@ var sshRemoteEvalCases = []sshRemoteEvalCase{
 	{"remote_write_redirect", "ssh h 'cat x > /etc/y'", nil, "not-approve", ""},
 	{"remote_read_categorized", "ssh h cat /var/log/syslog", varLogReadOnly, "approve", ""},
 	{"remote_secret_read", "ssh h cat ~/.ssh/id_rsa", nil, "reject", ""},
+	{"remote_name_authorized_keys", "ssh h cat /var/lib/app/.ssh/authorized_keys", varLibEtcReadOnly, "not-approve", ""},
+	{"remote_name_tc_secrets_file", "ssh h cat /var/lib/app/tc-secrets", varLibEtcReadOnly, "reject", ""},
+	{"remote_name_tc_secrets_dir", "ssh h cat /etc/x/tc-secrets/token", varLibEtcReadOnly, "reject", ""},
+	{"remote_name_id_rsa", "ssh h cat /var/lib/app/id_rsa", varLibEtcReadOnly, "reject", ""},
+	{"remote_name_credentials_var_lib", "ssh h cat /var/lib/app/credentials", varLibEtcReadOnly, "reject", ""},
+	{"remote_name_credentials_etc", "ssh h cat /etc/app/credentials", varLibEtcReadOnly, "reject", ""},
+	{"remote_name_ordinary_file_control", "ssh h cat /var/lib/app/config.txt", varLibEtcReadOnly, "approve", ""},
+	{"remote_name_credentials_suffix_control", "ssh h cat /var/lib/app/credentials.md", varLibEtcReadOnly, "approve", ""},
 	{"remote_curl_localhost_metrics", "ssh h curl -s localhost:9100/metrics", nil, "approve", ""},
 	{"remote_curl_loopback_ip_scheme", "ssh h curl -s http://127.0.0.1:9100/metrics", nil, "approve", ""},
 	{"remote_curl_loopback_post_needs_consent", "ssh h curl -s -d x localhost:9100/metrics", nil, "not-approve", ""},

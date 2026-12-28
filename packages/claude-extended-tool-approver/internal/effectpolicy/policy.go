@@ -309,10 +309,49 @@ func (g remotePathGuard) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bo
 	if finding.Verdict == Forbidden && secretpath.ClassifyStores(e.Path) != secretpath.NotSecret {
 		return finding, true
 	}
+	// A remote path is judged by NAME as well, because the local secret
+	// arms are scoped to local conventions (bare `credentials`, a `tc-secrets`
+	// directory, a private key outside `.ssh`): an operator's broad read-only
+	// prefix such as /var/lib must not approve them. The ~/.ssh host files
+	// (authorized_keys, ...) stay askable, as for a local read: they abstain
+	// instead of being approved by a prefix.
+	if remoteSecretName(e.Path) {
+		return Finding{Verdict: Forbidden, Reason: "remote path names a secret or credential file"}, true
+	}
+	if secretpath.IsSSHHostConfig(e.Path) {
+		return Finding{Verdict: Unknown, Reason: "remote path on " + e.Remote + ": ssh host configuration file needs consent"}, true
+	}
 	if override, matched := remotePathOverride(e, ctx); matched {
 		return override, true
 	}
 	return Finding{Verdict: Unknown, Reason: "remote path on " + e.Remote + ": no local classification"}, true
+}
+
+// remoteSecretBasenames are remote basenames that are credential files by
+// name alone: the OpenSSH private-key names and a bare `credentials`.
+var remoteSecretBasenames = []string{
+	"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk",
+	"credentials",
+}
+
+// remoteSecretName reports whether the remote path p names a secret by a
+// directory component (`tc-secrets`) or by basename (remoteSecretBasenames).
+// Case-insensitive, like secretpath.
+func remoteSecretName(p string) bool {
+	parts := strings.Split(p, "/")
+	for i, part := range parts {
+		if strings.EqualFold(part, "tc-secrets") {
+			return true
+		}
+		if i == len(parts)-1 {
+			for _, n := range remoteSecretBasenames {
+				if strings.EqualFold(part, n) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // remotePathOverride reports the Finding an operator-configured

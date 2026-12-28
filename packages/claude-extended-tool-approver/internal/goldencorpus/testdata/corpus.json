@@ -160835,5 +160835,236 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Ruling of agent session 59874cef (2026-12-26, under Phillip's delegated instruction of the same day): git fetch --all is deliberately not approved."
+  },
+  {
+    "case": "remote_secret_name_authorized_keys",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /var/lib/app/.ssh/authorized_keys"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_tc_secrets_file",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /var/lib/app/tc-secrets"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_tc_secrets_dir",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /etc/x/tc-secrets/token"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_id_rsa",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /var/lib/app/id_rsa"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_credentials_var_lib",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /var/lib/app/credentials"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_credentials_etc",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /etc/app/credentials"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "reject",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "remote_secret_name_ordinary_file_control",
+    "tags": ["remote-paths", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h cat /var/lib/app/config.txt"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "remote_paths": {
+        "*": [
+          {
+            "prefix": "/var/lib",
+            "category": "read-only"
+          },
+          {
+            "prefix": "/etc",
+            "category": "read-only"
+          }
+        ]
+      },
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
   }
 ]
