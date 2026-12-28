@@ -1324,12 +1324,12 @@ var lsofSchema = CommandSchema{
 	EndOfOptions: true,
 }
 
-// launchctlSchema: ONLY the read-only introspection verbs (`list [label]`,
-// `print <target>`, `print-disabled <domain>`, `blame <target>`). The
-// lifecycle verbs the beads-dolt-doctor recovery runbook also shows
-// (bootout, bootstrap, kickstart, unload, ...) are NOT modeled → abstain:
-// stopping or loading a launchd job is a service-lifecycle change this schema
-// does not approve (R5: approve only when sure it is safe).
+// launchctlSchema: the read-only introspection verbs (`list [label]`,
+// `print <target>`, `print-disabled <domain>`, `blame <target>`) plus
+// `bootstrap <domain> <plist>...`, which the operator approved on 2026-12-28
+// ("3 b"; a deliberate loosening: it starts whatever program the plist names).
+// The other lifecycle verbs (bootout, kickstart, unload, load, submit, ...)
+// are NOT modeled → abstain.
 var launchctlSchema = CommandSchema{
 	Name:         "launchctl",
 	Provenance:   "launchctl help, this host 2026-10-05",
@@ -1349,6 +1349,16 @@ var launchctlSchema = CommandSchema{
 				UnknownFlag:  UnknownFlagInsufficient,
 				EndOfOptions: true,
 			}
+		}
+		m["bootstrap"] = CommandSchema{
+			Name:         "bootstrap",
+			Provenance:   "launchctl help bootstrap (launchctl(1)), operator ruling 2026-12-28",
+			Flags:        map[string]FlagSpec{},
+			Positionals:  PositionalSpec{Leading: []OperandRole{Literal}, Rest: Literal, MinRest: 1},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
 		}
 		return m
 	}(),

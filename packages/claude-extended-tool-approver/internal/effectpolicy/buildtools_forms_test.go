@@ -92,7 +92,21 @@ var buildtoolsForms = []pluginForm{
 	{"nix", "nix doctor", evalcontract.Approve, ""},
 	{"nix", "nix derivation show /nix/store/../../etc/passwd", evalcontract.Abstain, "only one path component under /nix/store is accepted"},
 	{"nix", "nix log .#checks.x86_64-linux.t", evalcontract.Abstain, "a flake installable evaluates checkout code: only store paths are modeled"},
-	{"nix", "nix store gc", evalcontract.Abstain, "gc deletes store paths: absent from the schema"},
+	// Operator ruling 2026-12-28 (Phillip, verbatim "3 b"): approve nix store gc, delete <path> and repair <path>.
+	{"nix", "nix store gc", evalcontract.Approve, ""},
+	{"nix", "nix store gc --dry-run", evalcontract.Approve, ""},
+	{"nix", "nix store gc --max 1G", evalcontract.Approve, ""},
+	{"nix", "nix store delete /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x", evalcontract.Approve, ""},
+	{"nix", "nix store delete --skip-alive /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x", evalcontract.Approve, ""},
+	{"nix", "nix store repair /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x", evalcontract.Approve, ""},
+	{"nix", "nix store delete --ignore-liveness /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x", evalcontract.Abstain, "--ignore-liveness stays unapproved: it deletes a path the garbage collector still reaches"},
+	{"nix", "nix store delete", evalcontract.Abstain, "delete needs a store path operand"},
+	{"nix", "nix store delete nixpkgs#hello", evalcontract.Abstain, "only a single /nix/store path is accepted, not a flake installable"},
+	{"nix", "nix store delete /nix/store/../../etc/passwd", evalcontract.Abstain, "only one path component under /nix/store is accepted"},
+	{"nix", "nix store repair --impure /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x", evalcontract.Abstain, "--impure is unmodeled"},
+	{"nix", "nix store gc --stdin", evalcontract.Abstain, "unmodeled flag"},
+	{"nix", "nix store copy-sigs", evalcontract.Abstain, "other nix store verbs stay unmodeled"},
+	{"nix", "nix store add-file ./x", evalcontract.Abstain, "other nix store verbs stay unmodeled"},
 	{"nix", "nix eval --impure --expr 1", evalcontract.Abstain, "impure evaluation can read the environment and any file"},
 }
 

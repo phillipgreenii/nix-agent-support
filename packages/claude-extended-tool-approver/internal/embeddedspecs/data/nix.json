@@ -2900,6 +2900,142 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true,
         "subcommands": {
+          "delete": {
+            "name": "delete",
+            "provenance": "nix store delete --help (Nix 2.34.9), this host 2026-12-28",
+            "citations": {
+              "provenance": {
+                "source": "nix store delete --help (Nix 2.34.9): Synopsis \"nix store delete [option...] installables...\"; operator ruling 2026-12-28 (Phillip, verbatim \"3 b\")"
+              },
+              "stdin": {
+                "source": "nix store delete --help (Nix 2.34.9): Synopsis \"nix store delete [option...] installables...\"; no stdin wording in the reviewed text; synopsis shows only operands, classified never"
+              },
+              "stdout": {
+                "source": "nix store delete --help (Nix 2.34.9): Synopsis \"nix store delete [option...] installables...\"; output lists the paths/targets acted on, classified content"
+              },
+              "unknownFlag": {
+                "source": "nix store delete --help (Nix 2.34.9): Synopsis \"nix store delete [option...] installables...\"; full option listing reviewed; unmodeled flags (notably --ignore-liveness, --stdin, --impure, --arg) fail closed to insufficient"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store delete --help: \"--help\""
+                }
+              },
+              "--skip-alive": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store delete --help: \"nix store delete --recursive --skip-alive nixpkgs#hello\" (skip paths that are still alive; makes the delete more conservative)"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "nix-store-path"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "minRest": 1,
+              "citation": {
+                "source": "nix store delete --help: Synopsis \"installables...\"; operand closed to one /nix/store component (nix-store-path), per the operator-approved form \"delete <path>\""
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "gc": {
+            "name": "gc",
+            "provenance": "nix store gc --help (Nix 2.34.9), this host 2026-12-28",
+            "citations": {
+              "provenance": {
+                "source": "nix store gc --help (Nix 2.34.9): Synopsis \"nix store gc [option...]\"; operator ruling 2026-12-28 (Phillip, verbatim \"3 b\")"
+              },
+              "stdin": {
+                "source": "nix store gc --help (Nix 2.34.9): Synopsis \"nix store gc [option...]\"; no stdin wording in the reviewed text; synopsis shows only operands, classified never"
+              },
+              "stdout": {
+                "source": "nix store gc --help (Nix 2.34.9): Synopsis \"nix store gc [option...]\"; output lists the paths/targets acted on, classified content"
+              },
+              "unknownFlag": {
+                "source": "nix store gc --help (Nix 2.34.9): Synopsis \"nix store gc [option...]\"; full option listing reviewed; unmodeled flags (notably --ignore-liveness, --stdin, --impure, --arg) fail closed to insufficient"
+              }
+            },
+            "flags": {
+              "--dry-run": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store gc --help: \"--dry-run  Show what this command would do without doing it.\""
+                }
+              },
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store gc --help: \"--help\""
+                }
+              },
+              "--max": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store gc --help: \"--max n  Stop after freeing n bytes of disk space.\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "nix store gc --help: Synopsis \"nix store gc [option...]\" (no operands; extra operands fail closed)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "info": {
             "name": "info",
             "provenance": "nix store info --help (Nix 2.34.9), this host 2026-11-28",
@@ -2954,6 +3090,57 @@
               },
               "citation": {
                 "source": "nix store info: nix --help: nix [option...] subcommand (operand layout from the synopsis)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "repair": {
+            "name": "repair",
+            "provenance": "nix store repair --help (Nix 2.34.9), this host 2026-12-28",
+            "citations": {
+              "provenance": {
+                "source": "nix store repair --help (Nix 2.34.9): Synopsis \"nix store repair [option...] installables...\"; operator ruling 2026-12-28 (Phillip, verbatim \"3 b\")"
+              },
+              "stdin": {
+                "source": "nix store repair --help (Nix 2.34.9): Synopsis \"nix store repair [option...] installables...\"; no stdin wording in the reviewed text; synopsis shows only operands, classified never"
+              },
+              "stdout": {
+                "source": "nix store repair --help (Nix 2.34.9): Synopsis \"nix store repair [option...] installables...\"; output lists the paths/targets acted on, classified content"
+              },
+              "unknownFlag": {
+                "source": "nix store repair --help (Nix 2.34.9): Synopsis \"nix store repair [option...] installables...\"; full option listing reviewed; unmodeled flags (notably --ignore-liveness, --stdin, --impure, --arg) fail closed to insufficient"
+              }
+            },
+            "flags": {
+              "--help": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "nix store repair --help: \"--help\""
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "allowed-literal",
+                "set": "nix-store-path"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "minRest": 1,
+              "citation": {
+                "source": "nix store repair --help: Synopsis \"installables...\"; operand closed to one /nix/store component (nix-store-path), per the operator-approved form \"repair <path>\""
               }
             },
             "stdin": "never",

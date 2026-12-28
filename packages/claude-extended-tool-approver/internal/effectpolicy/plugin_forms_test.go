@@ -160,7 +160,12 @@ var pluginForms = []pluginForm{
 	{"beads-dolt-doctor", "launchctl list org.nixos.beads-dolt-server", evalcontract.Approve, ""},
 	{"beads-dolt-doctor", "launchctl bootout gui/501/org.nixos.beads-dolt-server", evalcontract.Abstain, "service-lifecycle change: not approved (R5; runbook step after confirming data safety)"},
 	{"beads-dolt-doctor", "pkill -f 'dolt sql-server'", evalcontract.Abstain, "destructive process kill: not approved (R5; peer sessions share build commands)"},
-	{"beads-dolt-doctor", "launchctl bootstrap gui/501 ~/Library/LaunchAgents/org.nixos.beads-dolt-server.plist", evalcontract.Abstain, "service-lifecycle change: not approved (R5)"},
+	// Operator ruling 2026-12-28 (Phillip, verbatim "3 b"): approve launchctl bootstrap <domain> <plist>.
+	{"beads-dolt-doctor", "launchctl bootstrap gui/501 ~/Library/LaunchAgents/org.nixos.beads-dolt-server.plist", evalcontract.Approve, ""},
+	{"beads-dolt-doctor", "launchctl bootstrap gui/501", evalcontract.Abstain, "bootstrap needs a plist operand"},
+	{"beads-dolt-doctor", "launchctl bootstrap --foo gui/501 /x.plist", evalcontract.Abstain, "bootstrap documents no flags: unmodeled"},
+	{"beads-dolt-doctor", "launchctl kickstart gui/501/org.nixos.beads-dolt-server", evalcontract.Abstain, "other lifecycle verbs stay unmodeled"},
+	{"beads-dolt-doctor", "launchctl load /x.plist", evalcontract.Abstain, "other lifecycle verbs stay unmodeled"},
 	{"beads-dolt-doctor", "mysql -h 127.0.0.1 -P 25252 -u root --skip-password", evalcontract.Abstain, "interactive client against the shared Dolt server: arbitrary SQL, not approved"},
 	{"plan-decompose", "bd list --label docket --status all -n 0 --json", evalcontract.Approve, ""},
 	{"plan-decompose", "bd label remove pg2-abc12 docket", evalcontract.Approve, ""},

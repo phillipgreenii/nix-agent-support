@@ -72,6 +72,47 @@
         "unknownFlag": "insufficient",
         "endOfOptions": true
       },
+      "bootstrap": {
+        "name": "bootstrap",
+        "provenance": "launchctl help bootstrap (launchctl(1)), operator ruling 2026-12-28",
+        "citations": {
+          "provenance": {
+            "source": "launchctl(1) bootstrap: \"launchctl bootstrap | bootout domain-target [service-path service-path2 ...]\"; operator ruling 2026-12-28 (Phillip, verbatim \"3 b\")"
+          },
+          "stdin": {
+            "source": "launchctl(1) bootstrap: \"launchctl bootstrap | bootout domain-target [service-path service-path2 ...]\"; no stdin wording in the reviewed text; synopsis shows only operands, classified never"
+          },
+          "stdout": {
+            "source": "launchctl(1) bootstrap: \"launchctl bootstrap | bootout domain-target [service-path service-path2 ...]\"; output lists the paths/targets acted on, classified content"
+          },
+          "unknownFlag": {
+            "source": "launchctl(1) bootstrap: \"launchctl bootstrap | bootout domain-target [service-path service-path2 ...]\"; full subcommand synopsis reviewed; bootstrap documents no flags, so any flag fails closed to insufficient"
+          }
+        },
+        "positionals": {
+          "leading": [
+            {
+              "kind": "literal"
+            }
+          ],
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "minRest": 1,
+          "citation": {
+            "source": "launchctl(1): \"bootstrap domain-target [service-path ...]\" (e.g. gui/501 plus a plist path); the operator approved the form \"bootstrap <domain> <plist>\""
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true
+      },
       "list": {
         "name": "list",
         "provenance": "launchctl help list, this host 2026-10-05",

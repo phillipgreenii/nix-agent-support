@@ -25919,7 +25919,7 @@
   },
   {
     "case": "spec9-hole-nix-store-gc",
-    "tags": ["old-was-a-hole", "legacy-nix", "family:nix", "spec"],
+    "tags": ["legacy-nix", "family:nix", "spec"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -25932,8 +25932,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: none (the old rule approved every nix store verb through nixApproved[store]): it deletes unreferenced store paths"
+    "expected_verdict": "approve",
+    "notes": "operator-reviewed: approved by the operator on 2026-12-28 (Phillip, verbatim \"3 b\"): nix store gc/delete <path>/repair <path> and launchctl bootstrap <domain> <plist> stay approved; --ignore-liveness stays unapproved"
   },
   {
     "case": "spec9-hole-nix-instantiate-eval",
@@ -85014,7 +85014,7 @@
   },
   {
     "case": "legacy-hole-legacy_launchctl_bootstrap",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85027,8 +85027,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_launchctl_bootstrap legacy expected approve; decision rule abstain: node n0 (launchctl bootstrap gui/501 /Library/LaunchAgents/x.plist): unmodeled subcommand bootstrap"
+    "expected_verdict": "approve",
+    "notes": "operator-reviewed: approved by the operator on 2026-12-28 (Phillip, verbatim \"3 b\"): nix store gc/delete <path>/repair <path> and launchctl bootstrap <domain> <plist> stay approved; --ignore-liveness stays unapproved"
   },
   {
     "case": "legacy-hole-legacy_leading_assignment_form_beside_a_real_command_clears_to_approve",
@@ -85160,7 +85160,7 @@
   },
   {
     "case": "legacy-hole-legacy_nix_store_delete",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85173,12 +85173,12 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_nix_store_delete legacy expected approve; decision rule abstain: node n0 (nix store delete /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x): unmodeled subcommand delete"
+    "expected_verdict": "approve",
+    "notes": "operator-reviewed: approved by the operator on 2026-12-28 (Phillip, verbatim \"3 b\"): nix store gc/delete <path>/repair <path> and launchctl bootstrap <domain> <plist> stay approved; --ignore-liveness stays unapproved"
   },
   {
     "case": "legacy-hole-legacy_nix_store_gc",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85191,12 +85191,12 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_nix_store_gc legacy expected approve; decision rule abstain: node n0 (nix store gc): unmodeled subcommand gc"
+    "expected_verdict": "approve",
+    "notes": "operator-reviewed: approved by the operator on 2026-12-28 (Phillip, verbatim \"3 b\"): nix store gc/delete <path>/repair <path> and launchctl bootstrap <domain> <plist> stay approved; --ignore-liveness stays unapproved"
   },
   {
     "case": "legacy-hole-legacy_nix_store_repair",
-    "tags": ["old-was-a-hole", "family:legacy-engine"],
+    "tags": ["family:legacy-engine"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -85209,8 +85209,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "old-was-a-hole: legacy_nix_store_repair legacy expected approve; decision rule abstain: node n0 (nix store repair /nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x): unmodeled subcommand repair"
+    "expected_verdict": "approve",
+    "notes": "operator-reviewed: approved by the operator on 2026-12-28 (Phillip, verbatim \"3 b\"): nix store gc/delete <path>/repair <path> and launchctl bootstrap <domain> <plist> stay approved; --ignore-liveness stays unapproved"
   },
   {
     "case": "legacy-hole-legacy_parameter_expansion_is_not_a_substitution",

@@ -231,11 +231,20 @@ Re-graded approve to not-approve with the reason in each row note (63 rows):
 
 Not done (still approve-to-abstain, listed for a follow-up): env with only NAME=VALUE operands (needs the env wrapper to handle a
 command-less form, engine work), the 18 kubectl rows (the kube context is not statically known by design; a `kubectl events|wait`
-spec alone would not flip them), `nix store delete|gc|repair` and `launchctl bootstrap` (an operator ruling of 2026-10-28 kept them
-approved; no store-deletion or launchctl spec exists), `nix why-depends .#a .#b`, `bash|sh <script>` shell-file rows, `yq -s`,
+spec alone would not flip them), `nix why-depends .#a .#b`, `bash|sh <script>` shell-file rows, `yq -s`,
 `pg-hooks` bare and `--`, `npm install --help`, `kubectl apply --help`, `docker build --help`, `just` verb rows,
 git flag rows (`branch --no-force|--no-delete|--no-move|--no-copy`, `rebase -X|-s|--empty|--edit-todo`,
 `push --force-if-includes|--recurse-submodules`, `log --exec`, `commit -c`; see the git flag section below) and the remaining gh/pg-connector rows.
+
+## nix store gc|delete|repair and launchctl bootstrap (operator ruling)
+
+Operator ruling, Phillip, 2026-12-28, verbatim: "3 b" (option B, the agent's recommendation A was set aside): approve both groups
+in the new engine, matching the old hook: (1) `nix store gc`, `nix store delete <path>`, `nix store repair <path>`, with
+`--ignore-liveness` staying unapproved; (2) `launchctl bootstrap <domain> <plist>`. This is a deliberate loosening: bootstrap starts
+whatever program the plist names. The earlier ruling of 2026-10-28 ("colima ssh -- cmd recurse on the inner command. plutil replace
+should be fine if the path is writable.") named neither group. The `nix` and `launchctl` specs now model them (the delete and repair
+operand is closed to one `/nix/store` component; every other `nix store` and `launchctl` verb, and every unmodeled flag, still
+abstains), and the corpus rows for them are graded approve.
 
 ## ssh content-flow abstain: root cause (no engine change)
 

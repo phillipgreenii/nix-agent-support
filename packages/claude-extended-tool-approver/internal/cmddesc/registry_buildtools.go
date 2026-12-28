@@ -372,9 +372,12 @@ func buildtoolsSchemas() []CommandSchema {
 	}
 }
 
-// nixStoreGroupSchema: `nix store info` only, which prints the store's URI and
-// settings. The other `nix store` verbs (gc, delete, repair, copy, add, ...)
-// change the store and are unmodeled.
+// nixStoreGroupSchema: `nix store info` (prints the store's URI and settings)
+// plus the three store-maintenance verbs the operator approved on 2026-12-28
+// ("3 b"): `gc`, `delete <path>` and `repair <path>`. The delete operand is
+// closed to a single /nix/store component (nix-store-path); `--ignore-liveness`
+// and every other flag stay unmodeled, so they abstain. The other `nix store`
+// verbs (copy, add, ...) change the store and are unmodeled.
 var nixStoreGroupSchema = CommandSchema{
 	Name:         "store",
 	Provenance:   "nix store --help (Nix 2.34.9), this host 2026-11-28",
@@ -386,6 +389,35 @@ var nixStoreGroupSchema = CommandSchema{
 			Name:         "info",
 			Provenance:   "nix store info --help (Nix 2.34.9), this host 2026-11-28",
 			Flags:        map[string]FlagSpec{"--json": inert, "--help": inert},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"gc": {
+			Name:         "gc",
+			Provenance:   "nix store gc --help (Nix 2.34.9), this host 2026-12-28",
+			Flags:        map[string]FlagSpec{"--dry-run": inert, "--max": literal1, "--help": inert},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"delete": {
+			Name:         "delete",
+			Provenance:   "nix store delete --help (Nix 2.34.9), this host 2026-12-28",
+			Flags:        map[string]FlagSpec{"--skip-alive": inert, "--help": inert},
+			Positionals:  PositionalSpec{Rest: AllowedLiteral("nix-store-path"), MinRest: 1},
+			Stdin:        StdinNever,
+			Stdout:       StdoutContent,
+			UnknownFlag:  UnknownFlagInsufficient,
+			EndOfOptions: true,
+		},
+		"repair": {
+			Name:         "repair",
+			Provenance:   "nix store repair --help (Nix 2.34.9), this host 2026-12-28",
+			Flags:        map[string]FlagSpec{"--help": inert},
+			Positionals:  PositionalSpec{Rest: AllowedLiteral("nix-store-path"), MinRest: 1},
 			Stdin:        StdinNever,
 			Stdout:       StdoutContent,
 			UnknownFlag:  UnknownFlagInsufficient,
