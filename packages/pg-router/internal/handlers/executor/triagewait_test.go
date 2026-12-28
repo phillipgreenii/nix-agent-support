@@ -74,7 +74,7 @@ func TestTriageFallback_everyEndKindDefersOnceThenComments(t *testing.T) {
 				t.Fatalf("want exactly one update (no on_failure), got %v", bd.Updates)
 			}
 			u := bd.Updates[0]
-			for _, want := range []string{"update " + triBead, "--defer=1970-01-01T06:00:00Z", "--set-metadata pg_router_triage_waits=1", "--set-metadata pg_router_triage_last_at=1970-01-01T00:00:00Z"} {
+			for _, want := range []string{"update " + triBead, "--status open --defer=1970-01-01T06:00:00Z", "--set-metadata pg_router_triage_waits=1", "--set-metadata pg_router_triage_last_at=1970-01-01T00:00:00Z"} {
 				if !strings.Contains(u, want) {
 					t.Errorf("update %q lacks %q", u, want)
 				}
@@ -257,7 +257,7 @@ func TestTriageSettled_triagerDeferralCountsAndClampsToMinWait(t *testing.T) {
 	if len(w) != 1 {
 		t.Fatalf("want one counting update, got %v", bd.Updates)
 	}
-	for _, want := range []string{"--defer=1970-01-01T00:10:00Z", "pg_router_triage_waits=2", "pg_router_triage_last_at=", "--if-status deferred --if-assignee "} {
+	for _, want := range []string{"--status open --defer=1970-01-01T00:10:00Z", "pg_router_triage_waits=2", "pg_router_triage_last_at=", "--if-status deferred --if-assignee "} {
 		if !strings.Contains(w[0], want) {
 			t.Errorf("update %q lacks %q", w[0], want)
 		}
@@ -272,7 +272,7 @@ func TestTriageSettled_longTriagerDeferralKeepsItsTime(t *testing.T) {
 	bd.DeferUntil = map[string]string{triBead: "2099-01-01T00:00:00Z"}
 	triageFinish(t, bd, nil)
 	w := triageWrites(bd)
-	if len(w) != 1 || !strings.Contains(w[0], "--defer=2099-01-01T00:00:00Z") || !strings.Contains(w[0], "pg_router_triage_waits=1") {
+	if len(w) != 1 || !strings.Contains(w[0], "--status open --defer=2099-01-01T00:00:00Z") || !strings.Contains(w[0], "pg_router_triage_waits=1") {
 		t.Errorf("updates=%v", bd.Updates)
 	}
 }

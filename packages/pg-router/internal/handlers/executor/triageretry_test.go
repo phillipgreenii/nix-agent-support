@@ -46,7 +46,7 @@ func TestTriageSendFallback_realSendFailuresDeferUncounted(t *testing.T) {
 			if len(w) != 1 {
 				t.Fatalf("want one deferral, got updates=%v", bd.Updates)
 			}
-			for _, want := range []string{"--defer=1970-01-01T00:30:00Z", "--set-metadata pg_router_triage_retries=1", "--set-metadata pg_router_triage_counted_session=" + triSession, "--if-status open --if-assignee "} {
+			for _, want := range []string{"--status open --defer=1970-01-01T00:30:00Z", "--set-metadata pg_router_triage_retries=1", "--set-metadata pg_router_triage_counted_session=" + triSession, "--if-status open --if-assignee "} {
 				if !strings.Contains(w[0]+" ", want) {
 					t.Errorf("update %q lacks %q", w[0], want)
 				}
@@ -232,7 +232,7 @@ func TestTriageDeclineFallback_defersAWaitableBead(t *testing.T) {
 	bd := escalatedBead("open")
 	d := DispatchContext{Role: triagerRole(cfg), Item: item.Item{ID: triBead}}
 	TriageDeclineFallback(context.Background(), d, newExec(&dtest.FakeCC{}, bd, cfg).deps, SkipBeadHumanStripFailed)
-	if w := triageWrites(bd); len(w) != 1 || !strings.Contains(w[0], "pg_router_triage_retries=1") || !strings.Contains(w[0], "--defer=1970-01-01T00:30:00Z") {
+	if w := triageWrites(bd); len(w) != 1 || !strings.Contains(w[0], "pg_router_triage_retries=1") || !strings.Contains(w[0], "--status open --defer=1970-01-01T00:30:00Z") {
 		t.Errorf("updates=%v", bd.Updates)
 	}
 	// A bead carrying a human-family label (the strip-failed case) is not waitable.

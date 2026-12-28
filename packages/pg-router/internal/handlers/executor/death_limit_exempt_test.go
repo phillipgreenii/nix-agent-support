@@ -104,7 +104,7 @@ func TestDeathOnLimit_triagerIsNotParkedHuman(t *testing.T) {
 				t.Errorf("a limit death must not park the bead human; updates=%v", out.bd.Updates)
 			}
 			// ONE guarded deferral, and it does not count as a wait.
-			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--defer=1970-01-01T06:00:00Z") ||
+			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--status open --defer=1970-01-01T06:00:00Z") ||
 				!strings.Contains(out.bd.Updates[0], "--if-status open --if-assignee ") ||
 				strings.Contains(out.bd.Updates[0], "pg_router_triage_waits") {
 				t.Errorf("want one uncounted guarded 6h deferral; updates=%v", out.bd.Updates)
@@ -148,7 +148,7 @@ func TestDeathOnOtherCause_triagerIsStillParkedHuman(t *testing.T) {
 			if hasUpdateContaining(out.bd, "human") {
 				t.Errorf("a triager's death must never park the bead human; updates=%v", out.bd.Updates)
 			}
-			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--defer=1970-01-01T06:00:00Z") ||
+			if len(out.bd.Updates) != 1 || !strings.Contains(out.bd.Updates[0], "--status open --defer=1970-01-01T06:00:00Z") ||
 				!strings.Contains(out.bd.Updates[0], "--set-metadata pg_router_triage_waits=1") ||
 				!strings.Contains(out.bd.Updates[0], "--set-metadata pg_router_triage_last_at=") ||
 				!strings.HasSuffix(out.bd.Updates[0], "--if-status open --if-assignee ") {

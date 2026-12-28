@@ -1745,6 +1745,12 @@ permission-denied|needs-person|transient|other>: <one sentence>` states the reas
     (not `human`, not deferred far out, not itself escalated). A wait is a dispatch that ends with the bead deferred to a future
     time, by the triager or by the fallback below; a block is not a wait. A wait MUST outlast at least one poll of the dispatch
     feed, which re-emits a bead only when it leaves and re-enters the ready set.
+  - **Stored shape.** Every deferral the handler writes (the end fallback, the send fallback, the death fallback, and the
+    counting of a triager's own deferral) MUST store the bead as `status=open` with a future `defer_until`, written in the SAME
+    `bd update` as `--status open --defer <absolute UTC time>`. A bead stored as `status=deferred` is never woken by the
+    server-mode tracker when its date passes, so it would leave every queue and the dispatch's promise that the bead comes back
+    would be broken. An open bead with a future `defer_until` is hidden from `bd ready` until the date and listed again after it,
+    with no wake step. A triager's own deferral that was stored as `deferred` is rewritten as `open` by the count.
   - **End fallback.** When the dispatch ends with none of those states, the handler MUST defer the bead by the role's
     `waitFallback` (default 6 hours) and then comment, in ONE shared write sequence, run once, after the session has been settled and
     closed: (a) read the bead and proceed only if it is open, or deferred to a past time, unassigned, labelled `escalated` and

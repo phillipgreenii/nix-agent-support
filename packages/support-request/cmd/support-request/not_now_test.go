@@ -15,7 +15,7 @@ func TestNotNowDefersAndReadsDeferUntilBack(t *testing.T) {
 	if r.code != 0 || r.firstLine() != "outcome=deferred id=r-1 until=2026-12-17T08:00:00Z" {
 		t.Fatalf("exit %d line %q (%s)", r.code, r.firstLine(), r.stderr)
 	}
-	if len(b.updates) != 1 || !strings.Contains(b.updates[0], "--defer 2026-12-17T08:00:00Z") {
+	if len(b.updates) != 1 || !strings.Contains(b.updates[0], "--status open --defer 2026-12-17T08:00:00Z") {
 		t.Fatalf("updates %v", b.updates)
 	}
 }

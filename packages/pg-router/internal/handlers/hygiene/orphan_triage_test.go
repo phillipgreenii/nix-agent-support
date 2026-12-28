@@ -31,7 +31,7 @@ func runTriageOrphan(t *testing.T, issue string) *orphanHarness {
 func TestReclaimIdleOrphan_triageNotDoneGetsEndFallback(t *testing.T) {
 	h := runTriageOrphan(t, triageOrphanBead("open", ""))
 	w := h.bd.Writes()
-	if len(w) != 2 || !strings.Contains(w[0], "update zr-w --defer="+dtest.OrphanNowT.Add(6*time.Hour).UTC().Format(time.RFC3339)) ||
+	if len(w) != 2 || !strings.Contains(w[0], "update zr-w --status open --defer="+dtest.OrphanNowT.Add(6*time.Hour).UTC().Format(time.RFC3339)) ||
 		!strings.Contains(w[0], "pg_router_triage_waits=1") || !strings.Contains(w[0], "pg_router_triage_counted_session="+orphanID) ||
 		!strings.HasSuffix(w[0], "--if-status open --if-assignee ") {
 		t.Errorf("a not-done triage orphan is deferred once by the handler, counted for its session; writes=%v", w)
@@ -42,7 +42,7 @@ func TestReclaimIdleOrphan_triageDeferredByTriagerIsCountedAndClamped(t *testing
 	soon := dtest.OrphanNowT.Add(time.Minute).UTC().Format(time.RFC3339)
 	h := runTriageOrphan(t, triageOrphanBead("deferred", `,"defer_until":"`+soon+`"`))
 	w := h.bd.Writes()
-	want := "--defer=" + dtest.OrphanNowT.Add(10*time.Minute).UTC().Format(time.RFC3339)
+	want := "--status open --defer=" + dtest.OrphanNowT.Add(10*time.Minute).UTC().Format(time.RFC3339)
 	if len(w) != 2 || !strings.Contains(w[0], want) || !strings.Contains(w[0], "pg_router_triage_waits=1") ||
 		!strings.Contains(w[0], "pg_router_triage_counted_session="+orphanID) {
 		t.Errorf("a triager deferral gets the counted increment and the minimum-wait clamp (%s); writes=%v", want, w)

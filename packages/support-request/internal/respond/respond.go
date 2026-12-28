@@ -246,7 +246,7 @@ func NotNow(ctx context.Context, c tracker.Client, id, until string, now time.Ti
 	if err != nil {
 		return err
 	}
-	if err := c.Update(ctx, id, tracker.UpdateArgs{Defer: until}); err != nil {
+	if err := c.Update(ctx, id, tracker.UpdateArgs{Status: "open", Defer: until}); err != nil {
 		return stage(StageUpdate, err)
 	}
 	got, err := c.ShowOne(ctx, id)

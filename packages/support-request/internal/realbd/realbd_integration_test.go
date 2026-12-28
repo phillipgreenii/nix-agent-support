@@ -319,13 +319,24 @@ func TestRealBD_NotNowHidesAndWakes(t *testing.T) {
 	if err != nil || !got.Equal(mustTime(t, until)) {
 		t.Errorf("defer_until = %v, %v; want %s", got, err, until)
 	}
+	// The stored status is read before any bd ready call, because bd may wake a
+	// deferred bead on that read and hide the defect: on the server-mode tracker
+	// a bead stored as deferred never wakes, so not-now MUST store open.
+	if got := str(fx.show(t, req), "status"); got != "open" {
+		t.Errorf("stored status after not-now = %q, want open", got)
+	}
 	if contains(fx.ids(t, "ready", "--type", "support-request"), req) {
 		t.Errorf("the deferred request is still in bd ready")
 	}
-	// Waking: a defer time in the past makes it ready again.
-	fx.bd(t, "update", req, "--defer", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "--actor", "realbd-test", "--json")
+	// Waking with no wake step: the date passing makes the still-open request
+	// ready again. The request is moved to a past date with the same stored
+	// shape not-now writes.
+	fx.bd(t, "update", req, "--status", "open", "--defer", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "--actor", "realbd-test", "--json")
+	if got := str(fx.show(t, req), "status"); got != "open" {
+		t.Errorf("stored status after the date passed = %q, want open", got)
+	}
 	if !contains(fx.ids(t, "ready", "--type", "support-request"), req) {
-		t.Errorf("the request did not wake once its defer time passed")
+		t.Errorf("the request did not come back once its defer time passed")
 	}
 }
 

@@ -185,7 +185,7 @@ type WaitResult struct {
 //     past defer_until for WaitByHandler; open or deferred with a future
 //     defer_until for WaitByTriager), unassigned, labelled escalated and carries
 //     no human-family label.
-//  2. ONE `bd update --defer=<until> [--set-metadata waits=<n> --set-metadata
+//  2. ONE `bd update --status open --defer=<until> [--set-metadata waits=<n> --set-metadata
 //     last_at=<now>] --if-status <observed> --if-assignee ”`, or, when the
 //     counter is already at MaxWaits and the wait is counted, the hand-off
 //     update (human + attention, escalated removed, defer cleared, counter
@@ -253,7 +253,7 @@ func SettleTriageWait(ctx context.Context, r Runner, id string, req WaitRequest)
 		until, extended = floor, true
 	}
 	n := cur
-	args := []string{"update", id, "--defer=" + until.UTC().Format(time.RFC3339)}
+	args := []string{"update", id, "--status", "open", "--defer=" + until.UTC().Format(time.RFC3339)}
 	if req.Counted {
 		n = cur + 1
 		args = append(args, "--set-metadata", MetaTriageWaits+"="+strconv.Itoa(n),
