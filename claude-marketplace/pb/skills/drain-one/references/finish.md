@@ -36,8 +36,9 @@ Closing a bead that carries the `worktree-review` label (the projection prints `
 - Landing locally leaves commits unpushed. That is expected and MUST NOT be reported:
   no heading, no probe output, no counts, no remediation path. In a `pn` workspace it never
   blocks a bead (build/apply use local-clone overrides) and MUST NOT park, defer, or
-  `human`-label one. Never push to clear it (read-only probes only,
-  never `--fix`), and never file or update a standing push bead to track it: the debt is
+  `human`-label one. After a local landing the drain session MAY push the landed primary with a
+  plain `git -C <repo> push` (never the lander subagent; U-5), probes stay read-only (never
+  `--fix`), and never file or update a standing push bead to track it: the debt is
   DERIVED STATE and a bead describes one instant while it regenerates on every land. Full
   contract: the `session-wrapup:wrap-up-session` skill's `references/unpushed-landing-debt.md`
-  (U-1..U-4, U-6). U-5 alone remains in the core agent rules (operator-run `pn workspace update`/`apply`).
+  (U-1..U-4, U-6). U-5 alone remains in the core agent rules (push allowed by default; `pn workspace update`/`apply` operator-run).

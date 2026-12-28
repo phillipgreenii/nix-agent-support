@@ -133,10 +133,10 @@ they resurface after the next `pn workspace apply`.
 
 ### Unpushed commits when you STOP
 
-Where the resolved strategy is `ff-merge-to-main` you LAND locally without pushing, so closed
-beads leave unpublished commits on local `main`. That is EXPECTED: **REPORT NOTHING ABOUT IT**
-(no heading, no probe output, no counts, no remediation sequence), and it MUST NOT be a reason
-to park, defer, `human`-label or block a bead. Do not push from the drain and do NOT
+Where the resolved strategy is `ff-merge-to-main` you LAND locally, then the drain session (never
+the lander subagent) MAY push the landed primary with a plain `git -C <repo> push` (U-5). A withheld or rejected push leaves unpublished commits, which
+is EXPECTED: **REPORT NOTHING ABOUT IT** (no heading, no probe output, no counts, no remediation
+sequence), and it MUST NOT be a reason to park, defer, `human`-label or block a bead. Do NOT
 `bd create` a standing push bead; if you find one, report it as a defect. Full contract: the
 `session-wrapup:wrap-up-session` skill's `references/unpushed-landing-debt.md`.
 
