@@ -69,7 +69,7 @@ func TestProcess_DispatchAndValidateOverTheRealWire(t *testing.T) {
 // orphan is left behind.
 func TestProcess_TermKillsThePayloadGroup(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "sleep.pid")
-	cfg := cmdConfig("/bin/sh", "-c", `sleep 600 & echo $! > "`+pidFile+`"; wait`)
+	cfg := cmdConfig("/bin/sh", "-c", toolPath(t, "sleep")+` 600 & echo $! > "`+pidFile+`"; wait`)
 	req := request(t, eventWith(map[string]any{"id": "b-1"}), "r", cfg, true)
 	cmd, out := runAdapter(t, []string{"dispatch"}, req)
 	if err := cmd.Start(); err != nil {

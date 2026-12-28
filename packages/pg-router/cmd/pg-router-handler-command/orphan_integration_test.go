@@ -50,7 +50,7 @@ func TestHelperAdapterProcess(t *testing.T) {
 func TestOrphanedPayloadHoldsTheEventLock(t *testing.T) {
 	lockDir := t.TempDir()
 	pidFile := filepath.Join(t.TempDir(), "payload.pid")
-	cfg := cmdConfig("/bin/sh", "-c", `echo $$ > "`+pidFile+`"; exec sleep 600`)
+	cfg := cmdConfig("/bin/sh", "-c", `echo $$ > "`+pidFile+`"; exec `+toolPath(t, "sleep")+` 600`)
 	req := request(t, eventWith(map[string]any{"id": "b1"}), "cmdrole", cfg, true)
 
 	adapter := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestHelperAdapterProcess$")
