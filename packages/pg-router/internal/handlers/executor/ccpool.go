@@ -63,6 +63,10 @@ type ccpoolRun struct {
 	// fetched, so it adds no ccpool call.
 	row   ccpool.Session
 	rowOK bool
+	// claudeSID is the Claude session id of the dispatched session, the last
+	// non-empty one a poll saw (sigMu); it outlives a row that later goes absent
+	// and attributes a claim written under the session's own derived actor.
+	claudeSID string
 	// lightUnsupported: this dispatch's ccpool rejected list --no-facets, so the
 	// wait poll uses the plain List (touched only by the wait loop's goroutine).
 	lightUnsupported bool
@@ -1958,6 +1962,9 @@ func (r *ccpoolRun) waitDone(ctx context.Context, claimTerminal func() bool, d D
 				// (the external-close branch unclaims the bead, which would be a write
 				// to the peer's).
 				end := tr.EndKind(completion, obs, ok, actor)
+				if end == complete.EndFailed && r.heldByPeer(completion, obs, ok, actor) {
+					end = complete.EndPeer
+				}
 				if end == complete.EndPeer {
 					slog.Info("session ended; the bead is held by another actor: no write, no strike",
 						"session", name, "bead", d.Item.ID, "assignee", obs.Assignee, "status", obs.Status)
@@ -2468,6 +2475,25 @@ func (e *unclaimedEnd) Is(target error) bool {
 // actor other than the role's own (a peer won the claim). finishWait turns it
 // into a success with no verb: no bead write, no strike (INV-CCH-28).
 var ErrPeerHeld = errors.New("bead held by another actor")
+
+// heldByPeer reports whether a close-or-handback session ended with its bead
+// claimed by an actor that is provably neither the role's own nor derived from
+// this session's Claude session id: a peer won the claim race, so this session
+// never held the claim and the end must write nothing to the bead (no release,
+// no support-request). Attribution needs the session id; with none observed the
+// claim is treated as the session's own, as before.
+func (r *ccpoolRun) heldByPeer(c roles.Completion, obs complete.Observation, ok bool, actor string) bool {
+	if c != roles.CloseOrHandback || !ok || obs.Status != "in_progress" || obs.Assignee == "" {
+		return false
+	}
+	r.sigMu.Lock()
+	sid := r.claudeSID
+	r.sigMu.Unlock()
+	if len(sid) < 8 {
+		return false
+	}
+	return !beads.HeldBySession(beads.Issue{Status: obs.Status, Assignee: obs.Assignee}, actor, sid)
+}
 
 // unclaimedEndResult counts one unclaimed-end strike for the bead and returns
 // the error that carries it: the first strike adds drain-unclaimed-end only, the

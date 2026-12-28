@@ -410,3 +410,45 @@ func TestStop_RealBD_SecondEvictionEdgeBeforeRelease(t *testing.T) {
 		t.Errorf("the second close writes no retry comment; comments=%q", texts)
 	}
 }
+
+// A close-or-handback drain session that lost the claim race to a live peer
+// goes idle: the peer's claim, the bead's status and its blockers stay as they
+// were and no support-request is filed. The winner's actor derives from its own
+// Claude session id, so it is neither the role's actor nor this session's.
+func TestStop_RealBD_LostClaimRaceWritesNothing(t *testing.T) {
+	const (
+		winnerActor = "adc44e1d-0000-4000-8000-000000000000-drain"
+		loserSID    = "b8eaadb6-1111-4111-8111-111111111111"
+	)
+	ctx, handler := dtest.NewRealBDWithRequestType(t, srHandlerActor)
+	id := srBead(ctx, t, handler, winnerActor)
+
+	cfg := fastCfg()
+	role := srRole(cfg)
+	role.CCPool.Completion = roles.CloseOrHandback
+	name := "pg-router-worker-" + id
+	idle := ccpool.Session{ExternalID: name, Live: true, State: ccpool.StateIdle, ClaudeSessionID: loserSID}
+	cc := &dtest.FakeCC{ListSeq: [][]ccpool.Session{{idle}, {idle}, {idle}}}
+	rec := &srRecordingBD{inner: handler}
+	clk := &dtest.ManualClock{T: time.Unix(0, 0)}
+	e := &ccpoolRun{deps: Deps{CC: cc, BD: rec, Cfg: cfg, Now: clk.Now, Tick: clk.TickAdvancing()}}
+
+	werr := e.waitDone(ctx, nil, DispatchContext{Role: role, Item: item.Item{ID: id}}, name)
+	if !errors.Is(werr, ErrPeerHeld) {
+		t.Fatalf("want ErrPeerHeld, got %v", werr)
+	}
+	w := srShow(ctx, t, handler, id)
+	if w.Status != "in_progress" || w.Assignee != winnerActor {
+		t.Errorf("the winner's claim must be untouched: status=%q assignee=%q", w.Status, w.Assignee)
+	}
+	if w.HasOpenBlocker() {
+		t.Errorf("no support-request may block the winner's bead: %+v", w.Dependencies)
+	}
+	srNoStopLabels(t, w)
+	if i := rec.idx("update "); i >= 0 {
+		t.Errorf("the loser wrote to the bead: %v", rec.calls)
+	}
+	if i := rec.idx("create "); i >= 0 {
+		t.Errorf("the loser filed something: %v", rec.calls)
+	}
+}

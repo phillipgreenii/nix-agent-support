@@ -36,6 +36,9 @@ func (r *ccpoolRun) noteSession(s ccpool.Session) {
 		r.transcript = s.TranscriptPath
 	}
 	r.row, r.rowOK = s, true
+	if s.ClaudeSessionID != "" {
+		r.claudeSID = s.ClaudeSessionID
+	}
 	r.exit = failsig.ExitFacts{
 		Observed: true, Present: true,
 		State: string(s.State), Live: s.Live, CloseReason: s.CloseReason,
