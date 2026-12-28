@@ -21010,6 +21010,20 @@
                   touch $out
                 '';
 
+              # Beads module: the separate dolt command is optional (eval cases in
+              # tests/beads-dolt-cli.nix).
+              test-beads-dolt-cli =
+                let
+                  r = import ./tests/beads-dolt-cli.nix { inherit lib; };
+                in
+                pkgs.runCommand "test-beads-dolt-cli" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "beads dolt CLI eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
               # Beads bundle switch: pb.enable and pgd components.beads follow
               # phillipgreenii.programs.beads.enable (eval cases in tests/bundle-beads-switch.nix).
               test-bundle-beads-switch =

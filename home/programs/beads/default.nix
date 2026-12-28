@@ -43,6 +43,17 @@ in
       '';
     };
 
+    doltCli.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      example = false;
+      description = ''
+        Install the `dolt` command next to bd, for working on a dolt database
+        by hand. bd does not need it: its package brings its own dolt. Turn it
+        off on a machine with a small disk (about 130 MiB).
+      '';
+    };
+
     customTypes = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -89,9 +100,9 @@ in
     home = {
       packages = [
         cfg.package
-        pkgs.unstable.dolt
         cfg.reconcilePackage
-      ];
+      ]
+      ++ lib.optional cfg.doltCli.enable pkgs.unstable.dolt;
 
       activation = lib.mkIf (types != [ ] && cfg.trackerRoots != [ ]) {
         beadsReconcileCustomTypes = lib.hm.dag.entryAfter [ "writeBoundary" ] (
