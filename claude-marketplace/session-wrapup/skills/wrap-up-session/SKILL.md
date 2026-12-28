@@ -276,7 +276,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 ### 5. Integrate: invoke `integrate-branch:integrate-branch` per in-scope repo
 
 Integration is delegated **in full** to the **`integrate-branch`** skill — wrap-up does not
-rebase, merge, push, or open/update PRs itself. For each in-scope repo that has work to land,
+rebase, merge, or open/update PRs itself (its one push is the plain post-landing `git push` below). For each in-scope repo that has work to land,
 `cd` into that repo (or its worktree) and invoke the `integrate-branch:integrate-branch` skill. It runs its own
 advisory detector, picks the method (local ff-merge, pull request, or an org-declared handler),
 and executes it end to end: a local ff-merge lands on that repo's local `main` (no push) and
@@ -287,16 +287,20 @@ reports that and does nothing.
 Read back each repo's outcome; it drives capture (phases 2/7) and cleanup (phase 6):
 
 - **`landed`** — local ff-merge completed; that repo's merged branch + standalone worktree are
-  already retired. Landed is **not pushed** — the commits sit on that repo's LOCAL `main` and this
-  wrapup neither publishes nor reports them (phase 7).
+  already retired. The commits sit on that repo's LOCAL `main`; pushing is allowed by default
+  (operator ruling, Phillip, 2026-12-27: "local only land can push."), so run a plain
+  `git -C <repo> push` for THAT repo (a primary branch takes plain push only, never
+  `--force-with-lease`), unless the repo's `CLAUDE.md`/`AGENTS.md` withholds pushes or its hook
+  rejects the push, in which case stop, report the rejection, and never use `--no-verify`. The
+  wrapup does not report the push outcome unless it failed (phase 7).
 - **`pr-opened` / `pr-updated`** — the branch was pushed and the PR opened/updated (never
   merged); branch + worktree are kept.
 - **`stopped:<reason>`** — integration did not complete (e.g. a rebase conflict, or a canonical
   off-primary/dirty anomaly halt); branch + worktree are intact. Don't force it — roll the reason
   into the handoff (phase 7).
 
-Invoke `integrate-branch:integrate-branch` once per in-scope repo — never `pn workspace push` (which hits
-untouched repos and violates scope). Keeping the whole integration flow inside `integrate-branch`
+Invoke `integrate-branch:integrate-branch` once per in-scope repo, and push per repo with `git -C <repo> push` —
+MUST NOT use `pn workspace push` here (it hits untouched repos and violates scope). Keeping the whole integration flow inside `integrate-branch`
 is precisely what guarantees a wrap-up-triggered landing and a direct `integrate-branch`
 invocation never diverge.
 
@@ -366,15 +370,17 @@ otherwise be non-P0 beads. See "Markdown handoff doc (no-beads repos)." Skip wri
 nothing carries over at all.
 
 **Unpushed landing debt is neither reported nor carried by the handoff.** Every repo that reported
-`landed` now holds commits on local `main` that nothing has published. That is expected, is DERIVED
-STATE, and is NOT worth the operator's attention:
+`landed` held commits on local `main` that nothing had published until the step 5 push. Any that
+remain unpushed (a withheld or rejected push) are DERIVED STATE and NOT worth the operator's
+attention beyond the one-line failure report:
 
 - The end-of-run summary MUST NOT mention it — no block, no probe output, no counts, no remediation
   path — and there is no probe to run for reporting's sake. There is NO exception in a `pn`
   workspace: build/apply/flake-check use local-clone `--override-input`s, so being unpublished (or a
-  consumer `flake.lock` pinning an older rev) never blocks the work, and push/relock are the
+  consumer `flake.lock` pinning an older rev) never blocks the work, and a relock is the
   operator's own later step (`references/unpushed-landing-debt.md`, U-6).
-- **Never push to clear it.** Probes, if you need one at all, are READ-ONLY — never
+- **Pushing is a plain step, not a debt-clearing sweep.** Push only the repos this wrapup landed,
+  one `git -C <repo> push` each. Probes, if you need one at all, are READ-ONLY — never
   `pn workspace doctor --fix`, which ff-merges in the canonical clone and cannot publish an
   ahead-only divergence anyway.
 - MUST NOT put the debt in the P0 handoff bead, the handoff doc, or a standing push bead as the
@@ -383,7 +389,7 @@ STATE, and is NOT worth the operator's attention:
   Its replacement `pg2-dawg2` pushed all 12 and closed correctly, and the debt was back within a
   day. A bead describes one instant; the probe describes now. Full contract:
   `references/unpushed-landing-debt.md` (U-1..U-4, U-6). U-5 alone remains in the core rules
-  (operator-run `pn workspace update`/`apply`).
+  (push allowed by default; `pn workspace update`/`apply` stay operator-run).
 
 (There's no separate beads "sync" step: in server mode `bd create`/`bd close` write straight
 to the shared remote, so the housekeeping in phase 2 is already persisted.)
@@ -627,20 +633,22 @@ human` with a comment quoting the evidence (the operator's H-3 answer, or the st
   rather than duplicated — is identical.
 - **Never touch out-of-scope work** — unrelated branches, others' worktrees, pre-existing
   stashes, dirty files you didn't create. Skip and report.
-- **Integration is `integrate-branch`'s job.** wrap-up never rebases, merges, pushes, or
+- **Integration is `integrate-branch`'s job.** wrap-up never rebases, merges, or
   opens/merges PRs itself — it gates first, invokes `integrate-branch` per in-scope repo, and
-  acts on the outcome. (That's also why a PR is never auto-merged and a merge-to-main repo never
-  pushes during wrapup — those are the handlers' contracts, not steps wrap-up re-implements.)
+  acts on the outcome, then runs the plain per-repo push of step 5 after a `landed` outcome.
+  (That's also why a PR is never auto-merged — merging is the handlers' contract, not a step
+  wrap-up re-implements.)
 - **Never land red code.** A failed gate stops integration for that repo — don't invoke
   `integrate-branch` on a repo whose gates are red.
 - **A stopped integration stays stopped.** When `integrate-branch` returns `stopped:<reason>`
   (e.g. a rebase conflict or canonical anomaly), don't force-resolve or blindly retry — keep the
   branch/worktree and roll the reason into the handoff.
 - **Never `pn workspace push`/`rebase`** for a scoped wrapup — they hit every repo. Integrate
-  per repo via `integrate-branch:integrate-branch`.
-- **Landed is not pushed, and that is not news.** A local ff-merge leaves commits on local `main`.
-  Wrapup never pushes them, never reports them (in a `pn` workspace unpublished state never blocks
-  the work), and never records them in the P0 handoff bead, the handoff doc, or a standing push bead — a
+  per repo via `integrate-branch:integrate-branch` and push per repo with `git -C <repo> push`.
+- **Landed commits get a plain push, and a withheld push is not news.** A local ff-merge leaves
+  commits on local `main`; wrapup pushes them per repo (step 5). If the push is withheld by the repo
+  or rejected by its hook, wrapup reports at most one line, does not block (in a `pn` workspace
+  unpublished state never blocks the work), and never records it in the P0 handoff bead, the handoff doc, or a standing push bead — a
   bead duplicating computable state is the defect this replaced (`references/unpushed-landing-debt.md`,
   U-1..U-4, U-6).
 - **Don't reconfigure beads to local.** Beads writes go to the shared remote automatically in

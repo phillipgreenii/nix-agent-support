@@ -141,7 +141,9 @@ Today's shipped handlers are `ff-merge-to-main` (rebase-first fast-forward merge
 into the canonical clone's primary branch, then retire the worktree/branch) and
 `pull-request` (push the branch, open or update a PR, never auto-merge). Both are
 sibling skills in this marketplace; this skill does not implement their mechanics —
-it only decides which one applies and hands off. A repo MAY declare a third-party or
+it only decides which one applies and hands off. After an `ff-merge-to-main` landing the
+calling agent MAY push the landed primary (see that skill's "Pushing the landed primary").
+A repo MAY declare a third-party or
 org-specific handler by name via `git config pgii-integrate-branch.strategy`; as
 long as a same-named skill is installed, this dispatcher treats it identically to
 the two built-ins.

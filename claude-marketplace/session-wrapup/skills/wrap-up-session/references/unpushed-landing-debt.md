@@ -44,15 +44,18 @@ U-5 alone remains unconditionally in the core `pgii-agent-rules.md`.
   landed locally reports NOTHING about it. In a `pn` workspace unpublished state NEVER blocks the
   work and there is NO exception: `pn workspace build/apply/flake-check` inject
   `--override-input` for every sibling from its local clone, so a consumer flake whose
-  `flake.lock` pins an older rev still builds the landed change, and pushing and relocking are the
-  operator's own later step (operator ruling, Phillip, 2026-10-09; `pn-workspace-rules` skill, "When
+  `flake.lock` pins an older rev still builds the landed change, so a push or relock is never a
+  prerequisite for the work (operator ruling, Phillip, 2026-10-09; `pn-workspace-rules` skill, "When
   to Push"). An agent MUST NOT report a push or relock as a blocker, MUST NOT park, defer, or
   `human`-label a bead for it, and MUST NOT file a bead to track it. The operator asks for the probe
   output or the remediation path if they want it.
 
 (**U-5**, unmoved: `pn workspace update` and `pn workspace apply` are operator-run. An agent MUST
-NOT run them, and MUST NOT invoke `/pn-workspace-update`, on its own initiative. `git push` and
-`pn workspace push` are ALLOWED, and an agent session MAY switch branches and manage its own
+NOT run them, and MUST NOT invoke `/pn-workspace-update`, on its own initiative. PUSHING IS ALLOWED
+BY DEFAULT (`git push`, `git push --force-with-lease` on an owned feature branch, `pn workspace
+push`, and a push after a local-only landing; operator ruling, Phillip, 2026-12-27: "the default is
+that agents can push", "local only land can push"), withheld only by an explicit repo note, brief
+or hook, and never with `--no-verify`. An agent session MAY switch branches and manage its own
 worktrees (operator rulings, Phillip, 2026-10-28 `pg2-pn6l7b` and 2026-10-29 `pg2-kwbhc2`: "git push
 and pn workspace push, not pn workspace update or pn workspace apply"). `/pn-workspace-sync` was not
 ruled on; an agent MUST NOT invoke it on its own initiative until it is. An agent MUST NOT enable

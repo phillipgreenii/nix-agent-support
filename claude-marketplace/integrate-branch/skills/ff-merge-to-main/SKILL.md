@@ -361,6 +361,16 @@ tool will remove unless `--source-worktree` confirmed it; after a `landed`, chan
 directory to `<CC>` before further commands, because the shell's own worktree is
 gone.
 
+### Pushing the landed primary (the caller's step, allowed by default)
+
+The handler itself lands locally and never pushes. The calling agent MAY then push the landed
+primary branch with a plain `git -C <CC> push`, without asking (operator ruling, Phillip,
+2026-12-27: "local only land can push."). A primary branch takes plain push only: never
+`--force`, `--force-with-lease` or a `+refspec`. If the push is rejected as non-fast-forward,
+run `git -C <CC> fetch` and re-land (the origin moved); do not force it. If the repo's
+`CLAUDE.md`/`AGENTS.md` withholds pushes, or a pre-push hook rejects it, stop and report that
+rejection, and never use `--no-verify`.
+
 ## Decision flow
 
 ```mermaid

@@ -310,13 +310,23 @@ has no session-close-scoped trigger a skill could gate on (Design P1). Trimming 
 (U-6) does NOT relax this restraint. History: ADR 0108 (Accepted 2026-10-27, `pg2-ukat2`) named the
 `pg-repo-runner` push step as an exception, because a daemon is not an agent session. A ruling of
 Phillip, 2026-10-28 (`pg2-pn6l7b`), let an agent session push, switch branches and manage its
-worktrees. A final ruling of 2026-10-29 (`pg2-kwbhc2`, verbatim "we should remove the line from the
+worktrees (verbatim: "agents should be able to manipulate the git repo, ... they can push, they can
+switch branches, they clean create/cleanup their worktree if needed."). A final ruling of 2026-10-29 (`pg2-kwbhc2`, verbatim "we should remove the line from the
 CLAUDE. pushing is ok." and "git push and pn workspace push, not pn workspace update or pn
 workspace apply") replaced U-5 with its current scope: an agent MUST NOT run `pn workspace update`
 or `pn workspace apply`, or invoke `/pn-workspace-update`, on its own initiative; `git push` and
 `pn workspace push` are allowed. `/pn-workspace-sync` was NOT ruled on, so its prior prohibition is
 kept unchanged. Whether the runner's own push gate in ADR 0108 stays is likewise undecided and
 needs its own ruling; U-5 still forbids an agent from enabling that step or widening its scope.
+A further ruling of Phillip, 2026-12-27, made pushing the DEFAULT: "I want to update docs so that
+the default is that agents can push. if there is a reason a push isn't to be allowed, then it will
+be explicitly noted then or it will be configured on the repo itself as a hook." and "just as git
+push is approved, similar commands, like pn workspace push should also be enabled by default. also
+push --force-with-lease is allowed without approval. local only land can push." U-5 now states the
+default and the opt-out (a repo note, a brief, or a hook), keeps primary branches on plain push
+only (no `--force-with-lease` there; an inference, not part of the quoted ruling), and keeps the
+`update`/`apply`/`/pn-workspace-sync` and runner restraints. The approver already auto-approved
+`git push` and `pn workspace push`, so the change is to the prose that told agents to ask.
 
 ## Modern CLI tool preference (CT-1)
 
