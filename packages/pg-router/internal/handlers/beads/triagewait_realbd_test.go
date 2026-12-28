@@ -1,3 +1,5 @@
+//go:build integration
+
 package beads
 
 // Real-bd guard for the stored shape of a dated deferral (INV-CCH-45). On the
@@ -5,8 +7,10 @@ package beads
 // date passes, so SettleTriageWait MUST write `--status open --defer <date>`: the
 // bead is then hidden from bd ready while the date is ahead and listed again
 // after it with no wake step. The check runs against a real `bd` in a throwaway
-// embedded store (a mock of bd would not prove the stored status), is a fast
-// single-process test, and skips when bd is not on PATH.
+// embedded store (a mock of bd would not prove the stored status), is a
+// single-process test, and skips when bd is not on PATH. It costs about 45 s (each bd call
+// takes 1-2 s), so it is an integration test (V-4): it sits behind the integration tag
+// and runs in integration-checks.pg-router-handlers-integration-tests, not the unit tier.
 
 import (
 	"context"
