@@ -24366,7 +24366,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row17",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "Monitor",
+      "tool_name": "StructuredOutput",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24375,14 +24375,14 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/claudetools/claudetools_test.go:TestClaudeTools_ApprovedTools (legacy RuleChain-era table test). Legacy verdict approve is superseded: Monitor runs a shell command or opens a socket, so the effect engine judges its source (the command like the same text in Bash), and an input that names no source never approves."
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/claudetools/claudetools_test.go:TestClaudeTools_ApprovedTools (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row18",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "StructuredOutput",
+      "tool_name": "ScheduleWakeup",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24398,7 +24398,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row19",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "ScheduleWakeup",
+      "tool_name": "TaskStop",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24430,7 +24430,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row20",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "TaskStop",
+      "tool_name": "SendMessage",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24446,7 +24446,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row21",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "SendMessage",
+      "tool_name": "EnterWorktree",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24462,7 +24462,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row22",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "EnterWorktree",
+      "tool_name": "TaskList",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24478,7 +24478,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row23",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "TaskList",
+      "tool_name": "Workflow",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24494,7 +24494,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row24",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "Workflow",
+      "tool_name": "TaskGet",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24510,7 +24510,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row25",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "TaskGet",
+      "tool_name": "ReportFindings",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24526,7 +24526,7 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row26",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "ReportFindings",
+      "tool_name": "ListAgents",
       "tool_input": {}
     },
     "cwd_path_state": {
@@ -24542,22 +24542,6 @@
     "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row27",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
-      "tool_name": "ListAgents",
-      "tool_input": {}
-    },
-    "cwd_path_state": {
-      "cwd": "/repo"
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/claudetools/claudetools_test.go:TestClaudeTools_ApprovedTools (legacy RuleChain-era table test)."
-  },
-  {
-    "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row28",
-    "tags": ["legacy", "legacy-claudetools"],
-    "tool_input": {
       "tool_name": "SubagentHandback",
       "tool_input": {}
     },
@@ -24571,7 +24555,7 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/claudetools/claudetools_test.go:TestClaudeTools_ApprovedTools (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row29",
+    "case": "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row28",
     "tags": ["legacy", "legacy-claudetools"],
     "tool_input": {
       "tool_name": "BashOutput",

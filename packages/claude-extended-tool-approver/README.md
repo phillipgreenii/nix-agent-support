@@ -135,8 +135,7 @@ consumer's `approvedCommands` entry argument-blind. It is reject-unless-exact fo
 - Backstop: Reject an opaque evaluator (`eval`, `source`, `.`, `xargs`, `bash`/`sh`/`zsh`/`dash` with a
   `-c`-style flag or a heredoc or here-string) whose text contains the word `pg-attention-actions`.
 - Documented limits, asserted by engine-level tests so a change is noticed: an unparseable command
-  (an unterminated heredoc) ends at the NoOpinion floor, and `Monitor` is approved without looking at
-  its command.
+  (an unterminated heredoc) ends at the NoOpinion floor.
 
 It relies on the V1 answer above: a hook Reject wins over a matching Claude Code allow rule, so the
 Reject holds even where an allow rule exists; no allow list MAY name `pg-attention-actions`.
@@ -640,12 +639,16 @@ abstains (a write or delete through it is never approved and never rejected for 
   known: its placeholder text is not a file name, so a read, write or option slot it lands in abstains.
   A refusal the literal part of the word earns (`xargs -I{} cat "$HOME/.ssh/{}"`) still rejects.
 
-## Monitor (effect engine)
+## Monitor
 
 `Monitor` runs `command` in the same shell as Bash, so the effect engine judges that text exactly like a
 Bash call (`internal/claudecodeadapter/monitor.go`). A `ws` source is a request to its host, judged by
 the vetted-host list. An input with neither source, both, or a field the adapter does not know never
-approves. The rule-chain engine still approves `Monitor` unread.
+approves.
+
+The rule-chain engine judges `command` the same way, as the same text in Bash (`Engine.evaluateMonitor`,
+`hookio.HookInput.MonitorAsBash`). It has no host list for a `ws` source, so any input that is not exactly
+one readable command ends at the NoOpinion floor, and a Reject or Ask the command earns still wins.
 
 ## Agent-control files (effect engine)
 

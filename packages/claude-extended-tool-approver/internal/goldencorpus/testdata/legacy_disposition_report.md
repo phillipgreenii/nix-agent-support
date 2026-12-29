@@ -8,8 +8,8 @@ The docket design's own recount instruction: "the implementer MUST re-count the 
 
 - Files scanned: 116
 - Recognised tables (idiom A batches + idiom B struct tables): 480
-- Denominator (elements across every recognised table): 4111
-- Extracted (converted to a corpus row): 3263
+- Denominator (elements across every recognised table): 4110
+- Extracted (converted to a corpus row): 3262
 - Unconvertible rows (recognised table, element not statically resolvable): 848
 - **Ratio: 0.7937** (exit bar: >= 0.95)
 
@@ -132,7 +132,7 @@ Tempdir files (18 families):
 Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME production `claudecodeadapter.Evaluate` chain (`cmddesc.DefaultRegistry()`, `effectpolicy.DefaultPolicies()`, `effectpolicy.DefaultGraphPolicies()`) with a zero-value `RequestConfig` (matching the row's own empty Settings/RulesConfig fixture), and compared against the row's own (legacy) expected_verdict.
 
 - Comparable (Bash or a file-edit tool the adapter models): 3182
-- Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
+- Not comparable (adapter has no opinion on this tool, or refused the input outright): 82
 - Agreed: 2467
 - Disagreed: 715
 

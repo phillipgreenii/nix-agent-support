@@ -270,6 +270,7 @@ func (e *Engine) recordRuleError(rule string, err error) {
 // EvaluateHook is the single dispatch point for real hook decisions (Facade).
 // Bash commands are routed through EvaluateExpression, which splits compounds
 // and folds every leaf/redirection/process-substitution most-restrictive-wins;
+// a Monitor command is judged as the same text in Bash (evaluateMonitor);
 // all other tools use the first-match-wins Evaluate (EvaluateExpression is
 // Bash-only). All real-decision callers (the PreToolUse hook and offline replay)
 // MUST go through this so baselines match the live hook.
@@ -301,12 +302,34 @@ func (e *Engine) EvaluateHookBoth(input *hookio.HookInput) (verdict, final hooki
 
 // evaluateHookVerdict is EvaluateHook's decision work, before the delivery policy.
 func (e *Engine) evaluateHookVerdict(input *hookio.HookInput) hookio.RuleResult {
+	if input.ToolName == "Monitor" {
+		return e.evaluateMonitor(input)
+	}
 	if input.ToolName == "Bash" {
 		if cmd, err := input.BashCommand(); err == nil {
 			return e.EvaluateExpression(cmd, nil, input)
 		}
 	}
 	return e.Evaluate(input)
+}
+
+// evaluateMonitor judges a Monitor call as the Bash call it amounts to. An input
+// that is not exactly one readable command is floored at NoOpinion, so it is never
+// approved while a Reject or Ask its command earns still wins.
+func (e *Engine) evaluateMonitor(input *hookio.HookInput) hookio.RuleResult {
+	bash, err := input.MonitorAsBash()
+	if err == nil {
+		return e.evaluateHookVerdict(bash)
+	}
+	floor := hookio.RuleResult{
+		Decision: hookio.NoOpinion,
+		Reason:   "Monitor: " + err.Error() + " (deferred to claude-code)",
+		Module:   "engine",
+	}
+	if bash == nil {
+		return floor
+	}
+	return hookio.MostRestrictive(floor, e.evaluateHookVerdict(bash))
 }
 
 // mostRestrictiveAttributed folds candidate into acc with EXACTLY the same

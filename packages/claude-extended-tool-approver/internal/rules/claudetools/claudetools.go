@@ -32,7 +32,8 @@ var approvedTools = map[string]bool{
 	// handoff/status receipt from a dispatched subagent back to its caller, with
 	// no command or argument surface to evaluate (pg2-96jyd, from pg2-vxpvl's
 	// identification: 88/88 historical rows approved).
-	"Monitor":          true,
+	// Monitor MUST NOT be listed: it runs a shell command, so the engine judges it
+	// as the same text in Bash (engine.evaluateMonitor).
 	"StructuredOutput": true,
 	"ScheduleWakeup":   true,
 	"TaskStop":         true,

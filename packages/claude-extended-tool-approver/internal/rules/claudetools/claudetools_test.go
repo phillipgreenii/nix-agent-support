@@ -19,7 +19,7 @@ func TestClaudeTools_ApprovedTools(t *testing.T) {
 		"ReadLints", "SemanticSearch", "Skill", "SwitchMode", "Task",
 		"TaskCreate", "TaskOutput", "TaskUpdate", "TodoWrite", "ToolSearch", "WebSearch",
 		// First-party agent-control / read-only tools (pg2-9cist)
-		"Monitor", "StructuredOutput", "ScheduleWakeup", "TaskStop", "SendMessage",
+		"StructuredOutput", "ScheduleWakeup", "TaskStop", "SendMessage",
 		"EnterWorktree", "TaskList", "Workflow", "TaskGet", "ReportFindings", "ListAgents",
 		"SubagentHandback",
 		// BashOutput is read-only (retrieves background-shell output) — approved.
@@ -32,6 +32,15 @@ func TestClaudeTools_ApprovedTools(t *testing.T) {
 		if got.Decision != hookio.Approve {
 			t.Errorf("tool %q: got %s, want approve", tool, got.Decision)
 		}
+	}
+}
+
+// TestClaudeTools_MonitorNotApprovedByName: Monitor runs a shell command, so its
+// name alone never earns an approval, whatever the caller of this rule.
+func TestClaudeTools_MonitorNotApprovedByName(t *testing.T) {
+	input := &hookio.HookInput{ToolName: "Monitor", ToolInput: mustJSON(map[string]string{"command": "echo ok"})}
+	if got := hookio.Verdict(New().Evaluate(input)); got.Decision != hookio.NoOpinion {
+		t.Errorf("got %s, want no opinion", got.Decision)
 	}
 }
 

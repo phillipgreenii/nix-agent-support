@@ -79,7 +79,8 @@ func TestLiveHook_PgAttentionActions(t *testing.T) {
 }
 
 // TestLiveHook_PgAttentionActionsDocumentedLimits asserts today's non-blocking
-// behaviour of the two routes the rule cannot see, so a change is noticed.
+// behaviour of the one route the rule cannot see, so a change is noticed, and that
+// the Monitor route is judged like Bash.
 func TestLiveHook_PgAttentionActionsDocumentedLimits(t *testing.T) {
 	withXDGConfig(t, "")
 	cwd := t.TempDir()
@@ -93,8 +94,8 @@ func TestLiveHook_PgAttentionActionsDocumentedLimits(t *testing.T) {
 		})
 		t.Run(mode+"/Monitor", func(t *testing.T) {
 			verdict, _ := NewEngineForCWDLiveUnattended(cwd, nil).EvaluateHookBoth(attentionHook(cwd, "Monitor", "pg-attention-actions run x --human", mode))
-			if verdict.Decision != hookio.Approve {
-				t.Errorf("verdict = %v (%s), want Approve (Monitor is approved unseen)", verdict.Decision, verdict.Reason)
+			if verdict.Decision != hookio.Reject {
+				t.Errorf("verdict = %v (%s), want Reject (Monitor is judged like Bash)", verdict.Decision, verdict.Reason)
 			}
 		})
 	}
