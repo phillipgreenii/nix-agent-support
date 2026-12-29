@@ -95080,8 +95080,7 @@
     "tags": [
       "shape:tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=GFH_LIB",
       "family:export",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -95100,15 +95099,14 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>echo/>git/log>git/status|flags=--oneline,--short,-1,-F,-q|paths=expansion,flag-like,home|env=GFH_LIB; operator-reviewed: 2026-12-28"
   },
   {
     "case": "spec14-27cac06c4435",
     "tags": [
       "shape:tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-3,-F,-q,-s|paths=flag-like,home|env=GFH_LIB",
       "family:export",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -95124,15 +95122,14 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-3,-F,-q,-s|paths=flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>git/log>git/status>head/|flags=--oneline,-1,-3,-F,-q,-s|paths=flag-like,home|env=GFH_LIB; operator-reviewed: 2026-12-28"
   },
   {
     "case": "spec14-a5cf908a1607",
     "tags": [
       "shape:tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=GFH_LIB",
       "family:export",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -95151,7 +95148,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=GFH_LIB; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=cd/>export/>git/commit>tail/>git/log|flags=--oneline,-1,-5,-F,-q|paths=flag-like,home|env=GFH_LIB; operator-reviewed: 2026-12-28"
   },
   {
     "case": "spec14-acd35c8d58c4",
@@ -130064,8 +130061,7 @@
     "tags": [
       "shape:tool=Bash|prog=sed|sub=|seq=sed/>grep/>sed/>git/add>git/rebase>tail/>git/status>head/>git/log|flags=--continue,--oneline,-3,-E,-b,-c,-i,-n,-s|paths=expansion,project,word|env=GIT_EDITOR",
       "family:sed",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -130081,7 +130077,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>grep/>sed/>git/add>git/rebase>tail/>git/status>head/>git/log|flags=--continue,--oneline,-3,-E,-b,-c,-i,-n,-s|paths=expansion,project,word|env=GIT_EDITOR; operator-reviewed: no recorded approve; the new engine approves it because every effect is positively permitted (decision rule); needs operator review excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=sed/>grep/>sed/>git/add>git/rebase>tail/>git/status>head/>git/log|flags=--continue,--oneline,-3,-E,-b,-c,-i,-n,-s|paths=expansion,project,word|env=GIT_EDITOR; operator-reviewed: 2026-12-28"
   },
   {
     "case": "spec14-b10fec15f3b4",
