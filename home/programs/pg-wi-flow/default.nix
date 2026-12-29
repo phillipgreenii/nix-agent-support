@@ -82,8 +82,14 @@ in
       # contribution) rather than hardcoding a check for rtk specifically, so
       # it stays correct regardless of what else eventually contributes to
       # this list.
+      #
+      # The entry is an ABSOLUTE store path, not the bare name: ceta resolves a
+      # processor's first word on its own PATH (inherited from the Claude Code
+      # session), so a session launched with a replaced PATH (a ccpool session
+      # with `--env PATH=...`) would not find a bare `pg-wi-flow-identity` and
+      # would leave pg-wi-flow commands without PG_WI_FLOW_IDENT.
       phillipgreenii.programs.claude-extended-tool-approver.inputProcessors = lib.mkIf cetaCfg.enable (
-        lib.mkAfter [ "pg-wi-flow-identity" ]
+        lib.mkAfter [ "${cfg.package}/bin/pg-wi-flow-identity" ]
       );
     })
   ];

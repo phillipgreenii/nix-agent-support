@@ -15499,7 +15499,7 @@
                 # criteria: enable=true -> both are present.
                 assert lib.elem pkgs.pg-wi-flow hmEnabled.home.packages;
                 assert hmEnabled.xdg.configFile ? "pg-wi-flow/config.json";
-                assert lib.elem "pg-wi-flow-identity"
+                assert lib.elem "${pkgs.pg-wi-flow}/bin/pg-wi-flow-identity"
                   hmEnabled.phillipgreenii.programs.claude-extended-tool-approver.inputProcessors;
                 assert
                   hmEnabled.phillipgreenii.programs.claude-code.marketplaces.overrides.${marketplaceOverrideKey}
@@ -15615,11 +15615,11 @@
                 in
                 assert lib.elem "rtk rewrite" rtkCeta;
                 assert lib.elem "rtk rewrite" both;
-                assert lib.elem "pg-wi-flow-identity" both;
+                assert lib.elem "${pkgs.pg-wi-flow}/bin/pg-wi-flow-identity" both;
                 # Order: rtk rewrite strictly before pg-wi-flow-identity.
                 assert
                   (lib.lists.findFirstIndex (x: x == "rtk rewrite") null both)
-                  < (lib.lists.findFirstIndex (x: x == "pg-wi-flow-identity") null both);
+                  < (lib.lists.findFirstIndex (x: x == "${pkgs.pg-wi-flow}/bin/pg-wi-flow-identity") null both);
                 assert !(lib.elem "rtk rewrite" rtkNoCeta);
                 assert !(lib.elem "rtk rewrite" rtkOff);
                 pkgs.runCommand "test-rtk-ceta-wiring-ok" { } "touch $out";

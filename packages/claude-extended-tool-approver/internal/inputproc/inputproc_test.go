@@ -201,6 +201,50 @@ func TestProcess_CommandNotFound_NoRewrite(t *testing.T) {
 	}
 }
 
+// TestProcess_BareName_ResolvedOnCetasOwnPATH pins why a processor MUST be
+// configured by absolute path. ceta resolves the first word of a processor
+// command with its own PATH, which is the PATH of the Claude Code session that
+// launched it; a session started with a replaced PATH (for example a ccpool
+// session launched with --env PATH=...) no longer has a bare-named processor
+// on it, so the lookup fails and the command reaches Claude Code unrewritten
+// (for pg-wi-flow, with no PG_WI_FLOW_IDENT stamp). The same processor given by
+// absolute path still runs under that PATH.
+func TestProcess_BareName_ResolvedOnCetasOwnPATH(t *testing.T) {
+	script := writeMockProcessor(t, "bare-name-processor", `echo "stamped $1"`)
+	onPath := filepath.Dir(script)
+	emptyDir := t.TempDir()
+
+	t.Run("bare name found when its directory is on PATH", func(t *testing.T) {
+		t.Setenv("PATH", onPath)
+		setProcessors(t, filepath.Base(script))
+		rewritten, changed := runChain(t, "pg-wi-flow next", mainSessionPayload)
+		if !changed || rewritten != "stamped pg-wi-flow next" {
+			t.Errorf("got (%q, %v), want a rewrite", rewritten, changed)
+		}
+	})
+
+	t.Run("bare name lost when PATH is replaced", func(t *testing.T) {
+		t.Setenv("PATH", emptyDir)
+		setProcessors(t, filepath.Base(script))
+		_, changed, errs := processChain("pg-wi-flow next", mainSessionPayload)
+		if changed {
+			t.Error("changed = true, want false: a bare-named processor is not on the replaced PATH")
+		}
+		if len(errs) != 1 {
+			t.Errorf("errs = %v, want one exec-not-found error", errs)
+		}
+	})
+
+	t.Run("absolute path survives a replaced PATH", func(t *testing.T) {
+		t.Setenv("PATH", emptyDir)
+		setProcessors(t, script)
+		rewritten, changed := runChain(t, "pg-wi-flow next", mainSessionPayload)
+		if !changed || rewritten != "stamped pg-wi-flow next" {
+			t.Errorf("got (%q, %v), want a rewrite", rewritten, changed)
+		}
+	})
+}
+
 func TestProcess_MultiWordCommand(t *testing.T) {
 	script := writeMockProcessor(t, "multi", `
 if [ "$1" = "rewrite" ]; then
