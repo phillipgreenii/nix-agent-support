@@ -15523,16 +15523,20 @@
               # evaluation (same bare-evalModules technique and stubs as
               # test-pg-wi-flow-module, importing the REAL rtk, ceta and
               # pg-wi-flow modules). rtk + ceta enabled: "rtk rewrite" is in
-              # the list, and with pg-wi-flow also enabled it sorts BEFORE
+              # the list as the ABSOLUTE store path of rtk (a bare name is lost when a session replaces PATH), and with pg-wi-flow also enabled it sorts BEFORE
               # "pg-wi-flow-identity" (which is mkAfter). rtk enabled with ceta
               # disabled, or rtk disabled: "rtk rewrite" is absent. The
               # runtime half (the real rtk rewriting through the compiled
               # ceta binary) is covered by the integration test
               # TestIntegration_InputProcessor_RtkRewriteDroppedInLinkedWorktree.
-              # home.packages is never forced (pkgs.llm-agentsPkgs.rtk is not
-              # needed to read inputProcessors).
+              # home.packages is never forced.
               test-rtk-ceta-wiring =
                 let
+                  # The check's pkgs has no llm-agentsPkgs overlay; stub rtk so
+                  # the module's store-path interpolation has a package to name.
+                  checkPkgs = pkgs // {
+                    llm-agentsPkgs.rtk = pkgs.writeShellScriptBin "rtk" "exit 1";
+                  };
                   evalHM =
                     {
                       rtk,
@@ -15540,7 +15544,10 @@
                       wiFlow,
                     }:
                     (lib.evalModules {
-                      specialArgs = { inherit pkgs lib; };
+                      specialArgs = {
+                        pkgs = checkPkgs;
+                        inherit lib;
+                      };
                       modules = [
                         ./home/programs/rtk/default.nix
                         ./home/programs/pg-wi-flow/default.nix
@@ -15612,16 +15619,17 @@
                     ceta = true;
                     wiFlow = true;
                   };
+                  rtkEntry = "${checkPkgs.llm-agentsPkgs.rtk}/bin/rtk rewrite";
                 in
-                assert lib.elem "rtk rewrite" rtkCeta;
-                assert lib.elem "rtk rewrite" both;
+                assert lib.elem rtkEntry rtkCeta;
+                assert lib.elem rtkEntry both;
                 assert lib.elem "${pkgs.pg-wi-flow}/bin/pg-wi-flow-identity" both;
                 # Order: rtk rewrite strictly before pg-wi-flow-identity.
                 assert
-                  (lib.lists.findFirstIndex (x: x == "rtk rewrite") null both)
+                  (lib.lists.findFirstIndex (x: x == rtkEntry) null both)
                   < (lib.lists.findFirstIndex (x: x == "${pkgs.pg-wi-flow}/bin/pg-wi-flow-identity") null both);
-                assert !(lib.elem "rtk rewrite" rtkNoCeta);
-                assert !(lib.elem "rtk rewrite" rtkOff);
+                assert !(lib.elem rtkEntry rtkNoCeta);
+                assert !(lib.elem rtkEntry rtkOff);
                 pkgs.runCommand "test-rtk-ceta-wiring-ok" { } "touch $out";
 
               # test-pg-rescue-module (bead pg2-04jgw, design section 14.4's

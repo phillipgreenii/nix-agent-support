@@ -50,10 +50,11 @@ in
     # decision-making power here; it remains a pure rewrite processor inside
     # ceta's already-decided internal composition layer.
     #
-    # A bare "rtk" (not a nix store path) resolves on PATH the same way
-    # ceta's own bare `claude-extended-tool-approver` hook command does,
-    # since rtk is already installed via home.packages above whenever this
-    # module is enabled. This is a plain (non-mkAfter) list contribution at
+    # The entry uses rtk's ABSOLUTE store path, not a bare "rtk": ceta
+    # resolves a processor's first word on its own PATH (inherited from the
+    # Claude Code session), so a session launched with a replaced PATH (a
+    # ccpool session with `--env PATH=...`) would not find a bare name and no
+    # rewrite would happen. This is a plain (non-mkAfter) list contribution at
     # normal priority: pg-wi-flow's own identity-processor contribution
     # (home/programs/pg-wi-flow/default.nix) is deliberately `mkAfter`ed so
     # it always sorts after this one.
@@ -70,7 +71,7 @@ in
     # linked worktree are kept. Implemented in ceta's internal/inputproc
     # (isolation.go), so it also protects any later processor in the chain.
     phillipgreenii.programs.claude-extended-tool-approver.inputProcessors = lib.mkIf cetaCfg.enable [
-      "rtk rewrite"
+      "${pkgs.llm-agentsPkgs.rtk}/bin/rtk rewrite"
     ];
   };
 }
