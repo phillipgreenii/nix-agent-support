@@ -58,7 +58,7 @@
     ./programs/worktree-tools
     ./programs/pnwf
     # wsplan: pnwf's sibling command from the same repo-base module (Stage A of
-    # the workforest `land`); its enable default follows phillipgreenii.pn.enable, like ./programs/pnwf.
+    # the workforest `land`); its enable default follows phillipgreenii.programs.pn.enable, like ./programs/pnwf.
     ./programs/wsplan
     ./programs/beads
     ./programs/serena

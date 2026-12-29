@@ -1,6 +1,6 @@
 # Eval-only tests for the single-boolean ties (bead tc-2k1o8, epic tc-ys2l8 D3/D4):
 #
-#   phillipgreenii.pn.enable  --default-->  programs.pnwf.enable, programs.wsplan.enable
+#   phillipgreenii.programs.pn.enable  --default-->  programs.pnwf.enable, programs.wsplan.enable
 #   programs.pnwf.enable      --override--> pn-workspace-rules@<repo-base mkt> plugin
 #   programs.claude-code.enable --default--> programs.integrate-branch-support.enable
 #   programs.integrate-branch-support.enable --override--> integrate-branch@<this mkt>
@@ -10,7 +10,7 @@
 # defaults and the `marketplaces.overrides` they feed would fail evaluation here
 # (infinite recursion), and the plugin state is read from the resolved
 # `settings.enabledPlugins`, i.e. what actually gets registered. Only the declaration of
-# `phillipgreenii.pn.enable` (nix-repo-base's home/pn module) and the claude-code
+# `phillipgreenii.programs.pn.enable` (nix-repo-base's home/pn module) and the claude-code
 # settings surface are stubbed. Consumed by checks.<system>.test-pnwf-enable-default,
 # test-wsplan-enable-default, test-integrate-branch-support-enable-default and
 # test-pn-single-boolean-ties, each of which fails listing every row that is false.
@@ -53,6 +53,7 @@ let
   # Feature flags the agent-support bundle's capabilities set, stubbed so the
   # bundle can be enabled without importing those feature modules.
   otherFeatures = [
+    "pn"
     "agentsview"
     "beads"
     "ccpool"
@@ -94,9 +95,8 @@ let
           { lib, ... }:
           {
             options = {
-              # Declared by nix-repo-base's home/pn module in the real composition.
+              # Declared by nix-repo-base's pn module (programs.pn) in the real composition.
               phillipgreenii = {
-                pn.enable = lib.mkEnableOption "pn (stub)";
                 programs.claude-code = {
                   enable = lib.mkEnableOption "claude (stub)";
                   settings = {
@@ -161,7 +161,7 @@ let
     phillipgreenii.programs.claude-code.enable = true;
   };
   res = c: {
-    pn = c.phillipgreenii.pn.enable;
+    pn = c.phillipgreenii.programs.pn.enable;
     pnwf = c.phillipgreenii.programs.pnwf.enable;
     wsplan = c.phillipgreenii.programs.wsplan.enable;
     ibs = c.phillipgreenii.programs.integrate-branch-support.enable;
@@ -174,11 +174,11 @@ let
   # claude-code on AND pn on. Spelled out: `//` on these attrsets is shallow and would
   # replace the whole `phillipgreenii` attr, silently turning claude off.
   both = {
-    phillipgreenii.pn.enable = true;
+    phillipgreenii.programs.pn.enable = true;
     phillipgreenii.programs.claude-code.enable = true;
   };
   pnOn = ev both;
-  pnOnClaudeOff = ev { phillipgreenii.pn.enable = true; };
+  pnOnClaudeOff = ev { phillipgreenii.programs.pn.enable = true; };
   pnwfVetoed = ev [
     both
     { phillipgreenii.programs.pnwf.enable = false; }
@@ -197,7 +197,7 @@ let
   # A plain assignment beats the bundle's mkDefault (machine veto keeps working).
   bundleVetoed = ev {
     phillipgreenii.bundles.agent-support.enable = true;
-    phillipgreenii.pn.enable = false;
+    phillipgreenii.programs.pn.enable = false;
   };
   pkgsNoPnwf = res (
     eval (builtins.removeAttrs bothPkgs [

@@ -41,7 +41,7 @@ in
   # no `nix build`, no flake evaluation, seconds rather than tens of
   # seconds. It defers entirely to an externally-provisioned test runner
   # resolved from PATH (installed via the home-manager
-  # `phillipgreenii.pg-test-runner` module, which this repo's locked
+  # `phillipgreenii.programs.pg-test-runner` module, which this repo's locked
   # `phillipgreenii-nix-base` input already provides): a missing runner
   # is a LOUD hook failure, never a silent skip -- an absence-keyed skip
   # would let any PATH breakage no-op the only commit-time test gate.

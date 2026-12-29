@@ -121,9 +121,9 @@ let
     { lib, ... }:
     {
       options.phillipgreenii = {
-        pn.enable = lib.mkEnableOption "pn (stub)";
         programs = {
           claude-extended-tool-approver.enable = lib.mkEnableOption "ceta (stub)";
+          pn.enable = lib.mkEnableOption "pn (stub)";
           perles.enable = lib.mkEnableOption "perles (stub)";
         }
         # Features of the capability leaves this test never turns on. The module system

@@ -12,7 +12,7 @@
 {
   imports = [
     # pn-workspace: HAND-WRITTEN (tc-2k1o8). mkCapability's featureEnable only sets
-    # `programs.<f>.enable`, and the single pn boolean `phillipgreenii.pn.enable`
+    # `programs.<f>.enable`, and the single pn boolean `phillipgreenii.programs.pn.enable`
     # (declared by nix-repo-base's home/pn module, imported by homeModules.default)
     # is not under `programs.*`. Same `capabilities.pn-workspace.enable` option shape
     # as a mkCapability leaf; sets the boolean at mkDefault true (additive-only: no
@@ -24,7 +24,7 @@
         options.phillipgreenii.capabilities.pn-workspace.enable =
           lib.mkEnableOption "pn workspace tooling (pn, pnwf, wsplan, pn-workspace-rules plugin)";
         config = lib.mkIf config.phillipgreenii.capabilities.pn-workspace.enable {
-          phillipgreenii.pn.enable = lib.mkDefault true;
+          phillipgreenii.programs.pn.enable = lib.mkDefault true;
         };
       }
     )

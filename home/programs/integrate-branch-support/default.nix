@@ -14,7 +14,7 @@ let
   # pg2-sikj3 fixes.
   #
   # It is a git landing detector, NOT a pn tool (bead tc-2k1o8, epic tc-ys2l8), so its
-  # own default is `claude-code.enable`, independent of `phillipgreenii.pn.enable`.
+  # own default is `claude-code.enable`, independent of `phillipgreenii.programs.pn.enable`.
   # The plugin follows this option: this module is the ONE owner of the
   # `marketplaces.overrides."integrate-branch@<mkt>"` key and sets it from `cfg.enable`
   # UNCONDITIONALLY (outside any mkIf, so it forces the plugin OFF when the detector is

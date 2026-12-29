@@ -90,7 +90,7 @@ in
         fi
 
         if ! command -v pg-test-runner >/dev/null 2>&1; then
-          echo "run-unit-tests: pg-test-runner not found on PATH -- install it (phillipgreenii.pg-test-runner home-manager module) before committing. Do NOT bypass with --no-verify." >&2
+          echo "run-unit-tests: pg-test-runner not found on PATH -- install it (phillipgreenii.programs.pg-test-runner home-manager module) before committing. Do NOT bypass with --no-verify." >&2
           exit 1
         fi
 

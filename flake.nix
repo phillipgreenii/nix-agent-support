@@ -6479,8 +6479,8 @@
                     ];
                   };
                   # command -> owning home/programs feature ("-" = not owned by a
-                  # programs.<f> feature: pn comes from repo-base's phillipgreenii.pn,
-                  # and pg-go-mutate from phillipgreenii.pg-go-mutate).
+                  # programs.<f> feature: pn comes from repo-base's phillipgreenii.programs.pn,
+                  # and pg-go-mutate from phillipgreenii.programs.pg-go-mutate).
                   binaryOwners = pkgs.writeText "binary-owners" ''
                     bd beads
                     pb pb
@@ -17592,7 +17592,7 @@
                 pkgs.runCommand "wayfinder-beads-pairing-ok" { } "touch $out";
 
               # Durable eval tests for the single-boolean ties (bead tc-2k1o8, epic
-              # tc-ys2l8 D3/D4). pnwf and wsplan default from phillipgreenii.pn.enable
+              # tc-ys2l8 D3/D4). pnwf and wsplan default from phillipgreenii.programs.pn.enable
               # (nix-repo-base's home/pn module); the pn-workspace-rules plugin follows
               # pnwf through the ONE override pnwf owns; integrate-branch-support is a
               # git landing detector, not a pn tool, so it defaults from claude-code and
@@ -24771,7 +24771,7 @@
                 };
             in
             {
-              # `phillipgreenii.pn.enable` (the single pn boolean pnwf/wsplan follow and the
+              # `phillipgreenii.programs.pn.enable` (the single pn boolean pnwf/wsplan follow and the
               # `pn-workspace` capability sets) is declared by nix-repo-base. Consumers MUST
               # NOT also import repo-base homeModules.pn (double declaration).
               imports = [

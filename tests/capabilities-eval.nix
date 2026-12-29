@@ -14,9 +14,8 @@ let
   featureStubs =
     { lib, ... }:
     {
-      # Declared by nix-repo-base's home/pn module in the real composition; the
-      # hand-written pn-workspace capability sets it (tc-2k1o8).
-      options.phillipgreenii.pn.enable = lib.mkEnableOption "pn (stub)";
+      # `programs.pn` (set by the hand-written pn-workspace capability) is declared by
+      # nix-repo-base in the real composition; the generic stub below covers it.
       options.phillipgreenii.programs = lib.mkOption {
         default = { };
         type = lib.types.attrsOf (lib.types.submodule { options.enable = lib.mkEnableOption "stub"; });

@@ -15,7 +15,7 @@ let
   #
   # Direction of the tie (bead tc-2k1o8, epic tc-ys2l8 decisions D3/D4): pnwf is a
   # tool of the `pn` workspace tool, so its enable DEFAULT follows the single
-  # machine-chosen boolean `phillipgreenii.pn.enable` (declared by nix-repo-base's
+  # machine-chosen boolean `phillipgreenii.programs.pn.enable` (declared by nix-repo-base's
   # home/pn module, RB-1), NOT the plugin's resolved state. The plugin follows pnwf:
   # this module is the ONE owner of the
   # `marketplaces.overrides."pn-workspace-rules@<mkt>"` key and sets it from
@@ -35,13 +35,13 @@ in
   options.phillipgreenii.programs.pnwf = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = config.phillipgreenii.pn.enable && (pkgs ? pnwf);
-      defaultText = lib.literalExpression "config.phillipgreenii.pn.enable && (pkgs ? pnwf)";
+      default = config.phillipgreenii.programs.pn.enable && (pkgs ? pnwf);
+      defaultText = lib.literalExpression "config.phillipgreenii.programs.pn.enable && (pkgs ? pnwf)";
       example = true;
       description = ''
         Install the `pnwf` CLI (the deterministic helper the pn-workspace-rules
         plugin's workforest stage-skills and /pn-workspace-sync command invoke as a
-        bare PATH command). Defaults on exactly when `phillipgreenii.pn.enable` is on,
+        bare PATH command). Defaults on exactly when `phillipgreenii.programs.pn.enable` is on,
         and the pn-workspace-rules plugin is tied to THIS option (see the override
         below), so the helper and the plugin's skills ship together under the one
         machine-chosen pn boolean (tc-2k1o8). Set false to opt out even when pn is on;
