@@ -69,6 +69,7 @@ Flags and environment variables (a flag wins). All times are whole seconds.
 | `CPS_JQ_TIMEOUT`                         | 5                                                                         | abandon a jq run after this long    |
 | `CPS_COLOR_WAITING`, `_IDLE`, `_WORKING` | `#f38ba8`, `#f9e2af`, `#a6e3a1`                                           | label colours                       |
 | `CPS_GLYPH_WAITING`, `_IDLE`, `_WORKING` | `⏸`, `✓`, `⚙`                                                             | label glyphs                        |
+| `CPS_DETAIL`                             | `glyph`                                                                   | `full` adds name and waiting reason |
 
 Test seams (not for normal use): `CPS_NOW` replaces the clock, `CPS_PROC_ROOT` replaces `/proc`,
 `CPS_SOURCE_FN` replaces the source.

@@ -23,6 +23,7 @@
 #                     keep it above CPS_JQ_TIMEOUT and below CPS_EXPIRE)
 #   CPS_JQ_TIMEOUT    seconds a jq run may take before the scan is abandoned (default 5)
 #   CPS_COLOR_{WAITING,IDLE,WORKING}, CPS_GLYPH_{WAITING,IDLE,WORKING}   rendering
+#   CPS_DETAIL        glyph (default: coloured glyph only) or full (glyph, session name, waiting reason)
 #
 # The hot path (cps_read_window, and cps_refresh_if_due when nothing is due) uses bash
 # builtins only: no forks. Forks happen only when a scan actually runs.
@@ -67,6 +68,12 @@ cps_render() {
   name=$CPS_REPLY
   cps_sanitize "$wf"
   wf=$CPS_REPLY
+  # Glyph only unless CPS_DETAIL=full: the window list is narrow, so the name and the
+  # waiting reason are opt-in.
+  if [[ ${CPS_DETAIL:-glyph} != full ]]; then
+    name=""
+    wf=""
+  fi
   case $sev in
   3)
     color=${CPS_COLOR_WAITING:-#f38ba8}

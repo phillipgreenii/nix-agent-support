@@ -59,6 +59,14 @@ run_cps() {
   [ "$output" = "#[fg=#f38ba8]⏸ alpha permission prompt#[default]" ]
 }
 
+@test "prints only the glyph by default" {
+  make_session 100 5 "ssh_tmux:@7.%3" waiting alpha "permission prompt"
+  unset CPS_DETAIL
+  CPS_NOW=1000 run_cps --window @7 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
+  [ "$status" -eq 0 ]
+  [ "$output" = "#[fg=#f38ba8]⏸#[default]" ]
+}
+
 @test "prints nothing for a window that has no Claude session" {
   make_session 100 5 "ssh_tmux:@7.%3" busy alpha
   CPS_NOW=1000 run_cps --window @8 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
@@ -110,7 +118,7 @@ run_cps() {
   # the minimal PATH really has neither tool
   run env -i PATH="$TEST_DIR/bin" "$BASH" -c 'command -v tmux || command -v claude'
   [ "$status" -ne 0 ]
-  run env -i PATH="$TEST_DIR/bin" HOME="$HOME" CPS_PROC_ROOT="$CPS_PROC_ROOT" CPS_NOW=1000 \
+  run env -i PATH="$TEST_DIR/bin" HOME="$HOME" CPS_PROC_ROOT="$CPS_PROC_ROOT" CPS_NOW=1000 CPS_DETAIL=full \
     "$TEST_DIR/run_claude-pane-status" --window @1 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
   [ "$status" -eq 0 ]
   [[ $output == *"⚙ a"* ]]

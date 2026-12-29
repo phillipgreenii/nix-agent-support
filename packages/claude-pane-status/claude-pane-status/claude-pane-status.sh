@@ -22,6 +22,7 @@ Options:
 
 Environment: CPS_COLOR_WAITING, CPS_COLOR_IDLE, CPS_COLOR_WORKING and CPS_GLYPH_WAITING,
 CPS_GLYPH_IDLE, CPS_GLYPH_WORKING override the colours (#rrggbb) and glyphs.
+CPS_DETAIL=full adds the session name and the waiting reason; the default is the glyph alone.
 HELP
 }
 

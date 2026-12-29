@@ -55,6 +55,23 @@ load_lib() {
   [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙ n#[default]" ]
 }
 
+@test "render: the default is the coloured glyph alone" {
+  load_lib
+  unset CPS_DETAIL
+  cps_render 3 "workspace-89" "permission prompt"
+  [ "$CPS_REPLY" = "#[fg=#f38ba8]⏸#[default]" ]
+  cps_render 2 "n" ""
+  [ "$CPS_REPLY" = "#[fg=#f9e2af]✓#[default]" ]
+  cps_render 1 "n" ""
+  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙#[default]" ]
+}
+
+@test "render: an unknown CPS_DETAIL value falls back to the glyph alone" {
+  load_lib
+  CPS_DETAIL=bogus cps_render 1 "n" ""
+  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙#[default]" ]
+}
+
 @test "render: colours and glyphs are configurable" {
   load_lib
   CPS_COLOR_WAITING="#ff0000" CPS_GLYPH_WAITING="!" cps_render 3 "n" ""
