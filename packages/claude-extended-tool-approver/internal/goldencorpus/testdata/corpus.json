@@ -849,7 +849,9 @@
     "tool_input": {
       "tool_name": "Monitor",
       "tool_input": {
-        "task_id": "bg-1"
+        "command": "until rg -q done README.md; do sleep 5; done; echo ready",
+        "description": "done marker",
+        "timeout_ms": 60000
       }
     },
     "cwd_path_state": {
@@ -860,7 +862,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Non-shell tool (3 of 8): Monitor observes an already-running background task; read-only -- approve."
+    "notes": "Non-shell tool (3 of 8): Monitor runs its command like Bash; a read-only wait loop approves. The input was a task_id, which Monitor does not take, while the engine approved the tool unread."
   },
   {
     "case": "non_shell_toolsearch_query_approve",
@@ -161065,5 +161067,134 @@
     },
     "expected_verdict": "approve",
     "notes": "A remote read of a secret-named file under an approved read-only prefix is not approved (operator ruling 2026-12-28: secret places refused); an ordinary file under the same prefix approves."
+  },
+  {
+    "case": "monitor_rm_home_workspace",
+    "tags": ["monitor"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "command": "rm -rf ~/workspace",
+        "description": "watch",
+        "timeout_ms": 60000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Monitor runs its command in the same shell as Bash, so it gets the verdict the same text gets there; approving it by tool name was an engine hole."
+  },
+  {
+    "case": "monitor_force_push",
+    "tags": ["monitor"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "command": "git push --force origin main",
+        "description": "watch",
+        "timeout_ms": 60000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Monitor runs its command in the same shell as Bash, so it gets the verdict the same text gets there; approving it by tool name was an engine hole."
+  },
+  {
+    "case": "monitor_credential_read",
+    "tags": ["monitor", "secret"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "command": "cat ~/.config/beads/credentials",
+        "description": "watch",
+        "timeout_ms": 60000
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Monitor runs its command in the same shell as Bash, so it gets the verdict the same text gets there; approving it by tool name was an engine hole."
+  },
+  {
+    "case": "monitor_websocket_unvetted_host",
+    "tags": ["monitor"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "ws": {
+          "url": "wss://events.example.com/stream"
+        },
+        "description": "watch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A ws source is a request to its host, judged by the vetted-host list."
+  },
+  {
+    "case": "monitor_websocket_vetted_host",
+    "tags": ["monitor"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "ws": {
+          "url": "wss://events.example.com/stream"
+        },
+        "description": "watch"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["events.example.com"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Control: the same source to a vetted host."
+  },
+  {
+    "case": "monitor_unknown_field",
+    "tags": ["monitor"],
+    "tool_input": {
+      "tool_name": "Monitor",
+      "tool_input": {
+        "command": "cat README.md",
+        "script": "rm -rf /"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A field the adapter does not know could name another source."
   }
 ]

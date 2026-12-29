@@ -259,6 +259,10 @@ func Run(repoRoot string) (*Result, error) {
 			res.Rows[i].ExpectedVerdict = goldencorpus.Approve
 			res.Rows[i].Notes += " " + homePathReliefNote
 		}
+		if res.Rows[i].Case == monitorUnreadCase {
+			res.Rows[i].ExpectedVerdict = goldencorpus.NotApprove
+			res.Rows[i].Notes += " " + monitorUnreadNote
+		}
 		if s, ok := commitStateSuperseded[res.Rows[i].Case]; ok {
 			res.Rows[i].ExpectedVerdict = s.verdict
 			res.Rows[i].Notes += " " + s.note
@@ -1249,6 +1253,13 @@ var ghStackAssumeApproveSuperseded = map[string]bool{
 	"legacy_internal_rules_ghstack_ghstack_test_TestGhStack_Unstack_Remote_Ask_row1":           true,
 	"legacy_not_assume": true,
 }
+
+// monitorUnreadCase is the legacy row for a Monitor call with an empty input.
+// The old rule approved Monitor by name, without reading its command.
+const (
+	monitorUnreadCase = "legacy_internal_rules_claudetools_claudetools_test_TestClaudeTools_ApprovedTools_row17"
+	monitorUnreadNote = "Legacy verdict approve is superseded: Monitor runs a shell command or opens a socket, so the effect engine judges its source (the command like the same text in Bash), and an input that names no source never approves."
+)
 
 // assumeFullPathSuperseded names the legacy full-path assume rows whose old
 // reject is superseded: an absolute-path call is an untrusted executable identity

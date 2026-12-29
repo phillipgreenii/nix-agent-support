@@ -498,6 +498,8 @@ func evaluateTool(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Regist
 		}
 		pctx := effectpolicy.BuildPolicyContext(request(input, cfg))
 		return effectpolicy.EvaluateGraph(structural, interpreted, policies, graphPolicies, pctx), nil
+	case input.ToolName == "Monitor":
+		return evaluateMonitor(input, cfg, reg, policies, graphPolicies)
 	case IsNonBashTool(input.ToolName):
 		return evaluateNonBashTool(input, cfg, policies, graphPolicies)
 	default:

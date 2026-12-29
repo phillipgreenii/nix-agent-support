@@ -636,3 +636,10 @@ abstains (a write or delete through it is never approved and never rejected for 
   into `/x`. A word that resolves to an option-shaped value stays undetermined.
 - Golden corpus rows get a hermetic snapshot from the row's `rules_config.env_snapshot` (absent means
   empty) and may override the names with `rules_config.known_env_names`.
+
+## Monitor (effect engine)
+
+`Monitor` runs `command` in the same shell as Bash, so the effect engine judges that text exactly like a
+Bash call (`internal/claudecodeadapter/monitor.go`). A `ws` source is a request to its host, judged by
+the vetted-host list. An input with neither source, both, or a field the adapter does not know never
+approves. The rule-chain engine still approves `Monitor` unread.

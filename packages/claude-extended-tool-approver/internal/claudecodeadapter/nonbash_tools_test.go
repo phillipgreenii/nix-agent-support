@@ -24,7 +24,6 @@ func TestNonBashToolVerdicts(t *testing.T) {
 		{"skill approves", "Skill", `{"skill":"x"}`, evalcontract.Approve},
 		{"agent approves", "Agent", `{"prompt":"x"}`, evalcontract.Approve},
 		{"taskstop approves", "TaskStop", `{"task_id":"1"}`, evalcontract.Approve},
-		{"monitor approves", "Monitor", `{}`, evalcontract.Approve},
 		{"websearch approves", "WebSearch", `{"query":"x"}`, evalcontract.Approve},
 		{"webfetch github", "WebFetch", `{"url":"https://github.com/o/r/issues","prompt":""}`, evalcontract.Approve},
 		{"webfetch subdomain", "WebFetch", `{"url":"https://sub.pkg.go.dev/x","prompt":""}`, evalcontract.Approve},

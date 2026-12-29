@@ -31,14 +31,15 @@ import (
 // (its approvedTools map, including TaskStop and the search/lookup tools).
 // ExitPlanMode and EnterPlanMode are deliberately absent: they gate the
 // native plan-review transition and must abstain. KillShell is absent too
-// (the legacy rule gated it by an ownership check).
+// (the legacy rule gated it by an ownership check). Monitor is absent because
+// it runs a command or opens a socket: see monitor.go.
 var firstPartyNoEffectTools = map[string]bool{
 	"Agent": true, "AskQuestion": true, "AskUserQuestion": true,
 	"CronCreate": true, "CronDelete": true, "CronList": true,
 	"ReadLints": true, "SemanticSearch": true, "Skill": true,
 	"SwitchMode": true, "Task": true, "TaskCreate": true,
 	"TaskOutput": true, "TaskUpdate": true, "TodoWrite": true,
-	"ToolSearch": true, "WebSearch": true, "Monitor": true,
+	"ToolSearch": true, "WebSearch": true,
 	"StructuredOutput": true, "ScheduleWakeup": true, "TaskStop": true,
 	"TaskList": true, "TaskGet": true, "SendMessage": true,
 	"EnterWorktree": true, "Workflow": true, "ReportFindings": true,
@@ -57,9 +58,10 @@ var webFetchDefaultHosts = []string{
 	"crates.io", "nixos.org", "wiki.nixos.org",
 }
 
-// IsNonBashTool reports whether evaluateNonBashTool handles toolName.
+// IsNonBashTool reports whether the adapter models toolName by evaluateNonBashTool
+// or, for Monitor, evaluateMonitor.
 func IsNonBashTool(toolName string) bool {
-	return firstPartyNoEffectTools[toolName] || toolName == "WebFetch" || strings.HasPrefix(toolName, "mcp__")
+	return firstPartyNoEffectTools[toolName] || toolName == "Monitor" || toolName == "WebFetch" || strings.HasPrefix(toolName, "mcp__")
 }
 
 // editToolPath returns the target path of a file-edit tool call and the

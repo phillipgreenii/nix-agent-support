@@ -133,15 +133,15 @@ Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME productio
 
 - Comparable (Bash or a file-edit tool the adapter models): 3182
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 83
-- Agreed: 2442
-- Disagreed: 740
+- Agreed: 2467
+- Disagreed: 715
 
 Disposition breakdown:
 
-- new too strict: 313
+- new too strict: 286
 - accepted change: 45
-- comparison artifact (not a genuine disagreement): 34
-- needs manual review: 348
+- comparison artifact (not a genuine disagreement): 37
+- needs manual review: 347
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -152,24 +152,24 @@ Disposition breakdown:
 
 ### Disagreements by family (old -> new)
 
-- 79: git: approve -> not-approve
 - 67: buildtools: approve -> not-approve
-- 56: engine: approve -> not-approve
+- 62: git: approve -> not-approve
+- 52: engine: approve -> not-approve
 - 41: secrets: not-approve -> reject
 - 38: ssh: approve -> not-approve
 - 37: git: not-approve -> reject
 - 33: nix: approve -> not-approve
 - 28: secrets: not-approve -> approve
+- 27: safecmds: approve -> not-approve
 - 26: kubectl: approve -> not-approve
 - 25: envvars: approve -> not-approve
-- 24: safecmds: not-approve -> approve
-- 23: safecmds: approve -> not-approve
 - 22: primarypush: not-approve -> approve
 - 18: sqlite3: approve -> not-approve
 - 17: gh: approve -> not-approve
 - 17: primarypush: reject -> approve
 - 16: dangerouscmds: not-approve -> approve
 - 16: gh: not-approve -> reject
+- 16: safecmds: not-approve -> approve
 - 16: ssh: not-approve -> reject
 - 15: engine: not-approve -> reject
 - 15: pgconnector: approve -> not-approve
@@ -437,7 +437,6 @@ Disposition breakdown:
 | legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row3                                                      | git           | `GIT_WORK_TREE=/other git show HEAD`                                                                          | approve -> reject      | node n0 (GIT_WORK_TREE=/other git show HEAD): env:set GIT_WORK_TREE: env-assignment (GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE redirects git's effective repository, and this leaf invokes git (tc-j0aa: narrowed from every command to git-invoking ones only))                                                                                   |
 | legacy_internal_rules_git_git_test_TestGit_GitDirReadOnly_Approve_row4                                                      | git           | `GIT_DIR=/other GIT_WORK_TREE=/other git blame file.go`                                                       | approve -> reject      | node n0 (GIT_DIR=/other GIT_WORK_TREE=/other git blame file.go): env:set GIT_DIR: env-assignment (GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE redirects git's effective repository, and this leaf invokes git (tc-j0aa: narrowed from every command to git-invoking ones only))                                                                      |
 | legacy_internal_rules_git_git_test_TestGit_Modifying_Approve_row5                                                           | git           | `git stash`                                                                                                   | approve -> not-approve | node n0 (git stash): no subcommand given                                                                                                                                                                                                                                                                                                      |
-| legacy_internal_rules_git_git_test_TestGit_ReadOnly_Approve_row14                                                           | git           | `git ls-remote`                                                                                               | approve -> not-approve | node n0 (git ls-remote): too few positionals: 0 given, need at least 1                                                                                                                                                                                                                                                                        |
 | legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row0                                                            | git           | `git worktree add ../feature feature-branch`                                                                  | approve -> not-approve | node n0 (git worktree add ../feature feature-branch): path:create ../feature [arg 0]: path-access (zone unknown)                                                                                                                                                                                                                              |
 | legacy_internal_rules_git_git_test_TestGit_Worktree_Approve_row4                                                            | git           | `git worktree move ../old ../new`                                                                             | approve -> not-approve | node n0 (git worktree move ../old ../new): path:delete ../old [arg 0]: path-access (no workspace declaration matched)                                                                                                                                                                                                                         |
 | legacy_internal_rules_git_pool_reads_test_TestGit_PoolReadVerbs_row1                                                        | git           | `git -C /home/user/project patch-id`                                                                          | approve -> not-approve | node n0 (git -C /home/user/project patch-id): path:read /home/user/project [arg 1] (command working directory): path-access (zone unknown)                                                                                                                                                                                                    |
