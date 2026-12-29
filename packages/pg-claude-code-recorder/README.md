@@ -147,7 +147,13 @@ means for removal:
 The scale check `TestSoakPrunedSweep` (tag `soak`, over 100,000 synthetic files) runs in the
 `pg-claude-code-recorder-soak` check, never in the unit gate.
 
-### Linux: the inotify watch limit
+### Linux: supervision and the inotify watch limit
+
+The home module (`home/programs/pg-claude-code-recorder`) supervises the daemon on Linux with a
+systemd user service, `pg-claude-code-recorder.service`, when `daemon.enable` is set. The unit
+restarts on failure and does not restart after exit 20 (`schema_rebuild_required`) or 21
+(`journal_format_newer`), which only an operator action clears. The module test
+`test-pg-claude-code-recorder-hm-launchd` evaluates the unit.
 
 On Linux the watcher uses inotify (`CGO_ENABLED=0`, standard library only) with one watch per
 WATCHED directory, and the sweep is a plain directory walk. The watch walk uses the same directory

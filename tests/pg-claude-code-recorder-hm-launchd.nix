@@ -91,6 +91,11 @@ let
                   default = [ ];
                 };
               };
+              # stub of home-manager's systemd user service registry
+              systemd.user.services = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
               assertions = lib.mkOption {
                 type = lib.types.listOf lib.types.anything;
                 default = [ ];
@@ -160,6 +165,14 @@ let
     stateDir = "/example/home/.local/share/pg-claude-code-recorder-second";
   } osWithObs;
   linuxDaemon = case linux { daemon.enable = true; } osWithObs;
+  linuxService = linuxDaemon.config.systemd.user.services;
+  linuxUnit = linuxService.pg-claude-code-recorder;
+  darwinService = on.config.systemd.user.services;
+  linuxPackageOnly = case linux { } osWithObs;
+  linuxInstanced = case linux {
+    daemon.enable = true;
+    instance = "second";
+  } osWithObs;
   linuxNoRegistry = case (linux // { declareLaunchd = false; }) { daemon.enable = true; } osWithObs;
   darwinNoRegistry = case (darwin // { declareLaunchd = false; }) { daemon.enable = true; } osWithObs;
   # a value that differs: the config (and so the job) changes
@@ -476,12 +489,31 @@ let
       && failedAssertions controlOffMismatch == [ ];
     noControlModuleNoAssertion = failedAssertions on == [ ];
 
-    # ---- Linux: unsupervised -------------------------------------------------
+    # ---- Linux: supervised by a systemd user service -------------------------
     linuxNoEntry = entries linuxDaemon == { };
-    linuxWarnsUnsupervised =
-      builtins.length linuxDaemon.config.warnings == 1
-      && lib.hasInfix "unsupervised" (builtins.head linuxDaemon.config.warnings)
-      && lib.hasInfix "inotify" (builtins.head linuxDaemon.config.warnings);
+    linuxNoWarning = linuxDaemon.config.warnings == [ ];
+    linuxUnitRegistered = lib.attrNames linuxService == [ "pg-claude-code-recorder" ];
+    linuxRestartsOnFailure =
+      linuxUnit.Service.Restart == "on-failure"
+      && linuxUnit.Service.RestartPreventExitStatus == "20 21"
+      && linuxUnit.Install.WantedBy == [ "default.target" ];
+    linuxExecStartServes =
+      lib.hasInfix "/bin/pg-claude-code-recorder serve --config " linuxUnit.Service.ExecStart
+      && lib.hasInfix "--shutdown-deadline 8s" linuxUnit.Service.ExecStart
+      && lib.hasInfix "--pprof" linuxUnit.Service.ExecStart
+      &&
+        linuxUnit.Service.ExecStart
+        == "${(opts linuxDaemon).package}/bin/pg-claude-code-recorder serve --config ${(opts linuxDaemon).configFile} --shutdown-deadline 8s --pprof";
+    linuxStopTimeoutDerived = linuxUnit.Service.TimeoutStopSec == 15;
+    linuxInstanceSuffixed =
+      lib.attrNames linuxInstanced.config.systemd.user.services == [ "pg-claude-code-recorder-second" ]
+      &&
+        lib.elem
+          "PG_CLAUDE_CODE_RECORDER_PPROF_ADDR=/example/home/.local/state/pg-claude-code-recorder-second/pprof.sock"
+          linuxInstanced.config.systemd.user.services."pg-claude-code-recorder-second".Service.Environment;
+    linuxNoDaemonNoUnit =
+      linuxPackageOnly.config.systemd.user.services == { } && linuxPackageOnly.config.warnings == [ ];
+    darwinRegistersNoUnit = darwinService == { };
     linuxNoFailure = failedAssertions linuxDaemon == [ ] && failedAssertions linuxNoRegistry == [ ];
     linuxNoRegistryNoOption =
       !(lib.hasAttrByPath [ "phillipgreenii" "programs" "launchdServices" ] linuxNoRegistry.config);

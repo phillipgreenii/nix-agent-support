@@ -28,11 +28,12 @@
 #     the launchd stdout/stderr files, so there is no `logs.maxBytes` option and
 #     the daemon never rotates its own logs.
 #
-# Platforms: darwin is supervised by launchd. Linux builds and runs the daemon
-# UNSUPERVISED (the module registers nothing and warns when `daemon.enable` is
-# set); its watcher is inotify, which needs one watch per watched directory
-# under the Claude directory, so raise `fs.inotify.max_user_watches` (and
-# `max_user_instances`) on a Linux host with a large Claude directory.
+# Platforms: darwin is supervised by launchd; Linux by a systemd user service
+# (`systemd.user.services.<agentName>`, restart on failure) that this module
+# declares in the home-manager scope. The Linux watcher is inotify, which needs
+# one watch per watched directory under the Claude directory, so raise
+# `fs.inotify.max_user_watches` (and `max_user_instances`) on a Linux host with a
+# large Claude directory (a system setting this module cannot make).
 #
 # Build-time check of the rendered file (the implementer's choice, recorded
 # here): the phase-1d loader has no `config check` command and tolerates keys a
@@ -184,11 +185,11 @@ in
     };
 
     daemon.enable = lib.mkEnableOption ''
-      the LaunchAgent that runs the daemon (opt in per host, as pa-monitor does).
-      Needs `phillipgreenii.programs.launchdServices` from
-      phillipgreenii-nix-personal's home module on darwin. Linux has no
-      supervisor: the module registers nothing and warns, and the daemon must be
-      run by hand (raise `fs.inotify.max_user_watches` first)
+      the supervised daemon (opt in per host, as pa-monitor does): a LaunchAgent
+      on darwin (needs `phillipgreenii.programs.launchdServices` from
+      phillipgreenii-nix-personal's home module) and a systemd user service on
+      Linux (restarted on failure; raise `fs.inotify.max_user_watches` at system
+      scope if the Claude directory needs it)
     '';
 
     pprof.enable = lib.mkOption {
@@ -541,10 +542,6 @@ in
           message = "phillipgreenii.programs.pg-claude-code-recorder.daemon.enable on darwin needs phillipgreenii.programs.launchdServices, which phillipgreenii-nix-personal's home module declares (personal ADR 0055); import it alongside this module.";
         }
       ];
-
-      warnings =
-        lib.optional (cfg.daemon.enable && !isDarwin)
-          "phillipgreenii.programs.pg-claude-code-recorder.daemon.enable: there is no supervisor on this platform, so no agent is registered and the daemon runs unsupervised; run `pg-claude-code-recorder serve --config <configFile>` yourself and raise fs.inotify.max_user_watches (and max_user_instances) for the watcher.";
     })
 
     # LaunchAgent registration via the HM-scoped launchdServices registry:
@@ -614,6 +611,34 @@ in
               };
             };
           };
+    })
+
+    # Linux supervisor: a systemd user service in the HM scope. `serve` exits 20
+    # (schema_rebuild_required) or 21 (journal_format_newer) when only an
+    # operator action clears the condition; RestartPreventExitStatus stops the
+    # restart loop for those, as the launchd script does by turning them into
+    # exit 0. TimeoutStopSec is the same derived ExitTimeOut so the daemon's
+    # hard exit always precedes SIGKILL.
+    (lib.mkIf (cfg.enable && cfg.daemon.enable && !isDarwin) {
+      systemd.user.services.${agentName} = {
+        Unit.Description = "pg-claude-code-recorder daemon${
+          lib.optionalString (cfg.instance != "") " (${cfg.instance})"
+        }";
+        Service = {
+          ExecStart = "${cfg.package}/bin/pg-claude-code-recorder serve --config ${configFile} --shutdown-deadline ${toString shutdownDeadlineSeconds}s${lib.optionalString cfg.pprof.enable " --pprof"}";
+          Restart = "on-failure";
+          RestartSec = 5;
+          RestartPreventExitStatus = "20 21";
+          TimeoutStopSec = exitTimeOutSeconds;
+          Environment = [
+            "XDG_STATE_HOME=${config.xdg.stateHome}"
+          ]
+          ++ lib.optional (
+            cfg.pprof.enable && cfg.instance != ""
+          ) "PG_CLAUDE_CODE_RECORDER_PPROF_ADDR=${pprofSocket}";
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
     })
   ];
 }
