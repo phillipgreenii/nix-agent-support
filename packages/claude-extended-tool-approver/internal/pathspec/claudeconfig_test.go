@@ -353,3 +353,81 @@ func TestCetaUserLayerStoreSymlinkedSpecIsProtected(t *testing.T) {
 		})
 	}
 }
+
+// TestClaudeConfigProtectedByPath: the protected set does not depend on the
+// project root carrying a `.git` when the command is judged.
+func TestClaudeConfigProtectedByPath(t *testing.T) {
+	const held = "held"
+	cases := []struct {
+		name string
+		// dir is the possible root, relative to a git working tree ("repo/..."),
+		// or to a plain directory outside any ("plain/...").
+		dir    string
+		create bool
+		temp   bool
+		rel    string
+		want   string
+	}{
+		{"missing root, settings", "repo/.worktrees/n", false, false, ".claude/settings.json", "forbidden"},
+		{"missing root, local settings", "repo/.worktrees/n", false, false, ".claude/settings.local.json", "forbidden"},
+		{"missing root, hook", "repo/.worktrees/n", false, false, ".claude/hooks/a.sh", "forbidden"},
+		{"missing root, mcp", "repo/.worktrees/n", false, false, ".mcp.json", "forbidden"},
+		{"missing root, ceta config", "repo/.worktrees/n", false, false, ".ceta/config.json", "forbidden"},
+		{"missing root, another case", "repo/.worktrees/n", false, false, ".CLAUDE/Settings.json", "forbidden"},
+		{"missing root, rule", "repo/.worktrees/n", false, false, ".claude/rules/a.md", held},
+		{"missing root, CLAUDE.md", "repo/.worktrees/n", false, false, "CLAUDE.md", held},
+		{"missing root, ordinary file", "repo/.worktrees/n", false, false, "docs/a.md", "unknown"},
+		{"missing root, scratch under .claude", "repo/.worktrees/n", false, false, ".claude/tmp/a.md", "unknown"},
+		{"missing root under a temp root", "plain/n", false, true, ".claude/settings.json", "forbidden"},
+
+		{"plain directory, settings", "plain", true, false, ".claude/settings.json", "forbidden"},
+		{"plain directory, CLAUDE.md", "plain", true, false, "CLAUDE.md", held},
+		{"plain directory, ordinary file", "plain", true, false, "a.md", "unknown"},
+
+		{"nested in a repo, settings", "repo/testdata/home", true, false, ".claude/settings.json", held},
+		{"nested in a repo, rule", "repo/testdata/home", true, false, ".claude/rules/a.md", "unknown"},
+		{"nested in a repo, CLAUDE.md", "repo/pkg", true, false, "CLAUDE.md", "unknown"},
+		{"scratch directory, settings", "plain", true, true, ".claude/settings.json", held},
+		{"scratch directory, CLAUDE.md", "plain", true, true, "CLAUDE.md", "unknown"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			base := claudeConfigProjectRoot(t)
+			if err := os.Remove(filepath.Join(base, ".git")); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("HOME", tempDirUnderRealTmp(t))
+			if err := os.MkdirAll(filepath.Join(base, "repo", ".git"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if c.create {
+				if err := os.MkdirAll(filepath.Join(base, c.dir), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			defer SetTempClassifierForTest(func(string) bool { return c.temp })()
+			w := ResolveAccess(DefaultKinds(), filepath.Join(base, c.dir, c.rel)).Write
+			got := w.Result.String()
+			if w.Held {
+				got = held
+			}
+			if got != c.want {
+				t.Errorf("Write(%s/%s) = %s (%s), want %s", c.dir, c.rel, got, w.Reason, c.want)
+			}
+		})
+	}
+}
+
+// TestWithoutPathProtection keeps the marker-based protection and drops only
+// the by-path one.
+func TestWithoutPathProtection(t *testing.T) {
+	root := claudeConfigProjectRoot(t)
+	t.Setenv("HOME", tempDirUnderRealTmp(t))
+	kinds := WithoutPathProtection(DefaultKinds())
+	if got := ResolveAccess(kinds, filepath.Join(root, ".claude", "settings.json")).Write; got.Result != Forbidden {
+		t.Errorf("real root = %s, want forbidden", got.Result)
+	}
+	if got := ResolveAccess(kinds, filepath.Join(root, "gone", ".claude", "settings.json")).Write; got.Result != Unknown || got.Held {
+		t.Errorf("missing root = %s (held %v), want unknown", got.Result, got.Held)
+	}
+}

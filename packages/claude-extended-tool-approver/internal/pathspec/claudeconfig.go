@@ -57,10 +57,7 @@ var claudeConfigGitKind = Kind{
 	Name:    "claude-config",
 	Markers: []string{".git"},
 	Classify: func(root, rel, abs string, isDir bool) (read, write, del AccessResult) {
-		if rel == ".ceta" || strings.HasPrefix(rel, ".ceta/") {
-			return Unknown, cetaProtectedConfigWrite(abs), Unknown
-		}
-		return Unknown, claudeProtectedWrite(rel), Unknown
+		return Unknown, rootConfigWrite(rel, abs), Unknown
 	},
 }
 
@@ -78,6 +75,98 @@ var claudeConfigHomeKind = Kind{
 		}
 		return Unknown, claudeProtectedWrite(rel), Unknown
 	},
+}
+
+// claudeConfigPathKind protects the same set BY PATH, for a protected-shaped
+// path that lies under no directory the two kinds above recognise as a root.
+// Those need a live marker (`.git`) at evaluation time, so on their own they
+// miss a root that does not exist yet (`git worktree add X && echo x >
+// X/.claude/settings.json` is judged before X exists), one that no longer does
+// (a removed worktree), and a directory sessions start in that is no git
+// repository at all (a pn workspace root).
+//
+// Every ancestor directory of the path is a possible root; protectedByPath
+// says what each one contributes.
+var claudeConfigPathKind = Kind{
+	Name: "claude-config-path",
+	Roots: func() []RootDecl {
+		return []RootDecl{
+			{Write: Forbidden, Under: func(abs string) string { return protectedByPath(abs, Forbidden) }},
+			{Write: holdKeep, Under: func(abs string) string { return protectedByPath(abs, holdKeep) }},
+		}
+	},
+}
+
+// WithoutPathProtection returns kinds without claudeConfigPathKind, for a caller
+// that asks whether a directory's content is agent-controlled rather than
+// whether a write to it is allowed.
+func WithoutPathProtection(kinds []Kind) []Kind {
+	out := make([]Kind, 0, len(kinds))
+	for _, k := range kinds {
+		if k.Name != claudeConfigPathKind.Name {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// protectedByPath returns the deepest ancestor directory of abs under which
+// abs is a protected path with verdict want, or "" when there is none.
+//
+// The verdict is the shared table's (rootConfigWrite), adjusted by what the
+// ancestor is:
+//
+//   - it does not exist: nothing contradicts it becoming a checkout, so the
+//     table's verdict stands;
+//   - it exists, inside another git working tree or a temp root: a nested
+//     directory or a scratch fixture, not known to be a project root. A
+//     Forbidden entry is held (abstain) instead, and an instruction file the
+//     table already holds keeps its ordinary verdict (R7 names a root's
+//     CLAUDE.md, not every nested one);
+//   - it exists elsewhere: a plain directory a session can start in, so the
+//     table's verdict stands.
+func protectedByPath(abs string, want AccessResult) string {
+	abs = filepath.Clean(abs)
+	for dir := filepath.Dir(abs); ; dir = filepath.Dir(dir) {
+		v := rootConfigWrite(relTo(abs, strings.TrimSuffix(dir, "/")), abs)
+		if v != Unknown && patheval.Exists(dir) && nestedOrTemp(dir) {
+			if v == Forbidden {
+				v = holdKeep
+			} else {
+				v = Unknown
+			}
+		}
+		if v == want {
+			return dir
+		}
+		if filepath.Dir(dir) == dir {
+			return ""
+		}
+	}
+}
+
+// nestedOrTemp reports whether dir lies under a temp root or strictly inside a
+// git working tree. A working tree's own root is not nested: claudeConfigGitKind
+// states the verdict there.
+func nestedOrTemp(dir string) bool {
+	if isTempPath(dir) {
+		return true
+	}
+	for _, d := range markerDirs(filepath.Dir(dir)) {
+		if hasMarker(d, claudeConfigGitKind.Markers) {
+			return true
+		}
+	}
+	return false
+}
+
+// rootConfigWrite is the repository-level protected set for a path rel under a
+// possible root: R7/D12 plus the repo's `.ceta/` config layer (P18).
+func rootConfigWrite(rel, abs string) AccessResult {
+	if rel == ".ceta" || strings.HasPrefix(rel, ".ceta/") {
+		return cetaProtectedConfigWrite(abs)
+	}
+	return claudeProtectedWrite(rel)
 }
 
 // claudeProtectedWrite is the shared R7/D12 write classification (plus the

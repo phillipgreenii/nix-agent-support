@@ -646,3 +646,16 @@ abstains (a write or delete through it is never approved and never rejected for 
 Bash call (`internal/claudecodeadapter/monitor.go`). A `ws` source is a request to its host, judged by
 the vetted-host list. An input with neither source, both, or a field the adapter does not know never
 approves. The rule-chain engine still approves `Monitor` unread.
+
+## Agent-control files (effect engine)
+
+`internal/pathspec/claudeconfig.go` rejects writes to `.claude/settings.json`,
+`.claude/settings.local.json`, `.claude/hooks/**`, `.mcp.json` and `.ceta/**`, and abstains on
+`CLAUDE.md`, `CLAUDE.local.md` and `.claude/{agents,commands,skills,rules}/**`. The protection is by path:
+
+- under a git working tree root and under `$HOME`, always;
+- under a directory that does not exist, as if it were a root, because the command may create it
+  (`git worktree add X && ... > X/.claude/settings.json`) or a removed worktree may be named;
+- under an existing plain directory outside any git tree and temp root, as if it were a root;
+- under an existing directory nested in a git tree or a temp root (a test fixture), the reject set
+  abstains and the abstain set is judged as an ordinary file.

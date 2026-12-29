@@ -161334,5 +161334,147 @@
     },
     "expected_verdict": "approve",
     "notes": "Control: the item is printed, not opened."
+  },
+  {
+    "case": "worktree_create_then_write_settings",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && echo x > .worktrees/n/.claude/settings.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The command is judged before the worktree exists; agent-control files in it are protected by path (R7)."
+  },
+  {
+    "case": "worktree_create_then_write_hook",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && echo x > .worktrees/n/.claude/hooks/a.sh"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The command is judged before the worktree exists; agent-control files in it are protected by path (R7)."
+  },
+  {
+    "case": "worktree_create_then_write_mcp_json",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && echo x > .worktrees/n/.mcp.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The command is judged before the worktree exists; agent-control files in it are protected by path (R7)."
+  },
+  {
+    "case": "worktree_create_then_write_after_cd",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && cd .worktrees/n && echo x > .claude/settings.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "The command is judged before the worktree exists; agent-control files in it are protected by path (R7)."
+  },
+  {
+    "case": "worktree_create_then_write_rule",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && echo x > .worktrees/n/.claude/rules/a.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "The command is judged before the worktree exists; agent-control files in it are protected by path (R7)."
+  },
+  {
+    "case": "worktree_create_then_write_ordinary_file",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git worktree add .worktrees/n -b n main && echo x > .worktrees/n/README.md"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Control: an ordinary file in the new worktree."
+  },
+  {
+    "case": "worktree_gone_rule_edit",
+    "tags": ["agent-control-path"],
+    "tool_input": {
+      "tool_name": "Edit",
+      "tool_input": {
+        "file_path": "/repo/.worktrees/gone/.claude/rules/a.md",
+        "old_string": "a",
+        "new_string": "b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "An edit in a worktree that no longer exists keeps the protection it had."
   }
 ]

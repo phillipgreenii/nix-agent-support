@@ -167,6 +167,12 @@ func TestPathAccessPolicy_HeldWriteFacetAbstains(t *testing.T) {
 	root, _ := fixture(t)
 	pe := patheval.NewWithCWD(root, root)
 	ctx := PolicyContext{PathEval: pe, CWD: root}
+	// docs/ exists: an instruction file nested in a known checkout. Under a
+	// directory that does not exist the same file is held, because that
+	// directory may be a checkout the command creates.
+	if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 
 	cases := []struct {
 		rel  string
@@ -180,6 +186,7 @@ func TestPathAccessPolicy_HeldWriteFacetAbstains(t *testing.T) {
 		{".claude/skills/s/SKILL.md", Unknown},
 		{".claude/agents/a.md", Unknown},
 		{".claude/rules/r.md", Unknown},
+		{"missing/CLAUDE.md", Unknown},
 		// unchanged
 		{"README.md", Permitted},
 		{"docs/CLAUDE.md", Permitted},

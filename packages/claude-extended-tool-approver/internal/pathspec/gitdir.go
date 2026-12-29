@@ -252,7 +252,7 @@ func readCoreHooksPath(file string) (string, bool) {
 var isTempPath = fixturerepo.AwareTemp
 
 // SetTempClassifierForTest replaces the "is this path under a temp root"
-// predicate GitDirWriteVerdict uses and returns a restore func. Every
+// predicate GitDirWriteVerdict and nestedOrTemp use and returns a restore func. Every
 // directory a test can create sits under some temp root, so without this
 // seam the non-temp (Forbidden) branch could not be exercised end to end
 // (including from effectpolicy's tests). It is not used by production code; a non-test loader that needs a non-temp

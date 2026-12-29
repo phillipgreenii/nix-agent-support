@@ -1056,13 +1056,16 @@ func pathPrependAgentWritable(value string, ctx PolicyContext) (reason string, h
 // already exists in pathspec/workspace.go" — without re-deriving it. It
 // omits judgeWrite's denyWrite/AccessModify-secret-carve-out checks: those
 // judge an ACTUAL write attempt to a specific file, which is not what
-// classifying a directory as generically agent-writable needs.
+// classifying a directory as generically agent-writable needs. It also leaves
+// out the by-path protection of Claude config (pathspec.WithoutPathProtection):
+// a direct write there is refused, but a checkout that creates the directory
+// can still fill it, so it stays a hijack target.
 func agentWritablePath(ctx PolicyContext, path string) bool {
 	if ctx.PathEval == nil || path == "" {
 		return false
 	}
 	if abs := resolvePathAccessAbs(ctx.PathEval, path); abs != "" {
-		kinds := pathspec.EffectiveKinds(ctx.PathEval)
+		kinds := pathspec.WithoutPathProtection(pathspec.EffectiveKinds(ctx.PathEval))
 		if v := pathspec.ResolveAccessWithSecrets(kinds, abs).Write; v.Result == pathspec.Forbidden {
 			return false
 		}
