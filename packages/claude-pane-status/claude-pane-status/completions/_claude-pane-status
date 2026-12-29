@@ -1,0 +1,14 @@
+#compdef claude-pane-status
+
+_claude_pane_status() {
+  _arguments \
+    '(-h --help)'{-h,--help}'[Show help message]' \
+    '(-v --version)'{-v,--version}'[Show version information]' \
+    '--window[tmux window id, for example @3]:window id:' \
+    '--registry-dir[Claude registry directory]:directory:_files -/' \
+    '--cache-dir[scan cache directory]:directory:_files -/' \
+    '--ttl[seconds one scan stays fresh]:seconds:' \
+    '--expire[show nothing when the cached scan is older than this]:seconds:'
+}
+
+_claude_pane_status "$@"

@@ -884,6 +884,15 @@
               pkgs = final;
               inherit bashBuilders;
             }).session-mode.script;
+          # claude-pane-status: tmux window-list label for the Claude Code
+          # sessions in a window (waiting / idle / working), read from Claude's
+          # own session registry. Single mkBashScript tool backed by its own
+          # claude-pane-status-lib, so it takes `.claude-pane-status.script`.
+          claude-pane-status =
+            (import ./packages/claude-pane-status {
+              pkgs = final;
+              inherit bashBuilders;
+            }).claude-pane-status.script;
           # pg-wi-flow (bead tc-q25wo): the ceta identity input processor
           # (pg-wi-flow-identity) plus the pg-wi-flow CLI's actor-composition
           # library (lib/actor.bash, no package of its own -- not a script,
@@ -21104,6 +21113,21 @@
                   touch $out
                 '';
 
+              # claude-pane-status home module: installed with Claude Code, wired into the tmux
+              # window list only where the tmux extension option is declared (eval cases in
+              # tests/claude-pane-status-hm.nix).
+              test-claude-pane-status-hm =
+                let
+                  r = import ./tests/claude-pane-status-hm.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-claude-pane-status-hm" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "claude-pane-status hm eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
               # Rule G1 of the mod bundle grouping note: every plugin that runs code in a session
               # is in exactly one bundle of docs/mod-bundles.json. Fixtures run the same script
               # over synthetic trees (a plugin in no bundle, a plugin in two) and require it to FAIL.
@@ -22684,6 +22708,12 @@
             # Same one-line idiom as bg-tools above: without this the suite
             # ran in no gate at all.
             // (import ./packages/session-mode {
+              inherit pkgs;
+              bashBuilders = pkgs._agentSupportBashBuilders;
+            }).checks
+            # test-claude-pane-status-lib / test-claude-pane-status: the unit
+            # suites (fake registry, fake /proc, injected clock; no tmux or Claude).
+            // (import ./packages/claude-pane-status {
               inherit pkgs;
               bashBuilders = pkgs._agentSupportBashBuilders;
             }).checks

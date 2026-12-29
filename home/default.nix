@@ -31,6 +31,7 @@
     ./programs/git-tools
     ./programs/bg-tools
     ./programs/session-mode
+    ./programs/claude-pane-status
     ./programs/handoff-create
     ./programs/support-request
     ./programs/claude-flox-env
