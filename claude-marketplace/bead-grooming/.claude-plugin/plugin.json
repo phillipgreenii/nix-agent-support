@@ -4,5 +4,5 @@
   "version": "1.0.0",
   "defaultEnabled": true,
   "requires": ["beads"],
-  "uses": ["support-request"]
+  "uses": ["support-request", "pn"]
 }

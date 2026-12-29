@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "defaultEnabled": true,
   "requires": ["beads"],
-  "uses": ["pb", "support-request"]
+  "uses": ["pb", "support-request", "pg-go-mutate"]
 }

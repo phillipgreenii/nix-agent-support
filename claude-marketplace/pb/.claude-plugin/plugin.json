@@ -9,6 +9,9 @@
     "integrate-branch-support",
     "pg-git-lander",
     "pg-gwm",
-    "support-request"
+    "support-request",
+    "pn",
+    "pg-hooks",
+    "pg-go-mutate"
   ]
 }

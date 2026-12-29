@@ -795,8 +795,15 @@ Verified against Claude Code 2.1.186:
   `mkDefault`); either also turns off the pb plugin and pgd's beads component, and
   `claude-code.marketplaces.overrides` cannot turn those back on; turn off one plugin only with
   `claude-code.marketplaces.overrides."<plugin>" = false`. On a new machine beads stays off unless
-  it is enabled. `test-bundle-beads-switch` covers the switch, the chain and the veto. `pg-go-mutate` declares no
-  `requires` because no `programs.<f>` feature owns it (owner `-` in the check's `binaryOwners`).
+  it is enabled. `test-bundle-beads-switch` covers the switch, the chain and the veto.
+  Every command in the check's `binaryOwners` has a real owning feature; no owner `-` remains, so there is no
+  documented exception. `pn`, `pg-hooks` and `pg-go-mutate` are owned by features declared in nix-repo-base
+  (listed as `externalFeatures` in the check, exempt from the `home/programs/<f>` file requirement).
+  The `pg-go-mutate` plugin `requires` `pg-go-mutate` (`test-pg-go-mutate-switch` covers the on/off and override
+  cases); `pn`, `pg-hooks` and `pg-repo-runner` are `uses` only, because plugins mention them in prose and no
+  hook or lspServer calls them. Nothing here turns `pg-go-mutate` on: a machine enables
+  `phillipgreenii.programs.pg-go-mutate.enable` itself, or the plugin stays off. The `pn-workspace` capability is
+  a plain `mkCapability` leaf for the `pn` feature.
 - **bash-lsp requires `bash-language-server`.** `phillipgreenii.programs.bash-language-server.enable`
   (`home/programs/bash-language-server`, default `claude-code.enable`) installs the package, and the
   `bash-lsp` plugin `requires` it, so the plugin is never on while its binary is missing. Veto with

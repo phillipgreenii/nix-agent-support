@@ -6478,9 +6478,16 @@
                       ./home/programs
                     ];
                   };
-                  # command -> owning home/programs feature ("-" = not owned by a
-                  # programs.<f> feature: pn comes from repo-base's phillipgreenii.programs.pn,
-                  # and pg-go-mutate from phillipgreenii.programs.pg-go-mutate).
+                  # command -> owning phillipgreenii.programs.<f> feature ("-" = provided by no
+                  # programs.<f> feature, ambient; none left today). pn, pg-hooks and pg-go-mutate
+                  # are owned by features declared in nix-repo-base (see externalFeatures).
+                  # Features whose module lives in nix-repo-base, not in home/programs here:
+                  # exempt from the "has a home/programs/<f>/default.nix" requirement.
+                  externalFeatures = pkgs.writeText "external-features" ''
+                    pn
+                    pg-hooks
+                    pg-go-mutate
+                  '';
                   binaryOwners = pkgs.writeText "binary-owners" ''
                     bd beads
                     pb pb
@@ -6493,11 +6500,11 @@
                     claude-tool-tracker claude-tool-tracker
                     pg-claude-control pg-claude-control
                     pg-wi-flow pg-wi-flow
-                    pn -
+                    pn pn
                     pg-git-lander pg-git-lander
-                    pg-hooks -
-                    pg-repo-runner -
-                    pg-go-mutate -
+                    pg-hooks pg-hooks
+                    pg-repo-runner pg-repo-runner
+                    pg-go-mutate pg-go-mutate
                     pg-gwm pg-gwm
                     pg-desk pg-desk
                     bash-language-server bash-language-server
@@ -6520,7 +6527,7 @@
                                         reqs="$(jq -r '(.requires // [])[]' "$pj")"
                                         uses="$(jq -r '(.uses // [])[]' "$pj")"
                                         for f in $reqs; do
-                                          if [ ! -f "$progs/$f/default.nix" ]; then
+                                          if [ ! -f "$progs/$f/default.nix" ] && ! grep -qxF "$f" ${externalFeatures}; then
                                             echo "FAIL: plugin '$name' requires feature '$f' but home/programs/$f/default.nix is missing (the plugin would never load)" >&2
                                             bad=$((bad + 1))
                                           fi
@@ -21078,6 +21085,20 @@
                 pkgs.runCommand "test-bash-lsp-switch" { } ''
                   ${lib.optionalString (r.failures != [ ]) ''
                     echo "bash-lsp switch eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch $out
+                '';
+
+              # pg-go-mutate switch: the plugin requires the repo-base pg-go-mutate feature (eval
+              # cases in tests/pg-go-mutate-switch.nix).
+              test-pg-go-mutate-switch =
+                let
+                  r = import ./tests/pg-go-mutate-switch.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-pg-go-mutate-switch" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "pg-go-mutate switch eval cases failed: ${lib.concatStringsSep ", " r.failures}" >&2
                     exit 1
                   ''}
                   touch $out

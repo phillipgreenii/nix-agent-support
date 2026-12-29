@@ -3,5 +3,6 @@
   "description": "Claude skill: the beads (bd) binding for the engineering skills that ask for an issue tracker — wayfinder's map/tickets/blocking/frontier operations, plus the triage label vocabulary.",
   "version": "1.0.0",
   "defaultEnabled": true,
-  "requires": ["beads"]
+  "requires": ["beads"],
+  "uses": ["pn"]
 }

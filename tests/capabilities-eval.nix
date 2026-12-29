@@ -14,7 +14,7 @@ let
   featureStubs =
     { lib, ... }:
     {
-      # `programs.pn` (set by the hand-written pn-workspace capability) is declared by
+      # `programs.pn` (set by the pn-workspace capability) is declared by
       # nix-repo-base in the real composition; the generic stub below covers it.
       options.phillipgreenii.programs = lib.mkOption {
         default = { };
