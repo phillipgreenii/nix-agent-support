@@ -161196,5 +161196,143 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "A field the adapter does not know could name another source."
+  },
+  {
+    "case": "piped_operand_xargs_cat_credentials",
+    "tags": ["piped-operand", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.config/beads/credentials | xargs cat"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A name that arrives through a pipe or a find match is a runtime value, never the placeholder text; the env_snapshot matters because the known-variable resolver, where the hole was, runs only with one."
+  },
+  {
+    "case": "piped_operand_xargs_replace_sh_c",
+    "tags": ["piped-operand", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.ssh/id_ed25519 | xargs -I{} sh -c 'cat {}'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A name that arrives through a pipe or a find match is a runtime value, never the placeholder text; the env_snapshot matters because the known-variable resolver, where the hole was, runs only with one."
+  },
+  {
+    "case": "piped_operand_xargs_git_checkout",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git diff --name-only | xargs git checkout --"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A name that arrives through a pipe or a find match is a runtime value, never the placeholder text; the env_snapshot matters because the known-variable resolver, where the hole was, runs only with one."
+  },
+  {
+    "case": "piped_operand_find_exec_cat",
+    "tags": ["piped-operand", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "find . -name '*.json' -exec cat {} \\;"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A name that arrives through a pipe or a find match is a runtime value, never the placeholder text; the env_snapshot matters because the known-variable resolver, where the hole was, runs only with one."
+  },
+  {
+    "case": "piped_operand_xargs_literal_secret_prefix",
+    "tags": ["piped-operand", "secret"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo x | xargs -I{} cat /repo/.ssh/{}"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "reject",
+    "notes": "The literal part of the word names a credential store, so the refusal does not depend on the item."
+  },
+  {
+    "case": "piped_operand_xargs_echo",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.ssh/id_ed25519 | xargs echo"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "Control: the item is printed, not opened."
   }
 ]

@@ -636,6 +636,9 @@ abstains (a write or delete through it is never approved and never rejected for 
   into `/x`. A word that resolves to an option-shaped value stays undetermined.
 - Golden corpus rows get a hermetic snapshot from the row's `rules_config.env_snapshot` (absent means
   empty) and may override the names with `rules_config.known_env_names`.
+- An operand that `xargs` or `find -exec` fills in at runtime (`<stdin-item>`, the `{}` token) is never
+  known: its placeholder text is not a file name, so a read, write or option slot it lands in abstains.
+  A refusal the literal part of the word earns (`xargs -I{} cat "$HOME/.ssh/{}"`) still rejects.
 
 ## Monitor (effect engine)
 

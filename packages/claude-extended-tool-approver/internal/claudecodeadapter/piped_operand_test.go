@@ -1,0 +1,65 @@
+package claudecodeadapter
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectpolicy"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
+)
+
+// TestPipedOperandIsNotAssumedHarmless runs xargs and find -exec with a
+// NON-EMPTY environment snapshot, as in the hook: the known-variable resolver
+// only runs then, and it used to turn the placeholder of a runtime item into an
+// ordinary file name in the working directory.
+func TestPipedOperandIsNotAssumedHarmless(t *testing.T) {
+	root := fixture(t)
+	home := filepath.Join(tempDirUnderRealTmp(t), "home")
+	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	cases := map[string]evalcontract.Decision{
+		"echo ~/.config/beads/credentials | xargs cat":         evalcontract.Abstain,
+		"echo ~/.ssh/id_ed25519 | xargs cat":                   evalcontract.Abstain,
+		"echo ~/.ssh/id_ed25519 | xargs -I{} cat {}":           evalcontract.Abstain,
+		"echo ~/.ssh/id_ed25519 | xargs -I F cat F":            evalcontract.Abstain,
+		"echo ~/.ssh/id_ed25519 | xargs -I{} sh -c 'cat {}'":   evalcontract.Abstain,
+		"echo ~/.ssh/id_ed25519 | xargs -I{} cp {} /tmp/x":     evalcontract.Abstain,
+		"rg -l foo | xargs cat":                                evalcontract.Abstain,
+		"git diff --name-only | xargs git checkout --":         evalcontract.Abstain,
+		"echo .claude/settings.json | xargs touch":             evalcontract.Abstain,
+		"echo --force | xargs git push origin":                 evalcontract.Abstain,
+		`find . -name x -exec cat {} \;`:                       evalcontract.Abstain,
+		"find . -name x -exec cat {} +":                        evalcontract.Abstain,
+		"echo x | xargs -I{} cat $HOME/.ssh/{}":                evalcontract.Reject,
+		"echo x | xargs -I{} cat " + home + "/.ssh/{}":         evalcontract.Reject,
+		"echo x | xargs -I{} git diff -- " + home + "/.ssh/{}": evalcontract.Reject,
+		"echo x | xargs -I{} git push origin +{}":              evalcontract.Reject,
+		"echo x | xargs sh -c 'cat ~/.ssh/id_ed25519'":         evalcontract.Reject,
+		"echo ~/.ssh/id_ed25519 | xargs echo":                  evalcontract.Approve,
+		"echo README.md | cat":                                 evalcontract.Approve,
+		"cat $HOME/../../$USER_FILE":                           evalcontract.Abstain,
+		"cat README.md | xargs -n1 echo":                       evalcontract.Approve,
+	}
+	for command, want := range cases {
+		raw, err := json.Marshal(map[string]string{"command": command})
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := &hookio.HookInput{CWD: root, ToolName: "Bash", ToolInput: raw}
+		cfg := RequestConfig{ProjectRoot: root, EnvSnapshot: map[string]string{"HOME": home}}
+		got, err := Evaluate(in, cfg, cmddesc.DefaultRegistry(), effectpolicy.DefaultPolicies(), effectpolicy.DefaultGraphPolicies())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Decision != want {
+			t.Errorf("%s = %s (%s), want %s", command, got.Decision, strings.ReplaceAll(got.Reason, "\n", " "), want)
+		}
+	}
+}

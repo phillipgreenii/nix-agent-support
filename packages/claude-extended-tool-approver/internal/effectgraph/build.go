@@ -3,6 +3,7 @@ package effectgraph
 import (
 	"fmt"
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -641,6 +642,7 @@ func rebase(cwd, p string) string {
 // working-directory threading; cwd is the state the node was judged under.
 func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, chain []string, cwd cwdState) *cmddesc.Effect {
 	id, scope, leaf := b.g.Nodes[i].ID, b.g.Nodes[i].Scope, *b.g.Nodes[i].Leaf
+	unresolved := leaf
 	leaf = resolveKnownVars(leaf, ctx)
 	mark, markReason := MarkUnjudged, ""
 	insufficient := func(reason string) {
@@ -785,6 +787,32 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 		children = res.Children
 		if !res.Sufficient {
 			insufficient(res.Insufficiency)
+		}
+		if b.execDialect[id] == "argv" && !slices.Equal(leaf.ArgLiveExpansion, unresolved.ArgLiveExpansion) {
+			// RUNTIME ITEMS. The words of an argv child (xargs, find -exec)
+			// were already resolved once, on the parent leaf. A word that is
+			// still live here holds a value only the runtime knows: an item
+			// read from the pipe, a file find matched. Its text is a
+			// placeholder (`<stdin-item>`, `{}`), which the resolver reads as
+			// a word with nothing to expand, so on its own the resolved view
+			// would judge a file NAMED `{}`. The live view is what decides;
+			// the resolved view is kept beside it only for the refusals its
+			// literal parts earn (`xargs -I{} cat ~/.ssh/{}`), so the verdict
+			// is the stricter of the two.
+			item := in.Interpret(unresolved, schema, ctx)
+			for _, e := range item.Effects {
+				if !slices.Contains(effects, e) {
+					effects = append(effects, e)
+				}
+			}
+			for _, c := range item.Children {
+				if !slices.ContainsFunc(children, func(o cmddesc.ChildInvocation) bool { return reflect.DeepEqual(o, c) }) {
+					children = append(children, c)
+				}
+			}
+			if !item.Sufficient {
+				insufficient(item.Insufficiency)
+			}
 		}
 	}
 
