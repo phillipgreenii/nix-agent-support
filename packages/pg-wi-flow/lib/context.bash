@@ -518,6 +518,7 @@ pgwf_context_facts() {
   local config_json="$1" id="$2"
   local item_json class stage workflow kind_prefix component_prefix kind component
   local parent worktree premise stale round must_escalate legacy_human type title description
+  local acceptance design labels
   local classification_stage kinds_rendered topics_rendered topics_nl
   local instructions_ref escalation_ref checklist_text_val
   local duplicates related docs siblings blocked_parents same_fp questions concern_names_nl answers
@@ -530,6 +531,9 @@ pgwf_context_facts() {
   type="$(jq -r '.issue_type // empty' <<<"$item_json")"
   title="$(jq -r '.title // empty' <<<"$item_json")"
   description="$(jq -r '.description // empty' <<<"$item_json")"
+  acceptance="$(jq -r '.acceptance_criteria // empty' <<<"$item_json")"
+  design="$(jq -r '.design // empty' <<<"$item_json")"
+  labels="$(jq -r '(.labels // []) | join(",")' <<<"$item_json")"
 
   kind_prefix="$(pgwf_config_label "$config_json" kind_prefix 'kind:')"
   component_prefix="$(pgwf_config_label "$config_json" component_prefix 'component:')"
@@ -624,23 +628,29 @@ pgwf_context_facts() {
   # pieces, everything is slurped into one array via stdin and reshaped
   # into a single object below -- content flows through pipes, never argv.
   local title_json description_json premise_json checklist_json answers_json content_json
+  local acceptance_json design_json labels_json
   title_json="$(printf '%s' "$title" | jq -Rs '.')"
   description_json="$(printf '%s' "$description" | jq -Rs '.')"
   premise_json="$(printf '%s' "$premise" | jq -Rs '.')"
   checklist_json="$(printf '%s' "$checklist_text_val" | jq -Rs '.')"
   answers_json="$(printf '%s' "$answers" | jq -Rs '.')"
+  acceptance_json="$(printf '%s' "$acceptance" | jq -Rs '.')"
+  design_json="$(printf '%s' "$design" | jq -Rs '.')"
+  labels_json="$(printf '%s' "$labels" | jq -Rs '.')"
   content_json="$(
     printf '%s\n' \
       "$title_json" "$description_json" "$premise_json" "$checklist_json" \
       "$concerns_json" "$skipped_json" \
       "$duplicates" "$related" "$docs" \
-      "$siblings" "$blocked_parents" "$same_fp" "$questions" "$answers_json" |
+      "$siblings" "$blocked_parents" "$same_fp" "$questions" "$answers_json" \
+      "$acceptance_json" "$design_json" "$labels_json" |
       jq -cs '{
         title: .[0], description: .[1], premise: .[2], checklist: .[3],
         concerns: .[4], skipped_concerns: .[5],
         duplicates: .[6], related: .[7], applicable_docs: .[8],
         siblings: .[9], blocked_parents: .[10], same_fingerprint: .[11],
-        questions: .[12], answers: .[13]
+        questions: .[12], answers: .[13],
+        acceptance: .[14], design: .[15], labels: .[16]
       }'
   )"
 
@@ -662,7 +672,8 @@ pgwf_context_facts() {
       checklist: $content.checklist, concerns: $content.concerns, skipped_concerns: $content.skipped_concerns,
       duplicates: $content.duplicates, related: $content.related, applicable_docs: $content.applicable_docs,
       siblings: $content.siblings, blocked_parents: $content.blocked_parents, same_fingerprint: $content.same_fingerprint,
-      questions: $content.questions, answers: $content.answers, title: $content.title, description: $content.description, lessons: $lessons, review_mode: $review_mode
+      questions: $content.questions, answers: $content.answers, title: $content.title, description: $content.description,
+      acceptance: $content.acceptance, design: $content.design, labels: $content.labels, lessons: $lessons, review_mode: $review_mode
     }'
 }
 
@@ -840,6 +851,21 @@ pgwf_context_format_render() {
   fi
   if pgwf_context_include "$config_json" description; then
     printf 'description: %s\n' "$(jq -r '.description' <<<"$f")"
+  fi
+  if pgwf_context_include "$config_json" acceptance; then
+    printf 'acceptance: %s\n' "$(jq -r '.acceptance' <<<"$f")"
+  fi
+  if pgwf_context_include "$config_json" design; then
+    printf 'design: %s\n' "$(jq -r '.design' <<<"$f")"
+  fi
+  if pgwf_context_include "$config_json" labels; then
+    printf 'labels: %s\n' "$(jq -r '.labels' <<<"$f")"
+  fi
+  if pgwf_context_include "$config_json" kind; then
+    printf 'kind: %s\n' "$(jq -r '.kind' <<<"$f")"
+  fi
+  if pgwf_context_include "$config_json" component; then
+    printf 'component: %s\n' "$(jq -r '.component' <<<"$f")"
   fi
   if pgwf_context_include "$config_json" premise; then
     printf 'premise: %s\n' "$(jq -r '.premise' <<<"$f")"

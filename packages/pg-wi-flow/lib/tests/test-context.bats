@@ -334,6 +334,28 @@ lessons_fixture() {
   rm -f "$MOCK_BD_MEMORIES_FILE"
 }
 
+@test "context --render: acceptance, design, labels, kind and component print when render.include names them" {
+  repo_with_config '{"render":{"include":["title","acceptance","design","labels","kind","component"]}}'
+  show_fixture tc-1 '{"id":"tc-1","title":"item","acceptance_criteria":"AC-MARKER passes","design":"DESIGN-MARKER plan","labels":["kind:feature","component:litellm"],"metadata":{}}'
+  run pgwf_context_cmd --render tc-1
+  [ "$status" -eq 0 ]
+  printf '%s\n' "$output" | grep -qxF 'acceptance: AC-MARKER passes'
+  printf '%s\n' "$output" | grep -qxF 'design: DESIGN-MARKER plan'
+  printf '%s\n' "$output" | grep -qxF 'labels: kind:feature,component:litellm'
+  printf '%s\n' "$output" | grep -qxF 'kind: feature'
+  printf '%s\n' "$output" | grep -qxF 'component: litellm'
+}
+
+@test "context --render: acceptance, design, labels, kind and component omitted when render.include omits them" {
+  repo_with_config '{"render":{"include":["title"]}}'
+  show_fixture tc-1 '{"id":"tc-1","title":"item","acceptance_criteria":"AC-MARKER passes","design":"DESIGN-MARKER plan","labels":["kind:feature"],"metadata":{}}'
+  run pgwf_context_cmd --render tc-1
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"AC-MARKER"* ]]
+  [[ "$output" != *"DESIGN-MARKER"* ]]
+  ! printf '%s\n' "$output" | grep -qE '^(acceptance|design|labels|kind|component): '
+}
+
 @test "context: WI_REVIEW_MODE follows the stage's configured review_mode, defaulting to batched" {
   repo_with_config '{"workflows":{"homelab":{"primary":true,"stages":{"groom":{"order":1,"entry":true,"review_mode":"parallel"},"implement":{"order":2}}}}}'
   show_fixture tc-1 '{"id":"tc-1","title":"item","labels":["stage:groom"],"metadata":{}}'
