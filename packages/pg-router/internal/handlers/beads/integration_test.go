@@ -46,11 +46,16 @@ func bdRepo(t *testing.T) (context.Context, *CLIRunner) {
 
 	// Embedded Dolt init (default backend, no external server). Generous timeout:
 	// the first embedded-engine init does real work.
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	t.Cleanup(cancel)
-	if out, err := r.Run(ctx, "init", "--prefix", "tst"); err != nil {
+	initCtx, initCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer initCancel()
+	if out, err := r.Run(initCtx, "init", "--prefix", "tst"); err != nil {
 		t.Skipf("bd init failed (embedded dolt unavailable in this env): %v\n%s", err, out)
 	}
+	// A fresh budget for the test's own bd calls: real bd takes 20-40s per call in
+	// the sandboxed integration gate, so sharing init's deadline starved later calls
+	// ("bd q: aborted after at most 1m0s").
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	t.Cleanup(cancel)
 	return ctx, r
 }
 
