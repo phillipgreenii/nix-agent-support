@@ -23,6 +23,10 @@ func rawHook(cwd, tool, input, mode string, unattended bool) *hookio.HookInput {
 // evaluates the text.
 func TestLiveHook_MonitorCommandJudgedLikeBash(t *testing.T) {
 	withXDGConfig(t, "")
+	// A pool session exports WORKSPACE_ROOT, and patheval grants writes under it
+	// unconditionally; with HOME inside it, `rm -rf ~/workspace` would read as a
+	// granted write. The test judges the rule chain, not the host's session env.
+	t.Setenv("WORKSPACE_ROOT", "")
 	// The agent's own temp root, granted the way the installed hook gets it.
 	const taskOutput = "/srv/agent-tmp/session/tasks/a.output"
 	t.Setenv("CETA_EXTRA_READWRITE_ROOTS", "/srv/agent-tmp")
