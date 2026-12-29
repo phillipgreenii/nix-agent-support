@@ -161476,5 +161476,113 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "An edit in a worktree that no longer exists keeps the protection it had."
+  },
+  {
+    "case": "copy_into_claude_dir_cp",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "cp /tmp/settings.json .claude/" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A write whose destination is the .claude directory, which holds protected entries, is not approved unless the resulting file name is known and unprotected."
+  },
+  {
+    "case": "copy_into_claude_dir_cp_no_slash",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "cp /tmp/settings.json .claude" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Same as copy_into_claude_dir_cp without the trailing slash."
+  },
+  {
+    "case": "copy_into_claude_dir_cp_r",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "cp -r /tmp/evil .claude" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "A recursive copy into the .claude directory is not approved."
+  },
+  {
+    "case": "copy_into_claude_dir_cp_t",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "cp -t .claude /tmp/settings.json" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "cp -t naming the .claude directory is not approved."
+  },
+  {
+    "case": "copy_into_claude_dir_mv",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "mv /tmp/settings.json .claude/" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "mv into the .claude directory is not approved."
+  },
+  {
+    "case": "copy_into_claude_dir_install",
+    "tags": ["claude-config", "copy-into-dir"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": { "command": "install /tmp/settings.json .claude/" }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "install into the .claude directory is not approved."
   }
 ]

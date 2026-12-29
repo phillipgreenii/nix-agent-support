@@ -1961,6 +1961,15 @@ func judgeWrite(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
 		}
 	}
 	access := ctx.PathEval.Evaluate(e.Path)
+	// A write that names the .claude directory itself (cp/mv/install SRC
+	// .claude, cp -t .claude, cp -r DIR .claude) lands under a file name this
+	// effect does not carry, and the directory holds protected entries
+	// (settings.json, hooks/, ...) that pathspec lists below it, not on it. The
+	// resulting name is unknown, so the write is not approved; a zone reject
+	// still wins.
+	if abs != "" && isClaudeConfigDirName(abs) && access.CanWrite() {
+		return Finding{Verdict: Unknown, Reason: "write names the .claude directory, which holds protected entries; the resulting file name is not known"}, true
+	}
 	switch {
 	case access.CanWrite():
 		return Finding{Verdict: Permitted, Reason: "zone " + access.String()}, true
@@ -1969,6 +1978,12 @@ func judgeWrite(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) {
 	default:
 		return Finding{Verdict: Forbidden, Reason: "write to " + access.String() + " zone"}, true
 	}
+}
+
+// isClaudeConfigDirName reports whether abs names a directory called .claude
+// (case-insensitive, like claudeProtectedWrite's component match).
+func isClaudeConfigDirName(abs string) bool {
+	return strings.EqualFold(filepath.Base(filepath.Clean(abs)), ".claude")
 }
 
 // judgeDelete is PathAccessPolicy's AccessDelete branch — the pre-ADR-0068
