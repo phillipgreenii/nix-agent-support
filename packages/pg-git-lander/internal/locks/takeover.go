@@ -182,12 +182,21 @@ func (l *Layer) takeOver(ctx context.Context, s Spec, st ReadState) (*Held, erro
 		l.emitConversion(ctx, Conversion{Lock: s.Ref, PreviousOwner: st.Rec.Owner, Why: why, OpID: st.Rec.OpID, Takeover: true, Refs: []string{s.Ref}})
 		return &Held{l: l, Ref: s.Ref, rec: rec, oid: oid, lastRenew: l.Clock.Now()}, nil
 	case RoleBranch, RoleWorktree:
+		orphan, err := l.orphaned(ctx, st)
+		if err != nil {
+			return nil, err
+		}
 		done, err := l.convert(ctx, st, why)
 		if err != nil {
 			return nil, err
 		}
 		if !done {
 			return nil, nil
+		}
+		if orphan {
+			// Nothing stopped is left to resume or abort: the leaked record
+			// was cleared, so take the lock afresh.
+			return nil, errRetryRead
 		}
 		h, _ := l.holderOf(ctx, st.Rec)
 		h.State = string(StateStopped) // converted just now
@@ -297,6 +306,9 @@ func (l *Layer) planConversion(ctx context.Context, trigger ReadState, why Why) 
 		}
 	}
 	if bst.Rec == nil || bst.Rec.Role != RoleBranch || bst.Rec.OpID != rec.OpID {
+		if rec.Role != RoleBranch && isOrphan(bst, rec) {
+			return []txnEdit{{ref: trigger.Ref, old: trigger.OID}}, nil
+		}
 		return nil, nil
 	}
 	var edits []txnEdit
@@ -343,6 +355,30 @@ func (l *Layer) planConversion(ctx context.Context, trigger ReadState, why Why) 
 		}
 	}
 	return edits, nil
+}
+
+// isOrphan reports whether a non-BRANCH record (worktree or TARGET) of a gone
+// holder has no BRANCH record of its own operation: the BRANCH record is
+// absent or belongs to another operation, so there is nothing to convert to a
+// stopped operation and the record is only a leaked lock. An unreadable BRANCH
+// record is not an orphan.
+func isOrphan(bst ReadState, rec *Record) bool {
+	if bst.Absent {
+		return true
+	}
+	return bst.Rec != nil && (bst.Rec.Role != RoleBranch || bst.Rec.OpID != rec.OpID)
+}
+
+// orphaned reports whether the trigger is a non-BRANCH record that isOrphan.
+func (l *Layer) orphaned(ctx context.Context, trigger ReadState) (bool, error) {
+	if trigger.Rec.Role == RoleBranch {
+		return false, nil
+	}
+	bst, err := l.Read(ctx, BranchRef(trigger.Rec.Branch))
+	if err != nil {
+		return false, err
+	}
+	return isOrphan(bst, trigger.Rec), nil
 }
 
 // OwnerGone reports whether the owner process of rec is known to be gone: rec

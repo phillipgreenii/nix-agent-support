@@ -34,6 +34,9 @@ func (r *Report) Human() string {
 		if l.Freshness != "" {
 			fmt.Fprintf(&b, "  lease %s", l.Freshness)
 		}
+		if l.Freshness == "dead" && l.State == "running" {
+			b.WriteString("\n    holder gone: the next pg-git-lander land or rebase that meets this lock clears it (stopped record: --abort)")
+		}
 		if c := l.Command; c != nil {
 			fmt.Fprintf(&b, "\n    running %s (pid %d, deadline %s)", c.Argv0, c.PID, c.Deadline)
 		}

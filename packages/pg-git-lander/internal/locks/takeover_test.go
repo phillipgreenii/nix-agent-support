@@ -402,23 +402,6 @@ func TestConversionCanStartFromAWorktreeRecord(t *testing.T) {
 	}
 }
 
-func TestWorktreeRecordWithoutItsBranchRecordIsNeverTakenOverAlone(t *testing.T) {
-	t.Parallel()
-	f := newFx(t)
-	_, conv := f.withLiveness()
-	f.l.Config.Wait = 3 * time.Second
-	rec := branchRec(landBranch, landTarget, deadOpID, "feature-x")
-	oid := f.running(WorktreeRef("feature-x"), rec.Short(RoleWorktree))
-	_, err := f.l.Acquire(t.Context(), waiterSpec(WorktreeRef("feature-x"), RoleWorktree))
-	var be *BusyError
-	if !errors.As(err, &be) {
-		t.Fatalf("err = %v", err)
-	}
-	if f.refOID(WorktreeRef("feature-x")) != oid || len(*conv) != 0 {
-		t.Error("worktree record converted alone")
-	}
-}
-
 func TestUnreadableRecordIsNeverJudgedDead(t *testing.T) {
 	t.Parallel()
 	f := newFx(t)
@@ -429,5 +412,48 @@ func TestUnreadableRecordIsNeverJudgedDead(t *testing.T) {
 	var rf *RefusedError
 	if !errors.As(err, &rf) || rf.Reason != outcome.RefUnreadableLock || f.refOID(ref) != oid {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// A worktree record whose holder is gone and whose BRANCH record no longer
+// exists is a leaked lock: a later land must clear it and take the lock
+// instead of ending busy after the whole wait.
+func TestOrphanedWorktreeLockOfDeadHolderIsCleared(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	_, conv := f.withLiveness()
+	rec := branchRec(landBranch, landTarget, deadOpID, "feature-x")
+	f.running(WorktreeRef("feature-x"), rec.Short(RoleWorktree)) // no BRANCH record
+	spec := waiterSpec(WorktreeRef("feature-x"), RoleWorktree)
+	set, err := f.l.Acquire(t.Context(), spec)
+	if err != nil {
+		t.Fatalf("a dead orphan lock must not stay busy: %v", err)
+	}
+	defer func() { _ = set.Release(t.Context()) }()
+	if len(f.sleeps) != 0 {
+		t.Errorf("slept %v", f.sleeps)
+	}
+	if got := f.mustRead(WorktreeRef("feature-x")).Rec; got == nil || got.OpID != waiterOpID {
+		t.Errorf("worktree record = %+v", got)
+	}
+	if len(*conv) != 1 || (*conv)[0].Why != WhyDead || (*conv)[0].OpID != deadOpID {
+		t.Errorf("conversions = %+v", *conv)
+	}
+}
+
+// With the BRANCH record present the same dead holder is converted to a
+// stopped holder-died record, which a person can then abort.
+func TestDeadWorktreeLockWithBranchRecordBecomesStopped(t *testing.T) {
+	t.Parallel()
+	f := newFx(t)
+	f.withLiveness()
+	f.plantLand(thisHost)
+	_, err := f.l.Acquire(t.Context(), waiterSpec(WorktreeRef("feature-x"), RoleWorktree))
+	var rf *RefusedError
+	if !errors.As(err, &rf) || rf.Reason != outcome.RefHolderDied {
+		t.Fatalf("err = %v", err)
+	}
+	if st := f.mustRead(BranchRef(landBranch)); st.Rec.State != StateStopped {
+		t.Errorf("branch = %+v", st.Rec)
 	}
 }
