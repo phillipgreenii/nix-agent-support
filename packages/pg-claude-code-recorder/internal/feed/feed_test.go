@@ -517,3 +517,32 @@ func TestFloorIsUnchangedWhenAtNsIsNotMonotonicInRecID(t *testing.T) {
 		}
 	}
 }
+
+// A request that ends while the head is read must answer a retryable error,
+// never a cursor read as expired from a zero epoch and head.
+func TestHeadReadErrorIsNotCursorExpired(t *testing.T) {
+	e := newEnv(t)
+	e.seed(line("user", "u1"))
+	sa, serr := e.fe.Snapshot(context.Background(), []byte(`{}`))
+	if serr != nil {
+		t.Fatal(serr)
+	}
+	snap := sa.(*feed.SnapshotAnswer)
+	dbtx, err := e.k.Engine.DB.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = dbtx.Rollback() }()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, _, _, err := query.Head(store.BindCtx(ctx, dbtx)); err == nil {
+		t.Fatal("Head read through a cancelled context returned no error")
+	}
+	// Whole handlers over a cancelled context: any error but cursor_expired.
+	if _, werr := e.fe.Feed(ctx, []byte(after(snap.Cursor))); werr == nil || werr.Name == wire.ErrCursorExpired {
+		t.Fatalf("feed: got %v, want a retryable error", werr)
+	}
+	if _, werr := e.fe.Snapshot(ctx, []byte(fmt.Sprintf(`{"at":%q}`, snap.Cursor))); werr == nil || werr.Name == wire.ErrCursorExpired {
+		t.Fatalf("snapshot: got %v, want a retryable error", werr)
+	}
+}

@@ -137,12 +137,14 @@ const FloorSQL = `SELECT COALESCE(MAX(+rec_id),0) FROM feed_marks WHERE at_ns < 
 
 // floor returns the retention floor as a sequence: the greatest record id
 // committed before now minus the retention, doubled.
-func (e *Engine) floor(tx store.Querier) int64 {
+func (e *Engine) floor(tx store.Querier) (int64, error) {
 	e.init()
 	cutoff := e.Clock.Now().Add(-e.Retention).UnixNano()
 	var rec int64
-	_ = tx.QueryRow(FloorSQL, cutoff).Scan(&rec)
-	return query.RecSeq(rec)
+	if err := tx.QueryRow(FloorSQL, cutoff).Scan(&rec); err != nil {
+		return 0, err
+	}
+	return query.RecSeq(rec), nil
 }
 
 func expired(epoch, head int64, why string) *wire.Error {
@@ -212,8 +214,14 @@ func (e *Engine) once(ctx context.Context, req Request) (*Answer, *wire.Error) {
 	}
 	defer func() { _ = dbtx.Rollback() }()
 	tx := store.BindCtx(ctx, dbtx) // every statement runs under the request ctx
-	epoch, head, maxRec := query.Head(tx)
-	floor := e.floor(tx)
+	epoch, head, maxRec, err := query.Head(tx)
+	if err != nil {
+		return nil, wire.FromErr(err)
+	}
+	floor, err := e.floor(tx)
+	if err != nil {
+		return nil, wire.FromErr(err)
+	}
 	afterSeq := floor
 	if req.After != "" && req.After != "0" {
 		ce, cs, ok := query.ParseCursor(req.After)
@@ -332,7 +340,10 @@ func (e *Engine) Snapshot(ctx context.Context, body []byte) (any, *wire.Error) {
 	}
 	defer func() { _ = dbtx.Rollback() }()
 	tx := store.BindCtx(ctx, dbtx) // every statement runs under the request ctx
-	epoch, head, maxRec := query.Head(tx)
+	epoch, head, maxRec, err := query.Head(tx)
+	if err != nil {
+		return nil, wire.FromErr(err)
+	}
 	bound := maxRec
 	if req.At != "" {
 		ce, cs, ok := query.ParseCursor(req.At)

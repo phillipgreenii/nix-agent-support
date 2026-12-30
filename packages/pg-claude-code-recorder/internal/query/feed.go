@@ -40,20 +40,29 @@ func ParseCursor(s string) (epoch, seq int64, ok bool) {
 }
 
 // Head reads, in one transaction, the epoch, the head sequence (the greatest
-// sequence committed) and the greatest record id.
-func Head(tx store.Querier) (epoch, head, maxRec int64) {
+// sequence committed) and the greatest record id. A failed statement (the
+// request context ending, the query deadline) is returned, never read as zero:
+// a zero epoch or head would make a cursor look expired.
+func Head(tx store.Querier) (epoch, head, maxRec int64, err error) {
 	var s string
-	if tx.QueryRow(`SELECT value FROM meta WHERE key='epoch'`).Scan(&s) == nil {
+	switch err := tx.QueryRow(`SELECT value FROM meta WHERE key='epoch'`).Scan(&s); {
+	case err == nil:
 		epoch, _ = strconv.ParseInt(s, 10, 64)
+	case !errors.Is(err, sql.ErrNoRows):
+		return 0, 0, 0, err
 	}
-	_ = tx.QueryRow(`SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='records'),0)`).Scan(&maxRec)
+	if err := tx.QueryRow(`SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='records'),0)`).Scan(&maxRec); err != nil {
+		return 0, 0, 0, err
+	}
 	head = RecSeq(maxRec)
 	var next int64
-	_ = tx.QueryRow(`SELECT COALESCE(MAX(next_rec),0) FROM parse_resets`).Scan(&next)
+	if err := tx.QueryRow(`SELECT COALESCE(MAX(next_rec),0) FROM parse_resets`).Scan(&next); err != nil {
+		return 0, 0, 0, err
+	}
 	if next > 0 && ResetSeq(next) > head {
 		head = ResetSeq(next)
 	}
-	return epoch, head, maxRec
+	return epoch, head, maxRec, nil
 }
 
 // Selection is a bounded read of records by id for the feed and the snapshot.

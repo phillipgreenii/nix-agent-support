@@ -96,7 +96,9 @@ func limitOf(n int) int {
 }
 
 func (e *Engine) asOf(tx store.Querier) string {
-	epoch, head, _ := Head(tx)
+	// An error is not reported here: the statements the caller runs next fail
+	// the same way and answer it.
+	epoch, head, _, _ := Head(tx)
 	return Cursor(epoch, head)
 }
 
