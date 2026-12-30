@@ -133,7 +133,7 @@ func TestNeverAskWhenUnattended_ReasonIsActionable(t *testing.T) {
 			name:   "any other rule gets the generic instruction, not another rule's advice",
 			in:     &HookInput{PermissionMode: "dontAsk"},
 			result: RuleResult{Decision: Ask, Module: "killshell", Reason: "cannot verify shell ownership"},
-			want:   []string{"Rule killshell needed a human", "cannot verify shell ownership", "Do not retry this call or work around the denial", "final report"},
+			want:   []string{"Rule killshell needed a human", "cannot verify shell ownership", "Do not retry this call or work around the denial", "continue the parts of the task this call does not gate", "final report"},
 			notIn:  []string{".envrc", "PATH=/some/bin"},
 		},
 		{

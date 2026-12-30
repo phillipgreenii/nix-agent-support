@@ -124,7 +124,7 @@ func unattendedAdvice(module string) string {
 			"(PATH=/some/bin:$PATH) needs no approval, a literal replacement (PATH=/a:/b) does. Do not search /nix/store for a toolchain. " +
 			"If a tool you need is missing from PATH, stop hunting for it and report it as `stuck` naming the missing tool, so the orchestrator can decide; do not retry this call as written."
 	default:
-		return "Do not retry this call or work around the denial. Use an alternative that needs no approval, " +
+		return "Do not retry this call or work around the denial, but continue the parts of the task this call does not gate. Use an alternative that needs no approval, " +
 			"or, if you are blocked, say so in your final report so the orchestrator can decide."
 	}
 }
