@@ -11940,7 +11940,7 @@
   },
   {
     "case": "zr_plugin_d_held_gh_pr_edit_body_file",
-    "tags": ["zr-plugin", "pg2-19hdz", "gh-stack", "excluded"],
+    "tags": ["zr-plugin", "pg2-19hdz", "gh-stack"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -11955,7 +11955,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "pg2-19hdz: --body-file (a file or stdin becomes the PR text) is not instructed by any plugin, so it is not modeled (NOT approve); pinned so the R4 cutover replay cannot approve it by accident. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
+    "notes": "pg2-19hdz: --body-file (a file or stdin becomes the PR text) is not instructed by any plugin, so it is not modeled (NOT approve); pinned so the R4 cutover replay cannot approve it by accident. operator-reviewed: 2026-12-29."
   },
   {
     "case": "zr_plugin_d_pjira_comment",

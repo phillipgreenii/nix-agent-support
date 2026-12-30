@@ -725,8 +725,9 @@ var ghPrReadySchema = CommandSchema{
 // gh-stack skill's "use `gh pr edit` to modify PR title and body", so ONLY
 // those three flags were modeled first. Operator ruling (Phillip, 2026-12-09):
 // "an unattended agent should be allowed to push a PR and update its title and
-// description", so `-F/--body-file` (a path read, as in ghPrCreateSchema) and
-// `-R/--repo` are modeled too. The implicit "pr-edit" operation on the
+// description", so `-R/--repo` is modeled too. `-F/--body-file` is NOT modeled
+// (operator ruling, 2026-12-29: abstain; no plugin instructs it and a file
+// becomes PR text). The implicit "pr-edit" operation on the
 // "github" resource is what effectpolicy.RemoteMutation Permits. Every other
 // flag of the verb stays unmodeled and abstains: `--base` (retargets the PR)
 // and the reviewer, label, project and milestone flags.
@@ -737,7 +738,6 @@ var ghPrEditSchema = CommandSchema{
 		"--add-assignee": literal1,
 		"-t":             {Arity: ArityOne, Operand: Message}, "--title": {Arity: ArityOne, Operand: Message},
 		"-b": {Arity: ArityOne, Operand: Message}, "--body": {Arity: ArityOne, Operand: Message},
-		"-F": {Arity: ArityOne, Operand: PathRead}, "--body-file": {Arity: ArityOne, Operand: PathRead},
 		"-R": literal1, "--repo": literal1,
 		"--help": inert,
 	},

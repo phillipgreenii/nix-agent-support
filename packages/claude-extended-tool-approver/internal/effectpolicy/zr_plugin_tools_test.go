@@ -124,8 +124,7 @@ func TestWorkplacePluginCommands(t *testing.T) {
 		"gh pr edit --add-assignee @me",
 		`gh pr edit 12 --title "New title" --body "New body"`,
 		"gh pr edit https://github.com/o/r/pull/12 --add-assignee @me",
-		"gh pr edit 42 --repo example-org/example-repo --body-file /tmp/pr-body.md",
-		"gh pr edit 12 -F /tmp/pr-body.md",
+		"gh pr edit 42 --repo example-org/example-repo --body /tmp/pr-body.md",
 		"gh pr edit -R other/repo 12 --add-assignee @me",
 		"gh stack unstack",
 		"gh stack unstack 7",
@@ -180,6 +179,11 @@ func TestWorkplacePluginCommands(t *testing.T) {
 		"gh pr edit 12 --add-reviewer someone",
 		"gh pr edit 12 --add-label bug",
 		"gh pr edit 12 --attach ./shot.png",
+		// Operator ruling 2026-12-29: no plugin instructs a body file for gh pr
+		// edit and a file becomes PR text, so it abstains.
+		"gh pr edit 12 --body-file body.md",
+		"gh pr edit 12 -F body.md",
+		"gh pr edit 42 --repo example-org/example-repo --body-file /tmp/pr-body.md",
 		"gh pr edit 12 --add-assignee=@me --draft",
 		"gh stack delete",
 		"gh stack unstack --open",
