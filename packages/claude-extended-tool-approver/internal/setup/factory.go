@@ -291,7 +291,9 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// primary-push mirrors primary-commit for `git push` advancing the canonical
 		// primary. It MUST precede the generic git rule (first-match-wins): git treats a
 		// non-force push as an approved subcommand, so primary-push has to hard-deny an
-		// auto-approving push-to-primary before git can approve it.
+		// auto-approving push-to-primary before git can approve it. The one exception is
+		// a PLAIN push (see isPlainPush in primarypush), on which primary-push gives no
+		// opinion in every mode so that git approves it.
 		primarypush.New(primaryResolver),
 		git.New(pe),
 		gh.New(gh.NewExecResolver()),

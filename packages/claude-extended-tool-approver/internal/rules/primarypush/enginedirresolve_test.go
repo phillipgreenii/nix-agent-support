@@ -100,7 +100,11 @@ func TestIntegration_PrimaryPushDirectoryResolution(t *testing.T) {
 		// FIXTURE 4 — the push really does advance the canonical primary: unchanged
 		// verdicts, with a reason that now names the directory it judged and how it chose it.
 		{
-			name: "bare push in the canonical clone on primary", command: "git push",
+			name: "bare push in the canonical clone on primary is plain", command: "git push",
+			wantAuto: hookio.Approve, wantInteractive: hookio.Approve,
+		},
+		{
+			name: "non-plain push in the canonical clone on primary", command: "git push --no-verify",
 			wantAuto: hookio.Reject, wantInteractive: hookio.Approve,
 			reasonHas: "Directory evaluated: " + canonical,
 		},
@@ -185,9 +189,13 @@ func TestIntegration_PrimaryPushDirectoryResolution(t *testing.T) {
 		// resolution makes the rule KNOW it is a primary push, which is the opposite of an
 		// escape hatch.
 		{
-			name: "in-command assignment to the canonical clone still denies", command: "WT=" + canonical + " && git -C \"$WT\" push",
+			name: "in-command assignment to the canonical clone still denies", command: "WT=" + canonical + " && git -C \"$WT\" push --no-verify",
 			wantAuto: hookio.Reject, wantInteractive: hookio.Approve,
 			reasonHas: "Directory evaluated: " + canonical,
+		},
+		{
+			name: "in-command assignment to the canonical clone, plain push", command: "WT=" + canonical + " && git -C \"$WT\" push",
+			wantAuto: hookio.Approve, wantInteractive: hookio.Approve,
 		},
 		// Scope: an unresolved directory on a NON-push git subcommand is none of this
 		// rule's business and must not acquire a gate.
@@ -337,18 +345,49 @@ func assertCanonicalPushRows(t *testing.T, canonical string, rows []pushVerdictR
 // moves one expected value per row: the plain forms, the --prune forms, the lease-force
 // forms, the forms the git rule rejects, and the forms that keep the primary-push verdict.
 
-func TestCharacterization_CanonicalPrimaryPush_PlainForms(t *testing.T) {
+// A plain push gets no opinion from the primary-push rule in every mode, so the git rule
+// approves it.
+func TestPlainPrimaryPush_ApprovedInEveryMode(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	for _, cmd := range []string{
+		"git push",
+		"git push origin",
+		"git push origin main",
+		"git -C " + canonical + " push",
+		"git -C " + canonical + " push origin main",
+		"git push -u origin main",
+		"git push -q",
+		"git push -v",
+		"git push -u -q -v origin main",
+	} {
+		t.Run(cmd, func(t *testing.T) {
+			for _, mode := range []string{"auto", "dontAsk", "bypassPermissions", "default"} {
+				got := verdict(canonical, canonical, mode, cmd)
+				if got.Decision != hookio.Approve || got.Module != "git" {
+					t.Errorf("[%s] %q: got %s (%s: %s), want approve (git)", mode, cmd, got.Decision, got.Module, got.Reason)
+				}
+			}
+		})
+	}
+}
+
+// A plain push followed by a push that is not plain keeps the gate's verdict for the second.
+func TestPlainPrimaryPush_NotPlainSecondPushStillGated(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	got := verdict(canonical, canonical, "bypassPermissions", "git push && git push --all")
+	if got.Decision != hookio.Reject || got.Module != "primary-push" {
+		t.Errorf("got %s (%s: %s), want reject (primary-push)", got.Decision, got.Module, got.Reason)
+	}
+}
+
+func TestCharacterization_CanonicalPrimaryPush_NonPlainSpellings(t *testing.T) {
 	canonical, _ := nestedWorktreeFixture(t)
 	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
-		{"bare", "git push", hookio.Approve, "git"},
-		{"origin", "git push origin", hookio.Approve, "git"},
-		{"origin main", "git push origin main", hookio.Approve, "git"},
-		{"-C canonical clone", "git -C " + canonical + " push", hookio.Approve, "git"},
-		{"-C canonical clone origin main", "git -C " + canonical + " push origin main", hookio.Approve, "git"},
-		{"-u origin main", "git push -u origin main", hookio.Approve, "git"},
 		{"--set-upstream origin main", "git push --set-upstream origin main", hookio.Approve, "git"},
-		{"-q", "git push -q", hookio.Approve, "git"},
-		{"-v", "git push -v", hookio.Approve, "git"},
+		{"-uq cluster", "git push -uq", hookio.Approve, "git"},
+		{"origin main:main", "git push origin main:main", hookio.Approve, "git"},
+		{"origin HEAD:main", "git push origin HEAD:main", hookio.Approve, "git"},
+		{"origin refs/heads/main", "git push origin refs/heads/main", hookio.Approve, "git"},
 	})
 }
 

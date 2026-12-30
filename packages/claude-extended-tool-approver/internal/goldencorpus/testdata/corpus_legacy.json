@@ -1586,25 +1586,6 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/safecmds/safecmds_test.go:TestSafecmds_HandoffCreate (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_auto_bare_push_on_primary_now_asks_not_hard_denied_not_trusted_either",
-    "tags": ["legacy", "legacy-primarypush"],
-    "tool_input": {
-      "tool_name": "Bash",
-      "tool_input": {
-        "command": "git push"
-      }
-    },
-    "cwd_path_state": {
-      "cwd": "/repo",
-      "git_repo": true
-    },
-    "mode": "default",
-    "settings": {},
-    "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
-  },
-  {
     "case": "legacy_auto_c_to_a_missing_dir_asks",
     "tags": ["legacy", "legacy-primarycommit"],
     "tool_input": {
@@ -1677,6 +1658,44 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_auto_non_plain_push_on_primary_asks_not_hard_denied_not_trusted_either",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --tags"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_auto_plain_push_on_primary_is_no_opinion",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_awk_assign_flag",
@@ -3289,7 +3308,7 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bypass_bare_push_in_the_canonical_clone_on_primary",
+    "case": "legacy_bypass_bare_push_in_the_canonical_clone_on_primary_is_plain",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
       "tool_name": "Bash",
@@ -3303,7 +3322,7 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
+    "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
   },
   {
@@ -3325,12 +3344,31 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bypass_bare_push_on_primary",
+    "case": "legacy_bypass_bare_push_on_primary_is_plain_no_opinion",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
         "command": "git push"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bypass_c_injected_option_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -c color.ui=false push"
       }
     },
     "cwd_path_state": {
@@ -4120,6 +4158,25 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_bypass_no_verify_push_on_primary_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --no-verify"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bypass_non_bash_tool",
     "tags": ["legacy", "legacy-primarycommit"],
     "tool_input": {
@@ -4215,6 +4272,24 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
   },
   {
+    "case": "legacy_bypass_non_plain_push_in_the_canonical_clone_on_primary",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin HEAD:main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bypass_non_push_git_fetch",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
@@ -4232,6 +4307,25 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
+  },
+  {
+    "case": "legacy_bypass_not_plain_push_then_plain_push",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --all \u0026\u0026 git push"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_bypass_o_value_main_not_a_refspec_feature_push",
@@ -4291,6 +4385,79 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "Synthetic control (no legacy row) beside legacy_bypass_off_primary: the same state as that row but HEAD on main, the primary branch of the canonical clone. Operator ruling D3 (ruling #4, Phillip, 2026-09-26): \"agent commit on the canonical clone's primary =\u003e ABSTAIN\". The row grades not-approve, so git_branch is exercised both ways."
+  },
+  {
+    "case": "legacy_bypass_plain_push_on_a_custom_primary",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin trunk"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bypass_plain_push_then_a_push_that_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push \u0026\u0026 git push --force"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bypass_plain_push_under_ambient_push_default_matching_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_bypass_plain_push_via_git_alias_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git p"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_bypass_push_all_from_feature_branch",
@@ -4385,7 +4552,7 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bypass_push_origin_remote_only_on_primary",
+    "case": "legacy_bypass_push_origin_remote_only_on_primary_is_plain_no_opinion",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
       "tool_name": "Bash",
@@ -4400,7 +4567,7 @@
     "mode": "bypassPermissions",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
+    "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
@@ -4478,6 +4645,25 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_bypass_remote_other_than_origin_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push upstream main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bypass_resolver_error_fail_open",
     "tags": ["legacy", "legacy-primarycommit"],
     "tool_input": {
@@ -4532,12 +4718,12 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bypass_same_name_main_refspec",
+    "case": "legacy_bypass_same_name_main_refspec_with_a_long_flag",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
-        "command": "git push origin main"
+        "command": "git push --verbose origin main"
       }
     },
     "cwd_path_state": {
@@ -4551,7 +4737,7 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_bypass_set_upstream_flag_skipped_origin_main_primary",
+    "case": "legacy_bypass_set_upstream_long_spelling_is_not_plain",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
       "tool_name": "Bash",
@@ -4660,6 +4846,25 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test). Legacy verdict reject is superseded: design P16 (approved Phase 4 design): \"alias.* without ! has no class =\u003e ABSTAIN: an alias can hide a forbidden verb\"; P3: an unknown subcommand is never approved, it abstains; R5 (operator ruling, 2026-09-25): \"ABSTAIN when unsure but not known unsafe\". Rejecting the alias would be stricter than the verb it hides (D3: a commit on the canonical primary abstains; R6: a push is approvable). The row grades not-approve and must never approve."
   },
   {
+    "case": "legacy_bypass_u_origin_main_is_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -u origin main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_bypass_unresolved_cwd_cd_var_joined_verbatim",
     "tags": ["legacy", "legacy-primarypush"],
     "tool_input": {
@@ -4694,6 +4899,25 @@
     "rules_config": {},
     "expected_verdict": "approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/dirresolve_test.go:TestPrimaryPush_DirectoryResolution (legacy RuleChain-era table test). Legacy verdict not-approve is superseded: the single legacy rule returned NoOpinion (transparent: \"this rule has no opinion\"), which the extractor maps mechanically to not-approve, and the command is read-only or a plain tracker/git read; ADR 0075 P1 (approve iff every effect of every node is positively permitted) and docket rule R5 (operator ruling, 2026-09-25): \"APPROVE when sure it is safe\". The row grades approve."
+  },
+  {
+    "case": "legacy_bypass_uq_cluster_is_not_plain",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -uq"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_bypass_worktree_branch_main_refspec",
@@ -8093,6 +8317,25 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_dontask_plain_push_on_primary_is_no_opinion",
+    "tags": ["legacy", "legacy-primarypush"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "git_repo": true
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "not-approve",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/primarypush_test.go:TestPrimaryPushRule (legacy RuleChain-era table test)."
   },
   {

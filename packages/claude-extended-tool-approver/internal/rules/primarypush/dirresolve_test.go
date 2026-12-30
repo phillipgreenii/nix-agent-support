@@ -79,7 +79,8 @@ func TestPrimaryPush_DirectoryResolution(t *testing.T) {
 		want    hookio.Decision
 	}{
 		// --- source 1: the session cwd. Unchanged behaviour, restated as the baseline. ---
-		{"bypass: bare push in the canonical clone on primary", canonical, "git push", "bypassPermissions", hookio.Reject},
+		{"bypass: bare push in the canonical clone on primary is plain", canonical, "git push", "bypassPermissions", hookio.NoOpinion},
+		{"bypass: non-plain push in the canonical clone on primary", canonical, "git push origin HEAD:main", "bypassPermissions", hookio.Reject},
 		{"default: bare push in the canonical clone on primary", canonical, "git push", "default", hookio.NoOpinion},
 		{"bypass: bare push from inside the linked worktree", worktree, "git push", "bypassPermissions", hookio.NoOpinion},
 
@@ -88,7 +89,8 @@ func TestPrimaryPush_DirectoryResolution(t *testing.T) {
 		// worktree was already right; these pin it against regression. ---
 		{"bypass: literal -C into the worktree", canonical, "git -C " + worktree + " push", "bypassPermissions", hookio.NoOpinion},
 		{"bypass: literal -C into the worktree, explicit refspec", canonical, "git -C " + worktree + " push origin HEAD", "bypassPermissions", hookio.NoOpinion},
-		{"bypass: literal -C back into the canonical clone still denies", worktree, "git -C " + canonical + " push", "bypassPermissions", hookio.Reject},
+		{"bypass: literal -C back into the canonical clone still denies", worktree, "git -C " + canonical + " push origin HEAD:main", "bypassPermissions", hookio.Reject},
+		{"bypass: literal -C back into the canonical clone, plain push", worktree, "git -C " + canonical + " push", "bypassPermissions", hookio.NoOpinion},
 		{"bypass: literal RELATIVE -C resolves (joins onto the cwd)", canonical, "git -C .worktrees/feat push", "bypassPermissions", hookio.NoOpinion},
 
 		// --- source 3: the cwd the engine advanced past a `cd`/`pushd`. ---
@@ -138,7 +140,7 @@ func TestPrimaryPush_DirectoryResolution(t *testing.T) {
 		// entirely, so the first row here was a hard deny of a worktree push. ---
 		{"bypass: in-command assignment into the worktree resolves", canonical, "WT=" + worktree + " && git -C \"$WT\" push", "bypassPermissions", hookio.NoOpinion},
 		{"bypass: in-command assignment, braced form", canonical, "WT=" + worktree + "; git -C \"${WT}\" push", "bypassPermissions", hookio.NoOpinion},
-		{"bypass: in-command assignment to the CANONICAL clone still denies", canonical, "WT=" + canonical + " && git -C \"$WT\" push", "bypassPermissions", hookio.Reject},
+		{"bypass: in-command assignment to the CANONICAL clone still denies", canonical, "WT=" + canonical + " && git -C \"$WT\" push origin HEAD:main", "bypassPermissions", hookio.Reject},
 		{"default: in-command assignment into the worktree costs no prompt", canonical, "WT=" + worktree + " && git -C \"$WT\" push", "default", hookio.NoOpinion},
 		// A `$(…)` value is NOT admissible (dirresolve.go's DECLINED section) — it stays
 		// unresolved, so it stays fail-safe.
@@ -289,7 +291,7 @@ func TestPrimaryPush_ReasonNamesActualCause(t *testing.T) {
 	})
 
 	t.Run("primary names the directory evaluated and how it was chosen", func(t *testing.T) {
-		got := decide(t, newDirResolver(), "bypassPermissions", "/repo/canonical", "git push")
+		got := decide(t, newDirResolver(), "bypassPermissions", "/repo/canonical", "git push origin HEAD:main")
 		for _, want := range []string{
 			"Directory evaluated: /repo/canonical",
 			"no `git -C` given",
@@ -315,7 +317,7 @@ func TestPrimaryPush_ReasonNamesActualCause(t *testing.T) {
 
 	t.Run("primary names the assignment it read the directory out of", func(t *testing.T) {
 		got := decide(t, newDirResolver(), "bypassPermissions", "/repo/canonical/.worktrees/feat",
-			"WT=/repo/canonical && git -C \"$WT\" push")
+			"WT=/repo/canonical && git -C \"$WT\" push origin HEAD:main")
 		for _, want := range []string{"Directory evaluated: /repo/canonical", "earlier in the same command"} {
 			if !strings.Contains(got.Reason, want) {
 				t.Errorf("reason %q does not mention %q", got.Reason, want)

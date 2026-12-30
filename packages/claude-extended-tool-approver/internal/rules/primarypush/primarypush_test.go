@@ -56,15 +56,27 @@ func TestPrimaryPushRule(t *testing.T) {
 		want    hookio.Decision
 	}{
 		// --- advances primary in an auto-approving session -> Reject ---
-		{"bypass: bare push on primary", "git push", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
-		{"bypass: push origin (remote only) on primary", "git push origin", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: bare push on primary is plain, no opinion", "git push", "Bash", "bypassPermissions", canonMain(), hookio.NoOpinion},
+		{"bypass: push origin (remote only) on primary is plain, no opinion", "git push origin", "Bash", "bypassPermissions", canonMain(), hookio.NoOpinion},
+		{"bypass: --no-verify push on primary is not plain", "git push --no-verify", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: --set-upstream long spelling is not plain", "git push --set-upstream origin main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: -uq cluster is not plain", "git push -uq", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: remote other than origin is not plain", "git push upstream main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: -u origin main is plain", "git push -u origin main", "Bash", "bypassPermissions", canonMain(), hookio.NoOpinion},
+		{"bypass: -c injected option is not plain", "git -c color.ui=false push", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: plain push on a custom primary", "git push origin trunk", "Bash", "bypassPermissions", &stubResolver{canonical: true, primary: "trunk", cur: "trunk"}, hookio.NoOpinion},
+		{"bypass: plain push under ambient push.default=matching is not plain", "git push", "Bash", "bypassPermissions", &stubResolver{canonical: true, primary: "main", cur: "main", pushDefault: "matching"}, hookio.Reject},
+		{"bypass: plain push via git alias is not plain", "git p", "Bash", "bypassPermissions", &stubResolver{canonical: true, primary: "main", cur: "main", aliases: map[string]string{"p": "push"}}, hookio.Reject},
+		{"bypass: plain push then a push that is not plain", "git push && git push --force", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: not-plain push then plain push", "git push --all && git push", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"auto: plain push on primary is no opinion", "git push", "Bash", "auto", canonMain(), hookio.NoOpinion},
+		{"dontAsk: plain push on primary is no opinion", "git push origin main", "Bash", "dontAsk", canonMain(), hookio.NoOpinion},
 		{"bypass: HEAD:main refspec", "git push origin HEAD:main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
 		{"bypass: <local>:main refspec", "git push origin feat:main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
 		{"bypass: worktree-branch:main refspec", "git push origin worktree-x:main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
-		{"bypass: same-name main refspec", "git push origin main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: same-name main refspec with a long flag", "git push --verbose origin main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
 		{"bypass: refs/heads/main refspec", "git push origin HEAD:refs/heads/main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
 		{"bypass: delete main refspec", "git push origin :main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
-		{"bypass: set-upstream flag skipped, origin main -> primary", "git push --set-upstream origin main", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
 		// auto PROMPTS on an Ask rather than silently accepting it (operator-confirmed
 		// 2026-08-14/2026-08-15), so it moved out of primarycommit.AutoApprovingModes
 		// and no longer gets the hard Reject — but it is still in
@@ -74,9 +86,9 @@ func TestPrimaryPushRule(t *testing.T) {
 		// git rule with NO prompt at all, which is NOT the intended correction
 		// (measured and rejected during pg2-68w11: a naive "just remove auto from the
 		// map" moved corpus rows reject->approve).
-		{"auto: bare push on primary now asks (not hard-denied, not trusted either)", "git push", "Bash", "auto", canonMain(), hookio.Ask},
+		{"auto: non-plain push on primary asks (not hard-denied, not trusted either)", "git push --tags", "Bash", "auto", canonMain(), hookio.Ask},
 		{"dontAsk: HEAD:main", "git push origin HEAD:main", "Bash", "dontAsk", canonMain(), hookio.Reject},
-		{"bypass: compound commit && push on primary", "git commit -m x && git push", "Bash", "bypassPermissions", canonMain(), hookio.Reject},
+		{"bypass: compound commit && push on primary", "git commit -m x && git push", "Bash", "bypassPermissions", canonMain(), hookio.NoOpinion},
 		{"bypass: custom primary branch (trunk)", "git push origin HEAD:trunk", "Bash", "bypassPermissions", &stubResolver{canonical: true, primary: "trunk", cur: "trunk"}, hookio.Reject},
 
 		// --- review finding #1: same-name HEAD/@ source resolves to current branch ---

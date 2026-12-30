@@ -36,6 +36,12 @@
 //     the user-global file) — which pushes all same-name branches, primary included,
 //     regardless of the current branch.
 //
+// The one exception inside GatedModes is a PLAIN push (see isPlainPush): `git push`,
+// `git push origin` and `git push origin <primary>`, with at most -u/-q/-v and `-C <dir>`
+// before the subcommand, and no push.default=matching. It gets no opinion in every mode,
+// so the git rule behind this one answers it. Every other push form keeps the verdict
+// above.
+//
 // A push of a FEATURE branch (remote side != primary) stays Approve; pushes from a
 // linked worktree, non-push git, and any resolver error all Abstain (fail-open; the
 // worktree discipline is the primary control — R-2/R-8).
@@ -123,6 +129,12 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 			}
 			return hookio.RuleResult{Decision: hookio.Ask, Reason: f.unresolvedReason(false), Module: r.Name()}, nil
 		case findingPrimary:
+			// A PLAIN push (see isPlainPush) gets no opinion in every mode, so the git
+			// rule behind this one answers it. Judged push by push: a later push in the
+			// same command that is not plain still reaches this gate.
+			if f.plain {
+				continue
+			}
 			// Push advances the canonical primary. Interactive/default sessions are
 			// trusted (R-6) and get NotApplicable, letting the git rule after us judge
 			// the command on its own merits — that MAY reach Approve, which is fine
@@ -166,6 +178,7 @@ type pushFinding struct {
 	primary string // the primary branch the push would advance
 	dir     string // the directory that was evaluated
 	chosen  string // how that directory was chosen (primarycommit.DirResolution.Chosen)
+	plain   bool   // findingPrimary only: the push is a PLAIN push (isPlainPush) and gets no opinion
 	token   string // the text that defeated static resolution, as written
 	source  string // which input that text came from (primarycommit.DirResolution.Source)
 }
@@ -271,6 +284,7 @@ func (f pushFinding) unresolvedReason(deny bool) string {
 // exists to refuse.
 func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[string]string, expandAliases bool) pushFinding {
 	chdirs, subcmd, rest := cmdparse.GitInvocation(pc.Args)
+	literalPush := subcmd == "push"
 	res := primarycommit.ResolveDir(cwd, chdirs, vars)
 	dir := res.Dir
 	if expandAliases {
@@ -285,12 +299,17 @@ func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[strin
 				// best-effort Dir). The environment is threaded too: an alias body is part
 				// of the SAME command, so a variable the command established is in scope.
 				if f := r.inspectPush(sub, dir, vars, false); f.kind != findingNone {
+					// A push reached through a shell alias is never plain.
+					f.plain = false
 					return f
 				}
 			}
 			return pushFinding{}
 		}
 		subcmd, rest = effSubcmd, effRest
+		// A push reached through a git alias is not plain: the literal word `push`
+		// must be what the command wrote.
+		literalPush = literalPush && effSubcmd == subcmd
 	}
 	if subcmd != "push" {
 		return pushFinding{}
@@ -322,7 +341,53 @@ func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[strin
 	if !pushTargetsPrimary(rest, primary, cur, matching) {
 		return pushFinding{}
 	}
-	return pushFinding{kind: findingPrimary, primary: primary, dir: dir, chosen: res.Chosen}
+	plain := literalPush && !matching && isPlainPush(pc.Args, primary)
+	return pushFinding{kind: findingPrimary, primary: primary, dir: dir, chosen: res.Chosen, plain: plain}
+}
+
+// isPlainPush reports whether the git arguments (everything after the executable) are a
+// PLAIN push of the primary branch: before the subcommand the only git option is
+// `-C <dir>`, any number of times; after `push` every token that begins with "-" is exactly
+// -u, -q or -v; and the operands are none, `origin`, or `origin <primary>`. The caller has
+// already established that the subcommand is the literal word push, that the directory
+// resolves, and that push.default=matching is not in effect. Anything else (long spellings,
+// clusters, other refspecs, other remotes, other git options) is not plain and keeps the
+// gate's verdict.
+func isPlainPush(args []string, primary string) bool {
+	i := 0
+	for i < len(args) {
+		a := args[i]
+		if a == "-C" {
+			i += 2
+			continue
+		}
+		if strings.HasPrefix(a, "-") {
+			return false
+		}
+		break
+	}
+	if i >= len(args) || args[i] != "push" {
+		return false
+	}
+	var operands []string
+	for _, a := range args[i+1:] {
+		if strings.HasPrefix(a, "-") {
+			if a != "-u" && a != "-q" && a != "-v" {
+				return false
+			}
+			continue
+		}
+		operands = append(operands, a)
+	}
+	switch len(operands) {
+	case 0:
+		return true
+	case 1:
+		return operands[0] == "origin"
+	case 2:
+		return operands[0] == "origin" && operands[1] == primary
+	}
+	return false
 }
 
 // mergedAliases returns the aliases visible to this invocation — config-defined

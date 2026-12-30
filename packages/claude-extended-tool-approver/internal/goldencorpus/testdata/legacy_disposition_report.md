@@ -8,22 +8,22 @@ The docket design's own recount instruction: "the implementer MUST re-count the 
 
 - Files scanned: 116
 - Recognised tables (idiom A batches + idiom B struct tables): 482
-- Denominator (elements across every recognised table): 4121
-- Extracted (converted to a corpus row): 3273
-- Unconvertible rows (recognised table, element not statically resolvable): 848
-- **Ratio: 0.7942** (exit bar: >= 0.95)
+- Denominator (elements across every recognised table): 4135
+- Extracted (converted to a corpus row): 3286
+- Unconvertible rows (recognised table, element not statically resolvable): 849
+- **Ratio: 0.7947** (exit bar: >= 0.95)
 
 **Below the 95% exit bar.** Per the docket design's own acceptance criterion ("or the shortfall is explicitly listed as remainder"), the remainder is listed below rather than force-converting it.
 
 ## Remainder: unrecognised tables (neither numerator nor denominator)
 
-A for-range loop over a literal slice that this converter's two recognised idioms (see package doc comment) could not classify at all. 406 such loops, grouped by reason:
+A for-range loop over a literal slice that this converter's two recognised idioms (see package doc comment) could not classify at all. 408 such loops, grouped by reason:
 
 - 42: string-slice range (2 elements) with no recognised `.Decision != hookio.X` assertion
 - 41: struct-slice range (2 elements) has no string command-like field + hookio.Decision field pair
 - 34: string-slice range (3 elements) with no recognised `.Decision != hookio.X` assertion
 - 28: struct-slice range (3 elements) has no string command-like field + hookio.Decision field pair
-- 26: string-slice range (4 elements) with no recognised `.Decision != hookio.X` assertion
+- 27: string-slice range (4 elements) with no recognised `.Decision != hookio.X` assertion
 - 24: struct-slice range (4 elements) has no string command-like field + hookio.Decision field pair
 - 21: string-slice range (7 elements) with no recognised `.Decision != hookio.X` assertion
 - 20: string-slice range (5 elements) with no recognised `.Decision != hookio.X` assertion
@@ -37,12 +37,12 @@ A for-range loop over a literal slice that this converter's two recognised idiom
 - 7: string-slice range (11 elements) with no recognised `.Decision != hookio.X` assertion
 - 7: string-slice range (8 elements) with no recognised `.Decision != hookio.X` assertion
 - 7: struct-slice range (10 elements) has no string command-like field + hookio.Decision field pair
-- 6: struct-slice range (17 elements) has no string command-like field + hookio.Decision field pair
 - 5: string-slice range (10 elements) with no recognised `.Decision != hookio.X` assertion
 - 5: string-slice range (15 elements) with no recognised `.Decision != hookio.X` assertion
+- 5: struct-slice range (17 elements) has no string command-like field + hookio.Decision field pair
+- 4: string-slice range (9 elements) with no recognised `.Decision != hookio.X` assertion
 - 4: struct-slice range (14 elements) has no string command-like field + hookio.Decision field pair
 - 3: string-slice range (12 elements) with no recognised `.Decision != hookio.X` assertion
-- 3: string-slice range (9 elements) with no recognised `.Decision != hookio.X` assertion
 - 3: struct-slice range (11 elements) has no string command-like field + hookio.Decision field pair
 - 3: struct-slice range (16 elements) has no string command-like field + hookio.Decision field pair
 - 3: struct-slice range (25 elements) has no string command-like field + hookio.Decision field pair
@@ -65,6 +65,7 @@ A for-range loop over a literal slice that this converter's two recognised idiom
 - 1: struct-slice range (108 elements) has no string command-like field + hookio.Decision field pair
 - 1: struct-slice range (13 elements) has no string command-like field + hookio.Decision field pair
 - 1: struct-slice range (18 elements) has no string command-like field + hookio.Decision field pair
+- 1: struct-slice range (19 elements) has no string command-like field + hookio.Decision field pair
 - 1: struct-slice range (21 elements) has no string command-like field + hookio.Decision field pair
 - 1: struct-slice range (24 elements) has no string command-like field + hookio.Decision field pair
 - 1: struct-slice range (27 elements) has no string command-like field + hookio.Decision field pair
@@ -80,11 +81,11 @@ A for-range loop over a literal slice that this converter's two recognised idiom
 
 ## Remainder: unconvertible rows inside a recognised table
 
-An element of a table this converter DID recognise, whose command or decision value was not statically resolvable (built via a variable, a format helper, or another indirection this converter's bounded call-chain resolver -- max depth 5 -- did not follow). 848 such rows, grouped by reason:
+An element of a table this converter DID recognise, whose command or decision value was not statically resolvable (built via a variable, a format helper, or another indirection this converter's bounded call-chain resolver -- max depth 5 -- did not follow). 849 such rows, grouped by reason:
 
 - 624: no statically-resolvable hookio.HookInput construction found in loop body
 - 95: batch element is not a string literal
-- 72: command field is not a string literal
+- 73: command field is not a string literal
 - 55: decision field is not a literal hookio.<Const> selector
 - 2: input field is not a statically-resolvable bashInput/fileInput/searchInput call
 
@@ -131,17 +132,17 @@ Tempdir files (18 families):
 
 Every extracted Bash/Write/Edit/MultiEdit row was run through the SAME production `claudecodeadapter.Evaluate` chain (`cmddesc.DefaultRegistry()`, `effectpolicy.DefaultPolicies()`, `effectpolicy.DefaultGraphPolicies()`) with a zero-value `RequestConfig` (matching the row's own empty Settings/RulesConfig fixture), and compared against the row's own (legacy) expected_verdict.
 
-- Comparable (Bash or a file-edit tool the adapter models): 3193
+- Comparable (Bash or a file-edit tool the adapter models): 3206
 - Not comparable (adapter has no opinion on this tool, or refused the input outright): 82
-- Agreed: 2471
-- Disagreed: 722
+- Agreed: 2472
+- Disagreed: 734
 
 Disposition breakdown:
 
-- new too strict: 286
-- accepted change: 45
+- new too strict: 296
+- accepted change: 46
 - comparison artifact (not a genuine disagreement): 37
-- needs manual review: 354
+- needs manual review: 355
 
 **Methodology and its limitations** (read before trusting the "new too strict" and "comparison artifact" buckets below):
 
@@ -159,14 +160,14 @@ Disposition breakdown:
 - 38: ssh: approve -> not-approve
 - 37: git: not-approve -> reject
 - 33: nix: approve -> not-approve
+- 29: primarypush: not-approve -> approve
 - 28: secrets: not-approve -> approve
 - 27: safecmds: approve -> not-approve
 - 26: kubectl: approve -> not-approve
 - 25: envvars: approve -> not-approve
-- 22: primarypush: not-approve -> approve
+- 19: primarypush: reject -> approve
 - 18: sqlite3: approve -> not-approve
 - 17: gh: approve -> not-approve
-- 17: primarypush: reject -> approve
 - 16: dangerouscmds: not-approve -> approve
 - 16: gh: not-approve -> reject
 - 16: safecmds: not-approve -> approve
@@ -185,6 +186,7 @@ Disposition breakdown:
 - 5: git: reject -> approve
 - 4: gh: approve -> reject
 - 4: git: reject -> not-approve
+- 4: primarypush: reject -> not-approve
 - 3: engine: not-approve -> approve
 - 3: primarypush: approve -> reject
 - 2: envvars: reject -> not-approve
@@ -200,7 +202,6 @@ Disposition breakdown:
 - 1: ghstack: not-approve -> approve
 - 1: ghstack: not-approve -> reject
 - 1: monorepo: approve -> not-approve
-- 1: primarypush: reject -> not-approve
 - 1: sqlite3: not-approve -> approve
 - 1: sqlite3: not-approve -> reject
 
@@ -233,6 +234,7 @@ Disposition breakdown:
 | legacy_body_file_is_a_credential_store                                                                                      | safecmds      | `handoff-create --attended --session-id abc --title t --body-file ~/.ssh/id_rsa`                              | not-approve -> reject  | node n0 (handoff-create --attended --session-id abc --title t --body-file ~/.ssh/id_rsa): path:read ~/.ssh/id_rsa [arg 6]: path-access (well-known credential store)                                                                                                                                                                          |
 | legacy_braced_parameter_expansion                                                                                           | ssh           | `ssh host 'cat ${HOME}/f'`                                                                                    | approve -> not-approve | node n0 (ssh host 'cat ${HOME}/f'): no-content-flow-to-unvetted-network: unknown (upstream node n1 (cat ${HOME}/f) is insufficient)                                                                                                                                                                                                           |
 | legacy_branches_match                                                                                                       | gh            | `gh run rerun 12345`                                                                                          | approve -> not-approve | node n0 (gh run rerun 12345): remote:run-rerun github [implicit]: remote-mutation (unrecognised remote operation run-rerun)                                                                                                                                                                                                                   |
+| legacy_bypass_c_injected_option_is_not_plain                                                                                | primarypush   | `git -c color.ui=false push`                                                                                  | reject -> not-approve  | node n0 (git -c color.ui=false push): config-key: color.ui="false" {local,} (git -c): git-config-key (git config key color.ui has no class (P16))                                                                                                                                                                                             |
 | legacy_bypass_c_push_default_matching_bare_push_from_feature                                                                | primarypush   | `git -c push.default=matching push`                                                                           | reject -> not-approve  | node n0 (git -c push.default=matching push): config-key: push.default="matching" {local,} (git -c): git-config-key (git config key push.default has no class (P16))                                                                                                                                                                           |
 | legacy_cat_dotenv_asks                                                                                                      | engine        | `cat .env`                                                                                                    | not-approve -> reject  | node n0 (cat .env): path:read .env [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                                         |
 | legacy_cat_ssh_private_key_asks                                                                                             | engine        | `cat ~/.ssh/id_rsa`                                                                                           | not-approve -> reject  | node n0 (cat ~/.ssh/id_rsa): path:read ~/.ssh/id_rsa [arg 0]: path-access (well-known credential store)                                                                                                                                                                                                                                       |
