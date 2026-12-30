@@ -2478,6 +2478,10 @@
                     cp ${./scripts/check-public-repo-denylist.sh} scripts/check-public-repo-denylist.sh
                     cp ${./docs/alr1-allowlist.txt} docs/alr1-allowlist.txt
                     cp ${./tests/check-gate-names-gone.bats} tests/check-gate-names-gone.bats
+                    # The sandbox has no /usr/bin/env, so the copied scripts' shebangs
+                    # (#!/usr/bin/env bash) cannot resolve when the bats cases exec them.
+                    chmod -R u+w scripts
+                    patchShebangs scripts
                     bats tests/check-gate-names-gone.bats
                     touch $out
                   '';
