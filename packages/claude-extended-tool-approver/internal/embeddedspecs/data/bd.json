@@ -273,6 +273,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -346,6 +358,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -419,6 +443,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -492,6 +528,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -589,6 +637,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -662,6 +722,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -735,6 +807,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -1328,6 +1412,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -1428,6 +1524,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -1501,6 +1609,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -1598,6 +1718,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -2176,6 +2308,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -2370,6 +2514,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -2661,6 +2817,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -2758,6 +2926,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -2855,6 +3035,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -2928,6 +3120,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3001,6 +3205,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3098,6 +3314,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3173,6 +3401,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -3331,6 +3571,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3404,6 +3656,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3477,6 +3741,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3550,6 +3826,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3623,6 +3911,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3696,6 +3996,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3769,6 +4081,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3842,6 +4166,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -3939,6 +4275,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -4012,6 +4360,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -4109,6 +4469,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -4182,6 +4554,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -4281,6 +4665,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4354,6 +4750,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4427,6 +4835,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4500,6 +4920,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4573,6 +5005,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4694,6 +5138,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4767,6 +5223,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4840,6 +5308,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4913,6 +5393,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -4986,6 +5478,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5059,6 +5563,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5191,6 +5707,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5288,6 +5816,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5446,6 +5986,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -5519,6 +6071,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -5616,6 +6180,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -5689,6 +6265,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -5789,6 +6377,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5862,6 +6462,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -5959,6 +6571,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -6032,6 +6656,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -6311,6 +6947,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -6408,6 +7056,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -6505,6 +7165,18 @@
               }
             },
             "flags": {
+              "--db": {
+                "arity": "one",
+                "operand": {
+                  "kind": "path-read"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                }
+              },
               "--directory": {
                 "arity": "one",
                 "operand": {
@@ -6701,6 +7373,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -6774,6 +7458,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -6871,6 +7567,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -6968,6 +7676,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7065,6 +7785,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7138,6 +7870,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7211,6 +7955,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7308,6 +8064,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7405,6 +8173,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7478,6 +8258,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7672,6 +8464,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7769,6 +8573,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7866,6 +8682,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -7963,6 +8791,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8060,6 +8900,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8133,6 +8985,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8206,6 +9070,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8279,6 +9155,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8376,6 +9264,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8449,6 +9349,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8522,6 +9434,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8580,6 +9504,7 @@
               "kind": "literal"
             }
           },
+          "runtimeItemIsId": true,
           "citation": {
             "source": "bd show --help: \"bd show [id...] [--id=<id>...] [--current] [flags]\""
           }
@@ -8619,6 +9544,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8716,6 +9653,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8813,6 +9762,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -8910,6 +9871,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9007,6 +9980,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9104,6 +10089,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9177,6 +10174,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9250,6 +10259,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9323,6 +10344,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -9396,6 +10429,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -10059,6 +11104,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -10132,6 +11189,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {
@@ -10229,6 +11298,18 @@
           }
         },
         "flags": {
+          "--db": {
+            "arity": "one",
+            "operand": {
+              "kind": "path-read"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+            }
+          },
           "--directory": {
             "arity": "one",
             "operand": {

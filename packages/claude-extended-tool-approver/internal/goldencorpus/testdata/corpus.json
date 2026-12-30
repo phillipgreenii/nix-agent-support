@@ -162696,5 +162696,143 @@
     "rules_config": {},
     "expected_verdict": "not-approve",
     "notes": "install into the .claude directory is not approved."
+  },
+  {
+    "case": "piped_operand_xargs_bd_show_id",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo tc-abc | xargs -I{} bd show {} --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "A pipe item handed to bd show is an issue id read from the tracker, never a file; the verdict is the same with the env snapshot the hook always has."
+  },
+  {
+    "case": "piped_operand_xargs_git_merge_base_ref",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --format=%H -n1 | xargs -I{} git merge-base --is-ancestor {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "A pipe item handed to git merge-base is a commit id; every option of merge-base is a read-only mode switch."
+  },
+  {
+    "case": "piped_operand_xargs_git_show_stays_abstain",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --format=%H -n1 | xargs -I{} git show {}"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "git show takes --output=<file>, so a pipe item that starts with a dash could write a file; only commands whose options cannot do that take a pipe item without abstaining."
+  },
+  {
+    "case": "piped_operand_xargs_head_credentials",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.config/beads/credentials | xargs head"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "head reads the file the pipe names, so it stays out of reach of the id carve-out like cat."
+  },
+  {
+    "case": "piped_operand_xargs_less_credentials",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.config/beads/credentials | xargs less"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "less reads the file the pipe names."
+  },
+  {
+    "case": "piped_operand_xargs_bd_show_db_flag_value",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo ~/.config/beads/credentials | xargs bd show --db"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A pipe item that lands in a flag value slot (bd show --db FILE reads a file) is a path read, not an id, and abstains."
   }
 ]

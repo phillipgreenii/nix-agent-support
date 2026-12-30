@@ -998,7 +998,11 @@ func (b *builder) child(parentID, parentScope string, c cmddesc.ChildInvocation,
 		dynamic := make([]bool, len(c.Argv))
 		copy(dynamic, c.ArgvDynamic)
 		raw := strings.Join(c.Argv, " ")
-		leaves = []cmdparse.ParsedCommand{{Executable: c.Argv[0], Args: c.Argv[1:], ArgLiveExpansion: dynamic[1:], Raw: raw}}
+		var runtime []bool
+		if len(c.ArgvRuntimeItem) == len(c.Argv) {
+			runtime = c.ArgvRuntimeItem[1:]
+		}
+		leaves = []cmdparse.ParsedCommand{{Executable: c.Argv[0], Args: c.Argv[1:], ArgLiveExpansion: dynamic[1:], ArgRuntimeItem: runtime, Raw: raw}}
 		text = normalizeProgram(raw)
 	default:
 		return "child invocation in unmodeled dialect " + c.Dialect

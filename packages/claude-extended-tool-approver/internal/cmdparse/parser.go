@@ -2288,7 +2288,12 @@ type ParsedCommand struct {
 	// accessor for exactly that case: FAIL-CLOSED, "unknown" reads as "assume
 	// live", never as "assume static".
 	ArgLiveExpansion []bool
-	EnvVars          []EnvAssignment
+	// ArgRuntimeItem marks, index-for-index with Args, the words of an
+	// xargs-built argv child that hold an item read from the pipe (the
+	// `<stdin-item>` xargs appends, or a word carrying the replacement
+	// token). Nil everywhere else; ArgIsRuntimeItem reads it fail-closed.
+	ArgRuntimeItem []bool
+	EnvVars        []EnvAssignment
 	// EnvCleared is true when this leaf's Executable runs under `env -i` /
 	// `env --ignore-environment` — the environment the inner command actually
 	// receives is NOT the caller's, it is EMPTY plus whatever EnvVars this same
@@ -2540,6 +2545,14 @@ func (pc ParsedCommand) ArgIsLiveExpansion(i int) bool {
 		return true
 	}
 	return pc.ArgLiveExpansion[i]
+}
+
+// ArgIsRuntimeItem reports whether Args[i] holds an item xargs reads from its
+// input at runtime. Unlike ArgIsLiveExpansion it defaults to false for an
+// index the slice does not cover: a word is a runtime item only when the
+// builder of the leaf said so.
+func (pc ParsedCommand) ArgIsRuntimeItem(i int) bool {
+	return i >= 0 && i < len(pc.ArgRuntimeItem) && pc.ArgRuntimeItem[i]
 }
 
 // DownstreamStages returns the leaves of `leaves` that receive the STDOUT of a

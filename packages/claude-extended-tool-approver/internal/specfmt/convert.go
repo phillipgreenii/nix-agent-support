@@ -261,6 +261,7 @@ func positionalsToV1(p cmddesc.PositionalSpec, citation Citation) PositionalSpec
 		StdinToken:                p.StdinToken,
 		ProgramStdinToken:         p.ProgramStdinToken,
 		LiveOperandNextToOperator: p.LiveOperandNextToOperator,
+		RuntimeItemIsID:           p.RuntimeItemIsID,
 		Citation:                  citation,
 	}
 }
@@ -297,6 +298,7 @@ func positionalsFromV1(p PositionalSpecV1) (cmddesc.PositionalSpec, error) {
 		StdinToken:                p.StdinToken,
 		ProgramStdinToken:         p.ProgramStdinToken,
 		LiveOperandNextToOperator: p.LiveOperandNextToOperator,
+		RuntimeItemIsID:           p.RuntimeItemIsID,
 	}, nil
 }
 

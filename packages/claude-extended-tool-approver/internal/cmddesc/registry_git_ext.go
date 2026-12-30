@@ -48,7 +48,9 @@ var gitMergeBaseSchema = CommandSchema{
 		"-a": inert, "--all": inert,
 		"--octopus": inert, "--independent": inert,
 	},
-	Positionals: PositionalSpec{Rest: Literal},
+	// RuntimeItemIsID: every option of merge-base is a read-only mode switch,
+	// so an item xargs hands it cannot do more than name a commit.
+	Positionals: PositionalSpec{Rest: Literal, RuntimeItemIsID: true},
 	ImplicitEffects: []ImplicitEffect{
 		{Role: PathRead, Target: ".git"},
 	},

@@ -6074,6 +6074,7 @@
               "kind": "literal"
             }
           },
+          "runtimeItemIsId": true,
           "citation": {
             "source": "git merge-base --help: \"usage: git merge-base [-a | --all] <commit> <commit>... or: git merge-base [-a | --all] --octopus <commit>... or: git merge-base --is-ancestor <commit> <commit>\""
           }

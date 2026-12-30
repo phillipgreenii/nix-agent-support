@@ -100,8 +100,11 @@ type PositionalSpecV1 struct {
 	ProgramStdinToken      string          `json:"programStdinToken,omitempty"`
 	// LiveOperandNextToOperator is the wire form of
 	// cmddesc.PositionalSpec.LiveOperandNextToOperator (pg2-5ctay).
-	LiveOperandNextToOperator bool     `json:"liveOperandNextToOperator,omitempty"`
-	Citation                  Citation `json:"citation"`
+	LiveOperandNextToOperator bool `json:"liveOperandNextToOperator,omitempty"`
+	// RuntimeItemIsID is the wire form of
+	// cmddesc.PositionalSpec.RuntimeItemIsID.
+	RuntimeItemIsID bool     `json:"runtimeItemIsId,omitempty"`
+	Citation        Citation `json:"citation"`
 }
 
 // ImplicitEffectV1 is the wire form of cmddesc.ImplicitEffect, plus its own

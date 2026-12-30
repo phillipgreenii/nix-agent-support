@@ -51,7 +51,12 @@ type ChildInvocation struct {
 	Program     string
 	Argv        []string
 	ArgvDynamic []bool
-	Source      string
+	// ArgvRuntimeItem marks the ArgvDynamic operands whose value is an item
+	// xargs reads from its input (the appended item or a word carrying the
+	// replacement token), as opposed to an ordinary live shell expansion.
+	// Only xargs sets it.
+	ArgvRuntimeItem []bool
+	Source          string
 	// Remote is the host this child invocation runs ON, when it is a REMOTE
 	// child (slice 3aa, tc-lc8f item 4g; tc-vn5z item 4 — ssh's own remote
 	// command). "" (the default, every pre-existing producer) means an
@@ -468,13 +473,17 @@ func (st *interpState) operand(op pendingOp, role OperandRole) {
 // (pg2-5ctay). It is false for a non-live token, a positional after the
 // end-of-options boundary, a word that starts with an ordinary literal
 // character (so it can never begin with `-`), a command whose every option is
-// inert (optionsAllInert), and — for a schema that opts in with
+// inert (optionsAllInert), a pipe item (xargs) in a positional of a schema
+// that opts in with RuntimeItemIsID, and — for a schema that opts in with
 // LiveOperandNextToOperator — a positional beside a literal operator token.
 func (st *interpState) liveOptionRisk(op pendingOp, live bool) bool {
 	if !op.positional || !live || op.afterOpts {
 		return false
 	}
 	if optionsAllInert(st.schema) {
+		return false
+	}
+	if st.schema.Positionals.RuntimeItemIsID && st.leaf.ArgIsRuntimeItem(op.idx) {
 		return false
 	}
 	if !startsWithExpansion(op.tok, st.leaf.Raw) {

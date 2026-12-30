@@ -42,14 +42,20 @@ func (xargsInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandSch
 	}
 	argv := make([]string, 0, len(pos)+1)
 	dynamic := make([]bool, 0, len(pos)+1)
+	runtime := make([]bool, 0, len(pos)+1)
 	for _, op := range pos {
 		argv = append(argv, op.tok)
-		dynamic = append(dynamic, st.leaf.ArgIsLiveExpansion(op.idx) || (token != "" && strings.Contains(op.tok, token)))
+		live := st.leaf.ArgIsLiveExpansion(op.idx)
+		item := token != "" && strings.Contains(op.tok, token)
+		dynamic = append(dynamic, live || item)
+		// A word that is ALSO a live shell expansion is not just a pipe item.
+		runtime = append(runtime, item && !live)
 	}
 	if token == "" {
 		argv = append(argv, "<stdin-item>")
 		dynamic = append(dynamic, true)
+		runtime = append(runtime, true)
 	}
-	st.children = append(st.children, ChildInvocation{Dialect: "argv", Argv: argv, ArgvDynamic: dynamic, Source: st.baseName()})
+	st.children = append(st.children, ChildInvocation{Dialect: "argv", Argv: argv, ArgvDynamic: dynamic, ArgvRuntimeItem: runtime, Source: st.baseName()})
 	return st.result()
 }

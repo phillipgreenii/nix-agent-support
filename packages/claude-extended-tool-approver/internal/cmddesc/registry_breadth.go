@@ -224,6 +224,10 @@ func bdRemoteIn(parent, name, operation string) CommandSchema {
 		"-C":          {Arity: ArityOne, Operand: CommandDir},
 		"--directory": {Arity: ArityOne, Operand: CommandDir},
 	}
+	// --db names the database path bd opens (bd --help: "--db string
+	// Database path"), a persistent flag of every verb. Modeled as a path read
+	// so a piped item or a secret path landing in it is judged as a path.
+	flags["--db"] = FlagSpec{Arity: ArityOne, Operand: PathRead}
 	if operation == "read" {
 		// tc-gyiyl: `bd <read-verb> --help` prints usage only. Not added for
 		// mutating verbs, whose --help forms keep abstaining.
@@ -242,7 +246,6 @@ func bdRemoteIn(parent, name, operation string) CommandSchema {
 		for _, f := range []string{"--actor", "--dolt-auto-commit", "--database"} {
 			flags[f] = literal1
 		}
-		flags["--db"] = FlagSpec{Arity: ArityOne, Operand: PathRead}
 		for _, f := range bdValueFlags[key] {
 			flags[f] = literal1
 		}
@@ -267,6 +270,9 @@ func bdRemoteIn(parent, name, operation string) CommandSchema {
 		Flags:      flags,
 		Positionals: PositionalSpec{
 			Rest: Literal,
+			// `bd show <id>` only reads the tracker: an item xargs hands it
+			// is an issue id (`... | xargs -I{} bd show {}`).
+			RuntimeItemIsID: parent == "" && name == "show" && operation == "read",
 		},
 		ImplicitEffects: []ImplicitEffect{
 			{Role: Remote(operation), Target: target},

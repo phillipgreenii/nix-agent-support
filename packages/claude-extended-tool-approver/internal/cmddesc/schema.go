@@ -582,6 +582,14 @@ type PositionalSpec struct {
 	// by the token.
 	ProgramStdinToken         string
 	LiveOperandNextToOperator bool
+	// RuntimeItemIsID opts a command in to taking a runtime item (an item
+	// xargs reads from the pipe) in a Literal positional without the option
+	// injection abstain. Set it only where the positionals are ids, refs or
+	// commits, NEVER file paths (a path slot is already judged Dynamic and
+	// abstains), and where no option a stray `-...` item could name reads a
+	// secret or writes a file: `bd show {}` and `git merge-base {}` qualify,
+	// `git show {}` does not (`--output=<file>` writes).
+	RuntimeItemIsID bool
 }
 
 // RestOverride names the flag spellings that, when any appeared, replace

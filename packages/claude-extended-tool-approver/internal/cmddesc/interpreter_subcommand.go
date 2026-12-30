@@ -103,10 +103,15 @@ func interpretSubcommand(leaf cmdparse.ParsedCommand, schema CommandSchema, ctx 
 	for i := range childArgs {
 		childLive[i] = leaf.ArgIsLiveExpansion(start + i)
 	}
+	var childRuntime []bool
+	if len(leaf.ArgRuntimeItem) > start {
+		childRuntime = leaf.ArgRuntimeItem[start:]
+	}
 	childLeaf := cmdparse.ParsedCommand{
 		Executable:       name,
 		Args:             childArgs,
 		ArgLiveExpansion: childLive,
+		ArgRuntimeItem:   childRuntime,
 		// Raw is the parent statement's verbatim source: startsWithExpansion reads
 		// it to confirm a `[`-opening word was quoted (pg2-i4lbg).
 		Raw: leaf.Raw,
