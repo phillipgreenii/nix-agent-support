@@ -49,6 +49,9 @@ type Staleness struct {
 	OldestEventTS string
 	// FilesNoEvents counts files rows that have no indexed event.
 	FilesNoEvents int64
+	// FilesNoEventsOmitted is true when FilesNoEvents was not computed (the fast
+	// path): that count seeks events once per files row and is slow on a cold cache.
+	FilesNoEventsOmitted bool
 	// RecorderNewest is the newest record time the recorder holds for the
 	// transcript source, when the caller asked for it (SetRecorderNewest).
 	// RecorderChecked is true once that lookup was attempted; RecorderErr is its
@@ -107,7 +110,11 @@ func (s Staleness) Note() string {
 		} else {
 			sb.WriteString(", no event carries a ts")
 		}
-		fmt.Fprintf(&sb, "; %d file(s) with no indexed event", s.FilesNoEvents)
+		if s.FilesNoEventsOmitted {
+			sb.WriteString("; files with no indexed event omitted (--fast)")
+		} else {
+			fmt.Fprintf(&sb, "; %d file(s) with no indexed event", s.FilesNoEvents)
+		}
 		switch {
 		case s.RecorderErr != nil:
 			fmt.Fprintf(&sb, "; recorder newest record unknown (%v)", s.RecorderErr)
@@ -188,14 +195,18 @@ func (s *Staleness) SetRecorderNewest(newest time.Time, err error) {
 }
 
 // FastSQL are the statements the recorder-feed fast path issues over the large
-// events table. Every one is an index probe or an index end-read; a test asserts
-// with EXPLAIN QUERY PLAN that none scans events.
+// events table. Every one is an index end-read, so its cost does not grow with
+// the number of events or files; a test asserts with EXPLAIN QUERY PLAN that none
+// scans events and that none is a per-file probe.
 var FastSQL = []string{
 	`SELECT MAX(ts) FROM events`,
 	`SELECT MIN(ts) FROM events WHERE ts IS NOT NULL`,
 	`SELECT COALESCE(MAX(rowid), 0) FROM events`,
-	`SELECT COUNT(*) FROM files f WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.path = f.path)`,
 }
+
+// FilesNoEventsSQL counts files rows with no indexed event. It does one index
+// seek into events per files row, so only the full path runs it.
+const FilesNoEventsSQL = `SELECT COUNT(*) FROM files f WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.path = f.path)`
 
 // MeasureFast is Measure for the recorder feed without any scan of events: the
 // event count is the largest rowid (an upper bound). It never walks a corpus
@@ -291,7 +302,11 @@ WHERE size <> 0 OR complete <> 0 OR lines_ok <> 0 OR lines_bad <> 0 OR resume_of
 		_ = db.QueryRowContext(ctx, FastSQL[0]).Scan(&newest)
 		_ = db.QueryRowContext(ctx, FastSQL[1]).Scan(&oldest)
 		s.NewestEventTS, s.OldestEventTS = newest.String, oldest.String
-		_ = db.QueryRowContext(ctx, FastSQL[3]).Scan(&s.FilesNoEvents)
+		if fast {
+			s.FilesNoEventsOmitted = true
+		} else {
+			_ = db.QueryRowContext(ctx, FilesNoEventsSQL).Scan(&s.FilesNoEvents)
+		}
 		return s
 	}
 

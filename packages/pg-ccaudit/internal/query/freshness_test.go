@@ -79,6 +79,9 @@ func TestMeasureFastReportsUpperBoundEvents(t *testing.T) {
 	if !s.EventsApprox || s.Events != 3 {
 		t.Errorf("events = %d approx=%t, want 3 true", s.Events, s.EventsApprox)
 	}
+	if !s.FilesNoEventsOmitted || !strings.Contains(s.Note(), "files with no indexed event omitted") {
+		t.Errorf("fast note does not say the no-event count is omitted: %q", s.Note())
+	}
 	if s.NewestEventTS == "" || !strings.Contains(s.Note(), "(upper bound)") {
 		t.Errorf("fast note lacks freshness or the upper-bound marker: %q", s.Note())
 	}
@@ -90,6 +93,9 @@ func TestFastSQLDoesNotScanEvents(t *testing.T) {
 	db := recorderFixture(t)
 	scan := regexp.MustCompile(`^SCAN (events|e)\b`)
 	for _, q := range FastSQL {
+		if strings.Contains(q, "FROM files") || strings.Contains(q, "EXISTS") {
+			t.Errorf("fast statement cost grows with files: %q", q)
+		}
 		rows, err := db.QueryContext(t.Context(), `EXPLAIN QUERY PLAN `+q)
 		if err != nil {
 			t.Fatalf("explain %q: %v", q, err)

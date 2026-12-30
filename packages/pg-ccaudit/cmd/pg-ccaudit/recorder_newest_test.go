@@ -62,7 +62,7 @@ func TestStatusFastOnRecorderFeed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status --fast: %v", err)
 	}
-	for _, want := range []string{"newest event ts 2026-11-20T10:00:00Z", "1 file(s) with no indexed event", "sessions=omitted (--fast)", "files_without_events=1"} {
+	for _, want := range []string{"newest event ts 2026-11-20T10:00:00Z", "files with no indexed event omitted (--fast)", "sessions=omitted (--fast)", "files_without_events=omitted (--fast)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("status --fast omits %q:\n%s", want, out)
 		}

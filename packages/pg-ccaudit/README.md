@@ -607,8 +607,10 @@ files with no indexed event, all from index end-reads. Two opt-ins add more:
   figure is the newest record time per file, the nearest thing the recorder
   exposes to a transcript's modification time.
 - `status --fast` skips every scan of `events`: the event count becomes an upper
-  bound (the largest rowid), and the distinct-session count is omitted. A test
-  asserts with `EXPLAIN QUERY PLAN` that the fast statements never scan `events`.
+  bound (the largest rowid), and the distinct-session and files-with-no-event
+  counts are omitted (the latter seeks `events` once per file). A test asserts
+  with `EXPLAIN QUERY PLAN` that the fast statements never scan or probe `events`
+  per file.
 
 ### Reading the database read-only
 

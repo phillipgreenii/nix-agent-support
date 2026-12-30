@@ -19,7 +19,7 @@ func cmdStatus(ctx context.Context, args []string, stdout, stderr *os.File) erro
 	root := fs.String("root", "", "ignored: kept so existing schedules keep working (ccaudit no longer reads Claude files)")
 	_ = root
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	fast := fs.Bool("fast", false, "recorder-fed index: answer in seconds from index end-reads only (event count is an upper bound, session count omitted)")
+	fast := fs.Bool("fast", false, "recorder-fed index: answer in seconds from index end-reads only (event count is an upper bound; session and files-without-events counts omitted)")
 	withRecorder := fs.Bool("recorder", false, "on a recorder-fed index, also ask the recorder for its newest record time and report the lag")
 	socket := fs.String("socket", "", "recorder socket for --recorder (default: $PG_CLAUDE_CODE_RECORDER_SOCKET, else the recorder's default path)")
 	fs.Usage = func() {
@@ -86,7 +86,11 @@ FLAGS
 			payload["loading"] = append([]string{}, s.Loading...)
 			payload["newest_event_ts"] = s.NewestEventTS
 			payload["oldest_event_ts"] = s.OldestEventTS
-			payload["files_without_events"] = s.FilesNoEvents
+			if s.FilesNoEventsOmitted {
+				payload["files_without_events"] = nil
+			} else {
+				payload["files_without_events"] = s.FilesNoEvents
+			}
 			if s.RecorderChecked {
 				if s.RecorderErr != nil {
 					payload["recorder_error"] = s.RecorderErr.Error()
@@ -122,9 +126,13 @@ FLAGS
 			_ = db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT session_id) FROM events`).Scan(&n)
 			sessions = fmt.Sprint(n)
 		}
+		noEvents := "omitted (--fast)"
+		if !s.FilesNoEventsOmitted {
+			noEvents = fmt.Sprint(s.FilesNoEvents)
+		}
 		fmt.Fprintf(stdout, "coverage: not tracked on the recorder feed (files-table counters are placeholders); "+
-			"events=%d files=%d sessions=%s newest_event_ts=%s files_without_events=%d\n",
-			s.Events, s.FilesIndexed, sessions, s.NewestEventTS, s.FilesNoEvents)
+			"events=%d files=%d sessions=%s newest_event_ts=%s files_without_events=%s\n",
+			s.Events, s.FilesIndexed, sessions, s.NewestEventTS, noEvents)
 		return nil
 	}
 
