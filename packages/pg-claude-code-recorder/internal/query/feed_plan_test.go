@@ -275,3 +275,101 @@ func TestSelectNarrowRangeWalksTheIDRangeAndMatchesTheIndexPath(t *testing.T) {
 		}
 	}
 }
+
+// queryLog records the statements a Select issues.
+type queryLog struct {
+	store.Querier
+	sql []string
+}
+
+func (l *queryLog) Query(q string, args ...any) (*sql.Rows, error) {
+	l.sql = append(l.sql, q)
+	return l.Querier.Query(q, args...)
+}
+
+// A filter that tests a field besides source and type must not read a dense
+// source type by type: 'tool_use' has no record with item -1, so its read visits
+// every remaining tool_use record and returns nothing, and one such snapshot page
+// outran the query deadline on every retry. The same filter over a sparse source
+// keeps the per-type reads, and a filter on the type reads only the types it names.
+func TestSelectWithAnotherTestWalksADenseSource(t *testing.T) {
+	st := sharedStore(t, "residual", store.Options{ExtensionTables: true}, func(tx *sql.Tx) error {
+		for _, q := range []string{
+			`INSERT INTO files(id,source,mode,first_seen_ns,cur_gen) VALUES(1,'claude-transcript','append',1,0)`,
+			// 2000 records: one in ten is 'sparse', the rest claude-transcript. In both
+			// the even ids are tool_use at item 0 and the odd ones user
+			// lines, bar ten 'rare' ones.
+			`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<2000)
+			 INSERT INTO records(id,file_id,gen,off,item,len,source,type,parser_version,time_ns,session_ref)
+			 SELECT i,1,0,i,CASE WHEN i%2=0 THEN 0 ELSE -1 END,1,CASE WHEN i%10 IN (3,4) AND i%20<10 THEN 'sparse' ELSE 'claude-transcript' END,CASE WHEN i%200=1 THEN 'rare' WHEN i%2=0 THEN 'tool_use' ELSE 'user' END,1,i,1 FROM n`,
+		} {
+			if _, err := tx.ExecContext(context.Background(), q); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	srcs := sources.All()
+	e := &Engine{
+		DB:           st.Read(),
+		Catalog:      sources.Catalog(srcs),
+		Storage:      sources.Storage(srcs),
+		TypedStorage: func() bool { return true },
+		SessionRef:   func() bool { return true },
+	}
+	setRareSourceMax(t, 50)
+	for _, tc := range []struct {
+		name, filter string
+		byType       int // per-type statements; 0 is the id walk
+	}{
+		{"dense source, item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"item","eq":-1}]}`, 0},
+		{"sparse source, item test", `{"all":[{"field":"source","eq":"sparse"},{"field":"item","eq":-1}]}`, 2},
+		{"dense source, no other test", `{"field":"source","eq":"claude-transcript"}`, 3},
+		{"dense source, type test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","in":["tool_use"]}]}`, 1},
+		{"dense source, rare type and item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"rare"},{"field":"item","eq":-1}]}`, 1},
+		{"dense source, common type and item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"tool_use"},{"field":"item","eq":-1}]}`, 0},
+		{"dense source, exists beside eq", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","exists":true,"eq":"rare"}]}`, 3},
+		{"dense source, type without records", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","in":["nope"]}]}`, 0},
+	} {
+		var f Filter
+		if werr := Decode([]byte(tc.filter), &f); werr != nil {
+			t.Fatal(werr)
+		}
+		sel := Selection{Where: &f, AfterID: 100, UpToID: 1 << 40, Limit: 5, CurGenOnly: true}
+		log := &queryLog{Querier: st.Read()}
+		got, werr := e.Select(log, sel)
+		if werr != nil {
+			t.Fatal(werr)
+		}
+		n := 0
+		for _, q := range log.sql {
+			if strings.Contains(q, "INDEXED BY records_source_type") {
+				n++
+			}
+		}
+		if n != tc.byType {
+			t.Errorf("%s: %d per-type reads, want %d", tc.name, n, tc.byType)
+		}
+		want, werr := e.selectRows(st.Read(), sel) // the id walk
+		if werr != nil {
+			t.Fatal(werr)
+		}
+		if len(got) != len(want) {
+			t.Fatalf("%s: %d rows, the walk has %d", tc.name, len(got), len(want))
+		}
+		for i := range got {
+			if got[i].ID != want[i].ID {
+				t.Errorf("%s: row %d: id %d, the walk has %d", tc.name, i, got[i].ID, want[i].ID)
+			}
+		}
+	}
+
+	// A type with no records answers no rows, but a bad field is still an error.
+	var f Filter
+	if werr := Decode([]byte(`{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"nope"}]}`), &f); werr != nil {
+		t.Fatal(werr)
+	}
+	if _, werr := e.Select(st.Read(), Selection{Where: &f, Project: []string{"bogus"}, UpToID: 1 << 40, Limit: 5}); werr == nil {
+		t.Error("an unknown projected field is not an error when no type matches")
+	}
+}

@@ -10,6 +10,8 @@
 package storetpl
 
 import (
+	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"sync"
@@ -40,10 +42,30 @@ func templateFor(opt store.Options) *tpldir.Template {
 		if err != nil {
 			return err
 		}
-		return st.Close()
+		if err := st.Close(); err != nil {
+			return err
+		}
+		return foldWAL(filepath.Join(dir, store.DBName))
 	}, store.LockName)
 	templates[l] = tp
 	return tp
+}
+
+// foldWAL moves a WAL that Close left behind into the database file. Close skips
+// its checkpoint when that takes too long (a daemon must stop in time), which a
+// busy host reaches; the schema is then still in the WAL, and the template would
+// be refused, failing every test of the process. The last connection to close
+// removes the WAL and shm files.
+func foldWAL(path string) error {
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(context.Background(), `PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
+		_ = db.Close()
+		return err
+	}
+	return db.Close()
 }
 
 // Prepare restores a ready store directory for opt's layout into dir, unless dir

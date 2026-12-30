@@ -136,12 +136,29 @@ func (e *Engine) selectQuery(sel Selection) (string, []any, []string, []colSpec,
 // more). The filter's source, type and item tests never pick an index, so the
 // statement walks the id range and stops at its limit instead of reading every
 // matching row of the table and sorting them.
+//
+// A pinned source is read through records_source_type when that is bounded: all
+// of it when it is rare, else one read per type. A filter that also tests another
+// field keeps the id walk while the source is dense in the range (see
+// testsOnlySourceAndType), unless it names types that are rare there; a sparse
+// source or rare types keep the per-type reads, whose cost is then at most their
+// rows.
 func (e *Engine) Select(tx store.Querier, sel Selection) ([]Selected, *wire.Error) {
 	if src, ok := pinnedSource(sel.Where); ok && !narrowRange(sel) {
 		if e.rareSource(tx, src, sel) {
 			sel.sourceIdx = true
 		} else if types, ok := e.sourceTypes(tx, src); ok {
-			return e.selectByType(tx, sel, src, types)
+			want := matchingTypes(sel.Where, src, types)
+			if len(want) == 0 {
+				// No record can match, but a bad field must still be an error.
+				_, _, _, _, werr := e.selectQuery(sel)
+				return nil, werr
+			}
+			if testsOnlySourceAndType(sel.Where) ||
+				(len(want) < len(types) && e.rareTypes(tx, src, want, sel)) ||
+				!e.denseSource(tx, src, sel) {
+				return e.selectByType(tx, sel, src, want)
+			}
 		}
 	}
 	return e.selectRows(tx, sel)
@@ -235,6 +252,94 @@ func (e *Engine) selectRows(tx store.Querier, sel Selection) ([]Selected, *wire.
 // which the page is read through the source index and sorted by id.
 var rareSourceMax = 20000
 
+// testsOnlySourceAndType reports whether every leaf of the filter tests the
+// source or the type. selectByType's bound (types times the page) holds only for
+// such a filter: with any other test, a type that never satisfies it (no tool_use
+// record has item -1) is read to its last row to find nothing, whatever the page
+// size.
+func testsOnlySourceAndType(f *Filter) bool {
+	if f == nil {
+		return true
+	}
+	if f.Not != nil && !testsOnlySourceAndType(f.Not) {
+		return false
+	}
+	for _, l := range [][]Filter{f.All, f.Any} {
+		for i := range l {
+			if !testsOnlySourceAndType(&l[i]) {
+				return false
+			}
+		}
+	}
+	return f.Field == "" || f.Field == "source" || f.Field == "type"
+}
+
+// matchingTypes keeps the types a record of src could have and still satisfy the
+// filter, so selectByType does not read a type the filter rules out.
+func matchingTypes(f *Filter, src string, types []string) []string {
+	var out []string
+	for _, t := range types {
+		if CouldMatch(f, src, map[string]bool{t: true}) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// rareTypes reports whether the named types of src together have at most
+// rareSourceMax records in the selection's id range (rareSource, per type). An
+// error answers false.
+func (e *Engine) rareTypes(tx store.Querier, src string, types []string, sel Selection) bool {
+	left := rareSourceMax
+	for _, t := range types {
+		var n int
+		err := tx.QueryRow(`SELECT COUNT(*) FROM (SELECT 1 FROM records INDEXED BY records_source_type WHERE source=? AND type=? AND id>? AND id<=? LIMIT ?)`,
+			src, t, sel.AfterID, sel.UpToID, left+1).Scan(&n)
+		if err != nil || n > left {
+			return false
+		}
+		left -= n
+	}
+	return true
+}
+
+// denseSamples is how many evenly spaced records denseSource looks at, and
+// denseMin how many of them must be of the source.
+const (
+	denseSamples = 64
+	denseMin     = denseSamples / 4
+)
+
+// denseSource reports whether src makes up a good part of the selection's id
+// range, so that an id walk passes few records of other sources. It samples the
+// whole range by rowid seeks: a count would read every index entry of the source,
+// and a look at only the next records would let one run of another source decide
+// the plan. An error answers false.
+func (e *Engine) denseSource(tx store.Querier, src string, sel Selection) bool {
+	var hi int64
+	if err := tx.QueryRow(`SELECT COALESCE(MAX(id),0) FROM records`).Scan(&hi); err != nil {
+		return false
+	}
+	hi = min(hi, sel.UpToID)
+	span := hi - sel.AfterID
+	n := 0
+	for i := int64(0); i < denseSamples; i++ {
+		var s string
+		err := tx.QueryRow(`SELECT source FROM records WHERE id>? AND id<=? ORDER BY id LIMIT 1`,
+			sel.AfterID+span/denseSamples*i, hi).Scan(&s)
+		if errors.Is(err, sql.ErrNoRows) {
+			break
+		}
+		if err != nil {
+			return false
+		}
+		if s == src {
+			n++
+		}
+	}
+	return n >= denseMin
+}
+
 // narrowRange reports whether the selection's id range holds at most
 // rareSourceMax ids, so the id walk reads at most that many records whatever the
 // source. A caught-up feed cursor polls such a range every few seconds; the
@@ -302,7 +407,8 @@ func CouldMatch(f *Filter, src string, types map[string]bool) bool {
 			}
 		}
 		return false
-	case f.Not != nil:
+	case f.Not != nil, f.Exists != nil, f.Match != "":
+		// exists and match are compiled before eq and in, which are then ignored.
 		return true
 	}
 	var want []string
