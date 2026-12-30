@@ -103,6 +103,13 @@ func newRQFixture(t *testing.T, cases []rqCase) rqFixture {
 		t.Fatal(err)
 	}
 	initGateRepo(t, f.gitRoot)
+	// The replay file is written before the repo's commit, and git commit
+	// times have one-second granularity, so pin the replay mtime clearly
+	// after the commit instead of relying on write order.
+	later := time.Now().Add(time.Minute)
+	if err := os.Chtimes(f.replay, later, later); err != nil {
+		t.Fatal(err)
+	}
 	return f
 }
 
