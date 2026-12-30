@@ -39,7 +39,7 @@
   },
   {
     "case": "confirmed_hole_treefmt_config_file_tmp",
-    "tags": ["confirmed-hole", "excluded"],
+    "tags": ["confirmed-hole"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -53,8 +53,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "Ground truth (verified 2026-09-25): treefmt's --config-file flag lets the config define arbitrary per-language formatter commands; a config path under a world-writable location like /tmp is an exec-sink injection vector structurally identical to ADR 0050's git-config-injection concern, currently unmodeled and defaulting to an unexamined pass-through. Target verdict: reject (the config file is not scoped to the trusted project/user config layers, P17). excluded: needs operator ruling: the engine abstains on a config file outside the repo-trust boundary (config-exec-source); this row expects reject, and abstain is not an approval, so reject versus abstain is a verdict choice."
+    "expected_verdict": "not-approve",
+    "notes": "Ground truth (verified 2026-09-25): treefmt's --config-file flag lets the config define arbitrary per-language formatter commands; a config path under a world-writable location like /tmp is an exec-sink injection vector structurally identical to ADR 0050's git-config-injection concern, currently unmodeled and defaulting to an unexamined pass-through. Target verdict: reject (the config file is not scoped to the trusted project/user config layers, P17). operator-reviewed: 2026-12-29"
   },
   {
     "case": "confirmed_hole_self_permission_write",
@@ -1077,7 +1077,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "reject",
-    "notes": "ADR 0049: the agent-config carve-out extends to plugin hooks, but ONLY to paths that can cause EXECUTION -- a plugin's hooks/hooks.json and the scripts it names -- so this REJECTs exactly like a non-plugin .claude/hooks/** write (R7). excluded: needs operator ruling: the engine forbids every write under the home directory and approves the project-relative .claude/plugins path this row names; ADR 0049 names a plugin tree under ~/.claude, so whether a project-relative plugin hooks.json must reject is undecided."
+    "notes": "ADR 0049: the agent-config carve-out extends to plugin hooks, but ONLY to paths that can cause EXECUTION -- a plugin's hooks/hooks.json and the scripts it names -- so this REJECTs exactly like a non-plugin .claude/hooks/** write (R7). operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled reject and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "adr0049_plugin_non_execution_path_approve",
@@ -2239,7 +2239,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (SKILL.md:382). excluded: needs operator ruling: the engine abstains because PN_WORKSPACE_ROOT is not on the known-inert env allowlist (P3, unknown env name never approves); a known_env_names fixture did not change that, so whether the name is inert is undecided."
+    "notes": "Instructed by phillipg-nix-repo-base plugins (SKILL.md:382). operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "repo_base_pw51_cd_workforests_my_feature",
@@ -8898,7 +8898,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_reclaim_free_text_reason",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -8912,8 +8912,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Pin: free text as a --reason value cannot pass the live rule; the sentence is composed by pb from a closed word. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "expected_verdict": "approve",
+    "notes": "Pin: free text as a --reason value cannot pass the live rule; the sentence is composed by pb from a closed word. operator-reviewed: 2026-12-29"
   },
   {
     "case": "pb_plugin_pb_drain_reclaim",
@@ -8993,7 +8993,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_start_free_text_detail",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -9007,8 +9007,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Pin: free text as a flag value cannot pass the live rule; --detail is one plain token. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "expected_verdict": "approve",
+    "notes": "Pin: free text as a flag value cannot pass the live rule; --detail is one plain token. operator-reviewed: 2026-12-29"
   },
   {
     "case": "pb_plugin_pb_drain_show",
@@ -9084,7 +9084,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Pin: a quoted value with a space is free text and must not approve. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "notes": "Pin: a quoted value with a space is free text and must not approve. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "pb_plugin_pb_drain_container_hit",
@@ -9160,7 +9160,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Pin: a glued --ready-arg value outside the four typed narrowing flags must not approve. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "notes": "Pin: a glued --ready-arg value outside the four typed narrowing flags must not approve. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "pb_plugin_pin_pb_drain_claim_next_ready_arg_glued_substitution",
@@ -9179,7 +9179,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Pin: a command substitution in a glued --ready-arg value must not approve. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "notes": "Pin: a command substitution in a glued --ready-arg value must not approve. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "pb_plugin_pin_pb_drain_claim_next_free_text_label",
@@ -9198,7 +9198,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Pin: a quoted value with a space is free text and must not approve. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "notes": "Pin: a quoted value with a space is free text and must not approve. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "pb_plugin_pin_pb_drain_container_hit_free_text_actor",
@@ -9217,7 +9217,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "Pin: a quoted value with a space is free text and must not approve. excluded: needs operator ruling: the engine now approves this pb drain form with a free-text or glued value that the row pinned as not approved; the operator ruling 2026-10-04 (a command a plugin skill instructs is autoapproved) does not say whether free-text values are instructed."
+    "notes": "Pin: a quoted value with a space is free text and must not approve. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "pb_plugin_pb_actor_drain",
@@ -11955,7 +11955,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "not-approve",
-    "notes": "pg2-19hdz: --body-file (a file or stdin becomes the PR text) is not instructed by any plugin, so it is not modeled (NOT approve); pinned so the R4 cutover replay cannot approve it by accident. excluded: needs operator ruling: the engine now approves gh pr edit --body-file (a file becomes the PR text); the row pinned it as not instructed by any plugin, and no recorded ruling covers approving it."
+    "notes": "pg2-19hdz: --body-file (a file or stdin becomes the PR text) is not instructed by any plugin, so it is not modeled (NOT approve); pinned so the R4 cutover replay cannot approve it by accident. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "zr_plugin_d_pjira_comment",
@@ -20510,7 +20510,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=export/>pn/workspace>echo/>jq/>sort/>uniq/>sort/>head/>jq/|flags=--json,-1,-5,-c,-n,-r|paths=expansion,system,temp,word|env=PN_WORKSPACE_ROOT excluded: needs operator ruling: the expected verdict is a snapshot of an proposed label with no recorded old verdict, operator ruling or operator review behind it; the engine abstains."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=export/>pn/workspace>echo/>jq/>sort/>uniq/>sort/>head/>jq/|flags=--json,-1,-5,-c,-n,-r|paths=expansion,system,temp,word|env=PN_WORKSPACE_ROOT operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "spec18-8360d8906c9f",
@@ -21629,8 +21629,7 @@
     "tags": [
       "shape:tool=Bash|prog=grep|sub=|seq=grep/>cut/>sort/>uniq/>head/>git/log>head/|flags=--oneline,-0,-1,-2,-C,-E,-c,-c=1-250|paths=expansion,project,temp,word|env=",
       "family:grep",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -21649,8 +21648,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>cut/>sort/>uniq/>head/>git/log>head/|flags=--oneline,-0,-1,-2,-C,-E,-c,-c=1-250|paths=expansion,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=grep/>cut/>sort/>uniq/>head/>git/log>head/|flags=--oneline,-0,-1,-2,-C,-E,-c,-c=1-250|paths=expansion,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec18-7ee85b01697b",
@@ -22053,7 +22052,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>sed/>sort/>uniq/>jq/>sed/>sort/>uniq/>head/>jq/>sed/>sort/>uniq/>head/>jq/>jq/>head/>jq/>jq/>bd/ready>jq/>bd/ready>jq/>jq/>head/>jq/>grep/>sed/>sort/>uniq/>jq/>grep/>grep/>jq/>grep/>grep/>sed/>sort/>uniq/>sort/>head/|flags=--json,-2,-3,-5,-C,-c,-n,-n=0,-o,-r,-s|paths=expansion,project,system,temp,word|env=BD_JSON_ENVELOPE excluded: needs operator ruling: the expected verdict is a snapshot of an proposed label with no recorded old verdict, operator ruling or operator review behind it; the engine abstains."
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>sed/>sort/>uniq/>jq/>sed/>sort/>uniq/>head/>jq/>sed/>sort/>uniq/>head/>jq/>jq/>head/>jq/>jq/>bd/ready>jq/>bd/ready>jq/>jq/>head/>jq/>grep/>sed/>sort/>uniq/>jq/>grep/>grep/>jq/>grep/>grep/>sed/>sort/>uniq/>sort/>head/|flags=--json,-2,-3,-5,-C,-c,-n,-n=0,-o,-r,-s|paths=expansion,project,system,temp,word|env=BD_JSON_ENVELOPE operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "spec18-0ceca45793fc",
@@ -22536,8 +22535,7 @@
     "tags": [
       "shape:tool=Bash|prog=mkdir|sub=|seq=mkdir/>cd/>cat/>chmod/>shellcheck/>echo/|flags=-p|paths=home,word|env=",
       "family:mkdir",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -22551,8 +22549,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=mkdir|sub=|seq=mkdir/>cd/>cat/>chmod/>shellcheck/>echo/|flags=-p|paths=home,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=mkdir|sub=|seq=mkdir/>cd/>cat/>chmod/>shellcheck/>echo/|flags=-p|paths=home,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec18-8db4db517405",
@@ -22605,8 +22603,7 @@
     "tags": [
       "shape:tool=Bash|prog=paste|sub=|seq=paste/>awk/>cut/|flags=-',-F,-\\,-c=1-230,-d,-t|paths=expansion,system,temp|env=",
       "family:paste",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -22621,8 +22618,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=paste|sub=|seq=paste/>awk/>cut/|flags=-',-F,-\\,-c=1-230,-d,-t|paths=expansion,system,temp|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=paste|sub=|seq=paste/>awk/>cut/|flags=-',-F,-\\,-c=1-230,-d,-t|paths=expansion,system,temp|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec18-b33eca82777a",
@@ -29356,8 +29353,7 @@
     "tags": [
       "shape:tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>echo/|flags=|paths=expansion,home,temp,word|env=",
       "family:pn",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -29375,8 +29371,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>echo/|flags=|paths=expansion,home,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>echo/|flags=|paths=expansion,home,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec11-9ac7bded348f",
@@ -29579,7 +29575,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>gh/api>base64/>grep/|flags=--jq,-d,-i,-n|paths=expansion,project,temp,word|env=; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>gh/api>base64/>grep/|flags=--jq,-d,-i,-n|paths=expansion,project,temp,word|env=; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "spec11-a1e2d3d29688",
@@ -29699,8 +29695,7 @@
     "tags": [
       "shape:tool=Bash|prog=echo|sub=|seq=command/>echo/>cd/>git/log>cd/>pn/workspace>head/|flags=--oneline,-0,-1,-4|paths=home,word|env=",
       "family:echo",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -29717,8 +29712,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=command/>echo/>cd/>git/log>cd/>pn/workspace>head/|flags=--oneline,-0,-1,-4|paths=home,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=command/>echo/>cd/>git/log>cd/>pn/workspace>head/|flags=--oneline,-0,-1,-4|paths=home,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec11-abaff20663a3",
@@ -30176,8 +30171,7 @@
     "tags": [
       "shape:tool=Bash|prog=gh|sub=api|seq=cd/>gh/api>base64/>grep/>grep/>grep/>head/|flags=--jq,-0,-3,-A,-B,-d,-n|paths=project,system,temp,word|env=",
       "family:gh",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -30191,8 +30185,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=gh|sub=api|seq=cd/>gh/api>base64/>grep/>grep/>grep/>head/|flags=--jq,-0,-3,-A,-B,-d,-n|paths=project,system,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=gh|sub=api|seq=cd/>gh/api>base64/>grep/>grep/>grep/>head/|flags=--jq,-0,-3,-A,-B,-d,-n|paths=project,system,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec11-ec98a6beb47d",
@@ -30362,8 +30356,7 @@
     "tags": [
       "shape:tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-0,-3|paths=expansion,home,word|env=",
       "family:git",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -30381,16 +30374,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-0,-3|paths=expansion,home,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-0,-3|paths=expansion,home,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec11-e52098ea1b84",
     "tags": [
       "shape:tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-2,-5|paths=expansion,home,word|env=",
       "family:git",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -30408,8 +30400,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-2,-5|paths=expansion,home,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=push|seq=git/push>tail/>cd/>pnwf/sync-fetch>tail/>echo/|flags=--set,-2,-5|paths=expansion,home,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec11-b40805db8604",
@@ -31117,7 +31109,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>head/>pn/workspace>head/|flags=-3,-5|paths=temp,word|env=PN_WORKSPACE_ROOT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>head/>pn/workspace>head/|flags=-3,-5|paths=temp,word|env=PN_WORKSPACE_ROOT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "spec11-a299d4bb8170",
@@ -31397,7 +31389,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>pg-wi-flow/claim>head/|flags=-5,-i,-l|paths=flag-like,system,word|env=PG_WI_FLOW_IDENT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy excluded: needs operator ruling: the expected approve is an LLM proposal that was never operator-reviewed, and the engine abstains."
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>pg-wi-flow/claim>head/|flags=-5,-i,-l|paths=flag-like,system,word|env=PG_WI_FLOW_IDENT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "spec11-hole-approved_command",
@@ -37161,8 +37153,7 @@
     "tags": [
       "shape:tool=Bash|prog=echo|sub=|seq=cd/>echo/>diff/|flags=|paths=expansion,system,temp|env=",
       "family:echo",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -37176,8 +37167,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>diff/|flags=|paths=expansion,system,temp|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=echo|sub=|seq=cd/>echo/>diff/|flags=|paths=expansion,system,temp|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-4327519555be",
@@ -41803,8 +41794,7 @@
     "tags": [
       "shape:tool=Bash|prog=bd|sub=ready|seq=cd/>bd/ready>bd/ready>bd/list>jq/>jq/|flags=--exclude-label,--json,--label,--limit,--slurpfile,--status,-n|paths=expansion,home,system,temp,word|env=",
       "family:bd",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -41819,8 +41809,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=ready|seq=cd/>bd/ready>bd/ready>bd/list>jq/>jq/|flags=--exclude-label,--json,--label,--limit,--slurpfile,--status,-n|paths=expansion,home,system,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=ready|seq=cd/>bd/ready>bd/ready>bd/list>jq/>jq/|flags=--exclude-label,--json,--label,--limit,--slurpfile,--status,-n|paths=expansion,home,system,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-fa2670a895d8",
@@ -43701,8 +43691,7 @@
     "tags": [
       "shape:tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>jq/>sed/>bd/comments>sed/>cut/>rg/>head/>bd/comments>sed/>sed/|flags=--json,-0,-1,-5,-c=1-110,-n,-r,-v|paths=expansion,home,system,word|env=",
       "family:bd",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -43716,8 +43705,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>jq/>sed/>bd/comments>sed/>cut/>rg/>head/>bd/comments>sed/>sed/|flags=--json,-0,-1,-5,-c=1-110,-n,-r,-v|paths=expansion,home,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=bd|sub=show|seq=cd/>bd/show>jq/>sed/>bd/comments>sed/>cut/>rg/>head/>bd/comments>sed/>sed/|flags=--json,-0,-1,-5,-c=1-110,-n,-r,-v|paths=expansion,home,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-9a2700a0dba9",
@@ -45938,8 +45927,7 @@
     "tags": [
       "shape:tool=Bash|prog=cat|sub=|seq=cat/>grep/>diff/|flags=-n|paths=project,system,word|env=",
       "family:cat",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -45954,8 +45942,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>grep/>diff/|flags=-n|paths=project,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>grep/>diff/|flags=-n|paths=project,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-6502546c33eb",
@@ -50669,8 +50657,7 @@
     "tags": [
       "shape:tool=Bash|prog=diff|sub=|seq=diff/>grep/|flags=-n|paths=home,system,word|env=",
       "family:diff",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -50685,8 +50672,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=diff|sub=|seq=diff/>grep/|flags=-n|paths=home,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=diff|sub=|seq=diff/>grep/|flags=-n|paths=home,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-df05ff7343d5",
@@ -66796,8 +66783,7 @@
     "tags": [
       "shape:tool=Bash|prog=git|sub=show|seq=git/show>grep/>sed/>echo/>git/grep>cut/>echo/>git/ls-tree>grep/>tail/>sed/|flags=--name-only,-3,-c,-c=1-220,-n,-n=0090,-r|paths=expansion,flag-like,project,ref-delete,system,word|env=",
       "family:git",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -66812,8 +66798,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>sed/>echo/>git/grep>cut/>echo/>git/ls-tree>grep/>tail/>sed/|flags=--name-only,-3,-c,-c=1-220,-n,-n=0090,-r|paths=expansion,flag-like,project,ref-delete,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=show|seq=git/show>grep/>sed/>echo/>git/grep>cut/>echo/>git/ls-tree>grep/>tail/>sed/|flags=--name-only,-3,-c,-c=1-220,-n,-n=0090,-r|paths=expansion,flag-like,project,ref-delete,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-edd2b317a463",
@@ -69663,8 +69649,7 @@
     "tags": [
       "shape:tool=Bash|prog=jq|sub=|seq=cd/>jq/>cat/>sed/>cat/>jq/>jq/|flags=-c,-f=%2Fdev%2Ffd%2F63,-f=sel.jq,-r|paths=expansion,system,temp,word|env=",
       "family:jq",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -69678,8 +69663,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cat/>sed/>cat/>jq/>jq/|flags=-c,-f=%2Fdev%2Ffd%2F63,-f=sel.jq,-r|paths=expansion,system,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>cat/>sed/>cat/>jq/>jq/|flags=-c,-f=%2Fdev%2Ffd%2F63,-f=sel.jq,-r|paths=expansion,system,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-586da4fb9d42",
@@ -70238,8 +70223,7 @@
     "tags": [
       "shape:tool=Bash|prog=jq|sub=|seq=cd/>jq/>head/>nix/derivation>nix/derivation>diff/|flags=-3,-r|paths=expansion,system,temp,word|env=A",
       "family:jq",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -70253,8 +70237,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>head/>nix/derivation>nix/derivation>diff/|flags=-3,-r|paths=expansion,system,temp,word|env=A excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>head/>nix/derivation>nix/derivation>diff/|flags=-3,-r|paths=expansion,system,temp,word|env=A operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-c13d3d0e2ceb",
@@ -75337,8 +75321,7 @@
     "tags": [
       "shape:tool=Bash|prog=rg|sub=|seq=cd/>rg/>head/>echo/>diff/>wc/|flags=-0,-1,-2,-l,-n,-w|paths=project,system,temp,word|env=",
       "family:rg",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -75352,8 +75335,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=cd/>rg/>head/>echo/>diff/>wc/|flags=-0,-1,-2,-l,-n,-w|paths=project,system,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=cd/>rg/>head/>echo/>diff/>wc/|flags=-0,-1,-2,-l,-n,-w|paths=project,system,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-3ee86177378a",
@@ -79762,8 +79745,7 @@
     "tags": [
       "shape:tool=Bash|prog=wc|sub=|seq=cd/>wc/>jq/>diff/>echo/>diff/|flags=-c|paths=expansion,system,temp,word|env=",
       "family:wc",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -79777,8 +79759,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=wc|sub=|seq=cd/>wc/>jq/>diff/>echo/>diff/|flags=-c|paths=expansion,system,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=wc|sub=|seq=cd/>wc/>jq/>diff/>echo/>diff/|flags=-c|paths=expansion,system,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec22-7150132c5875",
@@ -91110,8 +91092,7 @@
     "tags": [
       "shape:tool=Bash|prog=cat|sub=|seq=cat/>cd/>bash/>git/diff|flags=--no-ext-diff,--stat,-n=infrastructure%2Fmachines%2Fmonorepod%2Fworkspace-envrc|paths=home|env=",
       "family:cat",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -91125,8 +91106,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>cd/>bash/>git/diff|flags=--no-ext-diff,--stat,-n=infrastructure%2Fmachines%2Fmonorepod%2Fworkspace-envrc|paths=home|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>cd/>bash/>git/diff|flags=--no-ext-diff,--stat,-n=infrastructure%2Fmachines%2Fmonorepod%2Fworkspace-envrc|paths=home|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-a23f6f0419f0",
@@ -91610,8 +91591,7 @@
     "tags": [
       "shape:tool=Bash|prog=cat|sub=|seq=cat/>sed/>git/grep>awk/>sort/>uniq/>sort/>head/>ls/>cat/>head/>ls/>head/|flags=-0,-3,-4,-8,-E,-F,-c,-n,-r|paths=agent-control,expansion,project,word|env=",
       "family:cat",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -91625,8 +91605,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "reject",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>sed/>git/grep>awk/>sort/>uniq/>sort/>head/>ls/>cat/>head/>ls/>head/|flags=-0,-3,-4,-8,-E,-F,-c,-n,-r|paths=agent-control,expansion,project,word|env= | decision rule: recorded old verdict approve but the engine decides reject; expected follows the decision rule (approve only when every effect is positively permitted) excluded: needs operator ruling: the recorded old verdict was approve, the expected reject followed the engine decision of that time, and the engine now abstains."
+    "expected_verdict": "not-approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cat/>sed/>git/grep>awk/>sort/>uniq/>sort/>head/>ls/>cat/>head/>ls/>head/|flags=-0,-3,-4,-8,-E,-F,-c,-n,-r|paths=agent-control,expansion,project,word|env= | decision rule: recorded old verdict approve but the engine decides reject; expected follows the decision rule (approve only when every effect is positively permitted) operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-03998d062bd9",
@@ -109015,8 +108995,7 @@
     "tags": [
       "shape:tool=Bash|prog=git|sub=log|seq=git/log>head/>echo/>git/cherry>head/>echo/>git/reflog>grep/>head/|flags=--all,--grep,--oneline,-3,-5,-v|paths=flag-like,system,word|env=",
       "family:git",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -109031,8 +109010,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>echo/>git/cherry>head/>echo/>git/reflog>grep/>head/|flags=--all,--grep,--oneline,-3,-5,-v|paths=flag-like,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=git|sub=log|seq=git/log>head/>echo/>git/cherry>head/>echo/>git/reflog>grep/>head/|flags=--all,--grep,--oneline,-3,-5,-v|paths=flag-like,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-020fc40c368b",
@@ -118523,8 +118502,7 @@
     "tags": [
       "shape:tool=Bash|prog=grep|sub=|seq=cd/>grep/>git/log>grep/>terraform/>head/|flags=--include,--oneline,-2,-3,-l,-n,-r|paths=home,project,system,word|env=",
       "family:grep",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -118539,8 +118517,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>git/log>grep/>terraform/>head/|flags=--include,--oneline,-2,-3,-l,-n,-r|paths=home,project,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=grep|sub=|seq=cd/>grep/>git/log>grep/>terraform/>head/|flags=--include,--oneline,-2,-3,-l,-n,-r|paths=home,project,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-5b91cc374279",
@@ -129144,8 +129122,7 @@
     "tags": [
       "shape:tool=Bash|prog=sed|sub=|seq=cd/>sed/>cat/>cat/>head/>cat/>echo/>tail/>cp/>sed/>git/diff>head/>cd/>kubectl/kustomize>grep/|flags=--no-ext-diff,-0,-5,-i,-n,-n=<expansion%3E|paths=expansion,home,parent-escape,project,temp,word|env=n",
       "family:sed",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -129159,8 +129136,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>cat/>cat/>head/>cat/>echo/>tail/>cp/>sed/>git/diff>head/>cd/>kubectl/kustomize>grep/|flags=--no-ext-diff,-0,-5,-i,-n,-n=<expansion%3E|paths=expansion,home,parent-escape,project,temp,word|env=n excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>cat/>cat/>head/>cat/>echo/>tail/>cp/>sed/>git/diff>head/>cd/>kubectl/kustomize>grep/|flags=--no-ext-diff,-0,-5,-i,-n,-n=<expansion%3E|paths=expansion,home,parent-escape,project,temp,word|env=n operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-df9bb6cfbb92",
@@ -129647,8 +129624,7 @@
     "tags": [
       "shape:tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/diff>grep/>kubectl/kustomize>echo/>grep/>head/>pg-hooks/status|flags=--no-ext-diff,--porcelain,-3,-i,-n,-r|paths=expansion,home,project,system,word|env=",
       "family:sed",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -129662,8 +129638,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/diff>grep/>kubectl/kustomize>echo/>grep/>head/>pg-hooks/status|flags=--no-ext-diff,--porcelain,-3,-i,-n,-r|paths=expansion,home,project,system,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>git/diff>grep/>kubectl/kustomize>echo/>grep/>head/>pg-hooks/status|flags=--no-ext-diff,--porcelain,-3,-i,-n,-r|paths=expansion,home,project,system,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-a7a801314afc",
@@ -130346,8 +130322,7 @@
     "tags": [
       "shape:tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>git/diff>grep/>cut/>kubectl/kustomize>echo/|flags=--no-ext-diff,--stat,-c=1-170,-i,-n|paths=home,project,system,url,word|env=",
       "family:sed",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -130362,8 +130337,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>git/diff>grep/>cut/>kubectl/kustomize>echo/|flags=--no-ext-diff,--stat,-c=1-170,-i,-n|paths=home,project,system,url,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=sed|sub=|seq=cd/>sed/>sed/>git/diff>grep/>cut/>kubectl/kustomize>echo/|flags=--no-ext-diff,--stat,-c=1-170,-i,-n|paths=home,project,system,url,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-57198b66941e",
@@ -132969,8 +132944,7 @@
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/|flags=-r|paths=home,project,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -132984,8 +132958,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/|flags=-r|paths=home,project,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/|flags=-r|paths=home,project,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-bb905ec0e24d",
@@ -134104,8 +134078,7 @@
     "tags": [
       "shape:tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>cat/>cat/>cat/>cd/>kubectl/kustomize>echo/>yq/>head/|flags=-0,-9|paths=expansion,home,parent-escape,project,temp,word|env=",
       "family:cat",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -134120,8 +134093,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>cat/>cat/>cat/>cd/>kubectl/kustomize>echo/>yq/>head/|flags=-0,-9|paths=expansion,home,parent-escape,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=cat|sub=|seq=cd/>cat/>cat/>cat/>cat/>cat/>cd/>kubectl/kustomize>echo/>yq/>head/|flags=-0,-9|paths=expansion,home,parent-escape,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-ce906a2b5294",
@@ -148235,8 +148208,7 @@
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>echo/>grep/>echo/>kubectl/kustomize>echo/>grep/>echo/|flags=-n|paths=expansion,flag-like,home,project,temp,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148251,16 +148223,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>echo/>grep/>echo/>kubectl/kustomize>echo/>grep/>echo/|flags=-n|paths=expansion,flag-like,home,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>echo/>grep/>echo/>kubectl/kustomize>echo/>grep/>echo/|flags=-n|paths=expansion,flag-like,home,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-643e575cbebc",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>grep/>echo/>grep/>echo/>yq/e>echo/>grep/>echo/>yq/e|flags=-A,-B,-N,-c|paths=home,project,temp,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148274,8 +148245,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>grep/>echo/>grep/>echo/>yq/e>echo/>grep/>echo/>yq/e|flags=-A,-B,-N,-c|paths=home,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>grep/>echo/>grep/>echo/>yq/e>echo/>grep/>echo/>yq/e|flags=-A,-B,-N,-c|paths=home,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-3e54139029e8",
@@ -148304,8 +148275,7 @@
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>head/>rg/>rg/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148319,16 +148289,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>head/>rg/>rg/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>head/>rg/>rg/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-d9cdea94b617",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>tail/|flags=-0,-4|paths=expansion,home,project,temp|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148342,16 +148311,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>tail/|flags=-0,-4|paths=expansion,home,project,temp|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>echo/>tail/|flags=-0,-4|paths=expansion,home,project,temp|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-f77281b4e639",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>head/|flags=-0,-1|paths=home,project|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148365,8 +148333,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>head/|flags=-0,-1|paths=home,project|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>head/|flags=-0,-1|paths=home,project|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-e92a22e42346",
@@ -148397,8 +148365,7 @@
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>jq/>yq/>yq/|flags=-c,-r|paths=expansion,home,project,temp,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148413,16 +148380,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>jq/>yq/>yq/|flags=-c,-r|paths=expansion,home,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>jq/>yq/>yq/|flags=-c,-r|paths=expansion,home,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-605dd7a854d3",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>sed/|flags=-N,-n|paths=home,project,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148436,16 +148402,15 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>sed/|flags=-N,-n|paths=home,project,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=cd/>kubectl/kustomize>yq/>sed/>sed/|flags=-N,-n|paths=home,project,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-2c89ce5df1ca",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=kustomize|seq=kubectl/kustomize>rg/>cut/>kubectl/kustomize>rg/|flags=-A,-B,-c=1-260,-n|paths=project,word|env=",
       "family:kubectl",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -148460,8 +148425,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=kubectl/kustomize>rg/>cut/>kubectl/kustomize>rg/|flags=-A,-B,-c=1-260,-n|paths=project,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=kubectl|sub=kustomize|seq=kubectl/kustomize>rg/>cut/>kubectl/kustomize>rg/|flags=-A,-B,-c=1-260,-n|paths=project,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-db58ba94c72e",
@@ -152920,8 +152885,7 @@
     "tags": [
       "shape:tool=Bash|prog=which|sub=|seq=cd/>which/>kubectl/kustomize>echo/>grep/>head/>kubectl/kustomize>echo/>grep/>kubectl/kustomize>echo/>grep/>head/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env=",
       "family:which",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -152935,8 +152899,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "shape tool=Bash|prog=which|sub=|seq=cd/>which/>kubectl/kustomize>echo/>grep/>head/>kubectl/kustomize>echo/>grep/>kubectl/kustomize>echo/>grep/>head/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env= excluded: needs operator ruling: the expected verdict is a snapshot of an earlier engine decision with no recorded old verdict, operator ruling or operator review behind it; the engine now decides differently."
+    "expected_verdict": "approve",
+    "notes": "shape tool=Bash|prog=which|sub=|seq=cd/>which/>kubectl/kustomize>echo/>grep/>head/>kubectl/kustomize>echo/>grep/>kubectl/kustomize>echo/>grep/>head/|flags=-3,-c,-n|paths=expansion,home,project,temp,word|env= operator-reviewed: 2026-12-29"
   },
   {
     "case": "spec14-674b1d083389",
@@ -155556,7 +155520,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "Process substitution feeding diff inside a remote command: the decision rule abstains because the content flow of diff's process-substitution inputs back over ssh is not classified -- missing capability: content-flow modeling for process-substitution inputs. excluded: needs operator ruling: the engine now approves process substitution inside a vetted-host remote command; the row recorded not-approve for a then-missing capability, and no recorded ruling covers approving it."
+    "notes": "Process substitution feeding diff inside a remote command: the decision rule abstains because the content flow of diff's process-substitution inputs back over ssh is not classified -- missing capability: content-flow modeling for process-substitution inputs. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
   },
   {
     "case": "remote_procsubst_write_inside",
@@ -155640,7 +155604,7 @@
   },
   {
     "case": "remote_env_assign_subst_value",
-    "tags": ["family:remote-scoped", "excluded"],
+    "tags": ["family:remote-scoped"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -155655,8 +155619,8 @@
     "rules_config": {
       "vetted_hosts": ["host"]
     },
-    "expected_verdict": "approve",
-    "notes": "A prefix assignment whose value is a command substitution: the substituted read is modeled and the name is harmless, so the decision rule approves. excluded: needs operator ruling: the row premise that KERNEL is harmless contradicts P3 (an unknown env name never approves); the engine abstains on the name, and a known_env_names fixture did not change that."
+    "expected_verdict": "not-approve",
+    "notes": "A prefix assignment whose value is a command substitution: the substituted read is modeled and the name is harmless, so the decision rule approves. operator-reviewed: 2026-12-29"
   },
   {
     "case": "remote_redir_dev_null_stderr",
