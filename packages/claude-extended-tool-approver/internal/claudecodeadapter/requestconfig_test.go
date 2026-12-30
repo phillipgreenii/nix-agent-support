@@ -1,11 +1,10 @@
-package setup
+package claudecodeadapter
 
 import (
 	"encoding/json"
 	"path/filepath"
 	"testing"
 
-	"github.com/phillipgreenii/claude-extended-tool-approver/internal/claudecodeadapter"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmddesc"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/effectpolicy"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
@@ -18,7 +17,7 @@ func loadKubeFixture(t *testing.T) *configrules.Config {
 	return configrules.Load(filepath.Join("testdata", "rules-kube-contexts.json"))
 }
 
-func evalKubectl(t *testing.T, cfg claudecodeadapter.RequestConfig, command string) evalcontract.Decision {
+func evalKubectl(t *testing.T, cfg RequestConfig, command string) evalcontract.Decision {
 	t.Helper()
 	raw, err := json.Marshal(hookio.BashToolInput{Command: command})
 	if err != nil {
@@ -27,7 +26,7 @@ func evalKubectl(t *testing.T, cfg claudecodeadapter.RequestConfig, command stri
 	cfg.ProjectRoot = t.TempDir()
 	cfg.EnvSnapshot = map[string]string{}
 	cfg.PgGwmRepos = map[string][]string{}
-	resp, err := claudecodeadapter.Evaluate(&hookio.HookInput{CWD: cfg.ProjectRoot, ToolName: "Bash", ToolInput: raw},
+	resp, err := Evaluate(&hookio.HookInput{CWD: cfg.ProjectRoot, ToolName: "Bash", ToolInput: raw},
 		cfg, cmddesc.DefaultRegistry(), effectpolicy.DefaultPolicies(), effectpolicy.DefaultGraphPolicies())
 	if err != nil {
 		t.Fatal(err)
