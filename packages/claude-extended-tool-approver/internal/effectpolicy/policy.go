@@ -1001,11 +1001,31 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		if envNameKnownInert(e.EnvName) {
 			return Finding{Verdict: Permitted, Reason: "env name " + e.EnvName + " is on the known-inert allowlist"}, true
 		}
+		if inertEditorEnvAssignment(e) {
+			return Finding{Verdict: Permitted, Reason: "env name " + e.EnvName + " names the editor git runs, and its value is the exact inert literal true or : (the inert-value editor carve-out, operator ruling 2026-08-13)"}, true
+		}
 		if e.EnvLone && !ctx.EnvSnapshotNames[e.EnvName] {
 			return Finding{Verdict: Permitted, Reason: "lone assignment of " + e.EnvName + " sets a shell variable, not an exported one (operator ruling 2026-12-25)"}, true
 		}
 		return Finding{Verdict: Unknown, Reason: "env name " + e.EnvName + " is not on the known-inert allowlist (P3: unknown env name never approves)"}, true
 	}
+}
+
+// inertEditorEnvAssignment reports whether e assigns GIT_EDITOR or
+// GIT_SEQUENCE_EDITOR the exact literal `true` or `:`. Those are the only two
+// editor values the git rule itself allows (operator ruling 2026-08-13: exact
+// tokens, never a pattern); any other value, or one with a substitution, is not
+// a literal and stays unknown. The editor program is only run by git, which the
+// git rule screens separately.
+func inertEditorEnvAssignment(e cmddesc.Effect) bool {
+	if e.EnvName != "GIT_EDITOR" && e.EnvName != "GIT_SEQUENCE_EDITOR" {
+		return false
+	}
+	if envValueHasSubstitution(e.EnvValue) {
+		return false
+	}
+	literal, ok := cmdparse.LiteralAssignmentValueText(e.EnvValue)
+	return ok && (literal == "true" || literal == ":")
 }
 
 // pathPrependAgentWritable inspects a PATH assignment's value for a static
