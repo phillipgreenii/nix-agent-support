@@ -313,6 +313,89 @@ func writeReplaySummary(w io.Writer, entries []replayEntry, covered map[string]b
 			_, _ = fmt.Fprintf(w, "state-dependent %s rows=%d consulted=%s\n", e.ShapeKey, e.Rows, strings.Join(e.StateConsulted, ","))
 		}
 	}
+	writeUncoveredSummary(w, entries, total.rows)
+}
+
+// uncoveredFile is the name, beside replay.jsonl, of the list of exempt shapes.
+const uncoveredFile = "p14-statedep-uncovered.jsonl"
+
+// uncoveredEntry is one line of the uncovered list: a state-dependent shape
+// whose verdict depends on configuration or environment, which no golden
+// fixture row can pin.
+type uncoveredEntry struct {
+	ShapeKey  string   `json:"shape_key"`
+	Rows      int      `json:"rows"`
+	Reason    string   `json:"reason"`
+	Consulted []string `json:"state_consulted"`
+}
+
+// uncoveredShapes returns the shapes exempt from the shape-coverage gate:
+// those whose verdict flipped under a config or env twin.
+func uncoveredShapes(entries []replayEntry) []uncoveredEntry {
+	var out []uncoveredEntry
+	for _, e := range entries {
+		if !e.StateDependent {
+			continue
+		}
+		var why []string
+		for _, c := range e.StateConsulted {
+			if c == shapereplay.StateConfig || c == shapereplay.StateEnv {
+				why = append(why, c)
+			}
+		}
+		if len(why) == 0 {
+			continue
+		}
+		out = append(out, uncoveredEntry{
+			ShapeKey: e.ShapeKey, Rows: e.Rows, Consulted: e.StateConsulted,
+			Reason: "verdict depends on " + strings.Join(why, "+") + " state a fixture row cannot pin",
+		})
+	}
+	return out
+}
+
+// writeUncoveredSummary prints the exempt count, the reasons and the
+// unverified-parity statement.
+func writeUncoveredSummary(w io.Writer, entries []replayEntry, totalRows int) {
+	un := uncoveredShapes(entries)
+	rows := 0
+	reasons := map[string]int{}
+	for _, u := range un {
+		rows += u.Rows
+		reasons[u.Reason]++
+	}
+	_, _ = fmt.Fprintln(w, "## Uncovered (config/env state-dependent, exempt from the shape-coverage gate)")
+	_, _ = fmt.Fprintf(w, "uncovered shapes=%d rows=%d\n", len(un), rows)
+	keys := make([]string, 0, len(reasons))
+	for k := range reasons {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		_, _ = fmt.Fprintf(w, "uncovered reason=%q shapes=%d\n", k, reasons[k])
+	}
+	pct := 0.0
+	if totalRows > 0 {
+		pct = 100 * float64(rows) / float64(totalRows)
+	}
+	_, _ = fmt.Fprintf(w, "UNVERIFIED: %d of %d logged rows (%.1f%%) are exempt; old-versus-new parity is not checked for them\n", rows, totalRows, pct)
+}
+
+// writeUncoveredJSONL writes the exempt shapes, one JSON object per line.
+func writeUncoveredJSONL(path string, entries []replayEntry) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(f)
+	enc.SetEscapeHTML(false)
+	for _, u := range uncoveredShapes(entries) {
+		if err := enc.Encode(u); err != nil {
+			_ = f.Close()
+			return err
+		}
+	}
+	return f.Close()
 }
 
 // defaultReplayCorpus is the golden corpus the state-dependent section
@@ -480,6 +563,10 @@ func runReplay(stdout, stderr io.Writer, o replayOpts) error {
 		return fmt.Errorf("close %s: %w", out, err)
 	}
 	_, _ = fmt.Fprintf(stderr, "wrote %s\n", out)
+	unc := filepath.Join(filepath.Dir(out), uncoveredFile)
+	if err := writeUncoveredJSONL(unc, entries); err != nil {
+		return fmt.Errorf("write %s: %w", unc, err)
+	}
 	writeReplaySummary(stdout, entries, fixtureCoveredKeys(o.corpus, stderr))
 	return nil
 }

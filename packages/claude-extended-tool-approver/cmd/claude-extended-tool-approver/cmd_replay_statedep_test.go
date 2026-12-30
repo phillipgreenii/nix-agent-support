@@ -110,3 +110,42 @@ func TestStateDepReplayUnreadableCorpusCoversNothing(t *testing.T) {
 		t.Errorf("stderr lacks the corpus warning: %q", stderr)
 	}
 }
+
+// TestUncoveredConfigEnvShapesAreExemptAndReported: shapes whose verdict
+// depends on config or env are listed as uncovered with a reason, filesystem-only
+// shapes are not, and the summary states the unverified share of rows.
+func TestUncoveredConfigEnvShapesAreExemptAndReported(t *testing.T) {
+	mk := func(key string, rows int, sd bool, consulted ...string) replayEntry {
+		return replayEntry{shapeEntry: shapeEntry{ShapeKey: key, Rows: rows}, StateDependent: sd, StateConsulted: consulted}
+	}
+	entries := []replayEntry{
+		mk("a", 20, true, "config"),
+		mk("b", 4, true, "filesystem", "env"),
+		mk("c", 10, true, "filesystem"),
+		mk("d", 66, false),
+	}
+	un := uncoveredShapes(entries)
+	if len(un) != 2 || un[0].ShapeKey != "a" || un[1].ShapeKey != "b" {
+		t.Fatalf("uncovered = %+v", un)
+	}
+	var out bytes.Buffer
+	writeUncoveredSummary(&out, entries, 100)
+	got := out.String()
+	for _, want := range []string{
+		"uncovered shapes=2 rows=24\n",
+		"uncovered reason=\"verdict depends on config state a fixture row cannot pin\" shapes=1\n",
+		"UNVERIFIED: 24 of 100 logged rows (24.0%) are exempt; old-versus-new parity is not checked for them\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("summary lacks %q:\n%s", want, got)
+		}
+	}
+	p := filepath.Join(t.TempDir(), uncoveredFile)
+	if err := writeUncoveredJSONL(p, entries); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	if n := strings.Count(string(b), "\n"); n != 2 {
+		t.Errorf("jsonl lines = %d:\n%s", n, b)
+	}
+}
