@@ -2136,8 +2136,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:180 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
+    "expected_verdict": "approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:180 chained). PN_WORKSPACE_ROOT is on the known-inert env allowlist (operator ruling, 2026-12-29: approve)."
   },
   {
     "case": "repo_base_pw40_cd_tmp_set_export_pn_workspace_root_pwd_pn_w",
@@ -2157,8 +2157,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:429 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
+    "expected_verdict": "approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (runner agents:429 chained). PN_WORKSPACE_ROOT is on the known-inert env allowlist (operator ruling, 2026-12-29: approve)."
   },
   {
     "case": "repo_base_pw41_cd_tmp_set_export_pn_workspace_root_pwd_pn_w",
@@ -2178,8 +2178,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:423 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
+    "expected_verdict": "approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:423 chained). PN_WORKSPACE_ROOT is on the known-inert env allowlist (operator ruling, 2026-12-29: approve)."
   },
   {
     "case": "repo_base_pw42_cd_tmp_ws_export_pn_workspace_root_pwd_pn_wo",
@@ -2199,8 +2199,8 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "not-approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:352 chained). P3: PN_WORKSPACE_ROOT selects which workspace the program operates on, so it is not a known-inert env name and the export abstains."
+    "expected_verdict": "approve",
+    "notes": "Instructed by phillipg-nix-repo-base plugins (sync cmd:352 chained). PN_WORKSPACE_ROOT is on the known-inert env allowlist (operator ruling, 2026-12-29: approve)."
   },
   {
     "case": "repo_base_pw45_pn_workspace_doctor_json_jq_r_arg_landing_la",
@@ -2224,7 +2224,7 @@
   },
   {
     "case": "repo_base_pw50_export_pn_workspace_root_pwd",
-    "tags": ["repo-base-plugins", "pg2-cjfpy.3", "excluded"],
+    "tags": ["repo-base-plugins", "pg2-cjfpy.3"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -2239,7 +2239,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "Instructed by phillipg-nix-repo-base plugins (SKILL.md:382). operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
+    "notes": "Instructed by phillipg-nix-repo-base plugins (SKILL.md:382)."
   },
   {
     "case": "repo_base_pw51_cd_workforests_my_feature",
@@ -20492,8 +20492,7 @@
     "tags": [
       "shape:tool=Bash|prog=export|sub=|seq=export/>pn/workspace>echo/>jq/>sort/>uniq/>sort/>head/>jq/|flags=--json,-1,-5,-c,-n,-r|paths=expansion,system,temp,word|env=PN_WORKSPACE_ROOT",
       "family:export",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -20510,7 +20509,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=export|sub=|seq=export/>pn/workspace>echo/>jq/>sort/>uniq/>sort/>head/>jq/|flags=--json,-1,-5,-c,-n,-r|paths=expansion,system,temp,word|env=PN_WORKSPACE_ROOT operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
+    "notes": "shape tool=Bash|prog=export|sub=|seq=export/>pn/workspace>echo/>jq/>sort/>uniq/>sort/>head/>jq/|flags=--json,-1,-5,-c,-n,-r|paths=expansion,system,temp,word|env=PN_WORKSPACE_ROOT"
   },
   {
     "case": "spec18-8360d8906c9f",
@@ -31092,8 +31091,7 @@
     "tags": [
       "shape:tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>head/>pn/workspace>head/|flags=-3,-5|paths=temp,word|env=PN_WORKSPACE_ROOT",
       "family:pn",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -31109,7 +31107,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>head/>pn/workspace>head/|flags=-3,-5|paths=temp,word|env=PN_WORKSPACE_ROOT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
+    "notes": "shape tool=Bash|prog=pn|sub=workspace|seq=cd/>pn/workspace>head/>pn/workspace>head/|flags=-3,-5|paths=temp,word|env=PN_WORKSPACE_ROOT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy"
   },
   {
     "case": "spec11-a299d4bb8170",
