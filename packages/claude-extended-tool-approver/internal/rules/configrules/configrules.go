@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/evalcontract"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 )
 
@@ -30,6 +32,64 @@ type Config struct {
 	Vault            VaultConfig      `json:"vault"`
 	Curl             CurlConfig       `json:"curl"`
 	Monorepo         MonorepoConfig   `json:"monorepo"`
+
+	// KubeContexts is the new effect engine's per-kube-context policy, keyed by
+	// context name. The key and the entry fields (allow, abstain_other,
+	// allow_verbs) are the golden corpus's own rules_config shape
+	// (internal/goldencorpus.KubeContextRule), so a corpus fixture's
+	// kube_contexts block and the live rules.json carry the same text. Load
+	// drops an invalid entry (see sanitizeKubeContexts); use KubeContextRules to
+	// convert the survivors for claudecodeadapter.RequestConfig.KubeContexts.
+	KubeContexts map[string]KubeContextRule `json:"kube_contexts,omitempty"`
+}
+
+// KubeContextRule is one kube context's operator-configured policy. It mirrors
+// goldencorpus.KubeContextRule and evalcontract.KubeContextRule field for
+// field (see the latter for the semantics of each field).
+type KubeContextRule struct {
+	Allow        []string `json:"allow"`
+	AbstainOther bool     `json:"abstain_other,omitempty"`
+	AllowVerbs   []string `json:"allow_verbs,omitempty"`
+}
+
+// sanitizeKubeContexts drops every entry that has an empty context name or a
+// blank allow/allow_verbs value. Dropping is the safe direction: an unlisted
+// context falls back to the engine default (needs consent), never to a wider
+// grant than the operator wrote.
+func sanitizeKubeContexts(m map[string]KubeContextRule) map[string]KubeContextRule {
+	if len(m) == 0 {
+		return nil
+	}
+	blank := func(vs []string) bool {
+		for _, v := range vs {
+			if strings.TrimSpace(v) == "" {
+				return true
+			}
+		}
+		return false
+	}
+	out := make(map[string]KubeContextRule, len(m))
+	for name, r := range m {
+		if strings.TrimSpace(name) == "" || blank(r.Allow) || blank(r.AllowVerbs) {
+			continue
+		}
+		out[name] = r
+	}
+	return out
+}
+
+// KubeContextRules converts KubeContexts into the engine's
+// evalcontract.KubeContextRule map (nil when none are configured), the form
+// claudecodeadapter.RequestConfig.KubeContexts takes.
+func (c *Config) KubeContextRules() map[string]evalcontract.KubeContextRule {
+	if c == nil || len(c.KubeContexts) == 0 {
+		return nil
+	}
+	out := make(map[string]evalcontract.KubeContextRule, len(c.KubeContexts))
+	for k, v := range c.KubeContexts {
+		out[k] = evalcontract.KubeContextRule{Allow: v.Allow, AbstainOther: v.AbstainOther, AllowVerbs: v.AllowVerbs}
+	}
+	return out
 }
 
 // SshConfig carries the consumer-specific ssh/scp policy DATA injected into the
@@ -315,6 +375,7 @@ func Load(path string) *Config {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return &Config{}
 	}
+	cfg.KubeContexts = sanitizeKubeContexts(cfg.KubeContexts)
 	return &cfg
 }
 

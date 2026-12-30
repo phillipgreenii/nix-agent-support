@@ -1,0 +1,15 @@
+{
+  "kube_contexts": {
+    "kagents": {
+      "allow": ["read"],
+      "abstain_other": true,
+      "allow_verbs": ["delete-pod", "delete-job", "scale"]
+    },
+    "kdev": {
+      "allow": ["read"],
+      "abstain_other": true
+    },
+    "": { "allow": ["read", "mutation"] },
+    "bad": { "allow": ["read", " "] }
+  }
+}
