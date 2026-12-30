@@ -155230,7 +155230,7 @@
   },
   {
     "case": "tracker_ssh_302678",
-    "tags": ["family:tracker-ssh", "excluded"],
+    "tags": ["family:tracker-ssh"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -155254,8 +155254,8 @@
         "regpo0"
       ]
     },
-    "expected_verdict": "not-approve",
-    "notes": "Replayed from an operator-session ask (ssh to a vetted host running the `ha` CLI with stderr merged and two rg filters): the old ssh allowlist asked on the unrecognized remote command. With the host vetted the decision rule still abstains because the `ha` command has no command spec -- missing capability: a command spec for the Home Assistant `ha` CLI. excluded: needs operator ruling: the engine now approves a vetted-host ssh running ha apps logs through two rg filters; the row recorded not-approve for a then-missing command spec, and no recorded ruling covers approving it."
+    "expected_verdict": "approve",
+    "notes": "Replayed from an operator-session ask (ssh to a vetted host running the `ha` CLI with stderr merged and two rg filters): the old ssh allowlist asked on the unrecognized remote command. The `ha` command spec now models `ha apps logs` as a read-only GET, so with the host vetted the engine approves the whole pipeline."
   },
   {
     "case": "tracker_ssh_301864",
