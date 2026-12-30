@@ -1,7 +1,8 @@
 # claude-pane-status
 
-Prints a tmux-styled status label for the Claude Code sessions in one tmux window, so the tmux
-window list can show which session needs the operator:
+Prints the status colour (`#rrggbb`) of the Claude Code sessions in one tmux window, so the tmux
+window list can tint the window's Claude icon to show which session needs the operator. It prints
+nothing when the window has no live Claude session, and the window list then looks as it always did:
 
 | State   | Registry `status`                     | Colour | Meaning                               |
 | ------- | ------------------------------------- | ------ | ------------------------------------- |
@@ -32,7 +33,7 @@ flowchart LR
 | --------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cps_source_registry` | Strategy (replaceable)   | Any function printing the rows (fields joined by the ASCII unit separator) can replace it through `CPS_SOURCE_FN`; a recorder-backed source can be added later without touching the rest. |
 | `cps_alive`           | Guard                    | Drops files left by a crashed Claude and recycled pids.                                                                                                                                   |
-| `cps_rollup`          | Reducer                  | Reduces rows to one label per window and publishes them.                                                                                                                                  |
+| `cps_rollup`          | Reducer                  | Reduces rows to one colour per window and publishes them.                                                                                                                                 |
 | `cps_refresh_if_due`  | Shared scan under a lock | One scan per `CPS_TTL` seconds for all windows, elected by an `mkdir` lock.                                                                                                               |
 | `cps_read_window`     | Reader                   | Prints nothing when the cache is older than `CPS_EXPIRE`.                                                                                                                                 |
 
@@ -43,17 +44,17 @@ unusable `PATH` to prove that. A scan starts a handful of processes (`jq`, `mkdi
 
 The command is always safe to put in a tmux format. It never writes to tmux or to Claude's files.
 
-| Situation                          | Result                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| Claude not running, no registry    | empty output, the window entry looks as it did before                    |
-| tmux not running                   | the command is never called                                              |
-| window without a Claude session    | empty output                                                             |
-| stale registry file (dead process) | ignored                                                                  |
-| corrupt registry file              | skipped; the sessions in the other files are still shown                 |
-| scanner keeps failing              | the label disappears after `CPS_EXPIRE` seconds instead of staying wrong |
-| a scanner died holding the lock    | the lock is reclaimed after `CPS_LOCK_STALE` seconds                     |
-| jq hangs                           | abandoned after `CPS_JQ_TIMEOUT` seconds; counts as a failed scan        |
-| the source keeps failing           | retried once per `CPS_TTL`, not on every call (a separate attempt time)  |
+| Situation                          | Result                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| Claude not running, no registry    | empty output, the window entry looks as it did before                     |
+| tmux not running                   | the command is never called                                               |
+| window without a Claude session    | empty output                                                              |
+| stale registry file (dead process) | ignored                                                                   |
+| corrupt registry file              | skipped; the sessions in the other files are still shown                  |
+| scanner keeps failing              | the colour disappears after `CPS_EXPIRE` seconds instead of staying wrong |
+| a scanner died holding the lock    | the lock is reclaimed after `CPS_LOCK_STALE` seconds                      |
+| jq hangs                           | abandoned after `CPS_JQ_TIMEOUT` seconds; counts as a failed scan         |
+| the source keeps failing           | retried once per `CPS_TTL`, not on every call (a separate attempt time)   |
 
 ## Settings
 
@@ -67,9 +68,7 @@ Flags and environment variables (a flag wins). All times are whole seconds.
 | `--expire` / `CPS_EXPIRE`                | 30                                                                        | hide the cache when older than this |
 | `CPS_LOCK_STALE`                         | 15                                                                        | reclaim a lock older than this      |
 | `CPS_JQ_TIMEOUT`                         | 5                                                                         | abandon a jq run after this long    |
-| `CPS_COLOR_WAITING`, `_IDLE`, `_WORKING` | `#f38ba8`, `#f9e2af`, `#a6e3a1`                                           | label colours                       |
-| `CPS_GLYPH_WAITING`, `_IDLE`, `_WORKING` | `⏸`, `✓`, `⚙`                                                             | label glyphs                        |
-| `CPS_DETAIL`                             | `glyph`                                                                   | `full` adds name and waiting reason |
+| `CPS_COLOR_WAITING`, `_IDLE`, `_WORKING` | `#f38ba8`, `#f9e2af`, `#a6e3a1`                                           | icon colours                        |
 
 Test seams (not for normal use): `CPS_NOW` replaces the clock, `CPS_PROC_ROOT` replaces `/proc`,
 `CPS_SOURCE_FN` replaces the source.
@@ -86,7 +85,8 @@ Test seams (not for normal use): `CPS_NOW` replaces the clock, `CPS_PROC_ROOT` r
 ## tmux wiring
 
 `home/programs/claude-pane-status` installs the command whenever Claude Code is enabled and, where the
-tmux module declares `phillipgreenii.programs.tmux.windowStatusCommands` (in the personal flake), adds
-the command to every window-list entry. Where that option does not exist nothing is wired and nothing
+tmux module declares `phillipgreenii.programs.tmux.windowIconColorCommands` (in the personal flake), registers
+the command, which tints the Claude icon at the start of every window name (the glyph the
+window-name plugin writes) and leaves a window without a live Claude session untouched. Where that option does not exist nothing is wired and nothing
 fails. Opt out with `phillipgreenii.programs.claude-pane-status.tmux.integrate = false` or turn the command off with
 `phillipgreenii.programs.claude-pane-status.enable = false`.

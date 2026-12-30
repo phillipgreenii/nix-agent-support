@@ -11,8 +11,6 @@ setup() {
     LIB_PATH="$(cd "$(dirname "${BATS_TEST_FILENAME}")/../../lib" && pwd)"
   fi
 
-  # The suites assert the full label; glyph-only has its own tests.
-  export CPS_DETAIL=full
   TEST_DIR="$(mktemp -d)"
   export TEST_DIR
   export REAL_HOME="$HOME"

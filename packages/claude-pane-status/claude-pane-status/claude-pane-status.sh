@@ -2,12 +2,12 @@
 
 show_help() {
   cat <<'HELP'
-claude-pane-status: print a tmux-styled status label for the Claude Code sessions in a tmux window
+claude-pane-status: print the colour that shows the state of the Claude Code sessions in a tmux window
 
 Usage: claude-pane-status --window WINDOW_ID [OPTIONS]
 
 Reads Claude Code's per-process registry (sessions/*.json), keeps the sessions that are
-still alive, and prints one label for the window: the most urgent session wins
+still alive, and prints one colour (#rrggbb) for the window: the most urgent session wins
 (waiting > idle > working). Prints nothing when the window has no Claude session, so a
 tmux window entry falls back to what it showed before. Always exits 0 for a valid call.
 
@@ -20,9 +20,7 @@ Options:
   -h, --help           Show this help message
   -v, --version        Show version information
 
-Environment: CPS_COLOR_WAITING, CPS_COLOR_IDLE, CPS_COLOR_WORKING and CPS_GLYPH_WAITING,
-CPS_GLYPH_IDLE, CPS_GLYPH_WORKING override the colours (#rrggbb) and glyphs.
-CPS_DETAIL=full adds the session name and the waiting reason; the default is the glyph alone.
+Environment: CPS_COLOR_WAITING, CPS_COLOR_IDLE and CPS_COLOR_WORKING override the colours (#rrggbb).
 HELP
 }
 

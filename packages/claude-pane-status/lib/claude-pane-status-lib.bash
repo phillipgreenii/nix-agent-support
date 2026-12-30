@@ -22,8 +22,7 @@
 #   CPS_LOCK_STALE    seconds after which a scan lock is treated as left by a dead scanner (default 15;
 #                     keep it above CPS_JQ_TIMEOUT and below CPS_EXPIRE)
 #   CPS_JQ_TIMEOUT    seconds a jq run may take before the scan is abandoned (default 5)
-#   CPS_COLOR_{WAITING,IDLE,WORKING}, CPS_GLYPH_{WAITING,IDLE,WORKING}   rendering
-#   CPS_DETAIL        glyph (default: coloured glyph only) or full (glyph, session name, waiting reason)
+#   CPS_COLOR_{WAITING,IDLE,WORKING}   the icon colour (#rrggbb) per state
 #
 # The hot path (cps_read_window, and cps_refresh_if_due when nothing is due) uses bash
 # builtins only: no forks. Forks happen only when a scan actually runs.
@@ -52,46 +51,19 @@ cps_severity() {
   esac
 }
 
-# cps_sanitize TEXT: sets CPS_REPLY to TEXT with control characters replaced by a space and
-# every '#' doubled, because tmux interprets '#' sequences in #() output.
-cps_sanitize() {
-  local s=${1:-}
-  s=${s//[[:cntrl:]]/ }
-  s=${s//#/##}
-  CPS_REPLY=$s
-}
-
-# cps_render SEVERITY NAME WAITING_FOR: sets CPS_REPLY to the tmux-styled label.
+# cps_render SEVERITY: sets CPS_REPLY to the colour (#rrggbb) that tints the window's Claude
+# icon: red for waiting, yellow for idle, green for working. Colour only: the tmux format
+# builds the style sequence, so nothing a session sends (its name, what it waits for) can reach
+# tmux's format parser through this output.
 cps_render() {
-  local sev=$1 name=$2 wf=$3 color glyph text
-  cps_sanitize "$name"
-  name=$CPS_REPLY
-  cps_sanitize "$wf"
-  wf=$CPS_REPLY
-  # Glyph only unless CPS_DETAIL=full: the window list is narrow, so the name and the
-  # waiting reason are opt-in.
-  if [[ ${CPS_DETAIL:-glyph} != full ]]; then
-    name=""
-    wf=""
-  fi
-  case $sev in
-  3)
-    color=${CPS_COLOR_WAITING:-#f38ba8}
-    glyph=${CPS_GLYPH_WAITING:-⏸}
-    text="$glyph${name:+ $name}${wf:+ $wf}"
-    ;;
-  1)
-    color=${CPS_COLOR_WORKING:-#a6e3a1}
-    glyph=${CPS_GLYPH_WORKING:-⚙}
-    text="$glyph${name:+ $name}"
-    ;;
-  *)
-    color=${CPS_COLOR_IDLE:-#f9e2af}
-    glyph=${CPS_GLYPH_IDLE:-✓}
-    text="$glyph${name:+ $name}"
-    ;;
+  case ${1:-} in
+  3) CPS_REPLY=${CPS_COLOR_WAITING:-#f38ba8} ;;
+  1) CPS_REPLY=${CPS_COLOR_WORKING:-#a6e3a1} ;;
+  *) CPS_REPLY=${CPS_COLOR_IDLE:-#f9e2af} ;;
   esac
-  CPS_REPLY="#[fg=$color]$text#[default]"
+  # A colour that is not #rrggbb would be spliced into a tmux style: drop it, so the icon
+  # keeps its normal colour.
+  [[ $CPS_REPLY =~ ^#[0-9a-fA-F]{6}$ ]] || CPS_REPLY=""
 }
 
 # cps_alive PID PROCSTART: succeeds when PID exists and its start time (field 22 of
@@ -169,7 +141,7 @@ cps_rollup() {
     sev=$CPS_REPLY
     if ((sev > ${best[$win]:-0})); then
       best[$win]=$sev
-      cps_render "$sev" "$name" "$wf"
+      cps_render "$sev"
       text[$win]=$CPS_REPLY
     fi
   done <<<"$rows"
@@ -235,7 +207,7 @@ cps_scan_locked() {
   cps_rollup "$out" "$now" || true
 }
 
-# cps_read_window OUT WINDOW NOW: prints the cached label for WINDOW, or nothing when there
+# cps_read_window OUT WINDOW NOW: prints the cached colour for WINDOW, or nothing when there
 # is none or the cache is older than CPS_EXPIRE (so a scanner that stopped working fades
 # out instead of leaving a stale colour on screen).
 cps_read_window() {

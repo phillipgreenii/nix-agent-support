@@ -1,9 +1,9 @@
 # claude-pane-status
 
-> Print a tmux status label for the Claude Code sessions in a tmux window: red when a session waits on you, yellow when idle, green when working.
+> Print the status colour (#rrggbb) of the Claude Code sessions in a tmux window: red when a session waits on you, yellow when idle, green when working.
 > More information: <https://github.com/phillipgreenii/phillipgreenii-nix-agent-support>.
 
-- Print the label for one tmux window (empty when it has no Claude session):
+- Print the colour for one tmux window (empty when it has no Claude session):
 
 `claude-pane-status --window {{@3}}`
 
@@ -15,6 +15,6 @@
 
 `claude-pane-status --window {{@3}} --registry-dir {{path/to/sessions}} --ttl {{10}}`
 
-- Override a colour or glyph:
+- Override a colour:
 
-`CPS_COLOR_WAITING={{#ff0000}} CPS_GLYPH_WAITING={{!}} claude-pane-status --window {{@3}}`
+`CPS_COLOR_WAITING={{#ff0000}} claude-pane-status --window {{@3}}`

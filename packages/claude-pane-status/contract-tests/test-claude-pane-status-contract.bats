@@ -43,7 +43,7 @@ teardown() {
   done < <(tmux -L "$SOCK" list-panes -a -F '#{window_id} #{pane_id}')
 }
 
-@test "real tmux ids flow through the command: a registry binding built from them yields a label" {
+@test "real tmux ids flow through the command: a registry binding built from them yields the status colour" {
   command -v tmux >/dev/null || skip "tmux is not installed"
   command -v jq >/dev/null || skip "jq is not installed"
   tmux -L "$SOCK" -f /dev/null new-session -d -s contract
@@ -67,7 +67,7 @@ WRAPPER
   run env CPS_PROC_ROOT="$TEST_DIR/proc" "$TEST_DIR/run" --window "$wid" \
     --registry-dir "$TEST_DIR/registry" --cache-dir "$TEST_DIR/cache"
   [ "$status" -eq 0 ]
-  [[ $output == *"contract permission prompt"* ]]
+  [ "$output" = "#f38ba8" ]
 }
 
 @test "real Claude registry: every file with a tmux binding has the fields the command reads" {

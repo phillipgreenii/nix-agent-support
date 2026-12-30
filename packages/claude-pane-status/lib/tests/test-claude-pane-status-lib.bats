@@ -41,53 +41,28 @@ load_lib() {
 
 # --- rendering ----------------------------------------------------------------
 
-@test "render: waiting shows the red label with what it waits for" {
+@test "render: waiting is red, idle is yellow and working is green" {
   load_lib
-  cps_render 3 "workspace-89" "permission prompt"
-  [ "$CPS_REPLY" = "#[fg=#f38ba8]⏸ workspace-89 permission prompt#[default]" ]
+  cps_render 3
+  [ "$CPS_REPLY" = "#f38ba8" ]
+  cps_render 2
+  [ "$CPS_REPLY" = "#f9e2af" ]
+  cps_render 1
+  [ "$CPS_REPLY" = "#a6e3a1" ]
 }
 
-@test "render: idle is yellow and working is green" {
+@test "render: colours are configurable" {
   load_lib
-  cps_render 2 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#f9e2af]✓ n#[default]" ]
-  cps_render 1 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙ n#[default]" ]
+  CPS_COLOR_WAITING="#ff0000" cps_render 3
+  [ "$CPS_REPLY" = "#ff0000" ]
 }
 
-@test "render: the default is the coloured glyph alone" {
+@test "render: a colour that is not #rrggbb renders as nothing, so it cannot reach tmux" {
   load_lib
-  unset CPS_DETAIL
-  cps_render 3 "workspace-89" "permission prompt"
-  [ "$CPS_REPLY" = "#[fg=#f38ba8]⏸#[default]" ]
-  cps_render 2 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#f9e2af]✓#[default]" ]
-  cps_render 1 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙#[default]" ]
-}
-
-@test "render: an unknown CPS_DETAIL value falls back to the glyph alone" {
-  load_lib
-  CPS_DETAIL=bogus cps_render 1 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙#[default]" ]
-}
-
-@test "render: colours and glyphs are configurable" {
-  load_lib
-  CPS_COLOR_WAITING="#ff0000" CPS_GLYPH_WAITING="!" cps_render 3 "n" ""
-  [ "$CPS_REPLY" = "#[fg=#ff0000]! n#[default]" ]
-}
-
-@test "render: a hash in a session name cannot start a tmux sequence" {
-  load_lib
-  cps_render 1 "a#[fg=red]b#{x}" ""
-  [[ $CPS_REPLY == *"a##[fg=red]b##{x}"* ]]
-}
-
-@test "render: control characters in a name are replaced" {
-  load_lib
-  cps_render 1 $'a\nb\tc' ""
-  [[ $CPS_REPLY == *"a b c"* ]]
+  CPS_COLOR_WORKING='red]#[bg=blue' cps_render 1
+  [ -z "$CPS_REPLY" ]
+  CPS_COLOR_WORKING='#12345' cps_render 1
+  [ -z "$CPS_REPLY" ]
 }
 
 # --- liveness -----------------------------------------------------------------
@@ -198,7 +173,7 @@ fake_rows() {
   FAKE_ROWS=$'1\03710\037@1\037busy\037w\037\n2\03720\037@1\037idle\037i\037\n3\03730\037@1\037waiting\037p\037permission prompt'
   export FAKE_ROWS
   CPS_SOURCE_FN=fake_rows cps_rollup "$OUT" 1000
-  [[ "$(<"$OUT/win-@1")" == *"⏸ p permission prompt"* ]]
+  [[ "$(<"$OUT/win-@1")" == "#f38ba8" ]]
 }
 
 @test "rollup: idle beats working" {
@@ -208,7 +183,7 @@ fake_rows() {
   FAKE_ROWS=$'1\03710\037@1\037busy\037w\037\n2\03720\037@1\037idle\037i\037'
   export FAKE_ROWS
   CPS_SOURCE_FN=fake_rows cps_rollup "$OUT" 1000
-  [[ "$(<"$OUT/win-@1")" == *"✓ i"* ]]
+  [[ "$(<"$OUT/win-@1")" == "#f9e2af" ]]
 }
 
 @test "rollup: windows are independent" {
@@ -218,8 +193,8 @@ fake_rows() {
   FAKE_ROWS=$'1\03710\037@1\037busy\037w\037\n2\03720\037@2\037waiting\037p\037'
   export FAKE_ROWS
   CPS_SOURCE_FN=fake_rows cps_rollup "$OUT" 1000
-  [[ "$(<"$OUT/win-@1")" == *"⚙ w"* ]]
-  [[ "$(<"$OUT/win-@2")" == *"⏸ p"* ]]
+  [[ "$(<"$OUT/win-@1")" == "#a6e3a1" ]]
+  [[ "$(<"$OUT/win-@2")" == "#f38ba8" ]]
 }
 
 @test "rollup: a dead or recycled process is ignored" {
@@ -262,7 +237,7 @@ fake_rows() {
   make_session 100 5 "ssh_tmux:@7.%3" waiting alpha "permission prompt"
   make_session 101 6 "ssh_tmux:@7.%4" busy beta
   cps_rollup "$OUT" 1000
-  [[ "$(<"$OUT/win-@7")" == *"⏸ alpha permission prompt"* ]]
+  [[ "$(<"$OUT/win-@7")" == "#f38ba8" ]]
 }
 
 # --- cache: TTL (no real waiting: the clock is injected) -------------------------
@@ -397,14 +372,6 @@ fake_rows() {
   [ "$(scan_count)" = 1 ]
 }
 
-@test "render: a session without a name shows no stray space" {
-  load_lib
-  cps_render 3 "" "permission prompt"
-  [ "$CPS_REPLY" = "#[fg=#f38ba8]⏸ permission prompt#[default]" ]
-  cps_render 1 "" ""
-  [ "$CPS_REPLY" = "#[fg=#a6e3a1]⚙#[default]" ]
-}
-
 @test "refresh: an unwritable cache location is silent and harmless" {
   load_lib
   : >"$TEST_DIR/a-file"
@@ -428,12 +395,12 @@ fake_rows() {
 
 # --- cache: expiry (a scanner that stopped working fades out) --------------------
 
-@test "read: prints the cached label of a fresh scan" {
+@test "read: prints the cached colour of a fresh scan" {
   load_lib
   make_session 100 5 "ssh_tmux:@7.%3" busy alpha
   cps_refresh_if_due "$OUT" 1000
   run cps_read_window "$OUT" "@7" 1001
-  [ "$output" = "#[fg=#a6e3a1]⚙ alpha#[default]" ]
+  [ "$output" = "#a6e3a1" ]
 }
 
 @test "read: prints nothing for a window without a session" {
@@ -506,7 +473,7 @@ fake_rows() {
     cps_refresh_if_due "$OUT" 1002 || echo "refresh failed"
     cps_read_window "$OUT" "@7" 1002
   )
-  [ "$got" = "#[fg=#a6e3a1]⚙ alpha#[default]" ]
+  [ "$got" = "#a6e3a1" ]
 }
 
 @test "clock: CPS_NOW overrides the real clock" {

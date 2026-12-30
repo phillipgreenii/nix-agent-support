@@ -34,7 +34,7 @@ let
   stubTmux =
     { lib, ... }:
     {
-      options.phillipgreenii.programs.tmux.windowStatusCommands = lib.mkOption {
+      options.phillipgreenii.programs.tmux.windowIconColorCommands = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
       };
@@ -57,7 +57,7 @@ let
   };
   p = c: c.config.phillipgreenii.programs;
   installed = c: builtins.elem fakePackage c.config.home.packages;
-  wiring = c: (p c).tmux.windowStatusCommands;
+  wiring = c: (p c).tmux.windowIconColorCommands;
 
   withoutTmuxModule = evaluate [ claudeOn ];
   withTmuxModule = evaluate [

@@ -52,19 +52,25 @@ run_cps() {
   [ -z "$output" ]
 }
 
-@test "prints the label for a window with a live Claude session" {
+@test "prints the colour for a window with a live Claude session" {
   make_session 100 5 "ssh_tmux:@7.%3" waiting alpha "permission prompt"
   CPS_NOW=1000 run_cps --window @7 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
   [ "$status" -eq 0 ]
-  [ "$output" = "#[fg=#f38ba8]⏸ alpha permission prompt#[default]" ]
+  [ "$output" = "#f38ba8" ]
 }
 
-@test "prints only the glyph by default" {
-  make_session 100 5 "ssh_tmux:@7.%3" waiting alpha "permission prompt"
-  unset CPS_DETAIL
+@test "prints only a colour: no style sequence, glyph or session text" {
+  make_session 100 5 "ssh_tmux:@7.%3" waiting 'a#[fg=red]b' "permission prompt"
   CPS_NOW=1000 run_cps --window @7 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
   [ "$status" -eq 0 ]
-  [ "$output" = "#[fg=#f38ba8]⏸#[default]" ]
+  [[ $output =~ ^#[0-9a-f]{6}$ ]]
+}
+
+@test "a CPS_COLOR_* that is not #rrggbb prints nothing instead of reaching tmux" {
+  make_session 100 5 "ssh_tmux:@7.%3" busy alpha
+  CPS_COLOR_WORKING='red]#[bg=blue' CPS_NOW=1000 run_cps --window @7 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
 }
 
 @test "prints nothing for a window that has no Claude session" {
@@ -91,12 +97,12 @@ run_cps() {
   make_session 100 5 "s:@1.%1" busy a
   export CPS_NOW=1000
   run_cps --window @1 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT" --ttl 5
-  [[ $output == *"⚙ a"* ]]
+  [ "$output" = "#a6e3a1" ]
   make_session 100 5 "s:@1.%1" waiting a "permission prompt"
   CPS_NOW=1004 run_cps --window @1 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT" --ttl 5
-  [[ $output == *"⚙ a"* ]]
+  [ "$output" = "#a6e3a1" ]
   CPS_NOW=1005 run_cps --window @1 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT" --ttl 5
-  [[ $output == *"⏸ a permission prompt"* ]]
+  [ "$output" = "#f38ba8" ]
 }
 
 @test "stale cache is not shown past --expire, using a two second window" {
@@ -118,8 +124,8 @@ run_cps() {
   # the minimal PATH really has neither tool
   run env -i PATH="$TEST_DIR/bin" "$BASH" -c 'command -v tmux || command -v claude'
   [ "$status" -ne 0 ]
-  run env -i PATH="$TEST_DIR/bin" HOME="$HOME" CPS_PROC_ROOT="$CPS_PROC_ROOT" CPS_NOW=1000 CPS_DETAIL=full \
+  run env -i PATH="$TEST_DIR/bin" HOME="$HOME" CPS_PROC_ROOT="$CPS_PROC_ROOT" CPS_NOW=1000 \
     "$TEST_DIR/run_claude-pane-status" --window @1 --registry-dir "$CPS_REGISTRY_DIR" --cache-dir "$OUT"
   [ "$status" -eq 0 ]
-  [[ $output == *"⚙ a"* ]]
+  [ "$output" = "#a6e3a1" ]
 }
