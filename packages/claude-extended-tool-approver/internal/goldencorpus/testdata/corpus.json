@@ -22035,8 +22035,7 @@
     "tags": [
       "shape:tool=Bash|prog=jq|sub=|seq=cd/>jq/>sed/>sort/>uniq/>jq/>sed/>sort/>uniq/>head/>jq/>sed/>sort/>uniq/>head/>jq/>jq/>head/>jq/>jq/>bd/ready>jq/>bd/ready>jq/>jq/>head/>jq/>grep/>sed/>sort/>uniq/>jq/>grep/>grep/>jq/>grep/>grep/>sed/>sort/>uniq/>sort/>head/|flags=--json,-2,-3,-5,-C,-c,-n,-n=0,-o,-r,-s|paths=expansion,project,system,temp,word|env=BD_JSON_ENVELOPE",
       "family:jq",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -22051,7 +22050,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>sed/>sort/>uniq/>jq/>sed/>sort/>uniq/>head/>jq/>sed/>sort/>uniq/>head/>jq/>jq/>head/>jq/>jq/>bd/ready>jq/>bd/ready>jq/>jq/>head/>jq/>grep/>sed/>sort/>uniq/>jq/>grep/>grep/>jq/>grep/>grep/>sed/>sort/>uniq/>sort/>head/|flags=--json,-2,-3,-5,-C,-c,-n,-n=0,-o,-r,-s|paths=expansion,project,system,temp,word|env=BD_JSON_ENVELOPE operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
+    "notes": "shape tool=Bash|prog=jq|sub=|seq=cd/>jq/>sed/>sort/>uniq/>jq/>sed/>sort/>uniq/>head/>jq/>sed/>sort/>uniq/>head/>jq/>jq/>head/>jq/>jq/>bd/ready>jq/>bd/ready>jq/>jq/>head/>jq/>grep/>sed/>sort/>uniq/>jq/>grep/>grep/>jq/>grep/>grep/>sed/>sort/>uniq/>sort/>head/|flags=--json,-2,-3,-5,-C,-c,-n,-n=0,-o,-r,-s|paths=expansion,project,system,temp,word|env=BD_JSON_ENVELOPE operator-reviewed: 2026-12-29 (operator ruling: approve)."
   },
   {
     "case": "spec18-0ceca45793fc",
@@ -31370,8 +31369,7 @@
     "tags": [
       "shape:tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>pg-wi-flow/claim>head/|flags=-5,-i,-l|paths=flag-like,system,word|env=PG_WI_FLOW_IDENT",
       "family:rg",
-      "spec",
-      "excluded"
+      "spec"
     ],
     "tool_input": {
       "tool_name": "Bash",
@@ -31387,7 +31385,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "approve",
-    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>pg-wi-flow/claim>head/|flags=-5,-i,-l|paths=flag-like,system,word|env=PG_WI_FLOW_IDENT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled approve and the engine decides differently; the engine is not changed here."
+    "notes": "shape tool=Bash|prog=rg|sub=|seq=rg/>head/>echo/>pg-wi-flow/claim>head/|flags=-5,-i,-l|paths=flag-like,system,word|env=PG_WI_FLOW_IDENT; LLM-proposed: every command node is a read of GitHub or the beads tracker, or a bookkeeping write to the beads tracker, which the engine permits; no effect positively violates a policy operator-reviewed: 2026-12-29 (operator ruling: approve)."
   },
   {
     "case": "spec11-hole-approved_command",

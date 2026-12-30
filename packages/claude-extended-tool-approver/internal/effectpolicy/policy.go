@@ -677,6 +677,8 @@ var knownInertEnvVars = map[string]string{
 	"BEADS_DOLT_AUTO_START":   "operator rule 'Beads / Dolt: no rogue auto-start' (global CLAUDE.md): 0 stops bd spawning a server; selects no program or path",
 	"PG_GWM_EXCEPTION":        "global CLAUDE.md R-4: a reason marker read only by the tool approver, not by the invoked program",
 	"PN_WORKSPACE_ROOT":       "operator ruling (Phillip, 2026-12-29): approve; the phillipg-nix-repo-base plugin skill instructs exporting it and the name only locates the pn workspace",
+	"BD_JSON_ENVELOPE":        "operator ruling (Phillip, 2026-12-29: approve); home/programs/beads/default.nix exports BD_JSON_ENVELOPE=1 for every bd invocation and the name only opts bd's --json output into the envelope, selecting no program, config or path",
+	"PG_WI_FLOW_IDENT":        "operator ruling (Phillip, 2026-12-29: approve); packages/pg-wi-flow/lib/actor.bash: the value is only the identity prefix composed into the actor name, which selects no program, config or path",
 
 	"TC_SECRETS_NONINTERACTIVE": "homelab development/tc-secrets cmd/tc-secrets/main.go:79: 1 or true only forbids the Bitwarden prompt, like --non-interactive; it selects no program or path",
 }
