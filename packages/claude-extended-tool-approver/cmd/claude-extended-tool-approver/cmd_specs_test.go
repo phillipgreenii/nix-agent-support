@@ -132,7 +132,7 @@ func skillMissingSpecsProgram(t *testing.T) string {
 
 // TestSkillMissingSpecsQuery runs the skill's real query (real jq) over fixture
 // rows. It proves commands inside pipelines, $(...), bash -c and bgrun
-// wrappers are counted, specced names and Gas City gc are not, and that a
+// wrappers are counted, specced names are not, and that a
 // command appearing twice in one row counts once.
 func TestSkillMissingSpecsQuery(t *testing.T) {
 	program := skillMissingSpecsProgram(t)
@@ -149,7 +149,7 @@ func TestSkillMissingSpecsQuery(t *testing.T) {
 		`{"id":2,"command_class":"echo $(uuidgen)","hook_decision":"deny",` + machine + `}`,
 		`{"id":3,"command_class":"cd /x && bash -c wibble --flag","hook_decision":"abstain",` + machine + `}`,
 		`{"id":4,"command_class":"bgrun JOB -- nice -n 10 wobble go","hook_decision":"abstain",` + user + `}`,
-		`{"id":5,"command_class":"gc status && cat f && jq .a","hook_decision":"abstain",` + user + `}`,
+		`{"id":5,"command_class":"cat f && jq .a","hook_decision":"abstain",` + user + `}`,
 		`{"id":6,"command_class":"FOO=1 /usr/bin/frob && frob again","hook_decision":"abstain",` + machine + `}`,
 	}, "\n")
 	rowsFile := filepath.Join(dir, "rows.jsonl")
@@ -185,6 +185,6 @@ func TestSkillMissingSpecsQuery(t *testing.T) {
 		"frob":    1, // env assignment and absolute path, listed twice in one row
 	}
 	if !reflect.DeepEqual(byName, want) {
-		t.Errorf("missing-spec calls = %v, want %v (cat/echo/bash/bgrun/cd/jq have specs, gc is excluded)", byName, want)
+		t.Errorf("missing-spec calls = %v, want %v (cat/echo/bash/bgrun/cd/jq have specs)", byName, want)
 	}
 }

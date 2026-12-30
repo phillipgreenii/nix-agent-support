@@ -394,7 +394,7 @@ claude-extended-tool-approver specs list --format=json | jq -c '[.[].name]' > "$
 #     command, so a command inside a substitution counts. Leading `VAR=x` assignments and the
 #     wrappers bash/sh/zsh -c, bgrun NAME --, nice [-n N], timeout N, env, time, command, exec,
 #     nohup and pg-nix-log-wrapped are peeled off, so the WRAPPED command is the one counted.
-#     Shell keywords, shell builtins and Gas City `gc` (removed; never author specs for it)
+#     Shell keywords and shell builtins
 #     are excluded. A call is credited to a name ONLY when that name is the ONLY spec-less
 #     command in it: a pipeline of three spec-less commands is blocked by all three, and
 #     authoring one spec would not free it, so crediting it to each name inflates every count.
@@ -417,7 +417,7 @@ def cmdnames:
   | map(split("\\s+"; null) | map(select(. != "")) | strip | .[0] // empty | sub("\\)+$"; "") | sub("^.*/"; ""))
   | map(select(test("^[a-z_][A-Za-z0-9_.+-]+$")))
   | map(select(IN("if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "in", "function",
-                  "set", "unset", "local", "declare", "typeset", "return", "break", "continue", "source", "alias", "eval", "trap", "wait",
+                  "set", "unset", "local", "declare", "typeset", "return", "break", "continue", "source", "alias", "eval", "trap", "wait") | not))
                   "gc") | not))
   | unique;
 ($specs[0]) as $have
