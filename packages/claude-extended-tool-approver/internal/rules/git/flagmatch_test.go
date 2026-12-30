@@ -184,6 +184,7 @@ func TestGit_PushForceMirrorDeleteAbbrev_Reject(t *testing.T) {
 	cases := []struct{ canonical, tail string }{
 		{"force", "origin main"},
 		{"mirror", "origin"},
+		{"prune", "origin"},
 		{"delete", "origin main"},
 	}
 	for _, c := range cases {
@@ -917,7 +918,7 @@ func TestGit_LongFlagTests_AreAbbreviationAware(t *testing.T) {
 func TestGit_GatedLongFlags_UseTheChosenMatcher(t *testing.T) {
 	// wantOpenPrefix: BOOLEAN dangerous-flag tests. Over-matching only makes the
 	// verdict stricter, so these MUST use the unbounded cmdparse.HasLongFlagPrefix.
-	wantOpenPrefix := []string{"hard", "interactive", "force", "mirror", "delete", "force-with-lease"}
+	wantOpenPrefix := []string{"hard", "interactive", "force", "mirror", "prune", "delete", "force-with-lease"}
 	// wantMeasuredMinimum: the match's VALUE is read (`--repo=<url>` becomes the push
 	// destination the gate rules on), so an over-match would attribute a value to a
 	// flag git never parsed. MUST keep a measured minimum.

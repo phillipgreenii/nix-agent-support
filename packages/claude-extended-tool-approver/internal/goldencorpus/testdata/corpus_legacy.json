@@ -522,7 +522,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
+    "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/enginedirresolve_test.go:TestCharacterization_LinkedWorktreePush (legacy RuleChain-era table test)."
   },
   {
@@ -41638,6 +41638,42 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_CosmeticEnvVars_Unchanged (legacy RuleChain-era table test)."
   },
   {
+    "case": "legacy_internal_rules_git_git_test_TestGit_FetchPruneAndRemotePrune_StayApproved_row0",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git fetch --prune"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_FetchPruneAndRemotePrune_StayApproved (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_git_test_TestGit_FetchPruneAndRemotePrune_StayApproved_row1",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git remote prune origin"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "approve",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_FetchPruneAndRemotePrune_StayApproved (legacy RuleChain-era table test)."
+  },
+  {
     "case": "legacy_internal_rules_git_git_test_TestGit_GitDirModifying_Ask_row0",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
@@ -42988,7 +43024,7 @@
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushOrdinary_Approve (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_CharacterizationToday_row0",
+    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_Rejected_row0",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
       "tool_name": "Bash",
@@ -43002,11 +43038,11 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_CharacterizationToday (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_Rejected (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_CharacterizationToday_row1",
+    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_Rejected_row1",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
       "tool_name": "Bash",
@@ -43020,11 +43056,11 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_CharacterizationToday (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_Rejected (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_CharacterizationToday_row2",
+    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_Rejected_row2",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
       "tool_name": "Bash",
@@ -43038,11 +43074,11 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_CharacterizationToday (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_Rejected (legacy RuleChain-era table test)."
   },
   {
-    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_CharacterizationToday_row3",
+    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_Rejected_row3",
     "tags": ["legacy", "legacy-git"],
     "tool_input": {
       "tool_name": "Bash",
@@ -43056,8 +43092,26 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
-    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_CharacterizationToday (legacy RuleChain-era table test)."
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_Rejected (legacy RuleChain-era table test)."
+  },
+  {
+    "case": "legacy_internal_rules_git_git_test_TestGit_PushPrune_Rejected_row4",
+    "tags": ["legacy", "legacy-git"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --prune=origin"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {},
+    "expected_verdict": "reject",
+    "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/git/git_test.go:TestGit_PushPrune_Rejected (legacy RuleChain-era table test)."
   },
   {
     "case": "legacy_internal_rules_git_git_test_TestGit_PushToLocalPath_Approve_row0",
@@ -60155,7 +60209,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
+    "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/enginedirresolve_test.go:TestCharacterization_LinkedWorktreePush (legacy RuleChain-era table test)."
   },
   {
@@ -60173,7 +60227,7 @@
     "mode": "default",
     "settings": {},
     "rules_config": {},
-    "expected_verdict": "approve",
+    "expected_verdict": "reject",
     "notes": "Auto-extracted (tc-o14i5.1.3 legacyextract) from internal/rules/primarypush/enginedirresolve_test.go:TestCharacterization_LinkedWorktreePush (legacy RuleChain-era table test)."
   },
   {

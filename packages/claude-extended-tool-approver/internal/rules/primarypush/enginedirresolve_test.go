@@ -391,14 +391,27 @@ func TestCharacterization_CanonicalPrimaryPush_NonPlainSpellings(t *testing.T) {
 	})
 }
 
+// A prune push is rejected by the git rule in every mode: the primary-push rule steps aside
+// for it, from the canonical clone on its primary branch and for a directory that does not
+// resolve.
 func TestCharacterization_CanonicalPrimaryPush_PruneForms(t *testing.T) {
 	canonical, _ := nestedWorktreeFixture(t)
-	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
-		{"--prune", "git push --prune", hookio.Approve, "git"},
-		{"--all --prune", "git push --all --prune", hookio.Approve, "git"},
-		{"--prune origin main", "git push --prune origin main", hookio.Approve, "git"},
-		{"--pru abbreviation", "git push --pru", hookio.Approve, "git"},
-	})
+	for _, cmd := range []string{
+		"git push --prune",
+		"git push --all --prune",
+		"git push --prune origin main",
+		"git push --pru",
+		"git -C $WT push --prune",
+	} {
+		t.Run(cmd, func(t *testing.T) {
+			for _, mode := range []string{"auto", "dontAsk", "bypassPermissions", "default"} {
+				got := verdict(canonical, canonical, mode, cmd)
+				if got.Decision != hookio.Reject || got.Module != "git" {
+					t.Errorf("[%s] %q: got %s (%s: %s), want reject (git)", mode, cmd, got.Decision, got.Module, got.Reason)
+				}
+			}
+		})
+	}
 }
 
 // The lease-force forms keep today's verdict: the git rule approves them (including on
@@ -459,9 +472,9 @@ func TestCharacterization_LinkedWorktreePush(t *testing.T) {
 		cmd  string
 		want hookio.Decision
 	}{
-		{"--prune", "git push --prune", hookio.Approve},
-		{"--all --prune", "git push --all --prune", hookio.Approve},
-		{"--pru abbreviation", "git push --pru", hookio.Approve},
+		{"--prune", "git push --prune", hookio.Reject},
+		{"--all --prune", "git push --all --prune", hookio.Reject},
+		{"--pru abbreviation", "git push --pru", hookio.Reject},
 		{"--force-with-lease", "git push --force-with-lease", hookio.Approve},
 		{"--force-with-lease origin main", "git push --force-with-lease origin main", hookio.Approve},
 		{"--force", "git push --force", hookio.Reject},

@@ -42,6 +42,10 @@
 // so the git rule behind this one answers it. Every other push form keeps the verdict
 // above.
 //
+// A push that carries the prune flag (--prune, in any abbreviation) gets no opinion in
+// every mode, from every directory, even an unresolved one: the git rule behind this one
+// rejects it, so the verdict is the same everywhere.
+//
 // A push of a FEATURE branch (remote side != primary) stays Approve; pushes from a
 // linked worktree, non-push git, and any resolver error all Abstain (fail-open; the
 // worktree discipline is the primary control — R-2/R-8).
@@ -119,6 +123,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 		// then the one this rule reached before the environment existed.
 		f := r.inspectPush(pc, input.CWD, primarycommit.LeafVars(input.InCommandVars, leaves, i), true)
 		silentlyAccepts := primarycommit.AutoApprovingModes[input.PermissionMode]
+		// A prune push is rejected by the git rule behind this one in every mode, from
+		// every directory, so this gate steps aside for it (exception granted by
+		// the operator, Phillip, 2026-12-30: "you can fix the old engine", for rejecting
+		// git push --prune). Judged push by push.
+		if f.prune {
+			continue
+		}
 		switch f.kind {
 		case findingUnresolved:
 			// FAIL-SAFE, and the ONLY branch of this rule that is decisive in an
@@ -179,6 +190,7 @@ type pushFinding struct {
 	dir     string // the directory that was evaluated
 	chosen  string // how that directory was chosen (primarycommit.DirResolution.Chosen)
 	plain   bool   // findingPrimary only: the push is a PLAIN push (isPlainPush) and gets no opinion
+	prune   bool   // the push carries the prune flag in any abbreviation; the git rule rejects it
 	token   string // the text that defeated static resolution, as written
 	source  string // which input that text came from (primarycommit.DirResolution.Source)
 }
@@ -301,6 +313,7 @@ func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[strin
 				if f := r.inspectPush(sub, dir, vars, false); f.kind != findingNone {
 					// A push reached through a shell alias is never plain.
 					f.plain = false
+					f.prune = false
 					return f
 				}
 			}
@@ -319,8 +332,9 @@ func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[strin
 	// resolver, for two reasons: `git -C $WT status` must stay untouched (this rule only
 	// ever governs a push), and the resolver's walk-up is precisely what turns an
 	// unresolvable path into a confident wrong answer, so it must not run on one.
+	prune := cmdparse.HasLongFlagPrefix(rest, "prune")
 	if res.Unresolved() {
-		return pushFinding{kind: findingUnresolved, token: res.Token, source: res.Source}
+		return pushFinding{kind: findingUnresolved, token: res.Token, source: res.Source, prune: prune}
 	}
 	canonical, err := r.resolver.IsCanonical(dir)
 	if err != nil || !canonical {
@@ -342,7 +356,7 @@ func (r *Rule) inspectPush(pc cmdparse.ParsedCommand, cwd string, vars map[strin
 		return pushFinding{}
 	}
 	plain := literalPush && !matching && isPlainPush(pc.Args, primary)
-	return pushFinding{kind: findingPrimary, primary: primary, dir: dir, chosen: res.Chosen, plain: plain}
+	return pushFinding{kind: findingPrimary, primary: primary, dir: dir, chosen: res.Chosen, plain: plain, prune: prune}
 }
 
 // isPlainPush reports whether the git arguments (everything after the executable) are a

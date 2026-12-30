@@ -3829,6 +3829,18 @@ func (r *Rule) pushVerdict(rest []string) (hookio.RuleResult, bool) {
 		return reject("git: git push --mirror is prohibited — it DELETES every remote ref absent locally, an unbounded remote-ref deletion (pg2-bohpm, 2026-07-30). Push the one ref you mean by name")
 	}
 
+	// --prune deletes every remote ref that has no local counterpart, so like --mirror
+	// it is a remote-ref delete of unbounded width. Rejected in every abbreviation of
+	// the flag (the open-prefix matcher), from everywhere. The old engine is
+	// otherwise under a no-fixes ruling; this reject is covered by the exception the
+	// operator (Phillip) granted on 2026-12-30: "you can fix the old engine", asked
+	// about stopping the dialog on a plain primary push and rejecting git push
+	// --prune. `git fetch --prune` and
+	// `git remote prune` only touch local remote-tracking refs and are not push.
+	if cmdparse.HasLongFlagPrefix(rest, "prune") {
+		return reject("git: git push --prune is prohibited — it DELETES every remote ref that has no local counterpart, an unbounded remote-ref deletion (operator ruling: a primary branch takes plain push only; --prune stays off). Push the one ref you mean by name; `git fetch --prune` stays available for tidying local remote-tracking refs")
+	}
+
 	// REMOTE-REF DELETE. Not force-push, so outside the literal ruling, but it
 	// destroys a remote ref, which for another clone may be the only copy, and
 	// nothing an agent can do restores it. Rejected for the same reason the flag
