@@ -1597,3 +1597,25 @@ func TestGit_Clean_EmitsEmptyHookOutput(t *testing.T) {
 		}
 	}
 }
+
+// TestGit_PushPrune_CharacterizationToday pins what the git rule alone answers today for a
+// push that prunes remote refs: approve, in every spelling of the flag. This pin records
+// today's verdict, not a verdict anyone has ruled to be right.
+func TestGit_PushPrune_CharacterizationToday(t *testing.T) {
+	r := New(nil)
+	for _, cmd := range []string{
+		"git push --prune",
+		"git push --all --prune",
+		"git push --prune origin main",
+		"git push --pru",
+	} {
+		input := &hookio.HookInput{
+			ToolName:  "Bash",
+			ToolInput: mustJSON(map[string]string{"command": cmd}),
+		}
+		got := hookio.Verdict(r.Evaluate(input))
+		if got.Decision != hookio.Approve {
+			t.Errorf("cmd %q: got %s (%s), want approve (today's verdict)", cmd, got.Decision, got.Reason)
+		}
+	}
+}

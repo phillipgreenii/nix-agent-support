@@ -21,6 +21,7 @@ package primarypush_test
 
 import (
 	"encoding/json"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -288,5 +289,168 @@ func TestIntegration_PrimaryPushSpellingRelation(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+// pushVerdictRow is one push form and what the whole chain answers for it today.
+type pushVerdictRow struct {
+	name string
+	cmd  string
+	// defaultDecision / defaultModule: the default permission mode, where the primary-push
+	// rule gives no opinion on a push whose directory resolves and the git rule answers alone
+	// (a row whose directory does not resolve is answered by the primary-push rule instead).
+	defaultDecision hookio.Decision
+	defaultModule   string
+}
+
+// gatedVerdicts is what the primary-push rule answers, from the canonical clone on its
+// primary branch, for every push that advances primary: ask in auto, reject in dontAsk and
+// in bypassPermissions.
+var gatedVerdicts = map[string]hookio.Decision{
+	"auto":              hookio.Ask,
+	"dontAsk":           hookio.Reject,
+	"bypassPermissions": hookio.Reject,
+}
+
+// assertCanonicalPushRows pins each row from the canonical clone on its primary branch in
+// the three gated modes (all answered by primary-push) and in the default mode.
+func assertCanonicalPushRows(t *testing.T, canonical string, rows []pushVerdictRow) {
+	t.Helper()
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			for mode, want := range gatedVerdicts {
+				got := verdict(canonical, canonical, mode, row.cmd)
+				if got.Decision != want || got.Module != "primary-push" {
+					t.Errorf("[%s] %q: got %s (%s: %s), want %s (primary-push)", mode, row.cmd, got.Decision, got.Module, got.Reason, want)
+				}
+			}
+			got := verdict(canonical, canonical, "default", row.cmd)
+			if got.Decision != row.defaultDecision || got.Module != row.defaultModule {
+				t.Errorf("[default] %q: got %s (%s: %s), want %s (%s)", row.cmd, got.Decision, got.Module, got.Reason, row.defaultDecision, row.defaultModule)
+			}
+		})
+	}
+}
+
+// The characterization tests below pin what the chain answers TODAY for each push form from
+// the canonical clone on its primary branch, grouped so that a later change to one group
+// moves one expected value per row: the plain forms, the --prune forms, the lease-force
+// forms, the forms the git rule rejects, and the forms that keep the primary-push verdict.
+
+func TestCharacterization_CanonicalPrimaryPush_PlainForms(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"bare", "git push", hookio.Approve, "git"},
+		{"origin", "git push origin", hookio.Approve, "git"},
+		{"origin main", "git push origin main", hookio.Approve, "git"},
+		{"-C canonical clone", "git -C " + canonical + " push", hookio.Approve, "git"},
+		{"-C canonical clone origin main", "git -C " + canonical + " push origin main", hookio.Approve, "git"},
+		{"-u origin main", "git push -u origin main", hookio.Approve, "git"},
+		{"--set-upstream origin main", "git push --set-upstream origin main", hookio.Approve, "git"},
+		{"-q", "git push -q", hookio.Approve, "git"},
+		{"-v", "git push -v", hookio.Approve, "git"},
+	})
+}
+
+func TestCharacterization_CanonicalPrimaryPush_PruneForms(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"--prune", "git push --prune", hookio.Approve, "git"},
+		{"--all --prune", "git push --all --prune", hookio.Approve, "git"},
+		{"--prune origin main", "git push --prune origin main", hookio.Approve, "git"},
+		{"--pru abbreviation", "git push --pru", hookio.Approve, "git"},
+	})
+}
+
+// The lease-force forms keep today's verdict: the git rule approves them (including on
+// origin main) and, from the canonical clone, the primary-push rule answers first.
+func TestCharacterization_CanonicalPrimaryPush_LeaseForceForms(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"--force-with-lease", "git push --force-with-lease", hookio.Approve, "git"},
+		{"--force-with-lease origin main", "git push --force-with-lease origin main", hookio.Approve, "git"},
+	})
+}
+
+func TestCharacterization_CanonicalPrimaryPush_GitRuleRejects(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"--force", "git push --force", hookio.Reject, "git"},
+		{"-f", "git push -f", hookio.Reject, "git"},
+		{"+refspec", "git push origin +HEAD:main", hookio.Reject, "git"},
+		{"--mirror", "git push --mirror", hookio.Reject, "git"},
+		{"delete origin :main", "git push origin :main", hookio.Reject, "git"},
+		{"URL destination", "git push https://example.com/r.git main", hookio.Reject, "git"},
+	})
+}
+
+func TestCharacterization_CanonicalPrimaryPush_OtherForms(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"--all", "git push --all", hookio.Approve, "git"},
+		{"feat:main", "git push origin feat:main", hookio.Approve, "git"},
+		{"dynamic refspec", "git push origin $BR", hookio.Approve, "git"},
+		{"unresolved -C", "git -C $WT push", hookio.Ask, "primary-push"},
+		{"--no-verify", "git push --no-verify", hookio.Approve, "git"},
+		{"--tags", "git push --tags", hookio.Approve, "git"},
+		{"-o ci.skip", "git push -o ci.skip", hookio.Approve, "git"},
+		{"-c push.default=matching", "git -c push.default=matching push", hookio.NoOpinion, "git"},
+		{"origin HEAD", "git push origin HEAD", hookio.Approve, "git"},
+		{"remote other than origin", "git push upstream main", hookio.Approve, "git"},
+	})
+}
+
+// A bare push in a clone whose own config sets push.default=matching.
+func TestCharacterization_CanonicalPrimaryPush_AmbientPushDefaultMatching(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	if out, err := exec.CommandContext(t.Context(), "git", "-C", canonical, "config", "push.default", "matching").CombinedOutput(); err != nil {
+		t.Fatalf("git config push.default: %v\n%s", err, out)
+	}
+	assertCanonicalPushRows(t, canonical, []pushVerdictRow{
+		{"bare push, ambient matching", "git push", hookio.Approve, "git"},
+	})
+}
+
+// From the linked worktree on feat the primary-push rule is not involved: the git rule
+// answers alone, the same in every mode.
+func TestCharacterization_LinkedWorktreePush(t *testing.T) {
+	canonical, worktree := nestedWorktreeFixture(t)
+	rows := []struct {
+		name string
+		cmd  string
+		want hookio.Decision
+	}{
+		{"--prune", "git push --prune", hookio.Approve},
+		{"--all --prune", "git push --all --prune", hookio.Approve},
+		{"--pru abbreviation", "git push --pru", hookio.Approve},
+		{"--force-with-lease", "git push --force-with-lease", hookio.Approve},
+		{"--force-with-lease origin main", "git push --force-with-lease origin main", hookio.Approve},
+		{"--force", "git push --force", hookio.Reject},
+		{"--mirror", "git push --mirror", hookio.Reject},
+	}
+	for _, row := range rows {
+		t.Run(row.name, func(t *testing.T) {
+			for _, mode := range []string{"auto", "dontAsk", "bypassPermissions", "default"} {
+				got := verdict(canonical, worktree, mode, row.cmd)
+				if got.Decision != row.want || got.Module != "git" {
+					t.Errorf("[%s] %q: got %s (%s: %s), want %s (git)", mode, row.cmd, got.Decision, got.Module, got.Reason, row.want)
+				}
+			}
+		})
+	}
+}
+
+// git fetch --prune and git remote prune origin are approved by the git rule in every mode.
+func TestCharacterization_FetchPruneAndRemotePruneApproved(t *testing.T) {
+	canonical, _ := nestedWorktreeFixture(t)
+	for _, cmd := range []string{"git fetch --prune", "git remote prune origin"} {
+		t.Run(cmd, func(t *testing.T) {
+			for _, mode := range []string{"auto", "dontAsk", "bypassPermissions", "default"} {
+				got := verdict(canonical, canonical, mode, cmd)
+				if got.Decision != hookio.Approve || got.Module != "git" {
+					t.Errorf("[%s] %q: got %s (%s: %s), want approve (git)", mode, cmd, got.Decision, got.Module, got.Reason)
+				}
+			}
+		})
 	}
 }
