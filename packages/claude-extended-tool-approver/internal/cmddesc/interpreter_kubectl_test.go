@@ -488,3 +488,53 @@ func TestKubectlKustomize(t *testing.T) {
 		}
 	}
 }
+
+// TestKubectlNarrowVerb: only the exact single-object delete forms and scale
+// carry a RemoteVerb; every near-miss keeps it empty so a context rule cannot
+// approve it.
+func TestKubectlNarrowVerb(t *testing.T) {
+	reg := DefaultRegistry()
+	schema, _ := reg.Lookup("kubectl")
+	in, _ := LookupInterpreter(schema.Interpreter)
+	cases := []struct {
+		cmd  string
+		want string
+	}{
+		{"kubectl --context kagents delete pod web-0", "delete-pod"},
+		{"kubectl --context kagents delete pods web-0 -n apps", "delete-pod"},
+		{"kubectl delete pod web-0 --context=kprod --namespace=apps --wait=false", "delete-pod"},
+		{"kubectl --context kinfra delete job migrate --ignore-not-found", "delete-job"},
+		{"kubectl --context kinfra delete jobs migrate", "delete-job"},
+		{"kubectl --context kagents scale deploy/web --replicas=0", "scale"},
+		{"kubectl --context kagents scale --replicas=2 statefulset web", "scale"},
+		{"kubectl --context kagents delete pod --all", ""},
+		{"kubectl --context kagents delete pod x -A", ""},
+		{"kubectl --context kagents delete pod x --all-namespaces", ""},
+		{"kubectl --context kagents delete pod -l app=x", ""},
+		{"kubectl --context kagents delete pod --selector=app=x", ""},
+		{"kubectl --context kagents delete pod x y", ""},
+		{"kubectl --context kagents delete pod a,b", ""},
+		{"kubectl --context kagents delete pod/x", ""},
+		{"kubectl --context kagents delete pod", ""},
+		{"kubectl --context kagents delete pod x --force", ""},
+		{"kubectl --context kagents delete -f pod.yaml", ""},
+		{"kubectl --context kagents delete pvc x", ""},
+		{"kubectl --context kagents delete deploy x", ""},
+		{"kubectl --context kagents delete pod x --kubeconfig /tmp/k", ""},
+		{"kubectl --context kagents patch deploy x -p {}", ""},
+		{"kubectl --context kagents rollout restart deploy/x", ""},
+		{"kubectl --context kagents get pods", ""},
+	}
+	for _, tc := range cases {
+		got := in.Interpret(leaf(t, tc.cmd), schema, Context{})
+		var verb string
+		for _, e := range got.Effects {
+			if e.Kind == EffectRemote {
+				verb = e.RemoteVerb
+			}
+		}
+		if verb != tc.want {
+			t.Errorf("%q: RemoteVerb = %q, want %q", tc.cmd, verb, tc.want)
+		}
+	}
+}

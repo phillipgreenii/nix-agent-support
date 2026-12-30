@@ -553,7 +553,7 @@ func convertKubeContexts(m map[string]goldencorpus.KubeContextRule) map[string]e
 	}
 	out := make(map[string]evalcontract.KubeContextRule, len(m))
 	for k, v := range m {
-		out[k] = evalcontract.KubeContextRule{Allow: v.Allow, AbstainOther: v.AbstainOther}
+		out[k] = evalcontract.KubeContextRule{Allow: v.Allow, AbstainOther: v.AbstainOther, AllowVerbs: v.AllowVerbs}
 	}
 	return out
 }

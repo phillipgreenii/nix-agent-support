@@ -180,11 +180,18 @@ func TestKubeContextPolicy(t *testing.T) {
 	kube := func(op, context string, dryRun, dynamic bool) cmddesc.Effect {
 		return cmddesc.Effect{Kind: cmddesc.EffectRemote, Operation: op, Resource: context, Family: "kubectl", DryRun: dryRun, Dynamic: dynamic}
 	}
+	kubeVerb := func(verb, context string) cmddesc.Effect {
+		e := kube("mutation", context, false, false)
+		e.RemoteVerb = verb
+		return e
+	}
 	ctx := PolicyContext{
 		KubeContexts: map[string]evalcontract.KubeContextRule{
-			"dev":  {Allow: []string{"read", "mutation", "exec"}},
-			"prod": {Allow: []string{"read"}},
-			"ro":   {Allow: []string{"read"}, AbstainOther: true},
+			"mgmt":    {Allow: []string{"read"}, AbstainOther: true, AllowVerbs: []string{"delete-pod", "delete-job", "scale"}},
+			"mgmtpod": {Allow: []string{"read"}, AbstainOther: true, AllowVerbs: []string{"delete-pod"}},
+			"dev":     {Allow: []string{"read", "mutation", "exec"}},
+			"prod":    {Allow: []string{"read"}},
+			"ro":      {Allow: []string{"read"}, AbstainOther: true},
 		},
 	}
 	cases := []struct {
@@ -201,6 +208,12 @@ func TestKubeContextPolicy(t *testing.T) {
 		{"prod read permitted", kube("read", "prod", false, false), ctx, Permitted},
 		{"prod mutation forbidden", kube("mutation", "prod", false, false), ctx, Forbidden},
 		{"prod exec forbidden", kube("exec", "prod", false, false), ctx, Forbidden},
+		{"verb approved on a listed context", kubeVerb("delete-pod", "mgmt"), ctx, Permitted},
+		{"scale approved on a listed context", kubeVerb("scale", "mgmt"), ctx, Permitted},
+		{"verb not in allow_verbs abstains", kubeVerb("delete-job", "mgmtpod"), ctx, Unknown},
+		{"mutation with no narrow verb abstains", kube("mutation", "mgmt", false, false), ctx, Unknown},
+		{"verb on a context without allow_verbs abstains", kubeVerb("delete-pod", "ro"), ctx, Unknown},
+		{"verb does not lift a non-abstain context", kubeVerb("delete-pod", "prod"), ctx, Forbidden},
 		{"abstain_other read permitted", kube("read", "ro", false, false), ctx, Permitted},
 		{"abstain_other mutation abstains", kube("mutation", "ro", false, false), ctx, Unknown},
 		{"abstain_other exec abstains", kube("exec", "ro", false, false), ctx, Unknown},

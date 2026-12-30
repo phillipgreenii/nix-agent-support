@@ -116,6 +116,9 @@ func (kubectlInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandS
 		if effects[i].Kind == EffectRemote && effects[i].Family == "kubectl" {
 			effects[i].Resource = contextName
 			effects[i].Dynamic = contextDynamic
+			if effects[i].Operation == "mutation" && sub.Sufficient {
+				effects[i].RemoteVerb = kubectlNarrowVerb(name, childLeaf)
+			}
 		}
 	}
 
@@ -129,6 +132,73 @@ func (kubectlInterpreter) Interpret(leaf cmdparse.ParsedCommand, schema CommandS
 		Sufficient:    st.insuff == "" && sub.Sufficient,
 		Insufficiency: insufficiency,
 	}
+}
+
+// kubectlNarrowFlagsWithValue and kubectlNarrowFlagsBare are the only flags a
+// `delete pod|job` may carry and still count as the narrow single-object form:
+// namespace/context selection and options that change how the one named
+// object is deleted, never which objects match. Anything else (--all, -A,
+// --all-namespaces, -l/--selector, --field-selector, -f/-k, --force,
+// --cascade, -o, --kubeconfig, --server, an unknown flag) leaves RemoteVerb
+// empty so the command goes to review.
+var kubectlNarrowFlagsWithValue = map[string]bool{"--context": true, "-n": true, "--namespace": true}
+
+var kubectlNarrowFlagsBare = map[string]bool{
+	"--ignore-not-found": true, "--wait": true, "--wait=true": true, "--wait=false": true, "--now": true,
+}
+
+// kubectlNarrowVerb classifies a kubectl subcommand into the approvable
+// management verb it is, or "" (see Effect.RemoteVerb). sub is the subcommand
+// name; childLeaf carries the arguments after it. `scale` is a verb of its
+// own (operator ruling 2026-12-29: kubectl scale is approved as a whole).
+// `delete` qualifies only as `delete pod|pods NAME` or `delete job|jobs NAME`:
+// exactly one statically known name, only the flags above, no runtime
+// expansion anywhere.
+func kubectlNarrowVerb(sub string, childLeaf cmdparse.ParsedCommand) string {
+	switch sub {
+	case "scale":
+		return "scale"
+	case "delete":
+	default:
+		return ""
+	}
+	var pos []string
+	args := childLeaf.Args
+	for i := 0; i < len(args); i++ {
+		if childLeaf.ArgIsLiveExpansion(i) {
+			return ""
+		}
+		a := args[i]
+		switch {
+		case a == "--":
+			return ""
+		case strings.HasPrefix(a, "-"):
+			name, _, hasValue := strings.Cut(a, "=")
+			switch {
+			case kubectlNarrowFlagsBare[a]:
+			case kubectlNarrowFlagsWithValue[name] && hasValue:
+			case kubectlNarrowFlagsWithValue[a]:
+				i++
+				if i >= len(args) || childLeaf.ArgIsLiveExpansion(i) {
+					return ""
+				}
+			default:
+				return ""
+			}
+		default:
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) != 2 || pos[1] == "" || strings.ContainsAny(pos[1], ",/*") {
+		return ""
+	}
+	switch pos[0] {
+	case "pod", "pods":
+		return "delete-pod"
+	case "job", "jobs":
+		return "delete-job"
+	}
+	return ""
 }
 
 // kubectlTargetIdentifyingFlags are the kubectl global flags this function

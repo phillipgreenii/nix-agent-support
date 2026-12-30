@@ -517,6 +517,17 @@ type Effect struct {
 	// WHICH KIND of session was requested.
 	RemotePersistent bool
 
+	// RemoteVerb names the narrow, operator-approvable management form a
+	// Family=="kubectl" "mutation" effect has, or "" when it has none:
+	// "delete-pod" (`kubectl delete pod|pods NAME`, one named pod), "delete-job"
+	// (`kubectl delete job|jobs NAME`) or "scale" (`kubectl scale ...`).
+	// cmddesc's kubectlInterpreter sets it only for a statically known, plain
+	// shape (no --all, -A, selector, file or runtime expansion), so a context
+	// rule can approve these verbs without approving every mutation
+	// (evalcontract.KubeContextRule.AllowVerbs). It is a fact about the
+	// command, not a verdict; String() does not render it.
+	RemoteVerb string
+
 	// EffectConfigKey fields (P16). ConfigClass is a GitConfigClass fact and
 	// ConfigScope a GitConfigScope; Dynamic (shared) is true when the key or
 	// value is a runtime expansion.

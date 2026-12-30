@@ -333,9 +333,17 @@ type RemotePathRule struct {
 // reads without hard-blocking everything else (operator ruling, Phillip
 // 2026-12-28: read approved per context; the rest is not approved by the
 // engine).
+//
+// AllowVerbs names narrow management verbs (cmddesc.Effect.RemoteVerb:
+// "delete-pod", "delete-job", "scale") approved for this context even when
+// the "mutation" class is not in Allow (operator ruling, Phillip, 2026-12-29:
+// delete of a named pod, delete of a job, and scale on kagents, kinfra and
+// kprod). A verb not listed, or a mutation with no such narrow form, is
+// judged by Allow/AbstainOther exactly as before.
 type KubeContextRule struct {
 	Allow        []string
 	AbstainOther bool
+	AllowVerbs   []string
 }
 
 // Decision is the verdict vocabulary. Ask exists in the vocabulary but nothing

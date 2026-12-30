@@ -27219,6 +27219,1158 @@
     "notes": "owner: kube-context-policy. Operator ruling 2026-12-28 (Phillip): read approved for kagents, kinfra and kprod; everything else is not approved by the engine (abstain_other), so it goes to the classifier. exec abstains (the earlier plan allowed exec on kagents; the ruling says read only)."
   },
   {
+    "case": "spec_kube_mgmt_kagents_delete_pod_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete pod web-0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named pod approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kagents_delete_job_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete job migrate-1 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named job approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kagents_scale_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents scale deploy/web --replicas=0 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. scale approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kinfra_delete_pod_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra delete pod web-0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named pod approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kinfra_delete_job_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra delete job migrate-1 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named job approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kinfra_scale_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra scale deploy/web --replicas=0 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. scale approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kprod_delete_pod_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod web-0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named pod approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kprod_delete_job_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete job migrate-1 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of one named job approves."
+  },
+  {
+    "case": "spec_kube_mgmt_kprod_scale_approve",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod scale deploy/web --replicas=0 -n apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. scale approves."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pods_named_ns",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete pods web-0 --namespace apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete pods NAME with a namespace flag approves."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_all",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete pod --all"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. --all is not a single named pod; abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_all_namespaces",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra delete pod x -A"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. -A abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_all_namespaces_long",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod x --all-namespaces"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. --all-namespaces abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_selector",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod -l app=web"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. a selector is not a single named pod; abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_two_names",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete pod a b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. two names are not a single named pod; abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_comma_list",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete pod a,b"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. a comma list abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_force",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod x --force --grace-period=0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. --force abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_runtime_name",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pod $(kubectl --context kprod get pods -o name)"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. a runtime-computed name abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_file",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete -f pod.yaml"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete from a file abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_job_all",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra delete job --all"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete job --all abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pvc",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete pvc data-0"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of another kind (pvc) abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_secret",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents delete secret s"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of a secret abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_namespace",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod delete namespace apps"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of a namespace abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_deployment",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra delete deploy web"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. delete of a deployment abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_rollout_restart",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents rollout restart deploy/web"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. rollout restart abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_patch",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod patch deploy web -p {}"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. patch abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_apply",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kinfra apply -f x.yaml"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. apply abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_exec",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod exec web-0 -- sh"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. exec abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_port_forward",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kagents port-forward web-0 8080:80"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. port-forward abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_other_context",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context other delete pod x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. a context with no rule abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_no_context",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl delete pod x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. no context abstains."
+  },
+  {
+    "case": "spec_kube_mgmt_near_delete_pod_kubeconfig",
+    "tags": ["family:kubectl", "spec"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "kubectl --context kprod --kubeconfig /tmp/kc delete pod x"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/home/tcadmin/workspace/homelab"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "kube_contexts": {
+        "kagents": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kinfra": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        },
+        "kprod": {
+          "allow": ["read"],
+          "abstain_other": true,
+          "allow_verbs": ["delete-pod", "delete-job", "scale"]
+        }
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "owner: kube-context-policy. Operator ruling 2026-12-29 (Phillip): on kagents, kinfra and kprod, delete of one named pod, delete of one named job and kubectl scale are approved; every other mutation still abstains. a custom kubeconfig makes the context unresolvable; abstains."
+  },
+  {
     "case": "spec10-f894e09d2bfa",
     "tags": [
       "shape:tool=Bash|prog=kubectl|sub=port-forward|seq=kubectl/port-forward>sleep/>curl/>echo/>curl/>kill/|flags=--context=kagents,-n=monitoring,-s|paths=expansion,flag-like,system,temp,url,word|env=PF_PID",

@@ -238,6 +238,7 @@ type SettingsFixture struct {
 type KubeContextRule struct {
 	Allow        []string `json:"allow"`
 	AbstainOther bool     `json:"abstain_other,omitempty"`
+	AllowVerbs   []string `json:"allow_verbs,omitempty"`
 }
 
 // RemotePathRule is one categorized-path override entry — see
