@@ -1,6 +1,6 @@
 ---
 name: phase-split-reviewer
-description: Fresh-eyes, read-only, single-turn adversarial review of epic-decompose's proposed phase boundaries — checks design-element coverage across phases, forward-only Consumes/Produces ordering between phases, and independent reject/approve-ability of each boundary. Dispatched by epic-decomposer (step 6) with file paths for the full design, the existing phase inventory, and the proposed new phase(s) (the sketch); dispatches nothing further. Dispatch with: the design file path, the inventory file path, and the sketch file path.
+description: "Fresh-eyes, read-only, single-turn adversarial review of epic-decompose's proposed phase boundaries — checks design-element coverage across phases, forward-only Consumes/Produces ordering between phases, and independent reject/approve-ability of each boundary. Dispatched by epic-decomposer (step 6) with file paths for the full design, the existing phase inventory, and the proposed new phase(s) (the sketch); dispatches nothing further. Dispatch with: the design file path, the inventory file path, and the sketch file path."
 tools: Read, Grep, Glob
 ---
 

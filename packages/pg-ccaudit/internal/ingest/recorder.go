@@ -45,6 +45,11 @@ const (
 	SubText   = "text"
 )
 
+// Subscriptions lists every feed subscription in the order a sweep reads them. A
+// subscription has a feed_cursors row of its own name once its load has finished. A
+// reset seen by SubLines removes the rows of the others, which then load again.
+var Subscriptions = []string{SubLines, SubTools, SubErrors, SubText}
+
 // ErrRecorderDown means the recorder daemon is not answering. The ingest does
 // not fall back to Claude's files: the caller reports it and polls again later.
 var ErrRecorderDown = client.ErrDown
@@ -81,6 +86,11 @@ type RecorderStats struct {
 	// failure count: a real failure returns a Go error and exits non-zero.
 	ToolErrors int64
 	Elapsed    time.Duration
+	// Failed names the subscription that ended the sweep early, and FailedEntries
+	// counts the entries this sweep saved for it. Entries also counts the
+	// subscriptions before it, so it moves while the failed one is stuck.
+	Failed        string
+	FailedEntries int
 }
 
 // Summary is one flat key=value line.
@@ -136,8 +146,9 @@ func RunRecorder(ctx context.Context, db *sql.DB, opt RecorderOptions) (Recorder
 		return st, ErrRecorderDown
 	}
 	for _, s := range subscriptions(opt.Thinking) {
-		resets := st.Resets
+		resets, entries := st.Resets, st.Entries
 		if err := runSub(ctx, db, opt, s, &st); err != nil {
+			st.Failed, st.FailedEntries = s.name, st.Entries-entries
 			return st, err
 		}
 		if s.name == SubLines && st.Resets > resets {
@@ -164,6 +175,10 @@ func loadCursor(ctx context.Context, db *sql.DB, name string) (string, error) {
 	}
 	return c, err
 }
+
+// SnapshotName is the feed_cursors row that exists while a subscription loads or
+// reloads from a snapshot.
+func SnapshotName(sub string) string { return snapName(sub) }
 
 // snapName is the feed_cursors row that holds a subscription's snapshot
 // position while its initial snapshot is under way. The value is

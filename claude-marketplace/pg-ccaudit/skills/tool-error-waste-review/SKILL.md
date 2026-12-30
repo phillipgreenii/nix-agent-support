@@ -1,9 +1,14 @@
 ---
 name: tool-error-waste-review
-description: Run an agent-waste review over the Claude Code transcript corpus — both halves: tool calls that fail (error signatures, cost, blind retries) AND mistakes that were never failures (undone work, typed corrections, interruptions, rejected calls, redone files, re-issued commands). Use to audit/census agent errors or wasted time across sessions, find where agent time goes, check whether a rule/instruction fix stopped a class of error, route a fix to the right artifact (always-on rules vs. workspace rules vs. skill vs. slash command vs. subagent brief vs. hook vs. permission-approver tuning), measure correction frequency, or re-run a prior audit. Also covers retry loops, error-then-narration adjacency, hook rejections, per-tool/per-command error rates, failure concentration, and human-turn counts. Do NOT use for debugging one specific failing command now, reading a single transcript, or token/cost accounting.
+description: "Run an agent-waste review over the Claude Code transcript corpus — both halves: tool calls that fail (error signatures, cost, blind retries) AND mistakes that were never failures (undone work, typed corrections, interruptions, rejected calls, redone files, re-issued commands). Use to audit/census agent errors or wasted time across sessions, find where agent time goes, check whether a rule/instruction fix stopped a class of error, route a fix to the right artifact (always-on rules vs. workspace rules vs. skill vs. slash command vs. subagent brief vs. hook vs. permission-approver tuning), measure correction frequency, or re-run a prior audit. Also covers retry loops, error-then-narration adjacency, hook rejections, per-tool/per-command error rates, failure concentration, and human-turn counts. Do NOT use for debugging one specific failing command now, reading a single transcript, or token/cost accounting."
+argument-hint: "[--since YYYY-MM-DD] [--until YYYY-MM-DD]"
 ---
 
 # Agent-waste review
+
+Window for this run: `$ARGUMENTS`. If that is empty, use the window your caller gave
+you. With neither, ask the operator for one: an unbounded window is not comparable
+with anything.
 
 ## THE SHAPE OF THIS REVIEW: TWO HALVES, ONE RANKED LIST
 
@@ -56,6 +61,12 @@ Read the output before doing anything else:
   `newest event ts` in the line: if it is recent, proceed and state in your
   report that freshness was judged from that timestamp; if it is old, treat the
   index as stale and say so. Never describe it as current.
+- **`LOAD INCOMPLETE`** — a first load, or a reload, is under way. The transcript lines load before the tool calls,
+  errors and text, so events can look recent while the tables a census counts are
+  empty or partial. STOP and report which loads are unfinished; every rate would be
+  wrong.
+- **`not tracked on the recorder feed`** (and no `LOAD INCOMPLETE`) — normal.
+  Judge freshness from its `newest event ts`: that is the index's high-water mark.
 - **`index EMPTY`** — nothing is indexed. STOP and report that; do not run a
   census over it.
 - **`index BEHIND — N file(s) on disk, M indexed …`** — proceed anyway, and
@@ -110,11 +121,14 @@ pg-ccaudit query bash-by-lead-cmd --since 2026-07-22 --until 2026-07-30
   collapses both to the same `PATH`-bearing signature, on purpose. Use
   `failed-reads-by-root` for that split: it reads the raw `file_path`/`command`
   straight out of the tool call, groups by the extracted root, and flags any root
-  outside `:valid_roots` (default `/Users,/Volumes,/nix,/private`; override for a
-  different machine) as the mechanical fabricated-root tell.
+  outside `:valid_roots` as the mechanical fabricated-root tell. The default
+  (`/Users,/Volumes,/nix,/private`) is for macOS. On Linux you MUST pass that
+  machine's roots, or every `/home` path is flagged.
 
   ```bash
   pg-ccaudit query failed-reads-by-root --since 2026-07-22 --until 2026-07-30
+  # Linux: list the roots that exist (ls -d /*), comma-separated
+  pg-ccaudit query failed-reads-by-root /home,/nix,/etc,/run,/tmp,/var,/usr,/root,/opt,/srv,/boot,/dev,/proc,/sys --since 2026-07-22 --until 2026-07-30
   ```
 
 ### 2. Is it concentrated, or is it a real pattern?

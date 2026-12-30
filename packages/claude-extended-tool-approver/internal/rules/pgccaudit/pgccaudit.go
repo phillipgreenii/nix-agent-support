@@ -1,7 +1,7 @@
 // Package pgccaudit approves the pg-ccaudit CLI's command family — the
 // first-party Claude Code transcript-audit tool this workspace ships as
 // packages/pg-ccaudit and prescribes throughout the pg-ccaudit plugin
-// (claude-marketplace/pg-ccaudit's tool-error-waste-review skill/command and
+// (claude-marketplace/pg-ccaudit's tool-error-waste-review skill and
 // improvement-retro command).
 //
 // # Why a dedicated module (bead pg2-xu4aq)

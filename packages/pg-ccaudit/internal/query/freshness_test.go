@@ -107,3 +107,42 @@ func TestFastSQLDoesNotScanEvents(t *testing.T) {
 		_ = rows.Close()
 	}
 }
+
+// The lines subscription loads first, so an index can hold events up to the
+// present and no tool call at all. Status must name what is missing, not pass the
+// index off as fresh.
+func TestRecorderFeedNamesUnfinishedLoads(t *testing.T) {
+	db := recorderFixture(t)
+	setCursor := func(name string) {
+		t.Helper()
+		if _, err := db.ExecContext(t.Context(), `INSERT INTO feed_cursors (name, cursor) VALUES (?, '1:10')`, name); err != nil {
+			t.Fatalf("insert cursor: %v", err)
+		}
+	}
+	setCursor("lines")
+	setCursor("tools.snapshot") // under way: a position, no cursor yet
+	s := Measure(t.Context(), db, "")
+	if got := strings.Join(s.Loading, ","); got != "tools,errors,text" {
+		t.Errorf("loading = %q, want tools,errors,text", got)
+	}
+	if note := s.Note(); !strings.Contains(note, "LOAD INCOMPLETE") || !strings.Contains(note, "tools, errors, text") {
+		t.Errorf("note does not name the unfinished loads: %q", note)
+	}
+	if !s.Stale() {
+		t.Error("a half-loaded index is reported as not stale")
+	}
+	for _, name := range []string{"tools", "errors", "text"} {
+		setCursor(name)
+	}
+	// An expired cursor stays in place while its reload runs.
+	if got := strings.Join(Measure(t.Context(), db, "").Loading, ","); got != "tools" {
+		t.Errorf("loading = %q during a reload, want tools", got)
+	}
+	if _, err := db.ExecContext(t.Context(), `DELETE FROM feed_cursors WHERE name = 'tools.snapshot'`); err != nil {
+		t.Fatal(err)
+	}
+	s = MeasureFast(t.Context(), db)
+	if len(s.Loading) != 0 || s.Stale() || strings.Contains(s.Note(), "INCOMPLETE") {
+		t.Errorf("a finished load is still reported as loading: %v %q", s.Loading, s.Note())
+	}
+}

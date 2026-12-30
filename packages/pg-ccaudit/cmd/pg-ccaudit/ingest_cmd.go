@@ -123,7 +123,7 @@ FLAGS
 	stats, err := ingest.RunRecorder(ctx, db, opt)
 	if err != nil {
 		if errors.Is(err, client.ErrDown) || client.Retryable(err) || errors.Is(err, client.ErrBehind) {
-			fmt.Fprintf(stdout, "ingest cycle skipped: recorder not ready (%v); will poll again later\n", err)
+			fmt.Fprintln(stdout, stoppedEarly(stats, err))
 			return nil
 		}
 		return err
@@ -132,6 +132,13 @@ FLAGS
 		fmt.Fprintln(stdout, stats.Summary())
 	}
 	return nil
+}
+
+// stoppedEarly is the line for a sweep the recorder cut short with a retryable
+// error. The committed pages are kept, so it says how much this run saved for the
+// subscription that failed: 0, repeated for the same one, is a stuck page.
+func stoppedEarly(stats ingest.RecorderStats, err error) string {
+	return fmt.Sprintf("ingest INCOMPLETE: recorder not ready (%v); %d %q entries saved by this run, the next run continues from there", err, stats.FailedEntries, stats.Failed)
 }
 
 // defaultRouterLogs resolves the default pool and handler event logs under

@@ -1,6 +1,6 @@
 ---
 name: cold-reader
-description: Context-free, read-only check that one plan-decompose work packet is executable from its own stored text - reads exactly the packet body file and acceptance-criteria file named in its dispatch and nothing else, then answers executable yes|no, what is missing, and which sibling-packet assumptions are unpinned. Dispatch with: the packet body file path and the acceptance-criteria file path.
+description: "Context-free, read-only check that one plan-decompose work packet is executable from its own stored text - reads exactly the packet body file and acceptance-criteria file named in its dispatch and nothing else, then answers executable yes|no, what is missing, and which sibling-packet assumptions are unpinned. Dispatch with: the packet body file path and the acceptance-criteria file path."
 tools: Read
 model: haiku
 ---

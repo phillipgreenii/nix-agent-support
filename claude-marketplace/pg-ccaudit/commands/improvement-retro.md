@@ -15,7 +15,7 @@ an operator decision round, and durable recording.
 ## Step 0 — home tracker, resume check, window, estimate, preflight
 
 **Home tracker.** Every lifecycle `bd` call in this command (run records, rulings)
-MUST target the pg2 tracker via `bd -C ROOT …` — cwd silently decides which tracker a
+MUST target the workspace's home tracker via `bd -C ROOT …` — cwd silently decides which tracker a
 bead lands in, and continuity breaks if run records scatter. **ROOT** is
 `$PN_WORKSPACE_ROOT` if set, otherwise the nearest ancestor of the cwd containing
 `pn-workspace.toml`; this command never hardcodes a path.
@@ -60,8 +60,22 @@ days and say so in the preflight; MUST NOT stop to ask. Clamp `--until` to the D
 of the high-water timestamp reported by `pg-ccaudit status` (`--until` is exclusive,
 so the partially-indexed day is excluded, not consumed) and print the clamp in the
 provenance line — days the index has not reached are NOT consumed and roll into the
-next retro. If `pg-ccaudit status` reports index-not-found, STOP: no run bead,
-nothing consumed.
+next retro. The high-water timestamp is `newest_event_ts` in
+`pg-ccaudit status --json`; MUST NOT use the words "index current" or a file time in
+its place.
+
+STOP, with no run bead and nothing consumed, and tell the operator what the index
+holds and why it is behind, when any of these is true:
+
+- `status` reports index not found, `index EMPTY` or `LOAD INCOMPLETE`.
+- After the clamp, `--since >= --until`.
+- The window was derived, not given, and the high-water date is more than 2 days old.
+  Check the sweep first: `systemctl --user list-timers pg-ccaudit-ingest.timer` on
+  Linux, `launchctl list` for `pg-ccaudit-ingest` on macOS.
+
+An ingest is the operator's to authorize. When they do, run it in the background and
+read its last line: `ingest INCOMPLETE` exits 0. Two runs in a row that save 0
+entries for the same subscription are stuck; MUST NOT run a third, look at the recorder instead.
 
 **Estimate, then the gate, then the run record.** Run
 `pg-ccaudit candidates --since <start> --until <end>` (structural only, no model

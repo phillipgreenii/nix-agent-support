@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/phillipgreenii/pg-ccaudit/internal/ingest"
 )
 
 // Staleness describes how far the index lags the corpus on disk.
@@ -63,6 +65,10 @@ type Staleness struct {
 	Compared bool
 	// Empty is true when the index holds no files rows and no events.
 	Empty bool
+	// Loading names the recorder subscriptions whose load has not finished: the
+	// first one, or a reload after a reset or an expired cursor (recorder feed only). Their tables are empty or partial while events already
+	// reach the present, so a census would report almost no tool calls or errors.
+	Loading []string
 }
 
 // Unmeasured reports a file-based index whose freshness was never compared with
@@ -73,7 +79,7 @@ func (s Staleness) Unmeasured() bool {
 
 // Stale reports whether anything on disk is not yet in the index.
 func (s Staleness) Stale() bool {
-	return s.FilesMissing > 0 || s.FilesBehind > 0 || s.BytesBehind > 0 || s.Empty || s.Unmeasured()
+	return s.FilesMissing > 0 || s.FilesBehind > 0 || s.BytesBehind > 0 || s.Empty || s.Unmeasured() || len(s.Loading) > 0
 }
 
 // Note is the one-line advisory printed alongside every query result. It goes to
@@ -88,6 +94,10 @@ func (s Staleness) Note() string {
 		approx := ""
 		if s.EventsApprox {
 			approx = " (upper bound)"
+		}
+		if len(s.Loading) > 0 {
+			fmt.Fprintf(&sb, "staleness: LOAD INCOMPLETE — not finished: %s; counts drawn from them are missing or too low, "+
+				"so do not run a census until `pg-ccaudit ingest` completes. ", strings.Join(s.Loading, ", "))
 		}
 		fmt.Fprintf(&sb, "staleness: not tracked on the recorder feed — %d file row(s) are recorder placeholders "+
 			"(size, complete and line counts are never recorded); freshness is judged from events: %d event(s) indexed%s",
@@ -208,7 +218,26 @@ func measure(ctx context.Context, db *sql.DB, root string, fast bool) Staleness 
 		_ = db.QueryRowContext(ctx, FastSQL[1]).Scan(&oldest)
 		s.NewestEventTS, s.OldestEventTS = newest.String, oldest.String
 	}
+	if s.RecorderFeed {
+		s.Loading = loadingSubscriptions(ctx, db)
+	}
 	return s
+}
+
+// loadingSubscriptions lists the subscriptions with no cursor of their own, or
+// with a snapshot position (a reload keeps the old cursor until it is done). A
+// failed read lists them all: the load cannot be shown to have finished.
+func loadingSubscriptions(ctx context.Context, db *sql.DB) []string {
+	var out []string
+	for _, name := range ingest.Subscriptions {
+		var done, loading int
+		err := db.QueryRowContext(ctx, `SELECT COUNT(CASE WHEN name = ?1 THEN 1 END), COUNT(CASE WHEN name = ?2 THEN 1 END)
+FROM feed_cursors WHERE name IN (?1, ?2)`, name, ingest.SnapshotName(name)).Scan(&done, &loading)
+		if err != nil || done == 0 || loading > 0 {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 func measureFiles(ctx context.Context, db *sql.DB, root string, fast bool) Staleness {

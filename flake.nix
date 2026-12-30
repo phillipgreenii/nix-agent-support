@@ -10116,10 +10116,58 @@
                 ];
               };
 
+              test-pg-ccaudit-hm =
+                let
+                  r = import ./tests/pg-ccaudit-hm.nix { inherit lib pkgs; };
+                in
+                pkgs.runCommand "test-pg-ccaudit-hm" { } ''
+                  ${lib.optionalString (r.failures != [ ]) ''
+                    echo "pg-ccaudit hm eval cases failed: ${lib.concatStringsSep "; " r.failures}" >&2
+                    exit 1
+                  ''}
+                  touch "$out"
+                '';
+
+              # Every skill, command and agent must open with frontmatter that a strict
+              # YAML parser accepts. An unquoted description holding ": " does not parse,
+              # and a reader is then free to drop it, so the skill loses the text that
+              # says when to use it.
+              test-claude-plugin-frontmatter-yaml =
+                pkgs.runCommand "test-claude-plugin-frontmatter-yaml"
+                  {
+                    nativeBuildInputs = [ pkgs.yq-go ];
+                    plugins = lib.fileset.toSource {
+                      root = ./claude-marketplace;
+                      fileset = lib.fileset.fileFilter (f: f.hasExt "md") ./claude-marketplace;
+                    };
+                  }
+                  ''
+                    check() {
+                      sed -n '2,/^---$/{/^---$/d;p}' "$1" | yq -e '.description | length > 0' > /dev/null
+                    }
+                    printf -- '---\nname: x\ndescription: both halves: a and b\n---\n' > bad.md
+                    if check bad.md 2> /dev/null; then
+                      echo "FAIL: the check accepts an unquoted ': '" >&2
+                      exit 1
+                    fi
+                    n=0
+                    failed=0
+                    while IFS= read -r f; do
+                      n=$((n + 1))
+                      if [ "$(head -1 "$f")" != "---" ] || ! check "$f"; then
+                        echo "FAIL: ''${f#"$plugins"/}: frontmatter is not YAML with a description" >&2
+                        failed=1
+                      fi
+                    done < <(find "$plugins" -name SKILL.md -o -path '*/commands/*.md' -o -path '*/agents/*.md')
+                    [ "$n" -gt 20 ] || { echo "FAIL: only $n files scanned" >&2; exit 1; }
+                    [ "$failed" = 0 ]
+                    touch "$out"
+                  '';
+
               # T-14 enforcement, mechanical rather than aspirational: the
               # pg-ccaudit plugin MUST NOT ship a hooks manifest.
               #
-              # Ingestion is a scheduled launchd sweep precisely BECAUSE a
+              # Ingestion is a scheduled sweep (launchd, systemd) precisely BECAUSE a
               # session-end hook only fires when a session terminates cleanly, and
               # abnormally-killed sessions are disproportionately the interesting
               # ones — a stalled or crashed session is itself evidence of the waste
@@ -10139,7 +10187,7 @@
                   set -eu
                   if [ -e ${plugin}/hooks ]; then
                     echo "FAIL: the pg-ccaudit plugin ships a hooks/ directory." >&2
-                    echo "Ingestion is a SCHEDULED launchd sweep on purpose: a session-end hook" >&2
+                    echo "Ingestion is a SCHEDULED sweep on purpose: a session-end hook" >&2
                     echo "fires only for sessions that end cleanly, and the abnormally-terminated" >&2
                     echo "ones are disproportionately the interesting cases — a stalled or crashed" >&2
                     echo "session IS the waste being measured. A hook here would create a coverage" >&2

@@ -101,7 +101,9 @@ their own background work.
 
 ### Scheduled, not hooked
 
-The sweep is a nix-declared launchd user agent, **not** a Claude Code session-end
+The sweep is a nix-declared launchd user agent on darwin and a systemd user timer
+(`pg-ccaudit-ingest.timer`) on Linux, both behind
+`phillipgreenii.programs.pg-ccaudit.sweep.enable`, **not** a Claude Code session-end
 hook. A hook fires only when a session ends cleanly, and abnormally-terminated
 sessions are disproportionately the interesting ones — a stalled or crashed session
 is itself evidence of the waste being measured. Hooking session end would drop the
@@ -631,9 +633,15 @@ A snapshot is resumable: each page is committed together with its position (a
 the next page token), and the subscription's own cursor is saved only with the
 last page. A run cut short by the recorder's read deadline therefore continues at
 the next page on the next run, and that (retryable) deadline error ends the cycle
-with "ingest cycle skipped ... will poll again later" and exit 0. A saved
-position the recorder rejects as expired restarts the snapshot from the first
-page.
+with "ingest INCOMPLETE: ... N "<subscription>" entries saved by this run" and exit 0. Repeated runs that save 0 for the same subscription are stuck on one page; look at the recorder's `query_timeout`
+log events. A saved position the recorder rejects as expired restarts the snapshot
+from the first page.
+
+While any of the four subscriptions is loading (the first load, or a reload after
+the recorder re-parsed files or a cursor expired), `status` and the note on every
+query say "LOAD INCOMPLETE" and name the unfinished ones, and
+`status --json` lists them in `loading` with `stale: true`. The lines load first, so
+events can reach the present while `tool_calls` and `tool_results` are still empty.
 
 Known gap: the recorder does not index `promptSource`, so it is filled only on
 lines the ingest reads whole (user text, tool calls, error results).

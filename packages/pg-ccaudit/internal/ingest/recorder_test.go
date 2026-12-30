@@ -268,9 +268,12 @@ func TestRecorderIngestResumesASnapshotAfterADeadline(t *testing.T) {
 		}
 		return nil
 	}
-	_, err := RunRecorder(context.Background(), db, opt)
+	first, err := RunRecorder(context.Background(), db, opt)
 	if err == nil || !client.Retryable(err) {
 		t.Fatalf("first run: want a retryable deadline error, got %v", err)
+	}
+	if first.Failed != SubLines || first.FailedEntries != 2 {
+		t.Fatalf("failed=%q entries=%d, want lines and 2", first.Failed, first.FailedEntries)
 	}
 	if n := rowCount(t, db, `SELECT COUNT(*) FROM feed_cursors WHERE name = 'lines'`); n != 0 {
 		t.Fatalf("the lines cursor was saved before the snapshot finished")

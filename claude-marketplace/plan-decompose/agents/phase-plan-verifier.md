@@ -1,6 +1,6 @@
 ---
 name: phase-plan-verifier
-description: Verifies a phase bead's design text against the ACTUAL landed state of the upstream phases it depends on, either direct-editing the phase design to fix unambiguous drift or filing a support-request on the human rung for a genuine open question. A read-only-judgment, write-for-its-own-outcome leaf role dispatched by phase-decomposer; it dispatches nothing further. Dispatch with: the phase bead's own id, the trigger bead's own id, the phase bead's design text, the ids of the upstream phases (resolved by the dispatcher from the TRIGGER bead's --blocked-by list, never the phase bead's own), and the absolute repo root(s).
+description: "Verifies a phase bead's design text against the ACTUAL landed state of the upstream phases it depends on, either direct-editing the phase design to fix unambiguous drift or filing a support-request on the human rung for a genuine open question. A read-only-judgment, write-for-its-own-outcome leaf role dispatched by phase-decomposer; it dispatches nothing further. Dispatch with: the phase bead's own id, the trigger bead's own id, the phase bead's design text, the ids of the upstream phases (resolved by the dispatcher from the TRIGGER bead's --blocked-by list, never the phase bead's own), and the absolute repo root(s)."
 tools: Read, Grep, Glob, Bash
 ---
 

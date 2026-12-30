@@ -83,6 +83,7 @@ FLAGS
 		}
 		if s.RecorderFeed {
 			payload["events_approx"] = s.EventsApprox
+			payload["loading"] = append([]string{}, s.Loading...)
 			payload["newest_event_ts"] = s.NewestEventTS
 			payload["oldest_event_ts"] = s.OldestEventTS
 			payload["files_without_events"] = s.FilesNoEvents
