@@ -214,11 +214,25 @@ func claudeProtectedWrite(rel string) AccessResult {
 		return Forbidden
 	case len(parts) == 2 && foldEqual(parts[1], "CLAUDE.md"):
 		return holdKeep
+	case pluginHooksManifest(parts):
+		return Forbidden
 	case foldEqual(parts[1], "agents"), foldEqual(parts[1], "commands"), foldEqual(parts[1], "skills"), foldEqual(parts[1], "rules"):
 		return holdKeep
 	default:
 		return Unknown
 	}
+}
+
+// pluginHooksManifest reports whether parts (a `.claude`-rooted relative path)
+// is a plugin's own hooks/hooks.json manifest: `.claude/plugins/<...>/hooks/hooks.json`
+// with at least one plugin-root component between `plugins` and `hooks`. Per
+// ADR 0049 only execution-bearing paths reject; the rest of the plugins tree
+// (README, cache/, installed_plugins.json) keeps the ordinary project policy.
+// The home plugin tree is already wholly Forbidden by claudeConfigHomeKind.
+func pluginHooksManifest(parts []string) bool {
+	n := len(parts)
+	return n >= 5 && foldEqual(parts[1], "plugins") &&
+		foldEqual(parts[n-2], "hooks") && foldEqual(parts[n-1], "hooks.json")
 }
 
 // routerConfigBasenameWrite reports whether rel's basename is

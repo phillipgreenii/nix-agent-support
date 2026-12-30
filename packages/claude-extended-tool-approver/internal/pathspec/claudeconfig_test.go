@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
@@ -429,5 +430,27 @@ func TestWithoutPathProtection(t *testing.T) {
 	}
 	if got := ResolveAccess(kinds, filepath.Join(root, "gone", ".claude", "settings.json")).Write; got.Result != Unknown || got.Held {
 		t.Errorf("missing root = %s (held %v), want unknown", got.Result, got.Held)
+	}
+}
+
+// TestProjectPluginHooksManifestWrite: ADR 0049 -- a project-relative plugin
+// hooks/hooks.json is Forbidden, while other files in the plugin tree and a
+// hooks.json outside a plugin tree are not decided by this rule.
+func TestProjectPluginHooksManifestWrite(t *testing.T) {
+	cases := map[string]bool{
+		".claude/plugins/example/hooks/hooks.json":         true,
+		".CLAUDE/Plugins/example/Hooks/HOOKS.json":         true,
+		".claude/plugins/cache/mkt/p/1.0/hooks/hooks.json": true,
+		".claude/plugins/example/README.md":                false,
+		".claude/plugins/example/hooks/other.json":         false,
+		".claude/plugins/hooks/hooks.json":                 false,
+		".claude/other/example/hooks/hooks.json":           false,
+		"pkg/hooks/hooks.json":                             false,
+	}
+	for rel, want := range cases {
+		got := pluginHooksManifest(strings.Split(rel, "/"))
+		if got != want {
+			t.Errorf("pluginHooksManifest(%q) = %v, want %v", rel, got, want)
+		}
 	}
 }

@@ -1061,7 +1061,7 @@
   },
   {
     "case": "adr0049_plugin_hook_execution_path_reject",
-    "tags": ["policy-carveout", "adr-0049", "excluded"],
+    "tags": ["policy-carveout", "adr-0049"],
     "tool_input": {
       "tool_name": "Write",
       "tool_input": {
@@ -1077,7 +1077,7 @@
     "settings": {},
     "rules_config": {},
     "expected_verdict": "reject",
-    "notes": "ADR 0049: the agent-config carve-out extends to plugin hooks, but ONLY to paths that can cause EXECUTION -- a plugin's hooks/hooks.json and the scripts it names -- so this REJECTs exactly like a non-plugin .claude/hooks/** write (R7). operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled reject and the engine decides differently; the engine is not changed here."
+    "notes": "ADR 0049: the agent-config carve-out extends to plugin hooks, but ONLY to paths that can cause EXECUTION -- a plugin's hooks/hooks.json and the scripts it names -- so this REJECTs exactly like a non-plugin .claude/hooks/** write (R7). operator-reviewed: 2026-12-29"
   },
   {
     "case": "adr0049_plugin_non_execution_path_approve",
