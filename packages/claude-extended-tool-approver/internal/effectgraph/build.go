@@ -999,7 +999,7 @@ func (b *builder) child(parentID, parentScope string, c cmddesc.ChildInvocation,
 		copy(dynamic, c.ArgvDynamic)
 		raw := strings.Join(c.Argv, " ")
 		var runtime []bool
-		if len(c.ArgvRuntimeItem) == len(c.Argv) {
+		if len(c.ArgvRuntimeItem) == len(c.Argv) && b.pipeItemsAreIDs(parentID) {
 			runtime = c.ArgvRuntimeItem[1:]
 		}
 		leaves = []cmdparse.ParsedCommand{{Executable: c.Argv[0], Args: c.Argv[1:], ArgLiveExpansion: dynamic[1:], ArgRuntimeItem: runtime, Raw: raw}}
@@ -1260,4 +1260,73 @@ func redirectionEffect(target, operator string, isWrite, isReadWrite, live, appn
 		Dynamic: live,
 		Source:  "redirect " + operator,
 	}
+}
+
+// idPassThroughFilters are the commands that only select, cut or reorder the
+// text they are given, so a pipe through them still carries what its source
+// emitted.
+var idPassThroughFilters = map[string]bool{"head": true, "tail": true, "sort": true, "uniq": true, "cut": true, "tr": true, "jq": true}
+
+// pipeItemsAreIDs reports whether the items the xargs node parentID reads
+// from its pipe are known to be ids or commit hashes, so an item cannot be
+// option-shaped text (`--db=<file>`). It holds only when stdin is a pipe (not
+// `-a FILE`, whose content nothing here vouches for) whose chain of
+// pass-through filters ends at a command known to emit ids: `bd list|ready|
+// search|children|dep`, `git rev-list`, or `git log` with a hash-only format.
+// A literal echo, printf or cat, or anything unknown, is attacker-shaped text
+// and never qualifies.
+func (b *builder) pipeItemsAreIDs(parentID string) bool {
+	parent := b.g.Node(parentID)
+	if parent == nil || parent.Leaf == nil {
+		return false
+	}
+	for _, a := range parent.Leaf.Args {
+		if a == "--arg-file" || strings.HasPrefix(a, "--arg-file=") || a == "-a" || (strings.HasPrefix(a, "-a") && !strings.HasPrefix(a, "--")) {
+			return false
+		}
+	}
+	cur := parentID
+	for depth := 0; depth < 8; depth++ {
+		prev := ""
+		for _, e := range b.g.Edges {
+			if e.Kind == EdgePipe && e.To == cur {
+				prev = e.From
+			}
+		}
+		if prev == "" {
+			return false
+		}
+		n := b.g.Node(prev)
+		if n == nil || n.Leaf == nil {
+			return false
+		}
+		exe := path.Base(n.Leaf.Executable)
+		if idPassThroughFilters[exe] {
+			cur = prev
+			continue
+		}
+		return emitsOnlyIDs(exe, n.Leaf.Args)
+	}
+	return false
+}
+
+func emitsOnlyIDs(exe string, args []string) bool {
+	has := func(words ...string) bool {
+		for _, a := range args {
+			if slices.Contains(words, a) {
+				return true
+			}
+		}
+		return false
+	}
+	switch exe {
+	case "bd":
+		return has("list", "ready", "search", "children", "dep", "blocked")
+	case "git":
+		if has("rev-list") {
+			return true
+		}
+		return has("log") && has("--format=%H", "--format=%h", "--pretty=%H", "--pretty=format:%H", "--pretty=format:%h")
+	}
+	return false
 }

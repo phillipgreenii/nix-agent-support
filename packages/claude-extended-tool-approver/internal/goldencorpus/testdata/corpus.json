@@ -162594,7 +162594,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "cp /tmp/settings.json .claude/" }
+      "tool_input": {
+        "command": "cp /tmp/settings.json .claude/"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162612,7 +162614,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "cp /tmp/settings.json .claude" }
+      "tool_input": {
+        "command": "cp /tmp/settings.json .claude"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162630,7 +162634,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "cp -r /tmp/evil .claude" }
+      "tool_input": {
+        "command": "cp -r /tmp/evil .claude"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162648,7 +162654,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "cp -t .claude /tmp/settings.json" }
+      "tool_input": {
+        "command": "cp -t .claude /tmp/settings.json"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162666,7 +162674,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "mv /tmp/settings.json .claude/" }
+      "tool_input": {
+        "command": "mv /tmp/settings.json .claude/"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162684,7 +162694,9 @@
     "tags": ["claude-config", "copy-into-dir"],
     "tool_input": {
       "tool_name": "Bash",
-      "tool_input": { "command": "install /tmp/settings.json .claude/" }
+      "tool_input": {
+        "command": "install /tmp/settings.json .claude/"
+      }
     },
     "cwd_path_state": {
       "cwd": "/repo",
@@ -162703,7 +162715,7 @@
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
-        "command": "echo tc-abc | xargs -I{} bd show {} --json"
+        "command": "bd list --json | jq -r \".[].id\" | xargs -I{} bd show {} --json"
       }
     },
     "cwd_path_state": {
@@ -162834,5 +162846,51 @@
     },
     "expected_verdict": "not-approve",
     "notes": "A pipe item that lands in a flag value slot (bd show --db FILE reads a file) is a path read, not an id, and abstains."
+  },
+  {
+    "case": "piped_operand_xargs_bd_show_dash_item_echo",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo --db=$HOME/.config/beads/credentials | xargs -I{} bd show {}"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A pipe item from a literal echo is attacker-shaped text; it could start with a dash and name an option that reads a credential file, so it abstains."
+  },
+  {
+    "case": "piped_operand_xargs_merge_base_from_cat",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cat ids.txt | xargs -I{} git merge-base {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A pipe item from a file is not known to be an id, so it abstains."
   }
 ]
