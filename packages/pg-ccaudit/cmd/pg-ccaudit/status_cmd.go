@@ -75,6 +75,11 @@ FLAGS
 			"thinking_table": hasThinking,
 			"recorder_feed":  s.RecorderFeed,
 			"events":         s.Events,
+			"empty":          s.Empty,
+			"measured":       s.Compared || s.RecorderFeed,
+		}
+		if s.NewestEventTS != "" {
+			payload["newest_event_ts"] = s.NewestEventTS
 		}
 		if s.RecorderFeed {
 			payload["events_approx"] = s.EventsApprox

@@ -57,11 +57,23 @@ type Staleness struct {
 	// RootErr records a corpus root that could not be walked. The index is still
 	// queryable; only the staleness comparison is unavailable.
 	RootErr error
+	// Compared is true only when the corpus root was walked and held transcripts,
+	// so the index was actually compared with the disk. When false (no root given,
+	// or the root holds nothing) "current" would claim a comparison nobody made.
+	Compared bool
+	// Empty is true when the index holds no files rows and no events.
+	Empty bool
+}
+
+// Unmeasured reports a file-based index whose freshness was never compared with
+// the disk and which is not the recorder feed (that one is judged from events).
+func (s Staleness) Unmeasured() bool {
+	return !s.RecorderFeed && !s.Empty && !s.Compared
 }
 
 // Stale reports whether anything on disk is not yet in the index.
 func (s Staleness) Stale() bool {
-	return s.FilesMissing > 0 || s.FilesBehind > 0 || s.BytesBehind > 0
+	return s.FilesMissing > 0 || s.FilesBehind > 0 || s.BytesBehind > 0 || s.Empty || s.Unmeasured()
 }
 
 // Note is the one-line advisory printed alongside every query result. It goes to
@@ -97,10 +109,30 @@ func (s Staleness) Note() string {
 		}
 		return sb.String()
 	}
-	if !s.Stale() {
+	switch {
+	case s.Empty:
+		sb.WriteString("staleness: index EMPTY — no files and no events indexed; run `pg-ccaudit ingest` before trusting any result")
+		return sb.String()
+	case s.Unmeasured():
+		fmt.Fprintf(&sb, "staleness: NOT MEASURED — %d file(s) indexed, %d event(s); no comparison with the transcripts on disk was made",
+			s.FilesIndexed, s.Events)
+		if s.NewestEventTS != "" {
+			fmt.Fprintf(&sb, "; newest event ts %s", s.NewestEventTS)
+		} else {
+			sb.WriteString("; no event carries a ts")
+		}
+		if !s.NewestIndexed.IsZero() {
+			fmt.Fprintf(&sb, ", newest indexed file %s", s.NewestIndexed.UTC().Format(time.RFC3339))
+		}
+		if s.LinesBad > 0 {
+			fmt.Fprintf(&sb, "; %d malformed line(s) skipped", s.LinesBad)
+		}
+		sb.WriteString(". Judge freshness from that timestamp; do not treat this index as current.")
+		return sb.String()
+	case !s.Stale():
 		fmt.Fprintf(&sb, "staleness: index current — %d file(s) indexed, %d still open",
 			s.FilesIndexed, s.OpenFiles)
-	} else {
+	default:
 		fmt.Fprintf(&sb,
 			"staleness: index BEHIND — %d file(s) on disk, %d indexed (%d never indexed, %d changed since), %d byte(s) unparsed",
 			s.FilesOnDisk, s.FilesIndexed, s.FilesMissing, s.FilesBehind, s.BytesBehind)
@@ -168,6 +200,18 @@ func Measure(ctx context.Context, db *sql.DB, root string) Staleness {
 }
 
 func measure(ctx context.Context, db *sql.DB, root string, fast bool) Staleness {
+	s := measureFiles(ctx, db, root, fast)
+	s.Empty = s.RootErr == nil && s.FilesIndexed == 0 && s.Events == 0
+	if !s.RecorderFeed && s.NewestEventTS == "" {
+		var newest, oldest sql.NullString
+		_ = db.QueryRowContext(ctx, FastSQL[0]).Scan(&newest)
+		_ = db.QueryRowContext(ctx, FastSQL[1]).Scan(&oldest)
+		s.NewestEventTS, s.OldestEventTS = newest.String, oldest.String
+	}
+	return s
+}
+
+func measureFiles(ctx context.Context, db *sql.DB, root string, fast bool) Staleness {
 	s := Staleness{Root: root}
 
 	indexed := map[string]struct {
@@ -261,5 +305,6 @@ WHERE size <> 0 OR complete <> 0 OR lines_ok <> 0 OR lines_bad <> 0 OR resume_of
 	if walkErr != nil {
 		s.RootErr = walkErr
 	}
+	s.Compared = s.FilesOnDisk > 0
 	return s
 }

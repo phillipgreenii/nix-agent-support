@@ -108,7 +108,7 @@ func TestStalenessWithMissingRoot(t *testing.T) {
 	if s.FilesOnDisk != 0 {
 		t.Errorf("files on disk = %d, want 0", s.FilesOnDisk)
 	}
-	if got := s.Note(); !strings.Contains(got, "UNKNOWN") && !strings.Contains(got, "index current") {
+	if got := s.Note(); !strings.Contains(got, "UNKNOWN") && !strings.Contains(got, "NOT MEASURED") {
 		t.Errorf("unexpected note for a missing root: %q", got)
 	}
 }
@@ -120,5 +120,40 @@ func TestStalenessCountsOpenFiles(t *testing.T) {
 	// consumed file is final.
 	if s.OpenFiles != 0 {
 		t.Errorf("open files = %d, want 0", s.OpenFiles)
+	}
+}
+
+func TestStalenessOldFileRowsWithoutDiskComparisonIsNotCurrent(t *testing.T) {
+	_, _, db := buildIndex(t)
+	if _, err := db.ExecContext(context.Background(), `UPDATE events SET ts = '2026-09-09T02:35:00Z'`); err != nil {
+		t.Skipf("read-only fixture db: %v", err)
+	}
+	s := Measure(context.Background(), db, "")
+	note := s.Note()
+	if strings.Contains(note, "index current") {
+		t.Errorf("claims current with no disk comparison: %q", note)
+	}
+	if !strings.Contains(note, "2026-09-09T02:35:00Z") {
+		t.Errorf("note omits newest event ts: %q", note)
+	}
+	if !s.Stale() {
+		t.Errorf("Stale() must agree with the text for an unmeasured index")
+	}
+}
+
+func TestStalenessEmptyIndexIsEmptyNotCurrent(t *testing.T) {
+	_, _, db := buildIndex(t)
+	for _, q := range []string{`DELETE FROM events`, `DELETE FROM files`} {
+		if _, err := db.ExecContext(context.Background(), q); err != nil {
+			t.Skipf("read-only fixture db: %v", err)
+		}
+	}
+	s := Measure(context.Background(), db, "")
+	note := s.Note()
+	if strings.Contains(note, "index current") || !strings.Contains(note, "EMPTY") {
+		t.Errorf("empty index note = %q", note)
+	}
+	if !s.Empty || !s.Stale() {
+		t.Errorf("Empty=%v Stale=%v, want both true", s.Empty, s.Stale())
 	}
 }

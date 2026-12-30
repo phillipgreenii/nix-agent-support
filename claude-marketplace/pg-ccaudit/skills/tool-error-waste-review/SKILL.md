@@ -50,7 +50,14 @@ pg-ccaudit status
 
 Read the output before doing anything else:
 
-- **`index current`** — proceed.
+- **`index current`** — proceed. (Only printed when the index was compared
+  with the transcripts on disk.)
+- **`NOT MEASURED`** — no comparison with the disk was made. Read the
+  `newest event ts` in the line: if it is recent, proceed and state in your
+  report that freshness was judged from that timestamp; if it is old, treat the
+  index as stale and say so. Never describe it as current.
+- **`index EMPTY`** — nothing is indexed. STOP and report that; do not run a
+  census over it.
 - **`index BEHIND — N file(s) on disk, M indexed …`** — proceed anyway, and
   **state the staleness in your report**. The results are still valid for the
   window they cover; they simply exclude the unindexed remainder.
