@@ -135,6 +135,7 @@ func cliErrorExitCode(err error) int {
 }
 
 func main() {
+	hookTimes = newPhaseTimes()
 	// CLI mode: dispatch to cobra when the first argument looks like a
 	// subcommand or a help flag. Otherwise fall through to hook mode.
 	if len(os.Args) > 1 {
@@ -170,6 +171,7 @@ func main() {
 	switch input.HookEventName {
 	case "PreToolUse", "":
 		handlePreToolUse(input)
+		hookTimes.finish()
 	case "PermissionRequest":
 		handlePermissionRequest(input)
 	case "PostToolUse":
@@ -295,16 +297,20 @@ func handlePreToolUse(input *hookio.HookInput) {
 	output := hookio.FormatOutput(result, updatedInput)
 	_, _ = os.Stdout.Write(output)
 	fmt.Fprintln(os.Stdout)
+	hookTimes.mark(phaseVerdictWritten)
 
 	// ceta.* events for the tracker (shadow mode: CETA still writes its own
 	// database below). Best effort, after stdout: a failure here can neither
 	// change the verdict nor block the call.
 	recordToolEvents(input, engineVerdict, result, sandboxOn)
+	hookTimes.mark(phaseEvents)
 
 	// Cut-over (internal/cutover): the tracker records the decision, so CETA's
 	// own database write, rule_errors flush and spool drain stop. The store was
 	// opened above only as the killshell rule's shell-ownership store.
 	if cutover.Enabled() {
+		hookTimes.mark(phaseRow)
+		hookTimes.mark(phaseDrain)
 		return
 	}
 	logPreToolDecision(store, dbPath, openCause, input, result, sandboxOn)
@@ -338,10 +344,12 @@ func logPreToolDecision(store *asklog.Store, dbPath, openCause string, input *ho
 			if err := asklog.RecordRuleErrors(ctx, store, input, metrics.DefaultRuleErrors.Snapshot()); err != nil {
 				fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog rule_errors: %v\n", err)
 			}
+			hookTimes.mark(phaseRow)
 			// This hook got through, so replay what earlier slow hooks spooled.
 			if _, err := store.DrainSpool(ctx, dbPath, askLogDrainMax); err != nil {
 				fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog spool drain: %v\n", err)
 			}
+			hookTimes.mark(phaseDrain)
 			return nil
 		})
 		if err == nil {
@@ -355,8 +363,12 @@ func logPreToolDecision(store *asklog.Store, dbPath, openCause string, input *ho
 	}
 	if err := asklog.AppendToSpool(dbPath, input, result, &sandboxOn, cause); err != nil {
 		fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog spool FAILED, row lost: %v\n", err)
+		hookTimes.mark(phaseRow)
+		hookTimes.mark(phaseDrain)
 		return
 	}
+	hookTimes.mark(phaseRow)
+	hookTimes.mark(phaseDrain)
 	fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog row spooled (%s); %d waiting\n", cause, asklog.SpoolLen(dbPath))
 }
 
@@ -486,7 +498,11 @@ func recordToolEvents(input *hookio.HookInput, verdict, delivered hookio.RuleRes
 			fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: tool events: panic: %v\n", r)
 		}
 	}()
-	if err := toolevents.RecordPreToolUse(input, verdict, delivered, sandboxOn, metrics.DefaultRuleErrors.Snapshot()); err != nil {
+	evs := toolevents.PreToolUseEvents(input, verdict, delivered, sandboxOn, metrics.DefaultRuleErrors.Snapshot())
+	// The verdict event carries every phase time known when it is written
+	// (start and verdict_written); later phases cannot be in it.
+	evs[0].Data[timingEventDataKey] = hookTimes.snapshot()
+	if err := toolevents.Append(evs...); err != nil {
 		fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: tool events: %v\n", err)
 	}
 }
