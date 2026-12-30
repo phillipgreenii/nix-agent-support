@@ -15,6 +15,10 @@ import (
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/client"
 )
 
+// defaultPageLimit keeps one page well inside the recorder's query deadline: a page
+// of 1,000 tool records took up to 15 s of its 25 s on a cold store.
+const defaultPageLimit = 250
+
 func cmdIngest(ctx context.Context, args []string, stdout, stderr *os.File) error {
 	fs := flag.NewFlagSet("ingest", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -22,7 +26,7 @@ func cmdIngest(ctx context.Context, args []string, stdout, stderr *os.File) erro
 	socket := fs.String("socket", "", "recorder socket (default: $PG_CLAUDE_CODE_RECORDER_SOCKET, else the recorder's default path)")
 	thinking := fs.Bool("thinking", false,
 		"also index thinking blocks (DEFAULT OFF; no shipped query reads them)")
-	pageLimit := fs.Int("page-limit", 0, "feed page size (0 = the recorder's default)")
+	pageLimit := fs.Int("page-limit", defaultPageLimit, "feed page size (0 = the recorder's default)")
 	quiet := fs.Bool("quiet", false, "suppress the summary line when nothing was read")
 	lockPath := fs.String("lock", "", "advisory lock path (default: alongside the database)")
 	var poolLogs, handlerLogs prefixFlag
@@ -136,9 +140,9 @@ FLAGS
 
 // stoppedEarly is the line for a sweep the recorder cut short with a retryable
 // error. The committed pages are kept, so it says how much this run saved for the
-// subscription that failed: 0, repeated for the same one, is a stuck page.
+// subscription that failed: 0 pages, repeated for the same one, is a stuck load.
 func stoppedEarly(stats ingest.RecorderStats, err error) string {
-	return fmt.Sprintf("ingest INCOMPLETE: recorder not ready (%v); %d %q entries saved by this run, the next run continues from there", err, stats.FailedEntries, stats.Failed)
+	return fmt.Sprintf("ingest INCOMPLETE: recorder not ready (%v); %d %q pages (%d entries) saved by this run, the next run continues from there", err, stats.FailedPages, stats.Failed, stats.FailedEntries)
 }
 
 // defaultRouterLogs resolves the default pool and handler event logs under

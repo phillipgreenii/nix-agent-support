@@ -86,10 +86,13 @@ type RecorderStats struct {
 	// failure count: a real failure returns a Go error and exits non-zero.
 	ToolErrors int64
 	Elapsed    time.Duration
-	// Failed names the subscription that ended the sweep early, and FailedEntries
-	// counts the entries this sweep saved for it. Entries also counts the
-	// subscriptions before it, so it moves while the failed one is stuck.
+	// Pages counts the pages saved.
+	Pages int
+	// Failed names the subscription that ended the sweep early, and FailedPages and
+	// FailedEntries count what this sweep saved for it alone. No page saved is a
+	// stuck load; no entry is not, because the recorder may answer empty pages.
 	Failed        string
+	FailedPages   int
 	FailedEntries int
 }
 
@@ -146,9 +149,9 @@ func RunRecorder(ctx context.Context, db *sql.DB, opt RecorderOptions) (Recorder
 		return st, ErrRecorderDown
 	}
 	for _, s := range subscriptions(opt.Thinking) {
-		resets, entries := st.Resets, st.Entries
+		resets, entries, pages := st.Resets, st.Entries, st.Pages
 		if err := runSub(ctx, db, opt, s, &st); err != nil {
-			st.Failed, st.FailedEntries = s.name, st.Entries-entries
+			st.Failed, st.FailedPages, st.FailedEntries = s.name, st.Pages-pages, st.Entries-entries
 			return st, err
 		}
 		if s.name == SubLines && st.Resets > resets {
@@ -447,7 +450,11 @@ func applyEntries(ctx context.Context, db *sql.DB, opt RecorderOptions, sub stri
 			return fmt.Errorf("save cursor %s: %w", sub, err)
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	st.Pages++
+	return nil
 }
 
 // isoMillis renders the recorder's time the way Claude writes it, so ordering by

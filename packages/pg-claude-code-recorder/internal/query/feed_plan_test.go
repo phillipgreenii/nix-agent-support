@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/sources"
 	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/internal/store"
+	"github.com/phillipgreenii/phillipgreenii-nix-agent-support/packages/pg-claude-code-recorder/wire"
 )
 
 // The snapshot page of a subscriber that filters on source and item and projects
@@ -95,15 +97,6 @@ func skewedStore(t *testing.T) *store.Store {
 	})
 }
 
-// setRareSourceMax lowers the rare-source threshold for a test whose seeded
-// table is small.
-func setRareSourceMax(t *testing.T, n int) {
-	t.Helper()
-	old := rareSourceMax
-	rareSourceMax = n
-	t.Cleanup(func() { rareSourceMax = old })
-}
-
 // An empty-cursor feed filtered on a source that is rare in the id range (the
 // session registry) must read it through records_source_type instead of walking
 // every retained record, and must answer exactly what the walk answers.
@@ -123,29 +116,16 @@ func TestSelectRareSourceUsesTheSourceIndexAndMatchesTheWalk(t *testing.T) {
 	}
 	sel := Selection{Where: &f, UpToID: 1000, Limit: 5}
 
-	setRareSourceMax(t, 100)
-	if !e.rareSource(st.Read(), "other", sel) {
-		t.Fatal("a source with 8 records is not rare under a threshold of 100")
-	}
-	idx := sel
-	idx.sourceIdx = true
-	q, args, _, _, werr := e.selectQuery(idx)
+	e.WalkMax = 100
+	log := &queryLog{Querier: st.Read()}
+	got, werr := e.Select(log, sel)
 	if werr != nil {
 		t.Fatal(werr)
 	}
-	if p := plan(t, st, q, args); !strings.Contains(p, "INDEX records_source_type") {
-		t.Errorf("the rare source is not read through its index:\n%s", p)
+	if len(log.rows) != 2 { // one per type of the source
+		t.Errorf("the rare source is not read type by type through its index: %q", log.rows)
 	}
-	got, werr := e.Select(st.Read(), sel)
-	if werr != nil {
-		t.Fatal(werr)
-	}
-
-	setRareSourceMax(t, 2) // too many records now: the id walk
-	if e.rareSource(st.Read(), "other", sel) {
-		t.Fatal("a source with 8 records is rare under a threshold of 2")
-	}
-	want, werr := e.Select(st.Read(), sel)
+	want, werr := e.selectRows(st.Read(), sel) // the id walk
 	if werr != nil {
 		t.Fatal(werr)
 	}
@@ -159,7 +139,7 @@ func TestSelectRareSourceUsesTheSourceIndexAndMatchesTheWalk(t *testing.T) {
 	}
 }
 
-// A pinned source with more records than rareSourceMax (the session registry
+// A pinned source with more records than Engine.WalkMax (the session registry
 // holds tens of thousands) must not walk the id range or sort its rows: the
 // empty-cursor feed page and the snapshot page of limit 1 read each type through
 // records_source_type in id order, and answer exactly what the id walk answers.
@@ -177,7 +157,7 @@ func TestSelectSourceAboveThresholdReadsByTypeAndMatchesTheWalk(t *testing.T) {
 	if werr := Decode([]byte(`{"field":"source","eq":"big"}`), &f); werr != nil {
 		t.Fatal(werr)
 	}
-	setRareSourceMax(t, 100)
+	e.WalkMax = 100
 
 	for _, tc := range []struct {
 		name  string
@@ -189,9 +169,6 @@ func TestSelectSourceAboveThresholdReadsByTypeAndMatchesTheWalk(t *testing.T) {
 		{"snapshot next page", Selection{Where: &f, AfterID: 5030, UpToID: 1 << 40, Limit: 7, CurGenOnly: true}, 0},
 	} {
 		sel := tc.sel
-		if e.rareSource(st.Read(), "big", sel) {
-			t.Fatalf("%s: a source of 150 records is rare under a threshold of 100", tc.name)
-		}
 		got, werr := e.Select(st.Read(), sel)
 		if werr != nil {
 			t.Fatal(werr)
@@ -222,7 +199,7 @@ func TestSelectSourceAboveThresholdReadsByTypeAndMatchesTheWalk(t *testing.T) {
 	}
 }
 
-// A feed poll whose id range holds no more than rareSourceMax ids must walk that
+// A feed poll whose id range holds no more than Engine.WalkMax ids must walk that
 // range directly: neither the source-index probe nor the per-type reads may run,
 // because both traverse every index entry of the source to apply the id bounds.
 // The walk answers what the source-index path answers.
@@ -240,12 +217,12 @@ func TestSelectNarrowRangeWalksTheIDRangeAndMatchesTheIndexPath(t *testing.T) {
 	if werr := Decode([]byte(`{"field":"source","eq":"big"}`), &f); werr != nil {
 		t.Fatal(werr)
 	}
-	setRareSourceMax(t, 100)
+	e.WalkMax = 100
 	sel := Selection{Where: &f, AfterID: 5100, UpToID: 5150, Limit: 5}
-	if !narrowRange(sel) {
+	if !e.narrowRange(sel) {
 		t.Fatal("a range of 50 ids is not narrow under a threshold of 100")
 	}
-	if narrowRange(Selection{AfterID: 0, UpToID: 1 << 40}) {
+	if e.narrowRange(Selection{AfterID: 0, UpToID: 1 << 40}) {
 		t.Fatal("a range of 1<<40 ids is narrow")
 	}
 	q, args, _, _, werr := e.selectQuery(sel)
@@ -260,9 +237,7 @@ func TestSelectNarrowRangeWalksTheIDRangeAndMatchesTheIndexPath(t *testing.T) {
 	if werr != nil {
 		t.Fatal(werr)
 	}
-	idx := sel
-	idx.sourceIdx = true
-	want, werr := e.selectRows(st.Read(), idx)
+	want, werr := e.selectByType(st.Read(), sel, "big", []string{"a", "b", "c"})
 	if werr != nil {
 		t.Fatal(werr)
 	}
@@ -276,23 +251,34 @@ func TestSelectNarrowRangeWalksTheIDRangeAndMatchesTheIndexPath(t *testing.T) {
 	}
 }
 
-// queryLog records the statements a Select issues.
+// queryLog records the statements a Select issues: every one with its arguments,
+// and the row reads (not the probes) through records_source_type.
 type queryLog struct {
 	store.Querier
-	sql []string
+	sql  []string
+	args [][]any
+	rows []string
 }
 
 func (l *queryLog) Query(q string, args ...any) (*sql.Rows, error) {
-	l.sql = append(l.sql, q)
+	l.sql, l.args = append(l.sql, q), append(l.args, args)
+	if strings.Contains(q, "INDEXED BY records_source_type") {
+		l.rows = append(l.rows, q)
+	}
 	return l.Querier.Query(q, args...)
 }
 
-// A filter that tests a field besides source and type must not read a dense
+func (l *queryLog) QueryRow(q string, args ...any) *sql.Row {
+	l.sql, l.args = append(l.sql, q), append(l.args, args)
+	return l.Querier.QueryRow(q, args...)
+}
+
+// A filter that tests a field besides source and type must not read a
 // source type by type: 'tool_use' has no record with item -1, so its read visits
 // every remaining tool_use record and returns nothing, and one such snapshot page
-// outran the query deadline on every retry. The same filter over a sparse source
-// keeps the per-type reads, and a filter on the type reads only the types it names.
-func TestSelectWithAnotherTestWalksADenseSource(t *testing.T) {
+// outran the query deadline on every retry. A filter on the source and the type alone
+// reads only the types it names.
+func TestSelectWithAnotherTestWalksTheIDs(t *testing.T) {
 	st := sharedStore(t, "residual", store.Options{ExtensionTables: true}, func(tx *sql.Tx) error {
 		for _, q := range []string{
 			`INSERT INTO files(id,source,mode,first_seen_ns,cur_gen) VALUES(1,'claude-transcript','append',1,0)`,
@@ -317,18 +303,19 @@ func TestSelectWithAnotherTestWalksADenseSource(t *testing.T) {
 		TypedStorage: func() bool { return true },
 		SessionRef:   func() bool { return true },
 	}
-	setRareSourceMax(t, 50)
+	e.WalkMax = 50
 	for _, tc := range []struct {
 		name, filter string
 		byType       int // per-type statements; 0 is the id walk
 	}{
 		{"dense source, item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"item","eq":-1}]}`, 0},
-		{"sparse source, item test", `{"all":[{"field":"source","eq":"sparse"},{"field":"item","eq":-1}]}`, 2},
+		{"sparse source, item test", `{"all":[{"field":"source","eq":"sparse"},{"field":"item","eq":-1}]}`, 0},
 		{"dense source, no other test", `{"field":"source","eq":"claude-transcript"}`, 3},
 		{"dense source, type test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","in":["tool_use"]}]}`, 1},
-		{"dense source, rare type and item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"rare"},{"field":"item","eq":-1}]}`, 1},
+		{"dense source, rare type and item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"rare"},{"field":"item","eq":-1}]}`, 0},
 		{"dense source, common type and item test", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","eq":"tool_use"},{"field":"item","eq":-1}]}`, 0},
-		{"dense source, exists beside eq", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","exists":true,"eq":"rare"}]}`, 3},
+		{"dense source, exists beside eq", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","exists":true,"eq":"rare"}]}`, 0},
+		{"type ruled out by not", `{"all":[{"field":"source","eq":"claude-transcript"},{"not":{"field":"type","eq":"user"}}]}`, 0},
 		{"dense source, type without records", `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"type","in":["nope"]}]}`, 0},
 	} {
 		var f Filter
@@ -341,13 +328,16 @@ func TestSelectWithAnotherTestWalksADenseSource(t *testing.T) {
 		if werr != nil {
 			t.Fatal(werr)
 		}
-		n := 0
-		for _, q := range log.sql {
-			if strings.Contains(q, "INDEXED BY records_source_type") {
-				n++
+		// A probe counts too: one that bounds the id without the type reads the
+		// source's whole index before the page is even planned.
+		for i, q := range log.sql {
+			for _, l := range strings.Split(plan(t, st, q, log.args[i]), "\n") {
+				if strings.HasPrefix(l, "SCAN r") || strings.Contains(l, "records_source_type (source=?)") {
+					t.Errorf("%s: a statement reads the whole table or source (%q):\n%s", tc.name, l, q)
+				}
 			}
 		}
-		if n != tc.byType {
+		if n := len(log.rows); n != tc.byType {
 			t.Errorf("%s: %d per-type reads, want %d", tc.name, n, tc.byType)
 		}
 		want, werr := e.selectRows(st.Read(), sel) // the id walk
@@ -371,5 +361,95 @@ func TestSelectWithAnotherTestWalksADenseSource(t *testing.T) {
 	}
 	if _, werr := e.Select(st.Read(), Selection{Where: &f, Project: []string{"bogus"}, UpToID: 1 << 40, Limit: 5}); werr == nil {
 		t.Error("an unknown projected field is not an error when no type matches")
+	}
+}
+
+// ScanTo must cap exactly the pages Select walks by id for a pinned source. The
+// store has 40 types of one source, more than one page reads type by type: naming a
+// rare one must still use the index, and a page that has to walk must be capped.
+func TestScanToCapsEveryWalkOfAPinnedSource(t *testing.T) {
+	st := sharedStore(t, "manytypes", store.Options{ExtensionTables: true}, func(tx *sql.Tx) error {
+		for _, q := range []string{
+			`INSERT INTO files(id,source,mode,first_seen_ns,cur_gen) VALUES(1,'claude-transcript','append',1,0)`,
+			`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<4000)
+			 INSERT INTO records(id,file_id,gen,off,item,len,source,type,parser_version,time_ns,session_ref)
+			 SELECT i,1,0,i,-1,1,'claude-transcript',CASE WHEN i>3960 THEN 't'||(i-3960) ELSE 'user' END,1,i,1 FROM n`,
+		} {
+			if _, err := tx.ExecContext(context.Background(), q); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	srcs := sources.All()
+	e := &Engine{DB: st.Read(), Catalog: sources.Catalog(srcs), Storage: sources.Storage(srcs), TypedStorage: func() bool { return true }, SessionRef: func() bool { return true }, WalkMax: 100}
+	const src = `{"field":"source","eq":"claude-transcript"}`
+	for _, tc := range []struct {
+		name, filter string
+		byType       int
+		to           int64
+	}{
+		{"one rare type of many", `{"all":[` + src + `,{"field":"type","eq":"t7"}]}`, 1, 4000},
+		{"every type, too many to read each", src, 0, 110},
+		{"another test", `{"all":[` + src + `,{"field":"item","eq":-1}]}`, 0, 110},
+		{"not", `{"all":[` + src + `,{"not":{"field":"type","eq":"user"}}]}`, 0, 110},
+		{"a session", `{"all":[` + src + `,{"field":"session","eq":"x"},{"field":"item","eq":-1}]}`, 0, 4000},
+		{"no source", `{"field":"item","eq":-1}`, 0, 4000},
+	} {
+		var f Filter
+		if werr := Decode([]byte(tc.filter), &f); werr != nil {
+			t.Fatal(werr)
+		}
+		to := e.ScanTo(st.Read(), &f, 10, 4000)
+		if to != tc.to {
+			t.Errorf("%s: the page ends at %d, want %d", tc.name, to, tc.to)
+		}
+		log := &queryLog{Querier: st.Read()}
+		if _, werr := e.Select(log, Selection{Where: &f, AfterID: 10, UpToID: 4000, Limit: 5}); werr != nil {
+			t.Fatal(werr)
+		}
+		if len(log.rows) != tc.byType {
+			t.Errorf("%s: %d per-type reads, want %d", tc.name, len(log.rows), tc.byType)
+		}
+	}
+	var f Filter
+	if werr := Decode([]byte(`{"all":[`+src+`,{"field":"item","eq":-1}]}`), &f); werr != nil {
+		t.Fatal(werr)
+	}
+	if got := e.ScanTo(st.Read(), &f, 3950, 4000); got != 4000 {
+		t.Errorf("the last page ends at %d, want 4000", got)
+	}
+	if got := e.ScanTo(st.Read(), &f, 1<<63-1, 4000); got != 4000 {
+		t.Errorf("a position past the end gives %d, want 4000", got)
+	}
+}
+
+// A deadline that ends a read part-way must be an error, never a short page: the
+// caller would take the page for the last one and lose the rest.
+func TestSelectCutByADeadlineIsAnErrorNotAShortPage(t *testing.T) {
+	st := skewedStore(t)
+	srcs := sources.All()
+	e := &Engine{DB: st.Read(), Catalog: sources.Catalog(srcs), Storage: sources.Storage(srcs), TypedStorage: func() bool { return true }, SessionRef: func() bool { return true }}
+	var f Filter
+	if werr := Decode([]byte(`{"all":[{"field":"source","eq":"claude-transcript"},{"field":"item","eq":-1}]}`), &f); werr != nil {
+		t.Fatal(werr)
+	}
+	sel := Selection{Where: &f, UpToID: 1000, Limit: 900}
+	for i := range 40 { // the cancel lands at a different row each time
+		ctx, cancel := context.WithCancel(context.Background())
+		tx, err := st.Read().BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		time.AfterFunc(time.Duration(i)*50*time.Microsecond, cancel)
+		got, werr := e.Select(store.BindCtx(ctx, tx), sel)
+		if werr == nil && len(got) != 901 {
+			t.Errorf("a cancelled read answered %d rows and no error", len(got))
+		}
+		if werr != nil && werr.Name == wire.ErrInternal {
+			t.Errorf("a cancelled read is reported as internal: %v", werr)
+		}
+		cancel()
+		_ = tx.Rollback()
 	}
 }

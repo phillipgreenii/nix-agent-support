@@ -644,6 +644,10 @@ like any operation), `feed`, `snapshot` and `raw`.
   answers `entries`, `next_cursor` (advanced even when nothing matched), `more` and `timed_out`.
   A reset is delivered to every feed whose filter could match any record of that file (judged from the
   file's source and record types).
+- **Bounded pages**: a filter that pins a source, names no session, and tests more than `eq`/`in` on
+  the type (or matches more than 32 types) is served by no index, so one `feed` or `snapshot` page
+  reads at most 5,000 record ids for it. Such a page may hold fewer entries than `limit`, or none, with `more` set. A client MUST
+  continue while `more` is set and MUST NOT take a short or empty page for the last one.
 - **cursor_expired** (HTTP 410, exit 11) carries `cursor`, the head to resync from: the cursor is from
   an old epoch (a rebuild bumps it), older than `feed.retention` (default 14 days of commit time, kept
   as `feed_marks` rows written with each parse commit), or beyond the head. Resync with `snapshot`:

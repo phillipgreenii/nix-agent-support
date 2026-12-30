@@ -75,7 +75,7 @@ holds and why it is behind, when any of these is true:
 
 An ingest is the operator's to authorize. When they do, run it in the background and
 read its last line: `ingest INCOMPLETE` exits 0. Two runs in a row that save 0
-entries for the same subscription are stuck; MUST NOT run a third, look at the recorder instead.
+pages for the same subscription are stuck; MUST NOT run a third, look at the recorder instead.
 
 **Estimate, then the gate, then the run record.** Run
 `pg-ccaudit candidates --since <start> --until <end>` (structural only, no model

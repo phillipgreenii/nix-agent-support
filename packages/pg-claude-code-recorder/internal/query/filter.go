@@ -60,8 +60,8 @@ type builder struct {
 	// sort them (the page then costs the whole table, not the page).
 	idWalk bool
 	// sourceIdx lets the source test use records_source_type even under idWalk:
-	// set only when a bounded probe showed the source is rare in the id range
-	// (see Engine.rareSource), so reading its rows and sorting them is cheap.
+	// set only for a read that also pins the type (see Engine.selectByType), which
+	// that index delivers in id order.
 	sourceIdx bool
 	// refPinned records that the filter pins the session through session_ref
 	// (the session_ref=? test of byRef). Then (session_ref, source) of

@@ -187,7 +187,7 @@ func (e *Engine) Feed(ctx context.Context, body []byte) (any, *wire.Error) {
 		if werr != nil {
 			return nil, werr
 		}
-		if len(ans.Entries) > 0 || req.WaitMS == 0 {
+		if len(ans.Entries) > 0 || ans.More || req.WaitMS == 0 {
 			return ans, nil
 		}
 		if !admitted {
@@ -239,13 +239,18 @@ func (e *Engine) once(ctx context.Context, req Request) (*Answer, *wire.Error) {
 		afterSeq = cs
 	}
 	limit := query.LimitOf(req.Limit)
+	scanTo := e.Q.ScanTo(tx, req.Where, afterSeq/2, maxRec)
 	recs, werr := e.Q.Select(tx, query.Selection{
-		Where: req.Where, Project: req.Project, AfterID: afterSeq / 2, UpToID: maxRec, Limit: limit,
+		Where: req.Where, Project: req.Project, AfterID: afterSeq / 2, UpToID: scanTo, Limit: limit,
 	})
 	if werr != nil {
 		return nil, werr
 	}
 	bound := head
+	if scanTo < maxRec {
+		bound = query.RecSeq(scanTo)
+	}
+	short := bound // the cursor of a page that holds every match up to bound
 	if len(recs) > limit {
 		bound = query.RecSeq(recs[limit].ID) - 1
 		recs = recs[:limit]
@@ -272,7 +277,10 @@ func (e *Engine) once(ctx context.Context, req Request) (*Answer, *wire.Error) {
 	if ans.More && len(entries) > 0 {
 		ans.NextCursor = entries[len(entries)-1].Seq
 	} else {
-		ans.NextCursor = query.Cursor(epoch, head)
+		// Everything up to short was read. When the page stopped before the head
+		// there is more, also when nothing matched.
+		ans.NextCursor = query.Cursor(epoch, short)
+		ans.More = short != head
 	}
 	return ans, nil
 }
@@ -304,7 +312,11 @@ WHERE 2*p.next_rec-1 > ? AND 2*p.next_rec-1 <= ? ORDER BY p.next_rec,p.id`, afte
 		}
 		all = append(all, r)
 	}
+	err = rs.Err()
 	_ = rs.Close()
+	if err != nil {
+		return nil, wire.FromErr(err)
+	}
 	var out []Entry
 	for _, r := range all {
 		if where != nil {
@@ -317,7 +329,11 @@ WHERE 2*p.next_rec-1 > ? AND 2*p.next_rec-1 <= ? ORDER BY p.next_rec,p.id`, afte
 						types[t] = true
 					}
 				}
+				err = trs.Err()
 				_ = trs.Close()
+			}
+			if err != nil {
+				return nil, wire.FromErr(err)
 			}
 			if !query.CouldMatch(where, r.src, types) {
 				continue
@@ -361,14 +377,15 @@ func (e *Engine) Snapshot(ctx context.Context, body []byte) (any, *wire.Error) {
 	var after int64
 	if req.Page != "" {
 		n, perr := strconv.ParseInt(strings.TrimPrefix(req.Page, "r"), 10, 64)
-		if perr != nil || !strings.HasPrefix(req.Page, "r") {
+		if perr != nil || n < 0 || !strings.HasPrefix(req.Page, "r") {
 			return nil, bad("page is not a snapshot page token")
 		}
 		after = n
 	}
 	limit := query.LimitOf(req.Limit)
+	scanTo := e.Q.ScanTo(tx, req.Where, after, bound)
 	recs, werr := e.Q.Select(tx, query.Selection{
-		Where: req.Where, Project: req.Project, AfterID: after, UpToID: bound, Limit: limit, CurGenOnly: true,
+		Where: req.Where, Project: req.Project, AfterID: after, UpToID: scanTo, Limit: limit, CurGenOnly: true,
 	})
 	if werr != nil {
 		return nil, werr
@@ -378,6 +395,9 @@ func (e *Engine) Snapshot(ctx context.Context, body []byte) (any, *wire.Error) {
 		ans.More = true
 		recs = recs[:limit]
 		ans.NextPage = "r" + strconv.FormatInt(recs[len(recs)-1].ID, 10)
+	} else if scanTo < bound {
+		ans.More = true
+		ans.NextPage = "r" + strconv.FormatInt(scanTo, 10)
 	}
 	for _, r := range recs {
 		ref := r.Ref

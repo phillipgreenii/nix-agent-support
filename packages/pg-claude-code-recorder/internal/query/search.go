@@ -99,7 +99,7 @@ func (e *Engine) Search(ctx context.Context, req SearchRequest) (*SearchAnswer, 
 		var gen, item, ln int
 		var sc float64
 		if err := rs.Scan(&field, &recID, &fid, &gen, &off, &item, &ln, &src, &session, &tns, &sc); err != nil {
-			return nil, wire.FromErr(err)
+			return nil, rowsErr(rs, err)
 		}
 		var value string
 		if e.Res != nil {
@@ -116,6 +116,9 @@ func (e *Engine) Search(ctx context.Context, req SearchRequest) (*SearchAnswer, 
 			break
 		}
 		ans.Hits = append(ans.Hits, h)
+	}
+	if err := rs.Err(); err != nil {
+		return nil, wire.FromErr(err)
 	}
 	return ans, nil
 }

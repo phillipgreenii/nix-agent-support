@@ -75,9 +75,6 @@ type Selection struct {
 	// CurGenOnly keeps only records of each file's current generation (the
 	// snapshot); the feed delivers every generation it committed.
 	CurGenOnly bool
-	// sourceIdx is set by Select when the filter pins one source that is rare in
-	// the id range, so the source index serves the page.
-	sourceIdx bool
 	// typePin, when set, adds r.type=? so the (source, type) index delivers the
 	// page in id order with no sort (see Engine.selectByType).
 	typePin *string
@@ -101,7 +98,7 @@ func LimitOf(n int) int { return limitOf(n) }
 func (e *Engine) selectQuery(sel Selection) (string, []any, []string, []colSpec, *wire.Error) {
 	b := e.builder()
 	b.idWalk = true
-	b.sourceIdx = sel.sourceIdx || sel.typePin != nil
+	b.sourceIdx = sel.typePin != nil
 	names := sel.Project
 	if len(names) == 0 {
 		names = []string{"type", "session", "time"}
@@ -146,36 +143,83 @@ func (e *Engine) selectQuery(sel Selection) (string, []any, []string, []colSpec,
 // statement walks the id range and stops at its limit instead of reading every
 // matching row of the table and sorting them.
 //
-// A pinned source is read through records_source_type when that is bounded: all
-// of it when it is rare, else one read per type. A filter that also tests another
-// field keeps the id walk while the source is dense in the range (see
-// testsOnlySourceAndType), unless it names types that are rare there; a sparse
-// source or rare types keep the per-type reads, whose cost is then at most their
-// rows.
+// A filter that tests nothing but a pinned source and the type is read through
+// records_source_type, one read per type it can match (see typesToRead). Any other
+// filter walks the ids; the caller bounds that walk with ScanTo.
+//
+// Every statement issued here MUST name the type when it bounds the id on that
+// index. The index is ordered by source, type, id, so without the type the id
+// bounds seek nothing: the read visits every entry of the source up to the range,
+// which costs most on the last pages of a snapshot.
 func (e *Engine) Select(tx store.Querier, sel Selection) ([]Selected, *wire.Error) {
-	if src, ok := pinnedSource(sel.Where); ok && !narrowRange(sel) {
-		if e.rareSource(tx, src, sel) {
-			sel.sourceIdx = true
-		} else if types, ok := e.sourceTypes(tx, src); ok {
-			want := matchingTypes(sel.Where, src, types)
-			if len(want) == 0 {
+	if !e.narrowRange(sel) {
+		if src, types, ok := e.typesToRead(tx, sel.Where); ok {
+			if len(types) == 0 {
 				// No record can match, but a bad field must still be an error.
 				_, _, _, _, werr := e.selectQuery(sel)
 				return nil, werr
 			}
-			if testsOnlySourceAndType(sel.Where) ||
-				(len(want) < len(types) && e.rareTypes(tx, src, want, sel)) ||
-				!e.denseSource(tx, src, sel) {
-				return e.selectByType(tx, sel, src, want)
-			}
+			return e.selectByType(tx, sel, src, types)
 		}
 	}
 	return e.selectRows(tx, sel)
 }
 
-// sourceTypesMax is the most distinct record types of a pinned source for which
-// selectByType merges one id-ordered read per type.
-const sourceTypesMax = 32
+// typesToRead returns the pinned source of a filter and the types selectByType
+// reads for it. It reports false when the page must walk the ids instead: the
+// filter pins no source, tests something else, or matches too many types.
+func (e *Engine) typesToRead(tx store.Querier, where *Filter) (string, []string, bool) {
+	src, ok := pinnedSource(where)
+	if !ok || !testsOnlySourceAndType(where) {
+		return "", nil, false
+	}
+	types, ok := e.sourceTypes(tx, src)
+	if !ok {
+		return "", nil, false
+	}
+	types = matchingTypes(where, src, types)
+	return src, types, len(types) <= readTypesMax
+}
+
+// defaultWalkMax is Engine.WalkMax when it is zero. A page may look up several
+// stored fields for each record it passes, at random places of a store too large for
+// the page cache: 20,000 records took up to 19 s of the 25 s query deadline on a
+// store of 3 million records.
+const defaultWalkMax = 5000
+
+func (e *Engine) walkMax() int64 {
+	if e.WalkMax > 0 {
+		return e.WalkMax
+	}
+	return defaultWalkMax
+}
+
+// ScanTo returns the last id one page may read of the range (after, upTo]: upTo,
+// or an earlier id when Select would walk the ids for a filter that pins a source.
+// Such a page could pass any number of records before it finds its limit of matches
+// (a long stretch with no failed tool call), hit the query deadline and hit it again
+// on every retry. The caller answers a page cut here with fewer entries, or none,
+// and more set.
+//
+// A filter that pins a session is not cut: the session index serves it.
+func (e *Engine) ScanTo(tx store.Querier, where *Filter, after, upTo int64) int64 {
+	if _, ok := pinnedSource(where); !ok || pinsSession(where) || upTo-after <= e.walkMax() {
+		return upTo
+	}
+	if _, _, ok := e.typesToRead(tx, where); ok {
+		return upTo
+	}
+	return after + e.walkMax()
+}
+
+// sourceTypesMax is the most distinct record types sourceTypes lists. readTypesMax
+// is the most of them selectByType reads for one page; it applies to the types the
+// filter can match, so a filter naming one type of a source with many is still read
+// through the index.
+const (
+	sourceTypesMax = 256
+	readTypesMax   = 32
+)
 
 // sourceTypes lists the record types of src with one index seek per type (a
 // loose scan of records_source_type, so its cost does not grow with the rows of
@@ -183,10 +227,10 @@ const sourceTypesMax = 32
 // fails.
 func (e *Engine) sourceTypes(tx store.Querier, src string) ([]string, bool) {
 	var types []string
-	last := ""
+	last, after := "", ">=" // the first seek includes an empty type
 	for len(types) <= sourceTypesMax {
 		var t string
-		err := tx.QueryRow(`SELECT type FROM records INDEXED BY records_source_type WHERE source=? AND type>? ORDER BY type LIMIT 1`, src, last).Scan(&t)
+		err := tx.QueryRow(`SELECT type FROM records INDEXED BY records_source_type WHERE source=? AND type`+after+`? ORDER BY type LIMIT 1`, src, last).Scan(&t)
 		if errors.Is(err, sql.ErrNoRows) {
 			return types, len(types) > 0
 		}
@@ -194,13 +238,12 @@ func (e *Engine) sourceTypes(tx store.Querier, src string) ([]string, bool) {
 			return nil, false
 		}
 		types = append(types, t)
-		last = t
+		last, after = t, ">"
 	}
 	return nil, false
 }
 
-// selectByType reads a page of a source that is too large for the rare-source
-// sort: for each record type of the source, the (source, type) index delivers
+// selectByType reads a page type by type: for each type, the (source, type) index delivers
 // that type's rows in id order, so the first Limit+1 of each are read without
 // sorting or walking the id range, and the merged rows are cut to Limit+1. The
 // cost is bounded by the types times the page, not by the rows of the source.
@@ -208,7 +251,6 @@ func (e *Engine) selectByType(tx store.Querier, sel Selection, src string, types
 	var out []Selected
 	for i := range types {
 		s := sel
-		s.sourceIdx = true
 		s.typePin, s.srcPin = &types[i], src
 		rows, werr := e.selectRows(tx, s)
 		if werr != nil {
@@ -245,7 +287,7 @@ func (e *Engine) selectRows(tx store.Querier, sel Selection) ([]Selected, *wire.
 			dest = append(dest, &vals[i])
 		}
 		if err := rs.Scan(dest...); err != nil {
-			return nil, wire.FromErr(err)
+			return nil, rowsErr(rs, err)
 		}
 		h.Ref.File, h.Ref.Item = FileRef(fid), item
 		h.Fields = make(map[string]any, len(cols))
@@ -254,23 +296,36 @@ func (e *Engine) selectRows(tx store.Querier, sel Selection) ([]Selected, *wire.
 		}
 		out = append(out, h)
 	}
+	if err := rs.Err(); err != nil {
+		return nil, wire.FromErr(err)
+	}
 	return out, nil
 }
 
-// rareSourceMax is the most records of a pinned source in the id range for
-// which the page is read through the source index and sorted by id.
-var rareSourceMax = 20000
+// rowsErr is the error of a failed Scan. A deadline closes the rows under the
+// loop, and Scan then says only that they are closed; rs.Err has the cause.
+//
+// Every loop over rs.Next MUST also check rs.Err after it: Next returns false for
+// the end of the rows and for a deadline alike, and a page cut short by a deadline
+// would read as the last page.
+func rowsErr(rs *sql.Rows, err error) *wire.Error {
+	if cause := rs.Err(); cause != nil {
+		err = cause
+	}
+	return wire.FromErr(err)
+}
 
-// testsOnlySourceAndType reports whether every leaf of the filter tests the
-// source or the type. selectByType's bound (types times the page) holds only for
-// such a filter: with any other test, a type that never satisfies it (no tool_use
-// record has item -1) is read to its last row to find nothing, whatever the page
-// size.
+// testsOnlySourceAndType reports whether every leaf of the filter compares the
+// source or the type with named values. selectByType's bound (types times the page)
+// holds only for such a filter: with any other test, a type that never satisfies it
+// (no tool_use record has item -1) is read to its last row to find nothing, whatever
+// the page size. The other operators count as another test, because matchingTypes
+// cannot tell which types they rule out.
 func testsOnlySourceAndType(f *Filter) bool {
 	if f == nil {
 		return true
 	}
-	if f.Not != nil && !testsOnlySourceAndType(f.Not) {
+	if f.Not != nil {
 		return false
 	}
 	for _, l := range [][]Filter{f.All, f.Any} {
@@ -280,7 +335,11 @@ func testsOnlySourceAndType(f *Filter) bool {
 			}
 		}
 	}
-	return f.Field == "" || f.Field == "source" || f.Field == "type"
+	if f.Field == "" {
+		return true
+	}
+	return (f.Field == "source" || f.Field == "type") && (f.Eq != nil || f.In != nil) &&
+		f.Exists == nil && f.Match == "" && f.Contains == "" && f.Range == nil && f.Under == ""
 }
 
 // matchingTypes keeps the types a record of src could have and still satisfy the
@@ -295,68 +354,11 @@ func matchingTypes(f *Filter, src string, types []string) []string {
 	return out
 }
 
-// rareTypes reports whether the named types of src together have at most
-// rareSourceMax records in the selection's id range (rareSource, per type). An
-// error answers false.
-func (e *Engine) rareTypes(tx store.Querier, src string, types []string, sel Selection) bool {
-	left := rareSourceMax
-	for _, t := range types {
-		var n int
-		err := tx.QueryRow(`SELECT COUNT(*) FROM (SELECT 1 FROM records INDEXED BY records_source_type WHERE source=? AND type=? AND id>? AND id<=? LIMIT ?)`,
-			src, t, sel.AfterID, sel.UpToID, left+1).Scan(&n)
-		if err != nil || n > left {
-			return false
-		}
-		left -= n
-	}
-	return true
-}
-
-// denseSamples is how many evenly spaced records denseSource looks at, and
-// denseMin how many of them must be of the source.
-const (
-	denseSamples = 64
-	denseMin     = denseSamples / 4
-)
-
-// denseSource reports whether src makes up a good part of the selection's id
-// range, so that an id walk passes few records of other sources. It samples the
-// whole range by rowid seeks: a count would read every index entry of the source,
-// and a look at only the next records would let one run of another source decide
-// the plan. An error answers false.
-func (e *Engine) denseSource(tx store.Querier, src string, sel Selection) bool {
-	var hi int64
-	if err := tx.QueryRow(`SELECT COALESCE(MAX(id),0) FROM records`).Scan(&hi); err != nil {
-		return false
-	}
-	hi = min(hi, sel.UpToID)
-	span := hi - sel.AfterID
-	n := 0
-	for i := int64(0); i < denseSamples; i++ {
-		var s string
-		err := tx.QueryRow(`SELECT source FROM records WHERE id>? AND id<=? ORDER BY id LIMIT 1`,
-			sel.AfterID+span/denseSamples*i, hi).Scan(&s)
-		if errors.Is(err, sql.ErrNoRows) {
-			break
-		}
-		if err != nil {
-			return false
-		}
-		if s == src {
-			n++
-		}
-	}
-	return n >= denseMin
-}
-
-// narrowRange reports whether the selection's id range holds at most
-// rareSourceMax ids, so the id walk reads at most that many records whatever the
-// source. A caught-up feed cursor polls such a range every few seconds; the
-// source-index probe and the per-type reads both traverse the whole source in the
-// index to apply the id bounds (the index holds no id order), which on a large
-// source costs far more than walking the few ids of the range.
-func narrowRange(sel Selection) bool {
-	return sel.UpToID > sel.AfterID && sel.UpToID-sel.AfterID <= int64(rareSourceMax)
+// narrowRange reports whether the selection's id range holds at most walkMax ids.
+// A caught-up feed cursor polls such a range every few seconds, and walking its few
+// ids costs less than one read per type.
+func (e *Engine) narrowRange(sel Selection) bool {
+	return sel.UpToID > sel.AfterID && sel.UpToID-sel.AfterID <= e.walkMax()
 }
 
 // pinnedSource returns the source a filter requires of every match: a source
@@ -378,19 +380,6 @@ func pinnedSource(f *Filter) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-// rareSource reports whether at most rareSourceMax records of src lie in the
-// selection's id range. The id walk of a feed page reads every record of the
-// range to find the few of a rare source (an empty-cursor feed of the session
-// registry read the whole retained table, about 20 s); the source index reads
-// just those rows. The probe stops at the threshold, so it costs at most that
-// many index entries whatever the source's size. An error answers false (walk).
-func (e *Engine) rareSource(tx store.Querier, src string, sel Selection) bool {
-	var n int
-	err := tx.QueryRow(`SELECT COUNT(*) FROM (SELECT 1 FROM records INDEXED BY records_source_type WHERE source=? AND id>? AND id<=? LIMIT ?)`,
-		src, sel.AfterID, sel.UpToID, rareSourceMax+1).Scan(&n)
-	return err == nil && n <= rareSourceMax
 }
 
 // CouldMatch reports whether a filter could match some record of a file whose

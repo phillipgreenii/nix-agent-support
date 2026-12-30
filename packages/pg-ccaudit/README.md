@@ -633,8 +633,9 @@ A snapshot is resumable: each page is committed together with its position (a
 the next page token), and the subscription's own cursor is saved only with the
 last page. A run cut short by the recorder's read deadline therefore continues at
 the next page on the next run, and that (retryable) deadline error ends the cycle
-with "ingest INCOMPLETE: ... N "<subscription>" entries saved by this run" and exit 0. Repeated runs that save 0 for the same subscription are stuck on one page; look at the recorder's `query_timeout`
-log events. A saved position the recorder rejects as expired restarts the snapshot
+with "ingest INCOMPLETE: ... N "<subscription>" pages (M entries) saved by this run"
+and exit 0. Repeated runs that save 0 pages for the same subscription are stuck; look
+at the recorder's `query_timeout` log events. Pages with 0 entries are progress. A saved position the recorder rejects as expired restarts the snapshot
 from the first page.
 
 While any of the four subscriptions is loading (the first load, or a reload after

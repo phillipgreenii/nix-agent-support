@@ -68,6 +68,9 @@ type Engine struct {
 	// which catalogued field names the filter named and how many leaves each
 	// had (op is query, search or feed). Names only: never values or text.
 	FilterFields func(op string, fields map[string]int)
+	// WalkMax is the most record ids one feed or snapshot page walks (see
+	// ScanTo); zero means the default.
+	WalkMax int64
 }
 
 // noteFilter reports the compiled filter's field names to FilterFields.
@@ -237,8 +240,9 @@ func (e *Engine) rows(tx store.Querier, req Request, ans *Answer) *wire.Error {
 			dest = append(dest, &vals[i])
 		}
 		if err := rs.Scan(dest...); err != nil {
+			werr := rowsErr(rs, err)
 			_ = rs.Close()
-			return wire.FromErr(err)
+			return werr
 		}
 		ref.File, ref.Item, h.file = FileRef(fid), item, fid
 		h.ref = ref
@@ -247,6 +251,10 @@ func (e *Engine) rows(tx store.Querier, req Request, ans *Answer) *wire.Error {
 			h.row[i] = present(c.kind, vals[i])
 		}
 		hits = append(hits, h)
+	}
+	if err := rs.Err(); err != nil {
+		_ = rs.Close()
+		return wire.FromErr(err)
 	}
 	_ = rs.Close()
 	if len(hits) > limit {
@@ -395,10 +403,13 @@ func (e *Engine) scanTargets(tx store.Querier, q string, args []any) ([]tgt, *wi
 		var item int
 		var fid int64
 		if err := rs.Scan(&t.id, &fid, &t.ref.Gen, &t.ref.Offset, &item); err != nil {
-			return nil, wire.FromErr(err)
+			return nil, rowsErr(rs, err)
 		}
 		t.file, t.ref.File, t.ref.Item = fid, FileRef(fid), item
 		out = append(out, t)
+	}
+	if err := rs.Err(); err != nil {
+		return nil, wire.FromErr(err)
 	}
 	return out, nil
 }
@@ -639,8 +650,9 @@ func (e *Engine) aggregate(tx store.Querier, req Request, ans *Answer) *wire.Err
 		var w int64 // records sharing this tuple
 		dest[len(sel)] = &w
 		if err := rs.Scan(dest...); err != nil {
+			werr := rowsErr(rs, err)
 			_ = rs.Close()
-			return wire.FromErr(err)
+			return werr
 		}
 		var kb strings.Builder
 		for _, k := range gIdx {
@@ -698,6 +710,10 @@ func (e *Engine) aggregate(tx store.Querier, req Request, ans *Answer) *wire.Err
 				g.maxs[i] = v
 			}
 		}
+	}
+	if err := rs.Err(); err != nil {
+		_ = rs.Close()
+		return wire.FromErr(err)
 	}
 	_ = rs.Close()
 	ans.Columns = append([]string{}, req.Group...)

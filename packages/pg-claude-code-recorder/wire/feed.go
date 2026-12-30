@@ -24,7 +24,9 @@ type Entry struct {
 	Parser string `json:"parser,omitempty"`
 }
 
-// FeedAnswer is the feed answer.
+// FeedAnswer is the feed answer. A page may hold fewer entries than the limit, or
+// none, and still have More set: the daemon bounds the records one page reads.
+// Follow More, never the number of entries.
 type FeedAnswer struct {
 	Entries    []Entry `json:"entries"`
 	NextCursor string  `json:"next_cursor"`
@@ -46,7 +48,8 @@ type SnapshotRequest struct {
 }
 
 // SnapshotAnswer is the snapshot answer: the cursor to tail the feed from and a
-// page of the records current at it.
+// page of the records current at it. As in FeedAnswer, a page may be short or empty
+// with More set.
 type SnapshotAnswer struct {
 	Cursor   string  `json:"cursor"`
 	Entries  []Entry `json:"entries"`

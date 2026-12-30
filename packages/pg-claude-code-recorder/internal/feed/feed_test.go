@@ -546,3 +546,77 @@ func TestHeadReadErrorIsNotCursorExpired(t *testing.T) {
 		t.Fatalf("snapshot: got %v, want a retryable error", werr)
 	}
 }
+
+// A page reads a bounded range of ids when no index serves the filter, so it may be
+// empty with more set. Following more must deliver every match exactly once, from
+// the snapshot and from the feed, and a waiting feed must not sit on such a page.
+func TestBoundedPagesDeliverEveryMatchOnce(t *testing.T) {
+	e := newEnv(t)
+	body := ""
+	for i := range 30 {
+		kind := "user"
+		if i == 2 || i == 27 {
+			kind = "assistant"
+		}
+		body += line(kind, fmt.Sprintf("u%d", i))
+	}
+	e.seed(body)
+	e.k.Engine.WalkMax = 4
+	// uuid is not served by an index, and no session is named.
+	where := `{"all":[{"field":"source","eq":"claude-transcript"},{"field":"uuid","in":["u2","u27"]}]}`
+	drain := func(next func(pos string) (n int, more bool, to string)) (total, empty int) {
+		pos := ""
+		for page := 0; ; page++ {
+			if page > 200 {
+				t.Fatal("paging does not end")
+			}
+			n, more, to := next(pos)
+			total += n
+			if n == 0 && more {
+				empty++
+			}
+			if !more {
+				return total, empty
+			}
+			if to == pos {
+				t.Fatalf("a page with more does not move on from %q", pos)
+			}
+			pos = to
+		}
+	}
+	at := ""
+	total, empty := drain(func(pos string) (int, bool, string) {
+		req := fmt.Sprintf(`{"where":%s}`, where)
+		if pos != "" {
+			req = fmt.Sprintf(`{"where":%s,"at":%q,"page":%q}`, where, at, pos)
+		}
+		a, err := e.fe.Snapshot(context.Background(), []byte(req))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := a.(*feed.SnapshotAnswer)
+		at = s.Cursor
+		return len(s.Entries), s.More, s.NextPage
+	})
+	if total != 2 || empty == 0 {
+		t.Errorf("snapshot: %d matches over pages of which %d empty, want 2 and some", total, empty)
+	}
+	last := ""
+	total, empty = drain(func(pos string) (int, bool, string) {
+		a := e.mustFeed(fmt.Sprintf(`{"after":%q,"where":%s,"wait_ms":%d}`, pos, where, map[bool]int{true: 60000, false: 0}[pos == ""]))
+		n := 0
+		for _, en := range a.Entries {
+			if en.Kind == "record" {
+				n++
+			}
+		}
+		last = a.NextCursor
+		return n, a.More, a.NextCursor
+	})
+	if total != 2 || empty == 0 {
+		t.Errorf("feed: %d matches over pages of which %d empty, want 2 and some", total, empty)
+	}
+	if head := e.mustFeed(`{}`).NextCursor; last != head {
+		t.Errorf("the feed ends at %s, want the head %s", last, head)
+	}
+}
