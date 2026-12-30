@@ -1,7 +1,7 @@
 flowchart LR
-    n0["command: ssh h 'diff #lt;(docker ps -aq) #lt;(docker ps -q)'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=permitted"]
+    n0["command: ssh h 'diff #lt;(docker ps -aq) #lt;(docker ps -q)'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=insufficient: no-content-flow-to-unvetted-network: unknown (upstream node n1 (diff #lt;(docker ps -aq) #lt;(docker ps -q)) is insufficient)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n1 (diff #lt;(docker ps -aq) #lt;(docker ps -q)) is insufficient)"]
     subgraph sg_s0["ssh h"]
-        n1["command: diff #lt;(docker ps -aq) #lt;(docker ps -q)<br/>- stdio:stdout content<br/>mark=permitted"]
+        n1["command: diff #lt;(docker ps -aq) #lt;(docker ps -q)<br/>- stdio:stdout content<br/>mark=insufficient: process substitution inside a remote command: content flow over ssh is not modelled"]
         subgraph sg_s0_s1["#lt;(docker ps -aq)"]
             n2["command: docker ps -aq<br/>- remote:read docker-engine [implicit]<br/>- stdio:stdout content<br/>mark=permitted"]
         end

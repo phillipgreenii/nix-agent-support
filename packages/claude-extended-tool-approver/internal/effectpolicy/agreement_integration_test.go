@@ -354,12 +354,11 @@ var knownSpikeLooser = map[string]spikeLooserEntry{
 	// shape. This is the intended direction of the new engine, not a regression.
 	"procsub_diff_two_producers_approves":        {Class: "looser-than-abstain", Cause: procSubLooserCause},
 	"procsub_diff_ssh_producers_vetted_approves": {Class: "looser-than-abstain", Cause: procSubLooserCause},
-	"procsub_remote_producers_approve":           {Class: "looser-than-abstain", Cause: procSubLooserCause},
-	"sd_stdin":                                   {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"sd_inplace_readme":                          {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"sd_preview_readme":                          {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"ast_grep_run_search":                        {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
-	"ast_grep_update_no_path":                    {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"sd_stdin":                {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"sd_inplace_readme":       {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"sd_preview_readme":       {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"ast_grep_run_search":     {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
+	"ast_grep_update_no_path": {Class: "looser-than-abstain", Cause: sdAstGrepLooserCause},
 	"bash_c_cat_readme": {
 		Class: "looser-than-abstain",
 		Cause: "spike recurses into a bare top-level `bash -c` and approves once the " +

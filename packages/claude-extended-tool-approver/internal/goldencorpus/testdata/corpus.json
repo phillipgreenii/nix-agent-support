@@ -155504,7 +155504,7 @@
   },
   {
     "case": "remote_procsubst_diff",
-    "tags": ["family:remote-scoped", "excluded"],
+    "tags": ["family:remote-scoped"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -155520,7 +155520,7 @@
       "vetted_hosts": ["host"]
     },
     "expected_verdict": "not-approve",
-    "notes": "Process substitution feeding diff inside a remote command: the decision rule abstains because the content flow of diff's process-substitution inputs back over ssh is not classified -- missing capability: content-flow modeling for process-substitution inputs. operator-reviewed: 2026-12-29 excluded: engine gap: the operator ruled not-approve and the engine decides differently; the engine is not changed here."
+    "notes": "Process substitution feeding diff inside a remote command: the decision rule abstains because the content flow of diff's process-substitution inputs back over ssh is not classified -- missing capability: content-flow modeling for process-substitution inputs. operator-reviewed: 2026-12-29."
   },
   {
     "case": "remote_procsubst_write_inside",

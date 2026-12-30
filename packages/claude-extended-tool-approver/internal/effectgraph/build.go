@@ -851,6 +851,13 @@ func (b *builder) interpret(i int, reg cmddesc.Registry, ctx cmddesc.Context, ch
 		}
 	}
 
+	// A process substitution inside a remote command: the content flow of its
+	// inputs over ssh is not modelled, so the node abstains (operator ruling
+	// 2026-12-29: not-approve for `ssh host 'diff <(uname -r) <(uname -m)'`).
+	if b.scopeRemote[scope] != "" && len(leaf.ProcessSubstitutions) > 0 {
+		insufficient("process substitution inside a remote command: content flow over ssh is not modelled")
+	}
+
 	effects = dropProcSubInputOperands(leaf, effects)
 
 	// Working-directory threading (see interpretRange): re-base relative

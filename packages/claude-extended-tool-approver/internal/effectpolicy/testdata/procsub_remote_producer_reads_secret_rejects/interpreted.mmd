@@ -1,7 +1,7 @@
 flowchart LR
-    n0["command: ssh h 'diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=insufficient: no-content-flow-to-unvetted-network: unknown (upstream node n3 (cat b) is insufficient)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n3 (cat b) is insufficient)"]
+    n0["command: ssh h 'diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)'<br/>- stdio:stdin content<br/>- stdio:stdout content<br/>- net:outbound h {ssh} [arg 0]<br/>mark=insufficient: no-content-flow-to-unvetted-network: unknown (upstream node n1 (diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)) is insufficient)<br/>graph: no-content-flow-to-unvetted-network: unknown (upstream node n1 (diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)) is insufficient)"]
     subgraph sg_s0["ssh h"]
-        n1["command: diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)<br/>- stdio:stdout content<br/>mark=permitted"]
+        n1["command: diff #lt;(cat ~/.ssh/id_rsa) #lt;(cat b)<br/>- stdio:stdout content<br/>mark=insufficient: process substitution inside a remote command: content flow over ssh is not modelled"]
         subgraph sg_s0_s1["#lt;(cat ~/.ssh/id_rsa)"]
             n2["command: cat ~/.ssh/id_rsa<br/>- path:read ~/.ssh/id_rsa {remote:h} [arg 0]<br/>- stdio:stdout content<br/>mark=forbidden: path:read ~/.ssh/id_rsa {remote:h} [arg 0]: path-access (well-known credential store)"]
             n4[/"file: ~/.ssh/id_rsa"/]
