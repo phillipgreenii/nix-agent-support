@@ -56,6 +56,12 @@ func TestProtectedPathNotice_present(t *testing.T) {
 	if !strings.HasSuffix(p, "\n\n") {
 		t.Fatalf("notice must end with a blank line so the task prompt starts on its own paragraph: %q", p)
 	}
+	if !strings.HasPrefix(p, "Scope of this note: it concerns ONLY writes under .claude/") {
+		t.Fatalf("notice must open by stating its scope: %q", p)
+	}
+	if strings.Contains(p, "immediately") {
+		t.Fatalf("notice must not read as a stop on all work: %q", p)
+	}
 }
 
 func TestActorNotice(t *testing.T) {

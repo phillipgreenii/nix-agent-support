@@ -87,16 +87,18 @@ func AuthorshipPreamble() string {
 // change back on its first attempt. Like AuthorshipPreamble it is NOT in any
 // prompt_file, so editing config cannot weaken it. (bead pg2-a4kzx)
 func ProtectedPathNotice() string {
-	return "Permission note: this session runs with permissionMode=dontAsk. Writes " +
-		"(Edit/Write) to Claude Code protected paths -- anything under .claude/ except " +
-		".claude/worktrees -- are denied automatically, and no allowed-tools grant can " +
-		"override that. If completing this task requires changing a file under .claude/, " +
-		"do NOT attempt the write and do NOT retry or work around the denial: stop " +
-		"immediately, make no partial changes to those paths, and hand the task back " +
-		"through this role's normal hand-back path, stating that the change needs a " +
-		".claude/ protected-path write and including the exact intended change (the " +
-		"full unified diff, or the complete new file content for a new file) in your " +
-		"hand-back so a person can apply it. Changes to all other paths proceed as normal.\n\n"
+	return "Scope of this note: it concerns ONLY writes under .claude/ (except " +
+		".claude/worktrees); every other path, and every other part of your task, is " +
+		"unaffected -- keep working on it as normal. Permission note: this session runs " +
+		"with permissionMode=dontAsk. Writes (Edit/Write) to Claude Code protected paths " +
+		"-- anything under .claude/ except .claude/worktrees -- are denied automatically, " +
+		"and no allowed-tools grant can override that. If completing this task requires " +
+		"changing a file under .claude/, do NOT attempt that one write and do NOT retry " +
+		"or work around the denial: stop that one change, make no partial changes to those paths, and hand " +
+		"that change back through this role's normal hand-back path, stating that it " +
+		"needs a .claude/ protected-path write and including the exact intended change " +
+		"(the full unified diff, or the complete new file content for a new file) in your " +
+		"hand-back so a person can apply it.\n\n"
 }
 
 // ActorNotice is the fixed, code-owned block that tells a session which bd
