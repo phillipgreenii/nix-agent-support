@@ -3,6 +3,7 @@ package cmddesc
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -698,6 +699,23 @@ var allowedLiteralSets = map[string]func(string) bool{
 	// "pn-update-scope": the closed value set of `--scope` on `pn workspace
 	// update` and `pnwf update-relock` (nix-repo-base 2026-11-21: siblings,
 	// flake or full). Any other value is insufficient rather than inert.
+	// "pb-plain-token": a value of a `pb drain` flag: one token with no
+	// whitespace, quote, shell metacharacter or leading dash (the live rule's
+	// plain() plus its token-only check, internal/rules/pb).
+	"pb-plain-token": func(tok string) bool {
+		if tok == "" || strings.HasPrefix(tok, "-") || strings.ContainsAny(tok, ";&|<>()$`\\\"'{}*?[]!~#\x7f \t\n\r") {
+			return false
+		}
+		for _, r := range tok {
+			if r < 0x20 {
+				return false
+			}
+		}
+		return true
+	},
+	// "pb-ready-arg": the value of `pb drain claim-next --ready-arg`: only the
+	// four typed narrowing flags of bd ready with a plain token value.
+	"pb-ready-arg":    func(tok string) bool { return pbReadyArgValue.MatchString(tok) },
 	"pn-update-scope": inSet("siblings", "flake", "full"),
 	// "git-plain-refspec": a `git push` refspec that is neither a force
 	// (`+src:dst`) nor a delete (`:dst`) nor a glob — the operand shapes
@@ -783,6 +801,8 @@ var allowedLiteralSets = map[string]func(string) bool{
 }
 
 // inSet builds an exact-membership predicate.
+var pbReadyArgValue = regexp.MustCompile(`^--(label|priority|parent|type)=[A-Za-z0-9._,:+-]+$`)
+
 func inSet(members ...string) func(string) bool {
 	set := make(map[string]bool, len(members))
 	for _, m := range members {

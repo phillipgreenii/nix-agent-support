@@ -294,7 +294,7 @@ var pbSchema = CommandSchema{
 				"--dry-run": inert, "--json": inert,
 			}),
 		}),
-		"drain": pbGroup("drain", map[string]CommandSchema{
+		"drain": pbGroup("drain", pbDrainPlainTokens(map[string]CommandSchema{
 			"isolate": pbLeaf("drain isolate", map[string]FlagSpec{
 				"--bead": literal1, "--repo": literal1, "--json": inert,
 				"--actor": literal1, "--isolation": literal1,
@@ -319,7 +319,7 @@ var pbSchema = CommandSchema{
 				"--bead": literal1, "--repo": literal1,
 				"--landed": literal1, "--json": inert,
 			}),
-		}),
+		})),
 		"gate": pbGroup("gate", map[string]CommandSchema{
 			"create": pbLeaf("gate create", map[string]FlagSpec{
 				"--blocks": literal1, "--repo": literal1,
@@ -341,4 +341,29 @@ var pbSchema = CommandSchema{
 // pbToolSchemas lists the schemas this file contributes to DefaultRegistry.
 func pbToolSchemas() []CommandSchema {
 	return []CommandSchema{pbSchema}
+}
+
+// pbDrainPlainTokens narrows every one-value flag of the `pb drain` leaves from
+// any literal to a plain token (closed set pb-plain-token), and --ready-arg to
+// the four typed narrowing flags (closed set pb-ready-arg). Operator ruling
+// (2026-12-29): a free-text value (whitespace or quotes), a glued
+// --ready-arg=--assignee=x and a command substitution must not approve; the
+// live pb rule (internal/rules/pb) already refuses them and the engine matches.
+func pbDrainPlainTokens(leaves map[string]CommandSchema) map[string]CommandSchema {
+	for name, leaf := range leaves {
+		flags := make(map[string]FlagSpec, len(leaf.Flags))
+		for f, spec := range leaf.Flags {
+			if spec.Arity == ArityOne && spec.Operand.Kind == KindLiteral {
+				set := "pb-plain-token"
+				if f == "--ready-arg" {
+					set = "pb-ready-arg"
+				}
+				spec.Operand = AllowedLiteral(set)
+			}
+			flags[f] = spec
+		}
+		leaf.Flags = flags
+		leaves[name] = leaf
+	}
+	return leaves
 }

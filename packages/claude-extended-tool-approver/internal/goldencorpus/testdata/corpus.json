@@ -9069,7 +9069,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_renew_free_text",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -9145,7 +9145,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_claim_next_ready_arg_glued_other_flag",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -9164,7 +9164,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_claim_next_ready_arg_glued_substitution",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -9183,7 +9183,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_claim_next_free_text_label",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {
@@ -9202,7 +9202,7 @@
   },
   {
     "case": "pb_plugin_pin_pb_drain_container_hit_free_text_actor",
-    "tags": ["pb-plugin-instructed", "pin", "excluded"],
+    "tags": ["pb-plugin-instructed", "pin"],
     "tool_input": {
       "tool_name": "Bash",
       "tool_input": {

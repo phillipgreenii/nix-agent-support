@@ -462,7 +462,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -474,7 +475,8 @@
               "--branch": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -486,7 +488,8 @@
               "--doc": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -534,7 +537,8 @@
               "--note-file": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -546,7 +550,8 @@
               "--precommit": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -558,7 +563,8 @@
               "--push-authority": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -570,7 +576,8 @@
               "--release-policy": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -582,7 +589,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -594,7 +602,8 @@
               "--role": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -630,7 +639,8 @@
               "--worktree": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -691,7 +701,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -703,7 +714,8 @@
               "--descendant-of": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -715,7 +727,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -751,7 +764,8 @@
               "--label": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -763,7 +777,8 @@
               "--parent": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -775,7 +790,8 @@
               "--priority": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -787,7 +803,8 @@
               "--ready-arg": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-ready-arg"
                 },
                 "transform": {
                   "kind": "none"
@@ -799,7 +816,8 @@
               "--retries": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -811,7 +829,8 @@
               "--scratchpad": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -823,7 +842,8 @@
               "--skip": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -835,7 +855,8 @@
               "--type": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -896,7 +917,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -908,7 +930,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -920,7 +943,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -956,7 +980,8 @@
               "--scratchpad": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1017,7 +1042,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1029,7 +1055,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1041,7 +1068,8 @@
               "--git-timeout": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1065,7 +1093,8 @@
               "--isolation": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1089,7 +1118,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1101,7 +1131,8 @@
               "--session": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1162,7 +1193,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1174,7 +1206,8 @@
               "--branch": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1210,7 +1243,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1271,7 +1305,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1283,7 +1318,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1295,7 +1331,8 @@
               "--branch": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1319,7 +1356,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1331,7 +1369,8 @@
               "--git-timeout": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1367,7 +1406,8 @@
               "--reason": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1379,7 +1419,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1440,7 +1481,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1476,7 +1518,8 @@
               "--landed": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1488,7 +1531,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1549,7 +1593,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1573,7 +1618,8 @@
               "--isolation": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1597,7 +1643,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1658,7 +1705,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1670,7 +1718,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1694,7 +1743,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1791,7 +1841,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1803,7 +1854,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1888,7 +1940,8 @@
               "--actor": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1900,7 +1953,8 @@
               "--bead": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1912,7 +1966,8 @@
               "--branch": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1924,7 +1979,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1936,7 +1992,8 @@
               "--docket-comment": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -1972,7 +2029,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2033,7 +2091,8 @@
               "--detail": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2045,7 +2104,8 @@
               "--dir": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2093,7 +2153,8 @@
               "--scratchpad": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2154,7 +2215,8 @@
               "--branch": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2190,7 +2252,8 @@
               "--pr": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2202,7 +2265,8 @@
               "--repo": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2214,7 +2278,8 @@
               "--sha": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
@@ -2226,7 +2291,8 @@
               "--slug": {
                 "arity": "one",
                 "operand": {
-                  "kind": "literal"
+                  "kind": "allowed-literal",
+                  "set": "pb-plain-token"
                 },
                 "transform": {
                   "kind": "none"
