@@ -12,8 +12,21 @@
 #   open     a heading named "Open items" / "Open questions" with content
 #   count    a stated count ("nine named tests", "3 named checks") that
 #            disagrees with the list or table directly under it
+#   decision the design has no "Major decisions" heading, the heading has no
+#            entry, or an entry is not marked decided in the operator's words
 #   title    the design title names a version (vNN) that disagrees with the
 #            version in the design file's own name
+#
+# The "Major decisions" marker (read by the plan-decompose and
+# plan-sanity-check skills): a heading named "Major decisions" (any level, an
+# optional number prefix; it ends at the next heading). Each entry under it is
+# a list item or a paragraph (indented lines continue the entry). An entry is
+# decided when it carries the word "decided" and the operator's own words in
+# double quotes, e.g.
+#   - Use the remote server. Decided: "go with the remote one" (operator, 2026-12-30)
+# The single entry "none" (also "n/a", "nothing") is valid: no major decision.
+# An entry without both parts counts as open. A heading with no entry at all
+# is a finding too: write "None." when there is nothing to decide.
 #
 # It cannot judge whether a seam is decided; it finds the mechanical signs, and
 # the caller still lists every undecided seam per sketched packet (the skill).
@@ -24,6 +37,12 @@ show_help() {
 check-design.sh: mechanical seam and consistency scan of a design file
 
 Usage: check-design.sh --design <design.md>
+
+Finding kinds: marker, open, count, title, decision.
+The "Major decisions" marker: a heading named "Major decisions"; each entry
+under it (list item or paragraph) must say "decided" and quote the operator's
+words in double quotes, or be "none". Missing heading, empty section or an
+undecided entry is a "decision" finding.
 
 Exit codes: 0 no findings, 3 findings (listed on stdout), 2 usage, 1 other.
 HELP
@@ -63,9 +82,40 @@ function numval(w,   n, k, names) {
   return -1
 }
 function islist(s) { return s ~ /^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+/ }
+function isdec(e,   t) {
+  t = tolower(e)
+  return t ~ /decided/ && (e ~ /"[^"]+"/ || e ~ /\xe2\x80\x9c[^\xe2]+\xe2\x80\x9d/)
+}
+function flushent() {
+  if (curtxt == "") return
+  nent++
+  if (tolower(curtxt) ~ /^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*(none|n\/a|nothing)\.?[[:space:]]*$/) { }
+  else if (!isdec(curtxt)) printf "decision: line %d: major decision not marked decided in the operator'"'"'s words: %s\n", curln, curtxt
+  curtxt = ""
+}
 function istable(s) { return s ~ /^[[:space:]]*\|/ }
 { line[NR] = $0 }
 END {
+  incode = 0; mdhead = 0; mdseen = 0; nent = 0; curtxt = ""; prevblank = 1
+  for (i = 1; i <= NR; i++) {
+    s = line[i]
+    if (s ~ /^[[:space:]]*(```|~~~)/) { incode = !incode; continue }
+    if (incode) continue
+    if (s ~ /^#+[[:space:]]/) {
+      if (mdhead) { flushent(); if (nent == 0) printf "decision: line %d: \"Major decisions\" section has no entry (write None. if there is nothing to decide)\n", mdl }
+      mdhead = 0
+      if (tolower(s) ~ /^#+[[:space:]]+(([0-9.]+|[a-z]\.)[[:space:]]+)?major[[:space:]]+decisions/) { mdhead = 1; mdseen = 1; mdl = i; nent = 0; prevblank = 1 }
+      continue
+    }
+    if (!mdhead) continue
+    if (s !~ /[^[:space:]]/) { flushent(); prevblank = 1; continue }
+    if (islist(s) && s !~ /^[[:space:]]+/ || prevblank) { flushent(); curtxt = s; curln = i }
+    else if (islist(s)) { flushent(); curtxt = s; curln = i }
+    else curtxt = curtxt " " s
+    prevblank = 0
+  }
+  if (mdhead) { flushent(); if (nent == 0) printf "decision: line %d: \"Major decisions\" section has no entry (write None. if there is nothing to decide)\n", mdl }
+  if (!mdseen) printf "decision: line 1: no \"Major decisions\" heading (add one; write None. if there is nothing to decide)\n"
   incode = 0; openhead = 0; openhl = 0; opencontent = 0
   for (i = 1; i <= NR; i++) {
     s = line[i]
