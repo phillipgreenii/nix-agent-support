@@ -74,3 +74,11 @@ setup() {
 @test "exit 75 is never described as host load" {
   ! grep -qiE 'host.load|load average' "$SKILL"
 }
+
+@test "a busy outcome is reported and other work continues; the handler does not ask" {
+  grep -qF 'a `busy` after it is not a question: track it, report `busy`, continue other work and re-land later' "$SKILL"
+  grep -qF 'B["track, report busy, continue other work, re-land later"]' "$SKILL"
+  grep -qF 'after a `busy` that outlasts the wait it MUST report it, continue other' "$SKILL"
+  if grep -qF 'report `busy`, and ask (R-7)' "$SKILL"; then return 1; fi
+  if grep -qF 'MUST stop and ask (R-7) after a `busy`' "$SKILL"; then return 1; fi
+}

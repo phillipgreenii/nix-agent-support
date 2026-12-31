@@ -57,7 +57,12 @@ otherwise.
    `pd_stale` (a reconcile may be pending), then read the docket design and RECORD that you
    did (it is the `escalation-reads` count — each one is a curation-defect signal, not a
    failure of yours); (c) still stuck ⇒ release per your dispatcher's hygiene with a
-   what-was-missing note on the packet. If the work cannot fit the budget, commit the green
+   what-was-missing note on the packet. Between (b) and (c) add a research rung for a choice that
+   is your own to make (DEC-2 rung 3): search the codebase and the tracker, and send any web
+   research through `pb:researcher` (you have no web tools; it takes one question and returns
+   findings, it never decides). A choice you then make is a ruling: put its `Ruling:` lines
+   (DEC-3) in the closeout comment, beside the metric record. If your loaded rules have no DEC
+   section, release with a what-was-missing note as before. If the work cannot fit the budget, commit the green
    partial work, report OVERSIZE with a proposed split (the seam), and do not frame it as a
    decision: your dispatcher files it as a `fault` request (`NEEDS: SCOPE:`: split or re-curate), and
    `NEEDS: DECISION:` is reserved for a question only a person can answer. If you saw the
@@ -67,6 +72,7 @@ otherwise.
 6. **Closeout**: re-check `pd_stale` once; append the metric record as a comment on the
    packet, single line, fixed key order:
    `pd_metrics outcome=<done|blocked|released> escalation-reads=<n> validation-retries=<n> tokens=<approx-k>`
+   Any `Ruling:` lines from the research rung go in that same closeout comment.
    Then close (or release) per your dispatcher's claim-hygiene rules.
 
 ## Hard rules

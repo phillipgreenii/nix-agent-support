@@ -50,3 +50,12 @@ flat() { tr '\n' ' ' <"$1" | tr -s ' '; }
   run bash -c "sed 's/MUST NOT read it from the environment//' '$PBHT_AGENT' | tr '\n' ' ' | tr -s ' ' | grep -qF 'MUST NOT read it from the environment'"
   [ "$status" -ne 0 ]
 }
+
+@test "triager: HUMAN is limited to a DEC-4 stop and a doubtful item is settled by DEC-1's tie-break" {
+  local t
+  t="$(flat "$PBHT_AGENT")"
+  [[ "$t" == *'`HUMAN` only for a DEC-4 stop'* ]]
+  [[ "$t" == *"settled by DEC-1's tie-break"* ]]
+  [[ "$t" == *'If your loaded rules have no DEC section, an item stays `HUMAN` as before'* ]]
+  [[ "$t" != *'In doubt it stays'* ]]
+}

@@ -935,3 +935,35 @@ stop_docs_ok() {
   run stop_docs_ok "$PBE_RUNBOOK" "$work/adr.md"
   [ "$status" -ne 0 ]
 }
+
+# w6_procs_ok ROOT: the packet-implementer research rung, the unblock class-8 MINOR rule; each cites
+# DEC rules by id and carries the fallback for a session whose rules have no DEC section.
+w6_procs_ok() {
+  local pi="$1/plan-decompose/agents/packet-implementer.md" ub="$1/pb/commands/unblock-human-beads.md" t
+  t="$(tr '\n' ' ' <"$pi" | tr -s ' ')"
+  [[ "$t" == *'research rung'* ]] || return 1
+  [[ "$t" == *'`pb:researcher`'* ]] || return 1
+  [[ "$t" == *'`Ruling:` lines'* ]] || return 1
+  [[ "$t" == *'NEVER guess across a Contract seam'* ]] || return 1
+  [[ "$t" == *'If your loaded rules have no DEC section, release with a what-was-missing note as before'* ]] || return 1
+  t="$(tr '\n' ' ' <"$ub" | tr -s ' ')"
+  [[ "$t" == *'if the question is MINOR (DEC-1), decide it, record it (DEC-3) and RELEASE'* ]] || return 1
+  [[ "$t" == *'every class-8 question is an ENGAGE as before'* ]]
+}
+
+@test "procedures: packet-implementer research rung and unblock class-8 MINOR rule" {
+  w6_procs_ok "$PBE_MARKETPLACE"
+}
+
+@test "mutant: a packet-implementer without the research agent is flagged" {
+  mutate "$work/mp/plan-decompose/agents/packet-implementer.md" 'send any web' 'send any'
+  mutate "$work/mp/plan-decompose/agents/packet-implementer.md" '`pb:researcher`' 'a helper'
+  run w6_procs_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an unblock class 8 without the MINOR rule is flagged" {
+  mutate "$work/mp/pb/commands/unblock-human-beads.md" 'if the question is MINOR (DEC-1), decide it' 'ask it'
+  run w6_procs_ok "$work/mp"
+  [ "$status" -ne 0 ]
+}

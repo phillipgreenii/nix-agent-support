@@ -102,18 +102,17 @@ items are not pointers keeps the `ERROR` (`REASON: too large to triage`) outcome
      skill; for example a design discussion whose state lives in the source session). Every other
      `HUMAN` item is beadable.
 5. **Verify every `HUMAN` claim**, including ones an existing bead's `human` label asserts (a
-   label is a claim, not a fact). An item is `HUMAN` only if you can NAME what an agent cannot
-   supply: a decision between options nobody has ruled on, an authority or approval only the
-   operator holds, a credential or physical or out-of-band action, a live production change the
-   operator must watch, or a question whose answer is not discoverable. `pn workspace
+   label is a claim, not a fact). An item is `HUMAN` only for a DEC-4 stop, and only if you can
+   NAME which stop it is and what an agent cannot supply. If your loaded rules have no DEC
+   section, an item stays `HUMAN` as before. `pn workspace
 apply|update`, `sudo`, production deploys and credentials are always `HUMAN`. Before accepting
    it, TRY the agent-side route (find the recorded decision, check the access, check whether the
    blocker bead is closed). Before accepting `HUMAN`, split off any part an agent can advance
    (research, a draft) as an `AGENT_WORK` bead, and wire the person-step bead to depend on it (if
    an agent can make progress, it should). A fact question about a system you cannot read (chat,
    an issue tracker, email) is `UNVERIFIED`, never assumed live: write the exact question to
-   check. A blocker that is just another bead is a dependency (D-1..D-9): wire the edge. In doubt
-   it stays `HUMAN`; never silently drop a real question, and say what you could not verify.
+   check. A blocker that is just another bead is a dependency (D-1..D-9): wire the edge. A doubtful
+   item is settled by DEC-1's tie-break, not left `HUMAN` by default; never silently drop a real question, and say what you could not verify.
 6. **Act**, in this order:
    a. Idempotency: before creating any bead, look for an existing one (`bd dep list
 "$HANDOFF_ID"` and a title search). A bead already filed from this handoff for the same
