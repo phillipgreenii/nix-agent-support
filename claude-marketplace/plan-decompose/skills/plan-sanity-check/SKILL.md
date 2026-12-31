@@ -50,6 +50,12 @@ gets no `Agent`/`Skill` tool grant, so it cannot recurse or invoke this skill ag
    - Empty or missing anatomy-shaped sections (headings the level's own anatomy expects, present
      but empty, or absent entirely).
    - A byte-length floor: text under some trivially small size is definitionally not "a plan."
+   - The "Major decisions" marker: a heading named "Major decisions" (any level, optional number
+     prefix) must exist and carry at least one entry, and each entry must be marked decided in
+     the operator's own words (the word "decided" plus a double-quoted operator quote). The single
+     entry "none" is valid. A missing heading, an empty heading, or an unmarked entry is an
+     unambiguous fail, the same as a marker (this mirrors the `decision` finding of
+     `scripts/check-design.sh`).
    - Mutation-run rows (`grep -n -i -E 'pg-go-mutate|go-test-gaps|mutation (test|run|pass)|survivor|gap analysis'`):
      each hit is a candidate for `dropped`, not a failure of `good_enough`. See "Mutation-run
      rows" below.
