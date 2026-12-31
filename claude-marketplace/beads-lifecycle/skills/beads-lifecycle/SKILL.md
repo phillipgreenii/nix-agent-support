@@ -38,7 +38,7 @@ the rule ids in the right column are the ones it carries.
 | park, re-park, escalate, close on a "landed" claim you did NOT verify this session, or accept work whose premise predates now (exempt from F-1: a release that ONLY clears the claim, and a close covered by the verified-landing line below) | `references/premise-freshness.md`, then run the probes in `references/premise-freshness-probes.md` | F-1 to F-8, F-10 |
 | close, supersede, duplicate or release a bead whose metadata has a `grafana_alert_fingerprint`, `pg_router_escalation_fingerprint` or `alert_owner_rule_uids` key | `references/alert-close-verdict.md` | AV-1 to AV-6 |
 | brief a subagent to create, restore or commit a missing artifact (an absence MAY be a ruling) | `references/premise-freshness.md` AND `references/premise-freshness-probes.md` (the F-9 rule text and the `decided-against?` section) | F-9 |
-| claim or start grooming a bead, file, claim or respond to a support-request, or close a bead that has an open support-request blocker | `references/support-requests.md` | SR-1 to SR-13 |
+| claim or start grooming a bead, file, claim or respond to a support-request, or close a bead that has an open support-request blocker | `references/support-requests.md` | SR-1 to SR-14 |
 | apply, read or remove `auto-session-wrapped` | `references/auto-session-wrapped.md` | AW-1 to AW-3 |
 | read, claim, work, close or create a bead of type `handoff` | the `beads-lifecycle:handoff-bead` skill | its own contract |
 
@@ -93,7 +93,7 @@ Read this file again in full and then the reference your situation names.
   operator's git `user.name` when the caller is non-interactive or `CLAUDECODE` is set; on such a
   refusal, re-run with `--actor` rather than working around the wrapper.
 - **B-6** On finding a bead that is `open` with a non-empty assignee, an agent MUST report it
-  rather than silently steal or clear it — it is this defect, and the operator decides. A
+  rather than silently steal or clear it — it is this defect, and the operator decides. Continue other work. A
   release note MUST state the SCOPE actually checked, MUST NOT claim the release is lossless,
   and MUST say `dormant since <t>, may resume` unless the exit is positively proven.
 - **B-7** `bd ready --claim` (or any other MUTATING `bd`/git command) MUST NOT appear on

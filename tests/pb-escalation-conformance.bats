@@ -594,6 +594,14 @@ sr_filing_ok() {
   awk '/^\*\*SR-12 / { on = 1; next } /^\*\*SR-13 / { on = 0 } on' "$1" | grep -qF '`responder` is `triager`'
 }
 
+# sr11_ok FILE: SR-11 defines "a person is required" and handles approver denials.
+sr11_ok() {
+  local body
+  body=$(awk '/^\*\*SR-11 / { on = 1; next } /^\*\*SR-12 / { on = 0 } on' "$1")
+  grep -qF 'MAJOR step (DEC-1)' <<<"$body" || return 1
+  grep -qF "documented-alternatives list has" <<<"$body"
+}
+
 @test "filing: escalated is written on a work bead only inside the degraded exit" {
   escalated_write_ok "$PBE_MARKETPLACE"
 }
@@ -626,6 +634,24 @@ sr_filing_ok() {
   f="$work/mp/$LIFECYCLE/references/blocker-modeling.md"
   mutate "$f" 'a support-request MAY block a bead with open children' 'a support-request MUST NOT block a bead'
   run d9_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "filing: SR-11 defines a person is required and the denial handling" {
+  sr11_ok "$PBE_MARKETPLACE/$SR_REF"
+}
+
+@test "mutant: an SR-11 without the person-required clause is flagged" {
+  f="$work/mp/$SR_REF"
+  mutate "$f" 'MAJOR step (DEC-1)' 'step'
+  run sr11_ok "$f"
+  [ "$status" -ne 0 ]
+}
+
+@test "mutant: an SR-11 without the denial clause is flagged" {
+  f="$work/mp/$SR_REF"
+  mutate "$f" "documented-alternatives list has" "list has"
+  run sr11_ok "$f"
   [ "$status" -ne 0 ]
 }
 

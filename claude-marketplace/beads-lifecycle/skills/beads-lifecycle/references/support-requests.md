@@ -108,7 +108,11 @@ on, names the work bead only as a reference, and never says "the comments above"
 
 **SR-11 (the rung).** The filer chooses the rung by judgment. It SHOULD prefer `escalated`, MAY file
 with no label when another agent with fresh context, time or access could respond, and MAY go
-straight to `human` when a person is required. `human` is written only through the helper and only
+straight to `human` when a person is required. "A person is required" means a MAJOR step (DEC-1)
+awaiting his answer, a fact or intent only he has, or an operator-only action. An approver or
+classifier denial SHOULD NOT be filed at all when the repository's documented-alternatives list has
+an entry for it, and otherwise SHOULD go on `escalated`. If your loaded rules have no DEC section,
+judge "a person is required" as before. `human` is written only through the helper and only
 on a request, never on the work bead with a label flag. The filer passes the labels its tracker
 requires. The work bead gets no label and no stop text: no comment and no description change.
 
