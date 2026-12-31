@@ -27,3 +27,7 @@
 - List every request that blocks a bead, as JSON, from a named tracker root:
 
 `support-request list --bead {{bead-id}} --status {{open|closed|all}} --json --bd-dir {{path/to/tracker-root}}`
+
+- Review the rulings and the agent or triager answers since a date, read-only, from a named tracker root:
+
+`support-request rulings --since {{YYYY-MM-DD}} --bd-dir {{path/to/tracker-root}}`

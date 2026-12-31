@@ -29,6 +29,8 @@ type fakeIssue struct {
 	Metadata    map[string]any `json:"metadata"`
 	CloseReason string         `json:"close_reason"`
 	DeferUntil  string         `json:"defer_until,omitempty"`
+	CreatedAt   string         `json:"created_at,omitempty"`
+	ClosedAt    string         `json:"closed_at,omitempty"`
 }
 
 // fakeBD stands in for the machine's bd: it keeps beads and blocks edges in
@@ -359,9 +361,21 @@ func (b *fakeBD) query(args []string) cmdrun.Result {
 	status, _ := flagVal(args, "--status")
 	label, _ := flagVal(args, "--label")
 	excl, _ := flagVal(args, "--exclude-label")
+	createdAfter, _ := flagVal(args, "--created-after")
+	closedAfter, _ := flagVal(args, "--closed-after")
+	metaField, _ := flagVal(args, "--metadata-field")
 	rows := []*fakeIssue{}
 	for _, id := range slices.Sorted(maps.Keys(b.issues)) {
 		i := b.issues[id]
+		if createdAfter != "" && (i.CreatedAt == "" || i.CreatedAt < createdAfter) {
+			continue
+		}
+		if closedAfter != "" && (i.ClosedAt == "" || i.ClosedAt < closedAfter) {
+			continue
+		}
+		if k, v, ok := strings.Cut(metaField, "="); ok && i.Metadata[k] != v {
+			continue
+		}
 		switch {
 		case typ != "" && i.Type != typ:
 			continue

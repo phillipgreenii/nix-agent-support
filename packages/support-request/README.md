@@ -8,26 +8,27 @@ before a bead of its own can finish. A request is joined to each bead it blocks 
 
 ## Verbs in this module
 
-| Verb          | What it does                                                                                                |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| `file`        | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure              |
-| `release`     | One guarded `bd update` that hands a bead back once it has an open blocker                                  |
-| `list`        | The support-request blockers of a bead, open and closed (`--status`, `--filed-by`)                          |
-| `pending`     | The closed, not-withdrawn responses of a bead that are not yet in its `folded_requests`                     |
-| `blocks`      | The beads a request blocks                                                                                  |
-| `open`        | Every open request, or those waiting on one rung (`--rung`)                                                 |
-| `fold`        | Adds a request to the bead's `folded_requests` (that key only; read back, repeated once)                    |
-| `respond`     | Writes `resolution` and `responder` in one update, reads them back, then closes with the response           |
-| `decline`     | Operator only: the same writes as `respond`, with resolution `declined`                                     |
-| `ask-context` | Files a question that blocks the request (one create, rung `none` by default)                               |
-| `hand-up`     | `--from agent`: one update adding `escalated`; `--from triager`: findings, `hand-to-human`, label read-back |
-| `send-back`   | Appends a note and removes `escalated`, `human` and `attention` in one update                               |
-| `not-now`     | Defers a request until a future RFC 3339 UTC time and reads `defer_until` back                              |
-| `amend`       | `--append` adds one dated section; `--replace` re-renders the body, keeping references and appended parts   |
-| `add-bead`    | Joins one more bead to an open request: edge, read-back, priority, Reference line, optional context         |
-| `rollback`    | The stop's best-effort undo as a verb: withdraws `--withdraw` ids, removes `--unlink` edges                 |
-| `withdraw`    | Retires a request nobody needs, context requests first; refuses one that still blocks an open bead          |
-| `cancel-work` | Closes a work bead with the requests only it needed; forces the close only when a shared request stays open |
+| Verb          | What it does                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `file`        | One `bd create` joined to the blocked bead, a read-back, and a rollback of the stop on failure                               |
+| `release`     | One guarded `bd update` that hands a bead back once it has an open blocker                                                   |
+| `list`        | The support-request blockers of a bead, open and closed (`--status`, `--filed-by`)                                           |
+| `pending`     | The closed, not-withdrawn responses of a bead that are not yet in its `folded_requests`                                      |
+| `blocks`      | The beads a request blocks                                                                                                   |
+| `open`        | Every open request, or those waiting on one rung (`--rung`)                                                                  |
+| `rulings`     | Read-only review: closed `ruling` decision beads created since a date, and requests answered by agent or triager (`--since`) |
+| `fold`        | Adds a request to the bead's `folded_requests` (that key only; read back, repeated once)                                     |
+| `respond`     | Writes `resolution` and `responder` in one update, reads them back, then closes with the response                            |
+| `decline`     | Operator only: the same writes as `respond`, with resolution `declined`                                                      |
+| `ask-context` | Files a question that blocks the request (one create, rung `none` by default)                                                |
+| `hand-up`     | `--from agent`: one update adding `escalated`; `--from triager`: findings, `hand-to-human`, label read-back                  |
+| `send-back`   | Appends a note and removes `escalated`, `human` and `attention` in one update                                                |
+| `not-now`     | Defers a request until a future RFC 3339 UTC time and reads `defer_until` back                                               |
+| `amend`       | `--append` adds one dated section; `--replace` re-renders the body, keeping references and appended parts                    |
+| `add-bead`    | Joins one more bead to an open request: edge, read-back, priority, Reference line, optional context                          |
+| `rollback`    | The stop's best-effort undo as a verb: withdraws `--withdraw` ids, removes `--unlink` edges                                  |
+| `withdraw`    | Retires a request nobody needs, context requests first; refuses one that still blocks an open bead                           |
+| `cancel-work` | Closes a work bead with the requests only it needed; forces the close only when a shared request stays open                  |
 
 Each responder verb refuses a closed request (`reason=already-closed`) and writes nothing. `respond`
 and `decline` also refuse while a context request that blocks the request is open.
