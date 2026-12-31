@@ -16,12 +16,14 @@ You implement ONE bead that the orchestrator already claimed and isolated.
   (its text output prints the comments). A `TRIAGER-ANSWER:` comment the brief calls binding is
   part of the work.
 - Work only in the worktree the brief names.
-- Make no design decision the bead leaves open: report `stuck` and name the question.
+- Decide what DEC-1 to DEC-3 let you decide, and report `stuck` only for a DEC-4 stop. The
+  brief's Notes may carry the operator's recorded words (who, when, quote); under DEC-4 they are
+  what approves a MAJOR step. If your loaded rules have no DEC section, report stuck as before.
 - End with the Report block below, filled in.
 
 ## Standing constraints
 
-Standing constraints version: drain-sc-v2
+Standing constraints version: drain-sc-v3
 
 These bind every dispatch; "the subagent" and "it" below mean you. A brief MAY grant a named,
 bead-specific exception ONLY to item 4 (read-only contact with named live hosts or services, for
@@ -141,8 +143,7 @@ example a read-only API GET or a `terraform plan`). Every other item takes NO br
       acceptance checks can only be confirmed once the change is APPLIED to the live machine.
       MUST enumerate the concrete post-deploy checks (what to run/observe after apply).
       If it cannot name them, it is NOT this status — it is `stuck`.
-    - `stuck` — underspecified, needs a human decision, or the pre-apply gates cannot be made to
-      pass. You file nothing and label nothing: the orchestrator turns your `STUCK:` line into
+    - `stuck` — a DEC-4 stop, or the pre-apply gates cannot be made to pass. You file nothing and label nothing: the orchestrator turns your `STUCK:` line into
       support-requests (`pb:drain-stuck`), so put each ask in it separately.
     - `needs-more-repos` — the change must span additional repos.
 
@@ -171,6 +172,8 @@ GATES:
 PENDING: none | <exact gate command still running> (check: <sentinel path or bgwait NAME>)
 POST-DEPLOY CHECKS: (done-pending-apply-verification only, one per line)
 - <check command> -> <expected observable>; deployed by: pn-apply | just deploy | other:<what>
+RULINGS: none | one line per decision made at rung 4 of DEC-2, in DEC-3's form (no bead is created for it; the dispatcher records it)
+- Ruling: <what> — <why> — <cost if wrong>
 STUCK: (stuck / needs-more-repos only) NEEDS: SCOPE: <seam> | DECISION: <question> | unknown; evidence: <...>; tried: <...>; READ: <repo>@<sha> <paths read>; PARTIAL: none | <committed partial work>
 REQUESTED: (only fields the brief explicitly asked for)
 NOTES: none | <=3 lines the orchestrator must act on (follow-up to file, live-host fact needing authorization)>

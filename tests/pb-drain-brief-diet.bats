@@ -228,14 +228,14 @@ check_moved() {
 }
 
 @test "version mutant: bumping the version only in the lander definition is caught" {
-  replace "$work/$LANDER" 'Standing constraints version: drain-sc-v2' 'Standing constraints version: drain-sc-v3'
+  replace "$work/$LANDER" 'Standing constraints version: drain-sc-v3' 'Standing constraints version: drain-sc-v4'
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"disagree"* ]]
 }
 
 @test "version mutant: changing only the Go BriefVersion constant is caught" {
-  replace "$brief_go" 'BriefVersion = "drain-sc-v2"' 'BriefVersion = "drain-sc-v9"'
+  replace "$brief_go" 'BriefVersion = "drain-sc-v3"' 'BriefVersion = "drain-sc-v9"'
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"disagree"* ]]
@@ -263,7 +263,7 @@ check_moved() {
 }
 
 @test "version mutant: a pasted copy of the fixed sentence in land.md is caught" {
-  insert_after "$work/$LAND" '# drain-one reference: LAND' 'Standing constraints version drain-sc-v2: stale copy'
+  insert_after "$work/$LAND" '# drain-one reference: LAND' 'Standing constraints version drain-sc-v3: stale copy'
   run check_version "$work"
   [ "$status" -ne 0 ]
   [[ "$output" == *"carries a copy of the fixed sentence"* ]]

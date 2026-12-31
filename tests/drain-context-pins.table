@@ -96,3 +96,6 @@ P6a | - | pb/commands/drain-beads.md | loop-id-targeted.md
 P6a | - | pb/skills/drain-one/references/loop-id-targeted.md | walk the result array (`.data[]` under the
 P6a | - | pb/commands/drain-beads.md | its own child or defer it
 P6a | - | pb/commands/stop-draining-beads.md | loop-monitor.md
+P6a | - | pb/agents/drain-implementer.md | report `stuck` only for a DEC-4 stop
+P6a | - | pb/agents/drain-implementer.md | Ruling: <what> — <why> — <cost if wrong>
+P6a | - | pb/skills/drain-one/references/delegate.md | the operator's recorded words that approve a step, verbatim

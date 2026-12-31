@@ -12,7 +12,7 @@ import (
 // definitions carry ("Standing constraints version: <token>") and the fixed
 // sentence of every brief names. tests/pb-drain-brief-diet.bats compares it
 // with the agent files and the two reference documents.
-const BriefVersion = "drain-sc-v2"
+const BriefVersion = "drain-sc-v3"
 
 // ErrAgentFileAbsent: the installed agent definition does not exist (CLI exit 4).
 var ErrAgentFileAbsent = errors.New("agent definition not installed")
