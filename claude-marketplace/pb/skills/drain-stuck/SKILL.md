@@ -55,7 +55,7 @@ because ANOTHER BEAD must finish first (that is a DEPENDENCY — step 3). A bloc
 only a PERSON can clear (D-1, `beads-lifecycle` `references/blocker-modeling.md`) is still filed as a request, never labeled `human` on the bead: the rung (`SR-11`) and the triager decide
 whether the request goes to the operator.
 
-Triggers: underspecified / needs a human decision; the pre-apply gates cannot be
+Triggers: a DEC-4 stop (if your loaded rules have no DEC section, report stuck as before); the pre-apply gates cannot be
 made to pass; landing returns a GENUINE `stopped:<reason>` (not a transient ff-race,
 a `stopped:host-busy` or a rejected non-ff push); a post-deploy gate could not be attached; repeated failed
 attempts.
@@ -113,6 +113,15 @@ may hold it, or the cause is not yet known).
 this finding>` that cites the answer and what you did with it. Without that line, follow
      the answer (return to the work) instead of escalating. The triager may re-queue a bead
      only once, so an unexplained second escalation costs an operator hand-off.
+   - **`decision-settleable?`** Run this probe before any request is filed. Apply DEC-1 and
+     DEC-2 to the question yourself, as the orchestrator holding the claim. When rung 3 of
+     DEC-2 needs web or wide reading, dispatch `pb:researcher` with that one question and
+     apply the rules to its findings. A question that is MINOR is decided here as a rung-4
+     decision, recorded as DEC-3 says, and the implementer is re-dispatched with the ruling;
+     the claim is not released and no request is filed. A missing live-host fact is fetched
+     by you with a read-only command and handed to the implementer. Only what stays
+     unsettled continues to step 3. If your loaded rules have no DEC section, report stuck as
+     before and skip this probe.
    - An earlier REVIEW of this bead's plan is NOT a freshness signal (F-6, `beads-lifecycle` `references/premise-freshness.md`). A reviewed
      snapshot ages exactly as fast as the snapshot, so "already reviewed" / "looks
      plan-ready" MUST NOT stand in for running the probes.
@@ -137,7 +146,7 @@ this finding>` that cites the answer and what you did with it. Without that line
      edge; if every named bead reads `closed`, the reason you were stuck has already
      died — go back to step 2 and re-read the premise.
    - A bead you WISH existed is not a dependency. If the blocking work has no bead, the
-     bead you hold is underspecified or needs a decision — that is a HUMAN blocker. MUST
+     bead you hold is a person blocker only when it is a DEC-4 stop. MUST
      NOT invent a placeholder bead to depend on (**D-1**, `beads-lifecycle` `references/blocker-modeling.md`).
    - EVERY live blocker is a bead → go to **CONVERT-TO-DEPENDENCY** (Read `references/convert-to-dependency.md` first). Do NOT write a
      PRECONDITION block, do NOT touch the repeat counter, and do NOT apply `escalated`

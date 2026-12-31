@@ -103,3 +103,6 @@ P6a | - | pb/skills/drain-one/references/rules.md | Step 5 tests each `RULINGS:`
 P6a | - | pb/skills/drain-one/references/rules.md | voids `done` and is a DEC-4 stop
 P6a | - | pb/skills/drain-one/references/finish.md | record each ruling that passed the step-5 check, under SR-14
 P6a | - | pb/skills/drain-one/SKILL.md | Triggers: a DEC-4 stop
+P6a | - | pb/skills/drain-stuck/SKILL.md | decision-settleable?
+P6a | - | pb/skills/drain-stuck/SKILL.md | only when it is a DEC-4 stop
+P6a | - | pb/skills/drain-stuck/SKILL.md | if your loaded rules have no DEC section, report stuck as before
