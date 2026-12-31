@@ -335,6 +335,130 @@
           }
         }
       },
+      "lan": {
+        "name": "lan",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool lan",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "print": {
+            "name": "lan print",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool lan print",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
       "sdr": {
         "name": "sdr",
         "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr",
@@ -518,6 +642,67 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "info": {
+            "name": "sdr info",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr info",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "list": {
             "name": "sdr list",
             "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sdr list",
@@ -633,6 +818,252 @@
               },
               "citation": {
                 "source": "ipmitool(1) manual page source, https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in (master, read 2026-12-23; no version string in the page), COMMANDS, sdr: \"type [<sensor type>]\" \"display all records from the SDR Repository of a specific type\"; operands are sensor ids, sensor type names or SDR record types, all literal"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          }
+        }
+      },
+      "sel": {
+        "name": "sel",
+        "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sel",
+        "citations": {
+          "provenance": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "stdin": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "stdout": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          },
+          "unknownFlag": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          }
+        },
+        "flags": {
+          "-c": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+            }
+          },
+          "-v": {
+            "arity": "none",
+            "operand": {
+              "kind": "literal"
+            },
+            "transform": {
+              "kind": "none"
+            },
+            "citation": {
+              "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+            }
+          }
+        },
+        "positionals": {
+          "rest": {
+            "kind": "literal"
+          },
+          "restOverride": {
+            "role": {
+              "kind": "literal"
+            }
+          },
+          "citation": {
+            "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+          }
+        },
+        "stdin": "never",
+        "stdout": "content",
+        "unknownFlag": "insufficient",
+        "endOfOptions": true,
+        "subcommands": {
+          "elist": {
+            "name": "sel elist",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sel elist",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "info": {
+            "name": "sel info",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sel info",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "list": {
+            "name": "sel list",
+            "provenance": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23), command ipmitool sel list",
+            "citations": {
+              "provenance": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdin": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "stdout": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              },
+              "unknownFlag": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+              }
+            },
+            "flags": {
+              "-c": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              },
+              "-v": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "ipmitool(1) manual page source, github.com/ipmitool/ipmitool doc/ipmitool.1.in (master, read 2026-12-23): sdr info, sel list|elist|info and lan print are the read-only reporting commands of the sdr, sel and lan sections; they print records to stdout, take an optional literal operand (sel list count, lan print channel) and write nothing; options and verbs not modeled stay insufficient"
               }
             },
             "stdin": "never",

@@ -1,0 +1,40 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "upower",
+  "command": {
+    "name": "upower",
+    "provenance": "upower client; bare invocation only (no binary on the agent host; modeled from the retired ssh allowlist entry)",
+    "citations": {
+      "provenance": {
+        "source": "upower client: no binary or man page on the agent host; bare invocation only, which prints power-device state to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "stdin": {
+        "source": "upower client: no binary or man page on the agent host; bare invocation only, which prints power-device state to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "stdout": {
+        "source": "upower client: no binary or man page on the agent host; bare invocation only, which prints power-device state to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "unknownFlag": {
+        "source": "upower client: no binary or man page on the agent host; bare invocation only, which prints power-device state to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "upower client: no binary or man page on the agent host; bare invocation only, which prints power-device state to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

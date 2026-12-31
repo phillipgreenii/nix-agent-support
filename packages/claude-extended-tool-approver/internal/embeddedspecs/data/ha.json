@@ -512,6 +512,79 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "list": {
+            "name": "list",
+            "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command list",
+            "citations": {
+              "provenance": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdin": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdout": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "unknownFlag": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "flags": {
+              "--log-level": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--no-progress": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--raw-json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "log": {
             "name": "log",
             "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command log",
@@ -1526,6 +1599,79 @@
               },
               "citation": {
                 "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/apps_logs.go, apps_info.go, apps_stats.go: Use \"logs [slug]\" / \"info [slug]\" / \"stats [slug]\" (a literal app slug, GET addons/{slug}/...); cmd/host_logs.go: \"ha host logs boots|identifiers\" are GET host/logs/boots and host/logs/identifiers (host_logs_boots.go, host_logs_identifiers.go)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "list": {
+            "name": "list",
+            "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command list",
+            "citations": {
+              "provenance": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdin": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdout": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "unknownFlag": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "flags": {
+              "--log-level": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--no-progress": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--raw-json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
               }
             },
             "stdin": "never",
@@ -2554,6 +2700,79 @@
             "unknownFlag": "insufficient",
             "endOfOptions": true
           },
+          "list": {
+            "name": "list",
+            "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command list",
+            "citations": {
+              "provenance": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdin": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdout": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "unknownFlag": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "flags": {
+              "--log-level": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--no-progress": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--raw-json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
           "log": {
             "name": "log",
             "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command log",
@@ -3568,6 +3787,79 @@
               },
               "citation": {
                 "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/apps_logs.go, apps_info.go, apps_stats.go: Use \"logs [slug]\" / \"info [slug]\" / \"stats [slug]\" (a literal app slug, GET addons/{slug}/...); cmd/host_logs.go: \"ha host logs boots|identifiers\" are GET host/logs/boots and host/logs/identifiers (host_logs_boots.go, host_logs_identifiers.go)"
+              }
+            },
+            "stdin": "never",
+            "stdout": "content",
+            "unknownFlag": "insufficient",
+            "endOfOptions": true
+          },
+          "list": {
+            "name": "list",
+            "provenance": "Home Assistant CLI source, github.com/home-assistant/cli cmd/ (master, read 2026-12-24), command list",
+            "citations": {
+              "provenance": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdin": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "stdout": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              },
+              "unknownFlag": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+              }
+            },
+            "flags": {
+              "--log-level": {
+                "arity": "one",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--no-progress": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              },
+              "--raw-json": {
+                "arity": "none",
+                "operand": {
+                  "kind": "literal"
+                },
+                "transform": {
+                  "kind": "none"
+                },
+                "citation": {
+                  "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
+                }
+              }
+            },
+            "positionals": {
+              "rest": {
+                "kind": "literal"
+              },
+              "restOverride": {
+                "role": {
+                  "kind": "literal"
+                }
+              },
+              "citation": {
+                "source": "github.com/home-assistant/cli (master, read 2026-12-24) cmd/addons.go: `ha apps list` (alias addons) is a cobra command that only issues GET addons and prints the response; it takes no slug; the same output-only persistent flags from cmd/root.go apply"
               }
             },
             "stdin": "never",

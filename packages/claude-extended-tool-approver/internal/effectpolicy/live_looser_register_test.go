@@ -95,10 +95,8 @@ var knownLiveLooser = []liveLooserClass{
 			"live positionals, rm/mv into the nix store) that the spike treats as insufficient or forbidden.",
 		Cases: []string{
 			"git_push_path_remote_abstains",
-			"git_push_all_prune_rejects",
 			"git_push_glob_refspec_abstains",
 			"git_push_lease_with_value_abstains",
-			"git_push_prune_rejects",
 			"git_push_dynamic_remote_abstains",
 			"git_push_no_verify",
 			"git_log_unknown_flag",

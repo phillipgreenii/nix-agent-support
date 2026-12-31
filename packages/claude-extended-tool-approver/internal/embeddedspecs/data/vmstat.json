@@ -1,0 +1,378 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "vmstat",
+  "command": {
+    "name": "vmstat",
+    "provenance": "vmstat --help (procps-ng, read 2026-12-31)",
+    "citations": {
+      "provenance": {
+        "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+      },
+      "stdin": {
+        "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+      },
+      "stdout": {
+        "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+      },
+      "unknownFlag": {
+        "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+      }
+    },
+    "flags": {
+      "--active": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--disk": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--disk-sum": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--forks": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--no-first": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--one-header": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--partition": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--slabs": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--stats": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--timestamp": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--unit": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "--wide": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-D": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-S": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-d": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-f": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-m": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-n": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-p": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-s": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-t": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-w": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      },
+      "-y": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "vmstat --help (procps-ng, read 2026-12-31): usage `vmstat [options] [delay [count]]`; every listed option selects a statistics report printed to stdout, -p <dev> and -S <char> take one value, delay and count are numbers"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

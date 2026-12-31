@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "command": "ipmitool",
-  "generatedAt": "2026-12-23",
+  "generatedAt": "2026-12-31",
   "flags": {
     "-v": {
       "role": "literal",
@@ -30,6 +30,6 @@
   },
   "unmodeled": {
     "verdict": "not-approve",
-    "policyBasis": "connection and credential options (-I -H -U -P -E -f ...) and every other subcommand are unmodeled: UnknownFlagInsufficient makes the engine abstain (fail-closed)"
+    "policyBasis": "connection and credential options (-I -H -U -P -E -f ...) and every other subcommand are unmodeled: UnknownFlagInsufficient makes the engine abstain (fail-closed); sdr info, sel list|elist|info and lan print are modeled read-only leaves (stdout only, StdioIsLocal); sdr fill|dump, sel clear|delete|add|save|writeraw, lan set, raw, chassis power, mc and user stay unmodeled and abstain"
   }
 }

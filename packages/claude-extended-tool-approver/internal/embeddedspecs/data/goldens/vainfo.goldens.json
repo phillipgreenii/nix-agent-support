@@ -1,0 +1,10 @@
+{
+  "version": "v1",
+  "command": "vainfo",
+  "generatedAt": "2026-12-31",
+  "flags": {},
+  "unmodeled": {
+    "verdict": "not-approve",
+    "policyBasis": "every flag and operand is unmodeled (bare invocation only): UnknownFlagInsufficient makes the engine abstain (fail-closed)"
+  }
+}

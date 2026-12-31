@@ -276,7 +276,7 @@ var sshpassSchema = CommandSchema{
 
 // remoteExecSchemas lists the schemas this file adds to DefaultRegistry().
 func remoteExecSchemas() []CommandSchema {
-	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, ssacliSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, synopkgSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema}
+	return []CommandSchema{journalctlSchema, dmesgSchema, systemctlSchema, sshpassSchema, qmSchema, ipmitoolSchema, pveshSchema, ssacliSchema, iostatSchema, getentSchema, groupsSchema, timedatectlSchema, synopkgSchema, tcSupportSchema, haSchema, forgejoAPISchema, tcSecretsSchema, vmstatSchema, lscpuSchema, vainfoSchema, upowerSchema}
 }
 
 // qmSchema: qm(1), the Proxmox VE virtual machine manager, modeled from the
@@ -557,7 +557,9 @@ var ipmitoolSchema = CommandSchema{
 	},
 	Subcommands: map[string]CommandSchema{
 		"sensor":  ipmitoolGroup("sensor", "list", "get"),
-		"sdr":     ipmitoolGroup("sdr", "list", "elist", "type", "get"),
+		"sdr":     ipmitoolGroup("sdr", "list", "elist", "type", "get", "info"),
+		"sel":     ipmitoolGroup("sel", "list", "elist", "info"),
+		"lan":     ipmitoolGroup("lan", "print"),
 		"fru":     ipmitoolGroup("fru", "print"),
 		"chassis": ipmitoolGroup("chassis", "status"),
 	},
@@ -1033,6 +1035,9 @@ var haSchema = func() CommandSchema {
 		"supervisor": haGroup("supervisor", supSubs),
 		"host":       haGroup("host", hostSubs),
 	}
+	// `ha apps list` (cmd/addons.go in github.com/home-assistant/cli, "list"
+	// subcommand: GET addons) takes no slug.
+	appsSubs["list"] = haLeaf("list", haGlobalFlags(), false)
 	for _, n := range []string{"apps", "app", "addons", "addon"} {
 		top[n] = haGroup(n, appsSubs)
 	}
@@ -1180,6 +1185,83 @@ var tcSecretsSchema = CommandSchema{
 			EndOfOptions: true,
 		},
 	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// vmstatSchema: vmstat(8) from procps-ng, modeled from `vmstat --help`
+// (procps-ng, read 2026-12-31). Every option reports kernel statistics to
+// stdout; -p takes a partition name and -S a unit character (both literal);
+// the trailing delay and count are literal positionals. Nothing writes a file
+// or runs a command.
+var vmstatSchema = CommandSchema{
+	Name:       "vmstat",
+	Provenance: "vmstat --help (procps-ng, read 2026-12-31)",
+	Flags: map[string]FlagSpec{
+		"-a": inert, "--active": inert, "-f": inert, "--forks": inert,
+		"-m": inert, "--slabs": inert, "-n": inert, "--one-header": inert,
+		"-s": inert, "--stats": inert, "-d": inert, "--disk": inert,
+		"-D": inert, "--disk-sum": inert, "-w": inert, "--wide": inert,
+		"-t": inert, "--timestamp": inert, "-y": inert, "--no-first": inert,
+		"-h": inert, "--help": inert, "-V": inert, "--version": inert,
+		"-p": literal1, "--partition": literal1, "-S": literal1, "--unit": literal1,
+	},
+	Positionals:  PositionalSpec{Rest: Literal},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// lscpuSchema: lscpu(1) from util-linux, modeled from `lscpu --help`
+// (util-linux, read 2026-12-31). It prints CPU topology to stdout. -s/--sysroot
+// (alternate system root to read) and every undocumented flag stay
+// insufficient.
+var lscpuSchema = CommandSchema{
+	Name:       "lscpu",
+	Provenance: "lscpu --help (util-linux, read 2026-12-31)",
+	Flags: map[string]FlagSpec{
+		"-a": inert, "--all": inert, "-b": inert, "--online": inert,
+		"-B": inert, "--bytes": inert, "-c": inert, "--offline": inert,
+		"-J": inert, "--json": inert, "-r": inert, "--raw": inert,
+		"-x": inert, "--hex": inert, "-y": inert, "--physical": inert,
+		"--output-all": inert, "-H": inert, "--list-columns": inert,
+		"-h": inert, "--help": inert, "-V": inert, "--version": inert,
+		"-C": literalOpt, "--caches": literalOpt,
+		"-e": literalOpt, "--extended": literalOpt,
+		"-p": literalOpt, "--parse": literalOpt,
+		"--annotate": literalOpt, "--hierarchic": literalOpt, "--arm-id": literalOpt,
+		"--arm-model": literal1,
+	},
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// vainfoSchema: vainfo (libva-utils) prints the VA-API driver capabilities.
+// No vainfo binary or man page exists on the agent host, so only the bare
+// invocation the retired ssh allowlist approved is modeled; every flag
+// (--display, --device, --driver and the rest) and operand stays
+// insufficient.
+var vainfoSchema = CommandSchema{
+	Name:         "vainfo",
+	Provenance:   "libva-utils vainfo; bare invocation only (no binary on the agent host; modeled from the retired ssh allowlist entry)",
+	Stdin:        StdinNever,
+	Stdout:       StdoutContent,
+	UnknownFlag:  UnknownFlagInsufficient,
+	EndOfOptions: true,
+}
+
+// upowerSchema: upower (UPower client) prints power-device state. No upower
+// binary or man page exists on the agent host, so only the bare invocation the
+// retired ssh allowlist approved is modeled; every flag and operand stays
+// insufficient.
+var upowerSchema = CommandSchema{
+	Name:         "upower",
+	Provenance:   "upower client; bare invocation only (no binary on the agent host; modeled from the retired ssh allowlist entry)",
 	Stdin:        StdinNever,
 	Stdout:       StdoutContent,
 	UnknownFlag:  UnknownFlagInsufficient,

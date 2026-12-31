@@ -1,0 +1,155 @@
+{
+  "version": "v1",
+  "command": "vmstat",
+  "generatedAt": "2026-12-31",
+  "flags": {
+    "--active": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--disk": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--disk-sum": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--forks": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--help": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--no-first": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--one-header": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--partition": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--slabs": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--stats": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--timestamp": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--unit": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--version": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "--wide": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-D": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-S": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-V": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-a": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-d": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-f": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-h": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-m": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-n": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-p": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-s": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-t": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-w": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    },
+    "-y": {
+      "role": "literal",
+      "verdict": "approve",
+      "policyBasis": "no effect is produced by a literal/inert flag; the node only has its stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted); over ssh the remote command is additionally gated by the vetted-host rule (RemoteMutation sees no mutating role)"
+    }
+  },
+  "positionals": {
+    "verdict": "approve",
+    "policyBasis": "delay and count are literal operands; no effect, stdout only (StdioIsLocal)"
+  },
+  "unmodeled": {
+    "verdict": "not-approve",
+    "policyBasis": "every undocumented flag is unmodeled: UnknownFlagInsufficient makes the engine abstain (fail-closed); a redirect to a file is a separate write effect judged by the path policy"
+  }
+}

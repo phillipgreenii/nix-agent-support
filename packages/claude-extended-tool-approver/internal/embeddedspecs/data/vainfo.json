@@ -1,0 +1,40 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "vainfo",
+  "command": {
+    "name": "vainfo",
+    "provenance": "libva-utils vainfo; bare invocation only (no binary on the agent host; modeled from the retired ssh allowlist entry)",
+    "citations": {
+      "provenance": {
+        "source": "vainfo (libva-utils): no binary or man page on the agent host; bare invocation only, which prints VA-API driver capabilities to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "stdin": {
+        "source": "vainfo (libva-utils): no binary or man page on the agent host; bare invocation only, which prints VA-API driver capabilities to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "stdout": {
+        "source": "vainfo (libva-utils): no binary or man page on the agent host; bare invocation only, which prints VA-API driver capabilities to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      },
+      "unknownFlag": {
+        "source": "vainfo (libva-utils): no binary or man page on the agent host; bare invocation only, which prints VA-API driver capabilities to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "vainfo (libva-utils): no binary or man page on the agent host; bare invocation only, which prints VA-API driver capabilities to stdout and reads no operand; behavior taken from the retired homelab ssh allowlist entry"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}

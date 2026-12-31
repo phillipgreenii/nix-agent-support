@@ -312,7 +312,7 @@ func TestRegistryNames(t *testing.T) {
 	// pg2-02knr: the session/actor id idiom's pure filters.
 	want = append(want, "tr", "uuidgen")
 	// Remote host-administration schemas (registry_remote_exec.go).
-	want = append(want, "journalctl", "dmesg", "systemctl", "sshpass", "qm", "ipmitool", "pvesh", "ssacli", "iostat", "getent", "groups", "timedatectl", "synopkg", "tc-support", "ha", "forgejo-api", "tc-secrets")
+	want = append(want, "journalctl", "dmesg", "systemctl", "sshpass", "qm", "ipmitool", "pvesh", "ssacli", "iostat", "getent", "groups", "timedatectl", "synopkg", "tc-support", "ha", "forgejo-api", "tc-secrets", "vmstat", "lscpu", "vainfo", "upower")
 	// Phase 4 safe-commands specs for programs that had no schema
 	// (registry_safecmds_nospec.go).
 	want = append(want, "shellcheck", "python3", "perl", "uniq", "env", "basename", "dirname", "realpath", "printenv", "id",

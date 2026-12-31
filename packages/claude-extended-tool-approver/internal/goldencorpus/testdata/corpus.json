@@ -163076,5 +163076,1580 @@
     },
     "expected_verdict": "not-approve",
     "notes": "A literal echo through a pass-through filter is still attacker-shaped text."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sdr_type",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr type'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sdr_list",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sdr_elist",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr elist'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sdr_info",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr info'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sel_list",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sel_elist",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel elist'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_sel_info",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel info'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ipmitool_lan_print",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool lan print'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sdr_fill",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr fill x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sdr_dump",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sdr dump x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sel_clear",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel clear x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sel_delete",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel delete x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sel_add",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel add x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sel_save",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel save x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_sel_writeraw",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool sel writeraw x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_lan_set",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool lan set x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_raw",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool raw x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_chassis_power",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool chassis power x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_mc_reset",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool mc reset x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ipmitool_user_set",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ipmitool user set x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ha_info",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha info'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ha_apps_info",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps info'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_ha_apps_list",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps list'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_apps_stop",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps stop x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_apps_start",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps start x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_apps_update",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps update x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_apps_uninstall",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps uninstall x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_apps_rebuild",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha apps rebuild x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_core_restart",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha core restart x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_core_update",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha core update x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_host_reboot",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha host reboot x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_host_shutdown",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha host shutdown x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_ha_supervisor_update",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'ha supervisor update x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_is_active",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user is-active x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_is_enabled",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user is-enabled x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_is_failed",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user is-failed x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user status x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_show",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user show x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_cat",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user cat x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_list_units",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user list-units x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_user_list_timers",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user list-timers x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_no_pager_status",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager status x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_no_pager_show",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager show x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_no_pager_list_units",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager list-units x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_systemctl_no_pager_list_timers",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager list-timers x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_start",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user start x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_stop",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user stop x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_restart",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user restart x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_reload",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user reload x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_enable",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user enable x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_disable",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user disable x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_mask",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user mask x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_kill",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user kill x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_edit",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user edit x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_set_property",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user set-property x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_daemon_reload",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user daemon-reload x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_user_reset_failed",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --user reset-failed x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_start",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager start x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_stop",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager stop x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_restart",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager restart x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_reload",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager reload x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_enable",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager enable x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_disable",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager disable x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_mask",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager mask x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_kill",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager kill x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_edit",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager edit x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_set_property",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager set-property x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_daemon_reload",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager daemon-reload x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_no_pager_reset_failed",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --no-pager reset-failed x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_systemctl_failed_restart",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'systemctl --failed restart x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_vmstat",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'vmstat'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_lscpu",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'lscpu'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_vainfo",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'vainfo'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_approve_upower",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'upower'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; approves from its command spec."
+  },
+  {
+    "case": "ssh_eval_w3a_ask_vmstat_redirect",
+    "tags": ["ssh-remote-eval"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "ssh h 'vmstat > /etc/x'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "vetted_hosts": ["h"]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
   }
 ]

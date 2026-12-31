@@ -124,6 +124,7 @@ var Exempt = map[string]bool{
 	// tc-support is a homelab tool with no packaged binary. Evidence (help text,
 	// man pages, tc-support source lines) is cited per fact in data/<name>.json.
 	"getent": true, "groups": true, "timedatectl": true, "synopkg": true, "tc-support": true,
+	"vmstat": true, "lscpu": true, "vainfo": true, "upower": true,
 	// colima, pmset, log and sw_vers are macOS-side tools (colima also runs on
 	// Linux but no pinned help text exists for it in the Linux check sandbox);
 	// facts are cited to colima --help 0.10.3 and the Apple man pages in data/.

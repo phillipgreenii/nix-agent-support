@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "command": "ha",
-  "generatedAt": "2026-12-24",
+  "generatedAt": "2026-12-31",
   "flags": {
     "--raw-json": {
       "role": "literal",
@@ -62,5 +62,9 @@
   "positionals": {
     "verdict": "approve",
     "policyBasis": "app slugs and the closed ha-host-logs-listing set (boots, identifiers and aliases) are literals; the only effect is the stdout EffectStdio, judged by effectpolicy.StdioIsLocal (always Permitted)"
+  },
+  "unmodeled": {
+    "verdict": "not-approve",
+    "policyBasis": "apps list (aliases app, addons, addon) is a modeled read-only leaf (GET only, stdout, StdioIsLocal); apps restart|stop|start|update|uninstall|rebuild stay unmodeled and abstain"
   }
 }

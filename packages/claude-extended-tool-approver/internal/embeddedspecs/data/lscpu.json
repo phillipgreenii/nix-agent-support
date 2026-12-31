@@ -1,0 +1,438 @@
+{
+  "version": "v1",
+  "kind": "command",
+  "name": "lscpu",
+  "command": {
+    "name": "lscpu",
+    "provenance": "lscpu --help (util-linux, read 2026-12-31)",
+    "citations": {
+      "provenance": {
+        "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+      },
+      "stdin": {
+        "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+      },
+      "stdout": {
+        "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+      },
+      "unknownFlag": {
+        "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+      }
+    },
+    "flags": {
+      "--all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--annotate": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--arm-id": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--arm-model": {
+        "arity": "one",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--bytes": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--caches": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--extended": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--help": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--hex": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--hierarchic": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--json": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--list-columns": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--offline": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--online": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--output-all": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--parse": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--physical": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--raw": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "--version": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-B": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-C": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-H": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-J": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-V": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-a": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-b": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-c": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-e": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-h": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-p": {
+        "arity": "optional-glued",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-r": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-x": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      },
+      "-y": {
+        "arity": "none",
+        "operand": {
+          "kind": "literal"
+        },
+        "transform": {
+          "kind": "none"
+        },
+        "citation": {
+          "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+        }
+      }
+    },
+    "positionals": {
+      "rest": {
+        "kind": "literal"
+      },
+      "restOverride": {
+        "role": {
+          "kind": "literal"
+        }
+      },
+      "citation": {
+        "source": "lscpu --help (util-linux, read 2026-12-31): usage `lscpu [options]`; options select the CPU topology report printed to stdout; -C/-e/-p/--annotate/--hierarchic/--arm-id take an optional glued value, --arm-model one value; -s/--sysroot is deliberately unmodeled"
+      }
+    },
+    "stdin": "never",
+    "stdout": "content",
+    "unknownFlag": "insufficient",
+    "endOfOptions": true
+  }
+}
