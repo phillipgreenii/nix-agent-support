@@ -186,6 +186,9 @@ the block.
    not decide AND that no other packet depends on (Go identifiers, file and test names, private
    structure) is the implementer's choice. A choice another packet consumes, or that crosses a
    repo, wire or process boundary, is a seam decision, never left open (mode `check`).
+   The packet states that MINOR choices are the implementer's under DEC-3. For any major step
+   the operator already approved, it quotes his recorded words (who, when, the quote) and the ask
+   they answered where there was one; agent-written text never stands in for them (DEC-4).
 6. **Validation (change-scoped)** — exact commands, timeouts, expected results for THIS
    change. NEVER the full pre-landing/pre-push gate. If this packet wires a new or changed
    scheduled/dispatched consumer (a cron/launchd trigger, an event-router query/role pair, a
@@ -251,14 +254,17 @@ deduplication.
 
    **Seam register** (part of step 3, never skipped): run `scripts/check-design.sh --design
 <design file>` (it finds TBD/TODO and "undecided" wording, a non-empty open-items section, a
-   stated count that disagrees with the list under it, and a title version that disagrees with the
-   design file's name), then, for every sketched packet, list each seam the packet exposes (a
+   stated count that disagrees with the list under it, a title version that disagrees with the
+   design file's name, and a `decision` finding: no "Major decisions" heading, or an entry under it
+   not marked decided in the operator's own words), then, for every sketched packet, list each seam the packet exposes (a
    contract another packet or another repo consumes: threshold and band-edge inclusivity, wire or
    push envelope, verb reply schema, exit codes, metric names and label sets, config keys, the
    bodies of ADRs and glossary entries the packet must write) and mark each `decided` (cite the
    design section) or `undecided`. An undecided seam is a BLOCKING gap, never advisory: it, every
    `check-design.sh` finding and every count or title mismatch go in the gap report, naming the
-   seam and the packet it blocks, and the run halts BEFORE step 1 so that the design is amended
+   seam and the packet it blocks (a design's "Major decisions" list blocks the same way: an entry
+   not decided in the operator's words, shown by the `decision` finding, is a blocking gap like an
+   undecided seam), and the run halts BEFORE step 1 so that the design is amended
    once, up front, rather than after packets exist. Only the explicit operator override of step
    0 continues past it. A choice that is the implementer's own (see anatomy part 5) is not a seam
    and is not listed.
