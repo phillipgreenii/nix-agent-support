@@ -102,6 +102,18 @@ func unattendedDenyReason(input *HookInput, result RuleResult) string {
 	return b.String()
 }
 
+// PreVerdictDeadlineReason is the denial text an unattended session reads when the
+// approver ran out of time before reaching a verdict. It is built apart from
+// unattendedDenyReason on purpose: that function ends every reason with
+// unattendedAdvice, whose generic text forbids a retry, the opposite of what a
+// transient timeout needs. The reason stands alone: the approver ran out of time,
+// the same call may be issued once more, and otherwise the task carries on.
+func PreVerdictDeadlineReason() string {
+	return "The approver ran out of time before it could decide on this call, so the call is denied this once. " +
+		"This is transient: the same call may be issued once more. If it is denied again, carry on with the parts of the task it does not gate " +
+		"and say so in your final report."
+}
+
 // unattendedAdvice says what an unattended worker should do instead, keyed on the
 // rule that wanted the human. The two named entries are the causes actually observed
 // stalling pool workers; everything else gets the generic instruction.

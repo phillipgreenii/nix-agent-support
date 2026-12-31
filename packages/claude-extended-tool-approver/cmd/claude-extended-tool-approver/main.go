@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/asklog"
@@ -217,6 +219,13 @@ func unattendedFromEnv() bool {
 // (evaluate, show, report, baseline, compare), which now use
 // asklog.NewReadOnlyStore.
 func handlePreToolUse(input *hookio.HookInput) {
+	// Decide attended or unattended once, up front, so the deadline timer (which
+	// runs on its own goroutine) reads a fixed answer and never the input being
+	// evaluated. The engine reads the same value below.
+	input.Unattended = unattendedFromEnv()
+	gate := startPreVerdictDeadline(input.IsUnattended())
+	defer gate.disarm()
+
 	// Open the ask-log store first so it can double as the killshell rule's
 	// shell-ownership store. If it fails to open, fall back to a storeless engine
 	// (killshell then fails secure → Ask).
@@ -241,7 +250,6 @@ func handlePreToolUse(input *hookio.HookInput) {
 	// permission-mode half of that decision rides in the payload; this is the
 	// environment half, read here — the process's one entry point — so the engine
 	// itself never touches the environment and offline replay stays deterministic.
-	input.Unattended = unattendedFromEnv()
 	// The same signal decides whether the path evaluator gets the unattended-only
 	// roots (pg2-b1lir W3): an attended session never sees them.
 	var shells killshell.ShellStore
@@ -295,6 +303,11 @@ func handlePreToolUse(input *hookio.HookInput) {
 	}
 
 	output := hookio.FormatOutput(result, updatedInput)
+	if !gate.beginVerdict() {
+		// The deadline already answered this call and ends the process; no
+		// verdict follows it.
+		return
+	}
 	_, _ = os.Stdout.Write(output)
 	fmt.Fprintln(os.Stdout)
 	hookTimes.mark(phaseVerdictWritten)
@@ -322,6 +335,77 @@ func handlePreToolUse(input *hookio.HookInput) {
 	}
 	logPreToolDecision(store, dbPath, openCause, input, result, sandboxOn)
 }
+
+// preVerdictDeadline is how long after entry to main the hook waits for a
+// verdict before answering for itself. A variable so tests can shrink it.
+var preVerdictDeadline = 2000 * time.Millisecond
+
+// deadlineExit ends the process on the deadline path (status 0, like every other
+// hook answer). deadlineOut is where the deadline's decision is written. Variables
+// so tests can observe both.
+var (
+	deadlineExit               = os.Exit
+	deadlineOut      io.Writer = os.Stdout
+	deadlineMarkerTo io.Writer = os.Stderr
+)
+
+// deadlineMarker is the stderr line that shows the deadline code ran.
+const deadlineMarker = "claude-extended-tool-approver: pre-verdict deadline fired"
+
+// verdictGate arbitrates between the deadline timer and the verdict write: whichever
+// takes the gate first wins. A verdict write that began before the deadline completes
+// and no deny follows it; a deadline answer that began first is never followed by a
+// verdict.
+type verdictGate struct {
+	mu    sync.Mutex
+	taken bool
+	timer *time.Timer
+}
+
+// startPreVerdictDeadline arms the deadline, measured from process start. When it
+// fires with no verdict write begun, an unattended session gets a deny whose reason
+// says the approver ran out of time and the call may be issued once more; an
+// attended session gets no opinion ("{}"), as a missing verdict would give. Either
+// way the process then ends.
+func startPreVerdictDeadline(unattended bool) *verdictGate {
+	g := &verdictGate{}
+	wait := preVerdictDeadline - time.Since(hookTimes.t0)
+	if wait < 0 {
+		wait = 0
+	}
+	g.timer = time.AfterFunc(wait, func() {
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		if g.taken {
+			return
+		}
+		g.taken = true
+		fmt.Fprintf(deadlineMarkerTo, "%s after %v (unattended=%t)\n", deadlineMarker, preVerdictDeadline, unattended)
+		result := hookio.RuleResult{Decision: hookio.NoOpinion}
+		if unattended {
+			result = hookio.RuleResult{Decision: hookio.Reject, Reason: hookio.PreVerdictDeadlineReason()}
+		}
+		_, _ = deadlineOut.Write(hookio.FormatOutput(result, nil))
+		_, _ = fmt.Fprintln(deadlineOut)
+		deadlineExit(0)
+	})
+	return g
+}
+
+// beginVerdict reports whether the caller may write the verdict. It returns false
+// when the deadline has already answered.
+func (g *verdictGate) beginVerdict() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.taken {
+		return false
+	}
+	g.taken = true
+	g.timer.Stop()
+	return true
+}
+
+func (g *verdictGate) disarm() { g.timer.Stop() }
 
 // postVerdictWatchdog is how long after the verdict is written the process
 // is ended whatever it is still doing. A variable so tests can shrink it.

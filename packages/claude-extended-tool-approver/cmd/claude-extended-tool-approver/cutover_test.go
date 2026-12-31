@@ -55,6 +55,7 @@ func runCutoverScenario(t *testing.T, flip string) (dbPath, stateDir string) {
 	metrics.DefaultRuleErrors.Record("cutover-test-rule", errors.New("synthetic rule failure"))
 	t.Cleanup(metrics.DefaultRuleErrors.Reset)
 
+	hookTimes = newPhaseTimes()
 	handlePreToolUse(cutoverHookInput("PreToolUse", "tu-pre", "git status"))
 	handlePermissionRequest(cutoverHookInput("PermissionRequest", "tu-ask", "some-unknown-tool --flag"))
 	handlePostToolUse(cutoverHookInput("PostToolUse", "tu-pre", "git status"))
@@ -65,6 +66,7 @@ func runCutoverScenario(t *testing.T, flip string) (dbPath, stateDir string) {
 	handlePostToolUse(bg)
 
 	handlePermissionDenied(cutoverHookInput("PermissionDenied", "tu-denied", "rm -rf /nowhere"))
+	hookTimes = newPhaseTimes()
 	handlePreToolUse(cutoverHookInput("PreToolUse", "tu-fail", "git log"))
 	handlePostToolUseFailure(cutoverHookInput("PostToolUseFailure", "tu-fail", "git log"))
 	handleSessionEnd(cutoverHookInput("SessionEnd", "", ""))

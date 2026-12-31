@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -193,5 +195,94 @@ func TestDrainSpool_ReplaysSpooledRows(t *testing.T) {
 	var n int
 	if err := sqlQueryRow(t, dbPath, &n); err != nil || n != 1 {
 		t.Fatalf("rows=%d err=%v", n, err)
+	}
+}
+
+// runDeadline arms the pre-verdict deadline with a short fuse, captures what it
+// writes, and returns stdout, stderr and the exit status (-1 if it never fired).
+func runDeadline(t *testing.T, unattended bool) (string, string, int) {
+	t.Helper()
+	oldD, oldE, oldO, oldM := preVerdictDeadline, deadlineExit, deadlineOut, deadlineMarkerTo
+	var out, errb bytes.Buffer
+	exited := make(chan int, 1)
+	preVerdictDeadline = 30 * time.Millisecond
+	deadlineExit = func(code int) { exited <- code }
+	deadlineOut, deadlineMarkerTo = &out, &errb
+	defer func() { preVerdictDeadline, deadlineExit, deadlineOut, deadlineMarkerTo = oldD, oldE, oldO, oldM }()
+	hookTimes = newPhaseTimes()
+	g := startPreVerdictDeadline(unattended)
+	defer g.disarm()
+	select {
+	case code := <-exited:
+		// The verdict path must be refused once the deadline has answered.
+		if g.beginVerdict() {
+			t.Fatal("verdict allowed after the deadline answered")
+		}
+		return out.String(), errb.String(), code
+	case <-time.After(3 * time.Second):
+		return "", "", -1
+	}
+}
+
+func TestPreVerdictDeadline_UnattendedDenies(t *testing.T) {
+	out, errs, code := runDeadline(t, true)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0", code)
+	}
+	var got struct {
+		HookSpecificOutput struct {
+			Decision string `json:"permissionDecision"`
+			Reason   string `json:"permissionDecisionReason"`
+		} `json:"hookSpecificOutput"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("stdout %q is not one JSON object: %v", out, err)
+	}
+	if got.HookSpecificOutput.Decision != "deny" {
+		t.Fatalf("decision = %q, want deny", got.HookSpecificOutput.Decision)
+	}
+	r := got.HookSpecificOutput.Reason
+	if !strings.Contains(r, "ran out of time") || !strings.Contains(r, "may be issued once more") {
+		t.Fatalf("reason lacks the transient meaning: %q", r)
+	}
+	if strings.Contains(r, "Do not retry this call") {
+		t.Fatalf("reason forbids a retry: %q", r)
+	}
+	if !strings.Contains(errs, deadlineMarker) {
+		t.Fatalf("stderr %q lacks the marker", errs)
+	}
+}
+
+func TestPreVerdictDeadline_AttendedAbstains(t *testing.T) {
+	out, _, code := runDeadline(t, false)
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0", code)
+	}
+	if strings.TrimSpace(out) != "{}" {
+		t.Fatalf("stdout = %q, want an empty decision", out)
+	}
+}
+
+// A verdict write that began before the deadline completes and no deny follows it.
+func TestPreVerdictDeadline_VerdictFirstWins(t *testing.T) {
+	oldD, oldE, oldO := preVerdictDeadline, deadlineExit, deadlineOut
+	var out bytes.Buffer
+	fired := make(chan int, 1)
+	preVerdictDeadline = 50 * time.Millisecond
+	deadlineExit = func(code int) { fired <- code }
+	deadlineOut = &out
+	defer func() { preVerdictDeadline, deadlineExit, deadlineOut = oldD, oldE, oldO }()
+	hookTimes = newPhaseTimes()
+	g := startPreVerdictDeadline(true)
+	if !g.beginVerdict() {
+		t.Fatal("verdict refused with no deadline fired")
+	}
+	select {
+	case <-fired:
+		t.Fatal("deadline fired after the verdict began")
+	case <-time.After(200 * time.Millisecond):
+	}
+	if out.Len() != 0 {
+		t.Fatalf("deadline wrote %q after the verdict began", out.String())
 	}
 }
