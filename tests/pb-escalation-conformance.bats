@@ -317,7 +317,7 @@ SR_FOLD_LINE='Folded <request-id> (<resolution>, <responder>): <decision>'
 sr_ref_ok() {
   local id v
   [ -f "$1" ] || return 1
-  for id in 1 2 3 4 5 6 7 8 9 10 11 12 13; do grep -qF "**SR-$id " "$1" || return 1; done
+  for id in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do grep -qF "**SR-$id " "$1" || return 1; done
   for v in cancel-work ask-context pending fold; do grep -qF "$v" "$1" || return 1; done
 }
 
@@ -334,7 +334,7 @@ sr_fold_line_count() {
   echo "$n"
 }
 
-@test "support-requests: the reference exists, holds SR-1 to SR-13 and names the helper verbs" {
+@test "support-requests: the reference exists, holds SR-1 to SR-14 and names the helper verbs" {
   sr_ref_ok "$PBE_MARKETPLACE/$LIFECYCLE/references/support-requests.md"
 }
 

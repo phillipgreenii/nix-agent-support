@@ -128,3 +128,22 @@ withdraws what it filed for the stop as far as it can and then writes ONE commen
 every ask and each id the helper reported as stranded, and ONE `bd update` that adds `escalated` to
 the work bead and releases the claim (`--add-label escalated --status open --assignee ""`, B-1 to
 B-3). This is the only case in which an agent labels a work bead, and it stays after the rollout.
+
+**SR-14 (a ruling, not a request).** For a MINOR decision that you settle yourself, record a ruling
+instead of filing a request. Write the body to a file as `Ruling: <what> — <why> — <cost if wrong>`
+lines, then record it in one call as a closed `decision` bead labelled `ruling`, with a
+`discovered-from` edge to the work bead (that edge type does not block it):
+
+```text
+bd create --type decision --title "Ruling: <what>" --body-file <body-file> --labels ruling --status closed --deps discovered-from:<work-bead> --silent
+```
+
+A ruling is not a support-request and never settles a MAJOR question. A subagent does not record
+it: it returns its `Ruling:` lines to its dispatcher, who records them. To list what was decided
+since a date (written YYYY-MM-DD), run these; `bd list` cannot select both responders in one call,
+so the answered requests take one line per responder (`agent`, then `triager`):
+
+```text
+bd list --type decision --label ruling --status closed --created-after <YYYY-MM-DD>
+bd list --type support-request --status closed --closed-after <YYYY-MM-DD> --metadata-field responder=<agent|triager>
+```
