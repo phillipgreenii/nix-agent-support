@@ -85,6 +85,6 @@ bd update <id> --status open --assignee "" --actor "ID"
 
 ## STUCK — cannot complete a claimed bead
 
-Triggers: underspecified or needs a human decision; `pb drain isolate` exit 11; pre-apply gates that cannot pass; a GENUINE lander `stopped:<reason>`; `pb gate attach-verified-child` exit 5 or 21; repeated failed attempts. NOT a trigger: "another bead has to land first" (that is a dependency), or a curated packet's stamp refusal (deferred, claim released, no label).
+Triggers: a DEC-4 stop (if your loaded rules have no DEC section, report stuck as before); `pb drain isolate` exit 11; pre-apply gates that cannot pass; a GENUINE lander `stopped:<reason>`; `pb gate attach-verified-child` exit 5 or 21; repeated failed attempts. NOT a trigger: "another bead has to land first" (that is a dependency), or a curated packet's stamp refusal (deferred, claim released, no label).
 
 Invoke `pb:drain-stuck` with the bead id, your actor ID, the worktree and `<work-branch>`, and what you tried; follow it exactly. It exits by FILE REQUESTS (one support-request per ask, the work bead unlabeled; its degraded exit alone writes `escalated`, never `human`), CLOSE-AS-MOOT, CONVERT-TO-DEPENDENCY, CONVERT-LANDING-TO-BEAD (finished work that cannot land: a blocking landing bead, never a defer) or DEFER-ON-EVENT. Return `released` (`closed` after CLOSE-AS-MOOT).

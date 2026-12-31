@@ -99,3 +99,7 @@ P6a | - | pb/commands/stop-draining-beads.md | loop-monitor.md
 P6a | - | pb/agents/drain-implementer.md | report `stuck` only for a DEC-4 stop
 P6a | - | pb/agents/drain-implementer.md | Ruling: <what> — <why> — <cost if wrong>
 P6a | - | pb/skills/drain-one/references/delegate.md | the operator's recorded words that approve a step, verbatim
+P6a | - | pb/skills/drain-one/references/rules.md | Step 5 tests each `RULINGS:` line
+P6a | - | pb/skills/drain-one/references/rules.md | voids `done` and is a DEC-4 stop
+P6a | - | pb/skills/drain-one/references/finish.md | record each ruling that passed the step-5 check, under SR-14
+P6a | - | pb/skills/drain-one/SKILL.md | Triggers: a DEC-4 stop
