@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -177,5 +179,48 @@ func TestRunWithinCtx_BudgetMissedWriteNeverCommits(t *testing.T) {
 	}
 	if n := spoolCountRows(t, s, `tool_use_id = ?`, "tu1"); n != 0 {
 		t.Fatalf("budget-missed write committed %d row(s) after the lock was released", n)
+	}
+}
+
+// A .draining.<pid> file left by a drain whose process is dead is adopted: its
+// rows reach the store and the file is gone. A live pid's file is left alone.
+func TestSpool_DrainAdoptsDeadPidFile(t *testing.T) {
+	db := filepath.Join(t.TempDir(), "asks.db")
+	if err := AppendToSpool(db, spoolInputFor("tu1"), hookio.RuleResult{Decision: hookio.Approve}, nil, "test"); err != nil {
+		t.Fatal(err)
+	}
+	sp := SpoolPath(db)
+	dead := sp + ".draining.2147483646" // above any real pid_max
+	if err := os.Rename(sp, dead); err != nil {
+		t.Fatal(err)
+	}
+	// A live process (our parent) owns the second file: it must not be taken.
+	if err := AppendToSpool(db, spoolInputFor("tu2"), hookio.RuleResult{Decision: hookio.Approve}, nil, "test"); err != nil {
+		t.Fatal(err)
+	}
+	live := sp + fmt.Sprintf(".draining.%d", os.Getppid())
+	if err := os.Rename(sp, live); err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewStore(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	n, err := s.DrainSpool(context.Background(), db, 10)
+	if err != nil || n != 1 {
+		t.Fatalf("drain = %d, %v; want 1 adopted row", n, err)
+	}
+	if got := spoolCountRows(t, s, "tool_use_id = ?", "tu1"); got != 1 {
+		t.Fatalf("tu1 rows = %d, want 1", got)
+	}
+	if _, err := os.Stat(dead); !os.IsNotExist(err) {
+		t.Fatalf("adopted file still present: %v", err)
+	}
+	if matches, _ := filepath.Glob(sp + ".draining.*"); len(matches) != 1 || matches[0] != live {
+		t.Fatalf("leftover draining files = %v, want only the live one", matches)
+	}
+	if got := spoolCountRows(t, s, "tool_use_id = ?", "tu2"); got != 0 {
+		t.Fatalf("live pid's rows were taken")
 	}
 }

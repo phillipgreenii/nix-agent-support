@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -126,7 +127,17 @@ func SetSynchronousForTests(value string) string {
 	return previous
 }
 
+// defaultBusyTimeout is the SQLite lock-wait of a store opened with NewStore.
+const defaultBusyTimeout = 3 * time.Second
+
 func NewStore(dbPath string) (*Store, error) {
+	return NewStoreWithBusyTimeout(dbPath, defaultBusyTimeout)
+}
+
+// NewStoreWithBusyTimeout is NewStore with an explicit SQLite busy_timeout. The
+// hook's PreToolUse path passes its write budget so a lock wait can never
+// outlast the budget that bounds the write.
+func NewStoreWithBusyTimeout(dbPath string, busy time.Duration) (*Store, error) {
 	// 0o700: this directory holds the ask log's SQLite file (and its -wal/
 	// -shm siblings), which records every hook decision this repo's tools
 	// make — readable only by the owning user, not group/world.
@@ -165,7 +176,7 @@ func NewStore(dbPath string) (*Store, error) {
 	// synchronous pragma need) instead of failing immediately with
 	// SQLITE_BUSY — see TestMigrate_ConcurrentOpeners_NoDuplicateVersionRows,
 	// which exercises exactly that path.
-	dsn := dbPath + "?_txlock=immediate&_busy_timeout=3000&_foreign_keys=on&_journal_mode=WAL"
+	dsn := dbPath + "?_txlock=immediate&_busy_timeout=" + strconv.FormatInt(busy.Milliseconds(), 10) + "&_foreign_keys=on&_journal_mode=WAL"
 	if synchronousPragma != "" {
 		dsn += "&_synchronous=" + synchronousPragma
 	}

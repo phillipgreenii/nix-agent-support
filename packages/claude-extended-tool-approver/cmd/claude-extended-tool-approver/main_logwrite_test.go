@@ -70,8 +70,15 @@ func TestLogPreToolDecision_LockedDatabaseSpoolsThenDrains(t *testing.T) {
 	}
 	askLogWriteBudget = 5 * time.Second
 	logPreToolDecision(store, dbPath, "", logTestInput("tu2"), hookio.RuleResult{Decision: hookio.Approve}, false)
+	// The PreToolUse path never drains: tu1 is still waiting.
+	if got := asklog.SpoolLen(dbPath); got != 1 {
+		t.Fatalf("SpoolLen = %d after unlocked run, want 1 (PreToolUse must not drain)", got)
+	}
+	if _, err := store.DrainSpool(t.Context(), dbPath, 10); err != nil {
+		t.Fatal(err)
+	}
 	if got := asklog.SpoolLen(dbPath); got != 0 {
-		t.Fatalf("SpoolLen = %d after unlocked run, want 0", got)
+		t.Fatalf("SpoolLen = %d after drain, want 0", got)
 	}
 	ro, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -117,4 +124,74 @@ func sqlQueryRow(t *testing.T, dbPath string, n *int) error {
 	}
 	defer func() { _ = db.Close() }()
 	return db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM tool_decisions`).Scan(n)
+}
+
+// The watchdog ends the process after the verdict with exit status 0 and the
+// decision row spooled.
+func TestPostVerdictWatchdog_FiresSpoolsAndExitsZero(t *testing.T) {
+	oldW, oldE := postVerdictWatchdog, watchdogExit
+	postVerdictWatchdog = 30 * time.Millisecond
+	exited := make(chan int, 1)
+	watchdogExit = func(code int) { exited <- code }
+	defer func() { postVerdictWatchdog, watchdogExit = oldW, oldE }()
+
+	dbPath := filepath.Join(t.TempDir(), "asks.db")
+	stop := startPostVerdictWatchdog(dbPath, "", logTestInput("tu1"), hookio.RuleResult{Decision: hookio.Approve}, false)
+	defer stop()
+	select {
+	case code := <-exited:
+		if code != 0 {
+			t.Fatalf("watchdog exit status = %d, want 0", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("watchdog did not fire")
+	}
+	if got := asklog.SpoolLen(dbPath); got != 1 {
+		t.Fatalf("SpoolLen = %d, want 1 (row spooled by the watchdog)", got)
+	}
+}
+
+// A disarmed watchdog never fires and spools nothing.
+func TestPostVerdictWatchdog_StopDisarms(t *testing.T) {
+	oldW, oldE := postVerdictWatchdog, watchdogExit
+	postVerdictWatchdog = 30 * time.Millisecond
+	fired := make(chan int, 1)
+	watchdogExit = func(code int) { fired <- code }
+	defer func() { postVerdictWatchdog, watchdogExit = oldW, oldE }()
+
+	dbPath := filepath.Join(t.TempDir(), "asks.db")
+	stop := startPostVerdictWatchdog(dbPath, "", logTestInput("tu1"), hookio.RuleResult{Decision: hookio.Approve}, false)
+	stop()
+	select {
+	case <-fired:
+		t.Fatal("disarmed watchdog fired")
+	case <-time.After(200 * time.Millisecond):
+	}
+	if got := asklog.SpoolLen(dbPath); got != 0 {
+		t.Fatalf("SpoolLen = %d, want 0", got)
+	}
+}
+
+// The PostToolUse/SessionEnd drain replays what PreToolUse spooled.
+func TestDrainSpool_ReplaysSpooledRows(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", dir)
+	dbPath := asklog.DefaultDBPath()
+	store, err := asklog.NewStore(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	logPreToolDecision(nil, dbPath, "open: test", logTestInput("tu1"), hookio.RuleResult{Decision: hookio.Approve}, false)
+	if asklog.SpoolLen(dbPath) != 1 {
+		t.Fatal("setup: row not spooled")
+	}
+	drainSpool(store)
+	if got := asklog.SpoolLen(dbPath); got != 0 {
+		t.Fatalf("SpoolLen = %d after drainSpool, want 0", got)
+	}
+	var n int
+	if err := sqlQueryRow(t, dbPath, &n); err != nil || n != 1 {
+		t.Fatalf("rows=%d err=%v", n, err)
+	}
 }

@@ -8,6 +8,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
@@ -36,13 +39,19 @@ func SpoolPath(dbPath string) string {
 // OpenWithin is NewStore bounded by budget. On timeout it returns
 // ErrBudgetExceeded; a store the abandoned open eventually produces is closed.
 func OpenWithin(dbPath string, budget time.Duration) (*Store, error) {
+	return OpenWithinBusy(dbPath, budget, defaultBusyTimeout)
+}
+
+// OpenWithinBusy is OpenWithin with an explicit SQLite busy_timeout for the
+// opened store (the hook path passes its write budget).
+func OpenWithinBusy(dbPath string, budget, busy time.Duration) (*Store, error) {
 	type res struct {
 		s   *Store
 		err error
 	}
 	ch := make(chan res, 1)
 	go func() {
-		s, err := NewStore(dbPath)
+		s, err := NewStoreWithBusyTimeout(dbPath, busy)
 		ch <- res{s, err}
 	}()
 	t := time.NewTimer(budget)
@@ -202,12 +211,63 @@ func SpoolLen(dbPath string) int {
 // number of records inserted.
 func (s *Store) DrainSpool(ctx context.Context, dbPath string, max int) (int, error) {
 	sp := SpoolPath(dbPath)
-	if _, err := os.Stat(sp); err != nil {
-		return 0, nil
+	var claimedFiles []string
+	// Adopt .draining.<pid> files whose process is dead: each is a drain that
+	// ended mid-way. Claim by rename to a name that still parses as our pid, so
+	// a crash of ours leaves it adoptable in turn.
+	orphans, _ := filepath.Glob(sp + ".draining.*")
+	for i, o := range orphans {
+		pid, ok := drainingPid(sp, o)
+		if !ok || pid == os.Getpid() || pidAlive(pid) {
+			continue
+		}
+		mine := fmt.Sprintf("%s.draining.%d.adopted%d", sp, os.Getpid(), i)
+		if err := os.Rename(o, mine); err == nil {
+			claimedFiles = append(claimedFiles, mine)
+		}
 	}
-	claimed := fmt.Sprintf("%s.draining.%d", sp, os.Getpid())
-	if err := os.Rename(sp, claimed); err != nil {
-		return 0, nil // another hook claimed it
+	if _, err := os.Stat(sp); err == nil {
+		claimed := fmt.Sprintf("%s.draining.%d", sp, os.Getpid())
+		if err := os.Rename(sp, claimed); err == nil { // else another hook claimed it
+			claimedFiles = append(claimedFiles, claimed)
+		}
+	}
+	total := 0
+	var firstErr error
+	for _, c := range claimedFiles {
+		n, err := s.drainClaimed(ctx, sp, c, max-total)
+		total += n
+		if err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return total, firstErr
+}
+
+// drainingPid extracts the pid from "<sp>.draining.<pid>[.suffix]".
+func drainingPid(sp, path string) (int, bool) {
+	rest := strings.TrimPrefix(path, sp+".draining.")
+	if rest == path {
+		return 0, false
+	}
+	if i := strings.IndexByte(rest, '.'); i >= 0 {
+		rest = rest[:i]
+	}
+	pid, err := strconv.Atoi(rest)
+	return pid, err == nil && pid > 0
+}
+
+// pidAlive reports whether a process with pid exists. EPERM means it exists.
+func pidAlive(pid int) bool {
+	err := syscall.Kill(pid, 0)
+	return err == nil || errors.Is(err, syscall.EPERM)
+}
+
+// drainClaimed replays up to max records of an already claimed file and removes
+// it; records left over or failed are appended back to the spool at sp.
+func (s *Store) drainClaimed(ctx context.Context, sp, claimed string, max int) (int, error) {
+	if max < 0 {
+		max = 0
 	}
 	data, err := os.ReadFile(claimed)
 	if err != nil {

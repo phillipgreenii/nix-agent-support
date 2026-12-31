@@ -227,7 +227,7 @@ func handlePreToolUse(input *hookio.HookInput) {
 	// The open is bounded: a slow or locked database must cost the verdict at
 	// most askLogOpenBudget (a storeless engine is the existing fallback), never
 	// the whole hook timeout. The decision is then spooled, not dropped.
-	if s, err := asklog.OpenWithin(dbPath, askLogOpenBudget); err == nil {
+	if s, err := asklog.OpenWithinBusy(dbPath, askLogOpenBudget, askLogWriteBudget); err == nil {
 		store = s
 		defer func() { _ = store.Close() }()
 		store.SetSandboxEnabled(sandboxOn)
@@ -299,6 +299,13 @@ func handlePreToolUse(input *hookio.HookInput) {
 	fmt.Fprintln(os.Stdout)
 	hookTimes.mark(phaseVerdictWritten)
 
+	// The verdict is out: bound everything after it. The watchdog ends the
+	// process postVerdictWatchdog after the verdict, spooling the decision row
+	// first, so a stalled event write, row write or store close cannot hold the
+	// process past the hook timeout.
+	stopWatchdog := startPostVerdictWatchdog(dbPath, openCause, input, result, sandboxOn)
+	defer stopWatchdog()
+
 	// ceta.* events for the tracker (shadow mode: CETA still writes its own
 	// database below). Best effort, after stdout: a failure here can neither
 	// change the verdict nor block the call.
@@ -314,6 +321,53 @@ func handlePreToolUse(input *hookio.HookInput) {
 		return
 	}
 	logPreToolDecision(store, dbPath, openCause, input, result, sandboxOn)
+}
+
+// postVerdictWatchdog is how long after the verdict is written the process
+// is ended whatever it is still doing. A variable so tests can shrink it.
+var postVerdictWatchdog = 1000 * time.Millisecond
+
+// watchdogExit ends the process on the watchdog path with the same status the
+// normal path ends with (0), so the verdict already written is read as it is
+// today. A variable so tests can observe it instead of exiting.
+var watchdogExit = os.Exit
+
+// watchdogMarker is the stderr line that shows the watchdog code ran.
+const watchdogMarker = "claude-extended-tool-approver: post-verdict watchdog fired"
+
+// startPostVerdictWatchdog arms the watchdog and returns a function that
+// disarms it. On firing it spools the decision row (unless the cut-over has the
+// tracker record it) and exits. The spooled row may duplicate one the normal
+// path commits at the same moment; a drain skips a (session, tool use) pair
+// already in the table.
+func startPostVerdictWatchdog(dbPath, openCause string, input *hookio.HookInput, result hookio.RuleResult, sandboxOn bool) func() {
+	t := time.AfterFunc(postVerdictWatchdog, func() {
+		fmt.Fprintf(os.Stderr, "%s after %v\n", watchdogMarker, postVerdictWatchdog)
+		if !cutover.Enabled() {
+			cause := "watchdog"
+			if openCause != "" {
+				cause += ": " + openCause
+			}
+			if err := asklog.AppendToSpool(dbPath, input, result, &sandboxOn, cause); err != nil {
+				fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog spool FAILED, row lost: %v\n", err)
+			}
+		}
+		watchdogExit(0)
+	})
+	return func() { t.Stop() }
+}
+
+// drainSpool replays spooled decision rows. It runs in the handlers that carry
+// no verdict (PostToolUse, SessionEnd), bounded by the write budget.
+func drainSpool(store *asklog.Store) {
+	dbPath := asklog.DefaultDBPath()
+	err := asklog.RunWithinCtx(askLogWriteBudget, func(ctx context.Context) error {
+		_, err := store.DrainSpool(ctx, dbPath, askLogDrainMax)
+		return err
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog spool drain: %v\n", err)
+	}
 }
 
 // Time budgets for the ask-log, chosen so the worst case (open budget + engine
@@ -345,10 +399,8 @@ func logPreToolDecision(store *asklog.Store, dbPath, openCause string, input *ho
 				fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog rule_errors: %v\n", err)
 			}
 			hookTimes.mark(phaseRow)
-			// This hook got through, so replay what earlier slow hooks spooled.
-			if _, err := store.DrainSpool(ctx, dbPath, askLogDrainMax); err != nil {
-				fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog spool drain: %v\n", err)
-			}
+			// The spool is replayed by the PostToolUse and SessionEnd handlers,
+			// which carry no verdict, never on this path.
 			hookTimes.mark(phaseDrain)
 			return nil
 		})
@@ -420,6 +472,7 @@ func handlePostToolUse(input *hookio.HookInput) {
 	if err := asklog.RegisterBackgroundShellFromPost(store, input); err != nil {
 		fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog: %v\n", err)
 	}
+	drainSpool(store)
 	fmt.Println("{}")
 }
 
@@ -486,6 +539,7 @@ func handleSessionEnd(input *hookio.HookInput) {
 	if err := asklog.ResolveUnresolvedAll(store, input.SessionID); err != nil {
 		fmt.Fprintf(os.Stderr, "claude-extended-tool-approver: asklog: %v\n", err)
 	}
+	drainSpool(store)
 	fmt.Println("{}")
 }
 
