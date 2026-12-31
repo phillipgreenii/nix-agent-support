@@ -202,6 +202,8 @@ more complete — home for them than a core bullet ever was.
   off-primary/dirty canonical is an R-3 anomaly to surface, not necessarily to halt. Enforced
   concretely by `ff-merge-to-main`'s FF-0a halt and `pull-request`'s PR-0 surface-and-proceed
   carve-out.
+- No tool parses a bead id out of a commit message, and none goes into one (CR-2):
+  `integrate-branch-support` finds the merge-request bead by bead metadata.
 - The agent MUST run `integrate-branch-support` before deciding anything — never
   skip straight to a handler on assumption.
 - The agent MUST treat the tool's output as advisory: it MUST NOT invoke a handler

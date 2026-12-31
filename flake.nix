@@ -6065,6 +6065,34 @@
                     done <<< "$tokens"
                   done < <(grep -rn "always-on" ${surface} --include='*.md' || true)
 
+                  # Second pass: every DEC-<n> cited under claude-marketplace/
+                  # must be defined in the core rules file, and the phrases the
+                  # Decision Authority rules retired must be gone from it.
+                  dec_cites=0
+                  while IFS=: read -r file line text; do
+                    ids="$(printf '%s\n' "$text" | grep -oE '\bDEC-[0-9]+\b' || true)"
+                    [ -z "$ids" ] && continue
+                    while IFS= read -r id; do
+                      [ -z "$id" ] && continue
+                      dec_cites=$((dec_cites + 1))
+                      if ! grep -qE "^- \*\*''${id}\*\*" "${core}"; then
+                        echo "FAIL: $file:$line cites \"$id\", which $(basename ${core}) does not define" >&2
+                        fail=1
+                      fi
+                    done <<< "$ids"
+                  done < <(grep -rnE '\bDEC-[0-9]+\b' ${surface} --include='*.md' || true)
+                  if [ "$dec_cites" -eq 0 ]; then
+                    echo "FAIL: second pass found no DEC-<n> citation under claude-marketplace/;" >&2
+                    echo "      the scan did not run or the citations moved" >&2
+                    fail=1
+                  fi
+                  for retired in "then ask" "confirm intent before proceeding" "MUST NOT start coding without confirmation"; do
+                    if grep -qF "$retired" "${core}"; then
+                      echo "FAIL: $(basename ${core}) still contains the retired phrase \"$retired\"" >&2
+                      fail=1
+                    fi
+                  done
+
                   if [ "$fail" -ne 0 ]; then
                     exit 1
                   fi

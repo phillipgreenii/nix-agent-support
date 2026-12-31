@@ -103,6 +103,12 @@ the rule, as A-3 does for repo roots. (Pointer, 2026-11-29: that copy now lives 
   deploy-gated run against `main` is what keeps an on-demand suite from becoming that again. Existing
   rules said nothing on test cost or kind: ADR 0037 limits which commands run tests and HK-2 keeps
   `nix` out of hooks, neither classifies a test.
+  Operator ruling, Phillip, 2026-11-18, verbatim: "there isn't supposed to be integration or load
+  tests as part of nix flake check". Why the rule names it: `nix flake check` builds every
+  attribute of `checks.<system>`, so an integration, load, soak or end-to-end suite there is run by
+  that command whatever the unit gate says. The rule keeps "MUST NOT be an attribute of
+  `checks.<system>`" itself because the path rule that holds the rest of V-4 does not load for
+  `.nix` files or for planning and bead writing.
 - V-5 (operator rulings, Phillip: 2026-10-20 on `pg2-6oop0.8`, verbatim: "typical development it
   not supposed to do a full mutant run because it takes so long"; 2026-10-22, verbatim: "unless the story is about mutation testing
   itself, none of the standard planned work should rely on running mutate tests"; 2026-10-26,
@@ -182,10 +188,46 @@ removing or trimming entries underneath a running build. The suspects on this ma
 config) runs `go clean -cache`, which deletes the whole tree under every live `go` process; (2) disk
 pressure (the shared cache was 17 GB at measurement, and writes fail when the volume fills); (3) the
 `go` auto-trim of entries unused for about 5 days, racing a 190-load run that is slow enough to
-reread them. Agents had already worked around it with private `GOCACHE` directories, so L-5 makes
-that the convention. A private cache costs a cold first build (minutes at this load) and is
-removable with its session; sharing `GOMODCACHE` keeps downloads shared. The reclaimer item
-itself lives in another repository and is the place to add a "no `go` process running" guard.
+reread them. Agents had already worked around it with private `GOCACHE` directories; the rule as it stands
+makes the shared cache the first
+choice and a private one only the fallback. Go's build cache is safe for concurrent use, and a
+per-session cache rebuilds the standard library (twice with `-race`), a cold first build of minutes
+at this load. The `build-tmp` module exports the shared cache as `GOCACHE` into the shells it
+starts. Operator ruling (Phillip, 2026-11-12), verbatim: "if a shared GOCACHE is ok, then do it, but
+keep it some where under /Volumes/gitrepos/build_tmp/". The fallback private cache (after "not in
+std", "cannot open file ... -d" or missing `go-build` entries) is created by the agent as a
+top-level `build_tmp` entry (`/Volumes/gitrepos/build_tmp/go-build-<session-id>`), which the
+scheduled level-1 sweep removes after 24 hours idle; at the `claude_code_tmp` root a cache would
+stay 14 days, hence "never at the `claude_code_tmp` root". Two notes behind "MUST NOT clear the
+shared one": the idle sweep exempts the shared cache, so it persists; and an item the operator
+configured in the `pg-disk-reclaimer` registry MAY trim or wipe it under disk pressure, a separate
+actor from the agent. Sharing `GOMODCACHE` keeps downloads shared. The reclaimer item itself lives
+in another repository and is the place to add a "no `go` process running" guard.
+
+## Agent Nix builds leave no out-link (L-6)
+
+Observed 2026-11-20: one forgotten `result` link under `~/.cache` pinned 21.7 GiB of an old system
+generation until it was found by hand. Every out-link is a GC root that pins its whole closure
+until someone deletes it, so an agent build uses `--no-link` (the default and the only form in a
+pool session) and a link the agent genuinely needs to read goes inside a swept unit
+(`$CLAUDE_CODE_TMPDIR/claude-<uid>/<project>/<session-id>/` or `<build-tmp>/<name>/`, never directly
+under either root, never `shared/`), where the sweep removes it with its unit. The approver's
+`nix-out-link` rule rejects a linking build elsewhere; an undeterminable path is never
+auto-approved, and a logged exception is `PG_NIX_OUTLINK_EXCEPTION='<reason>'` in front of the
+command, where an empty reason is a deny. The form for rebuild tools
+(`nix build --no-link .#darwinConfigurations.<host>.system`) is in `nix-how-to.md`.
+
+## No bead ids in the repository (CR-2)
+
+Operator ruling, Phillip, 2026-11-02, verbatim: "i don't like having bead ids in the repo because
+nothing outside of this machine know/understands beads." The reason: a reader outside this machine
+does not know beads, so an id in a commit message, code comment, doc, test name or CLAUDE.md
+carries no meaning there; the rule says to refer to a ruling by who, when and the quoted text, or
+to describe the behavior. The ruling governs NEW writes only. Whether to scrub existing ids is a
+separate operator decision, so an agent MUST NOT start a scrub on its own initiative. The tracker
+(bead bodies, comments, labels) is not "the repo" and MAY cite ids. No tool parses a bead id out of
+a commit message: `integrate-branch-support` finds its merge-request bead by bead metadata (that
+sentence also lives in the `integrate-branch` skill, which a lander reads).
 
 ## Scratch / Payload File Writes (V-1, V-2)
 
