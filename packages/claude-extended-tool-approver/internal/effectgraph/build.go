@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -1326,7 +1327,39 @@ func emitsOnlyIDs(exe string, args []string) bool {
 		if has("rev-list") {
 			return true
 		}
-		return has("log") && has("--format=%H", "--format=%h", "--pretty=%H", "--pretty=format:%H", "--pretty=format:%h")
+		// patch-id prints only hex object ids, whatever its stdin holds.
+		if has("patch-id") {
+			return true
+		}
+		if !has("log") {
+			return false
+		}
+		for i, a := range args {
+			for _, flag := range []string{"--format=", "--pretty="} {
+				if v, ok := strings.CutPrefix(a, flag); ok && hashOnlyFormat(v) {
+					return true
+				}
+			}
+			if (a == "--format" || a == "--pretty") && i+1 < len(args) && hashOnlyFormat(args[i+1]) {
+				return true
+			}
+		}
+		return false
 	}
 	return false
+}
+
+// hashOnlyFormatRe matches a git log format made only of object-id
+// placeholders (%H %h %T %t %P %p), newlines and spaces: every item such a
+// format prints is hex.
+var hashOnlyFormatRe = regexp.MustCompile(`^(%[HhTtPp]|%n|\s)+$`)
+
+// hashOnlyFormat reports whether a `--format`/`--pretty` value, with its shell
+// quotes and an optional format:/tformat: prefix removed, prints only ids.
+func hashOnlyFormat(v string) bool {
+	if len(v) >= 2 && (v[0] == '\'' || v[0] == '"') && v[len(v)-1] == v[0] {
+		v = v[1 : len(v)-1]
+	}
+	v = strings.TrimPrefix(strings.TrimPrefix(v, "tformat:"), "format:")
+	return hashOnlyFormatRe.MatchString(v)
 }

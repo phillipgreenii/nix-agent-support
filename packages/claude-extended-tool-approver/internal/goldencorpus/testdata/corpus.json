@@ -162892,5 +162892,189 @@
     },
     "expected_verdict": "not-approve",
     "notes": "A pipe item from a file is not known to be an id, so it abstains."
+  },
+  {
+    "case": "piped_operand_approve_git_log_quoted_hash_format",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log --grep=x -n1 --format='%H' | xargs -I{} git merge-base --is-ancestor {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "A quoted hash-only log format still prints only hex ids, so the xargs item cannot be an option."
+  },
+  {
+    "case": "piped_operand_approve_patch_id_chain",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -n1 -p | git patch-id --stable | cut -d' ' -f2 | xargs -I{} git merge-base --is-ancestor {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "git patch-id prints only hex ids, so a chain through it feeds ids to xargs."
+  },
+  {
+    "case": "piped_operand_approve_xargs_file_with_terminator",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "xargs -a ids.txt bd show --json --"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "approve",
+    "notes": "With the option terminator before the item, a file-fed item can only be an id operand, never an option."
+  },
+  {
+    "case": "piped_operand_abstain_git_log_subject_format",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -n1 --format='%H %s' | xargs -I{} git merge-base --is-ancestor {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A format that prints the subject can emit a word that starts with a dash."
+  },
+  {
+    "case": "piped_operand_abstain_git_log_oneline",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git log -n1 --oneline | xargs -I{} git merge-base --is-ancestor {} main"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "--oneline prints the subject, whose words can start with a dash."
+  },
+  {
+    "case": "piped_operand_abstain_xargs_file_no_terminator",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "xargs -a ids.txt bd show --json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A file-fed item without the option terminator could be --db=<file>."
+  },
+  {
+    "case": "piped_operand_reject_xargs_file_credential_with_terminator",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "xargs -a $HOME/.config/beads/credentials bd show --json --"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Reading the credential file as the xargs input file stays refused whatever follows."
+  },
+  {
+    "case": "piped_operand_abstain_echo_credential_option_through_cut",
+    "tags": ["piped-operand"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo --db=$HOME/.config/beads/credentials | cut -c1-80 | xargs bd show"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo"
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "env_snapshot": {
+        "HOME": "/home/example"
+      }
+    },
+    "expected_verdict": "not-approve",
+    "notes": "A literal echo through a pass-through filter is still attacker-shaped text."
   }
 ]
