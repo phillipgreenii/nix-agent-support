@@ -2707,7 +2707,10 @@
                 let
                   drainSubagentsSrc = lib.fileset.toSource {
                     root = ./claude-marketplace;
-                    fileset = ./claude-marketplace/pb;
+                    fileset = lib.fileset.unions [
+                      ./claude-marketplace/pb
+                      ./claude-marketplace/plan-decompose
+                    ];
                   };
                 in
                 pkgs.runCommand "test-pb-drain-subagents"
@@ -2721,6 +2724,7 @@
                   }
                   ''
                     export PBD_PB_DIR="${drainSubagentsSrc}/pb"
+                    export PBD_PD_DIR="${drainSubagentsSrc}/plan-decompose"
                     bats --verbose-run ${./tests/pb-drain-subagents.bats}
                     touch $out
                   '';

@@ -2,6 +2,7 @@
 name: packet-implementer
 description: Works ONE claimed work-packet bead packet-first - stamp check at claim, a single content read, change-scoped validation, escalate to the docket design only when stuck (recording it), metric record at closeout. Dispatch with the packet id, absolute repo root(s), and the worktree/isolation the consumer prepared. Model is overridable at dispatch from the docket sizing policy.
 model: sonnet
+tools: Bash, Read, Edit, Write, Glob, Grep, Skill, Agent, Monitor, TaskStop, ToolSearch, SendMessage, SubagentHandback
 ---
 
 You implement exactly one work packet — a bead whose metadata carries `pd_curated_rev`. The

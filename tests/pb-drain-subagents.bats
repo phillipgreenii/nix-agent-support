@@ -5,14 +5,19 @@
 # names them. Each assertion runs once on the real tree and once on a mutated copy that must fail.
 #
 # Environment: PBD_PB_DIR  path to the pb plugin root (holds agents/ and skills/)
+#              PBD_PD_DIR  path to the plan-decompose plugin root (holds agents/)
 
 HEADING='Which agent receives a drain dispatch'
 
 setup() {
   : "${PBD_PB_DIR:?}"
+  : "${PBD_PD_DIR:?}"
   work="$BATS_TEST_TMPDIR/pb"
   cp -R "$PBD_PB_DIR" "$work"
   chmod -R u+w "$work"
+  pd="$BATS_TEST_TMPDIR/plan-decompose"
+  cp -R "$PBD_PD_DIR" "$pd"
+  chmod -R u+w "$pd"
 }
 
 fm() { awk 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit} NR>1{print}' "$1"; }
@@ -30,11 +35,36 @@ check_agents() {
     || { echo "model lines differ"; return 1; }
 }
 
+# The lander inherits the full tool set (ADR 0113); the implementers carry an allow-list instead.
 check_tools() {
-  local root="$1" a
-  for a in drain-implementer drain-lander; do
-    [ -f "$root/agents/$a.md" ] || return 1
-    if fm "$root/agents/$a.md" | grep -q '^tools:'; then echo "$a has tools:"; return 1; fi
+  local root="$1" a="drain-lander"
+  [ -f "$root/agents/$a.md" ] || return 1
+  if fm "$root/agents/$a.md" | grep -q '^tools:'; then echo "$a has tools:"; return 1; fi
+}
+
+# tools_line FILE: the value of the single tools: line of FILE's frontmatter.
+tools_line() { fm "$1" | grep '^tools:' | head -n1; }
+
+# check_no_web FILE: FILE has a tools: line that names neither WebSearch nor WebFetch.
+check_no_web() {
+  local line
+  [ -f "$1" ] || { echo "missing $1"; return 1; }
+  line="$(tools_line "$1")"
+  [ -n "$line" ] || { echo "$1: no tools: line"; return 1; }
+  if printf '%s\n' "$line" | grep -qE 'WebSearch|WebFetch'; then echo "$1: web tool listed"; return 1; fi
+}
+
+# check_researcher FILE: web and read tools only.
+check_researcher() {
+  local line t
+  [ -f "$1" ] || { echo "missing $1"; return 1; }
+  line="$(tools_line "$1")"
+  [ -n "$line" ] || { echo "$1: no tools: line"; return 1; }
+  for t in Read Grep Glob WebSearch WebFetch; do
+    printf '%s\n' "$line" | grep -qE "[ ,]$t(,|$)" || { echo "researcher lacks $t"; return 1; }
+  done
+  for t in Bash Edit Write NotebookEdit Agent; do
+    if printf '%s\n' "$line" | grep -qE "[ ,]$t(,|$)"; then echo "researcher lists $t"; return 1; fi
   done
 }
 
@@ -92,12 +122,52 @@ check_sites() {
   [ "$status" -ne 0 ]
 }
 
-@test "drain agents inherit the full tool set" {
+@test "drain lander inherits the full tool set" {
   run check_tools "$work"
   [ "$status" -eq 0 ]
-  sed -i.bak 's/^effort: medium/effort: medium\ntools: Bash/' "$work/agents/drain-implementer.md"
+  sed -i.bak 's/^effort: medium/effort: medium\ntools: Bash/' "$work/agents/drain-lander.md"
   run check_tools "$work"
   [ "$status" -ne 0 ]
+}
+
+@test "drain implementer lists no web tool" {
+  run check_no_web "$work/agents/drain-implementer.md"
+  [ "$status" -eq 0 ]
+  sed -i.bak 's/^tools: /tools: WebSearch, /' "$work/agents/drain-implementer.md"
+  run check_no_web "$work/agents/drain-implementer.md"
+  [ "$status" -ne 0 ]
+  sed -i.bak 's/^tools: WebSearch, /tools: /; s/^tools: .*$/&, WebFetch/' "$work/agents/drain-implementer.md"
+  run check_no_web "$work/agents/drain-implementer.md"
+  [ "$status" -ne 0 ]
+}
+
+@test "drain implementer has a tools line" {
+  sed -i.bak '/^tools:/d' "$work/agents/drain-implementer.md"
+  run check_no_web "$work/agents/drain-implementer.md"
+  [ "$status" -ne 0 ]
+}
+
+@test "packet implementer lists no web tool" {
+  run check_no_web "$pd/agents/packet-implementer.md"
+  [ "$status" -eq 0 ]
+  sed -i.bak 's/^tools: /tools: WebFetch, /' "$pd/agents/packet-implementer.md"
+  run check_no_web "$pd/agents/packet-implementer.md"
+  [ "$status" -ne 0 ]
+  sed -i.bak '/^tools:/d' "$pd/agents/packet-implementer.md"
+  run check_no_web "$pd/agents/packet-implementer.md"
+  [ "$status" -ne 0 ]
+}
+
+@test "researcher has web and read tools only" {
+  run check_researcher "$work/agents/researcher.md"
+  [ "$status" -eq 0 ]
+  for t in Bash Edit Write NotebookEdit Agent; do
+    cp "$PBD_PB_DIR/agents/researcher.md" "$work/agents/researcher.md"
+    chmod u+w "$work/agents/researcher.md"
+    sed -i.bak "s/^tools: .*\$/&, $t/" "$work/agents/researcher.md"
+    run check_researcher "$work/agents/researcher.md"
+    [ "$status" -ne 0 ]
+  done
 }
 
 @test "rules name the drain agents" {

@@ -2,6 +2,7 @@
 
 **Status**: Accepted (decision D4 of the pg-router role model and effort change; work item `pg2-5ggo5o`)
 **Date**: 2026-10-28
+**Amended**: 2026-12-30 for `pb:drain-implementer` only; see "Amendment 2026-12-30" below.
 **Deciders**: the operator (Phillip), in an interactive session on 2026-10-28
 
 ## Context
@@ -37,3 +38,17 @@ role's model therefore also chose its subagents' model.
   model-table runbook has a "pinned role models" step for the bump.
 - Unknown frontmatter keys are ignored silently, so a post-apply live check counts `agentType` in
   subagent metadata.
+
+## Amendment 2026-12-30
+
+Decision item 2 said both agents have "no `tools:` line (both inherit the full tool set)". For
+`pb:drain-implementer` that sentence no longer holds: the definition now carries a `tools:`
+allow-list taken from the tools recorded implementer runs use, and it lists neither `WebSearch` nor
+`WebFetch`. Web research goes through the new `pb:researcher` agent (`tools: Read, Grep, Glob,
+WebSearch, WebFetch`). The same change gives `plan-decompose:packet-implementer` the same kind of
+`tools:` line. `pb:drain-lander` is unchanged and still inherits the full tool set.
+
+The operator approved the plan carrying this change on 2026-12-30, verbatim: "move forward with
+your plan with only the direct expcetions i have made." The conformance test `drain agents inherit
+the full tool set` now asserts that sentence for the lander only, and new cases pin the implementers
+and the researcher.
