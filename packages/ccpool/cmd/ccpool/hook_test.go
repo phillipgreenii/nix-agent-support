@@ -405,3 +405,23 @@ func TestLogHook_writesStructuredJSONLAtErrorLevel(t *testing.T) {
 		t.Error("time must be set (RFC3339)")
 	}
 }
+
+// TestAutonomousGuidance_pointsAtDecisionRules: the autonomous start text must
+// point at the Decision Authority rule ids and the support-request path, keep
+// the no-question-and-wait instruction, and never tell the session to write a
+// human label.
+func TestAutonomousGuidance_pointsAtDecisionRules(t *testing.T) {
+	for _, want := range []string{"DEC-2", "DEC-4", "support-request", "Do NOT ask a question and wait for a reply"} {
+		if !strings.Contains(autonomousGuidance, want) {
+			t.Errorf("autonomousGuidance missing %q", want)
+		}
+	}
+	for _, bad := range []string{"labeled `human`", "bead labeled", "file it as its own bead"} {
+		if strings.Contains(autonomousGuidance, bad) {
+			t.Errorf("autonomousGuidance still contains %q", bad)
+		}
+	}
+	if askDenyReason != autonomousGuidance {
+		t.Error("askDenyReason must stay the shared autonomousGuidance text")
+	}
+}

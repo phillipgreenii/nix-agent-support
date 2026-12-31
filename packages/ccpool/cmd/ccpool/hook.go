@@ -311,14 +311,11 @@ func handleAskHook(stdin io.Reader, st *store.Store, envExternalID string, n not
 // writeStartContextJSON) — defined once so the two surfaces cannot drift apart.
 // It MUST tell the model the channel is intentionally closed (autonomous mode)
 // and what to do instead — a BARE denial/note can read as "user went away" and
-// make the model give up (D2 caveat). It MUST say to file a bead labeled human,
-// never merely "record with bd comment": a comment on the bead already being
-// worked is exactly as invisible to a later human sweep as a hung tmux pane —
-// nothing queries for it (observed live, 2026-09-21: pg-router-feedback-
-// zr-50s7h.1 sat 3 days needs_input on a prose question with no bead at all —
-// the old wording, "record with bd comment", would not have surfaced it
-// either).
-const autonomousGuidance = "Autonomous mode: there is no human watching this session. Do NOT ask a question and wait for a reply — not via AskUserQuestion, and not by ending a turn on an open question in prose either. Proceed with your best judgment. If a decision genuinely needs a human, file it as its own bead labeled `human` describing exactly what's undecided, then continue or close/hand back your own bead normally."
+// make the model give up (D2 caveat). It MUST point at the Decision Authority
+// rules (DEC-2 to DEC-4) and the support-request path for a stop, and MUST NOT
+// tell the model to write a human label (rule SR-11). It names the rule ids and
+// restates nothing: the rules file is the one place the policy lives.
+const autonomousGuidance = "Autonomous mode: there is no human watching this session. Do NOT ask a question and wait for a reply — not via AskUserQuestion, and not by ending a turn on an open question in prose either. Proceed with your best judgment. If you are unsure how to proceed, follow DEC-2 to DEC-4 of the Decision Authority rules, and when they send you to a stop, use the support-request path."
 
 // askDenyReason is the autonomous-mode denial fed back to the model when it
 // invokes AskUserQuestion. Pairs with pg-router's prompt-forbid lever.
