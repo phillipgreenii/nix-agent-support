@@ -92,7 +92,7 @@ parent/child links. Note what's actually missing for _planning_ — not stylisti
 
 ### 3. Research to fill gaps (cheapest, most-relevant first)
 
-Stop as soon as you can write criteria; don't research exhaustively. Per-bead, work outward:
+Stop as soon as you can write criteria; don't research exhaustively. Per-bead, work outward. DEC-2 sets the order in which an unsettled question is settled; this ladder is its grooming form:
 
 1. **The bead itself** — description, notes, comments, linked spec (`spec_id`), dependencies.
 2. **Local project context** — `CLAUDE.md`, `AGENTS.md`, `README`, `docs/`, ADRs. These define
@@ -118,6 +118,10 @@ Use bd's dedicated `--acceptance` field (not notes) — it's what `bd lint`/`--v
 and what planners read. Format as a checklist of independently verifiable statements. Keep
 each criterion something you could hand to someone and they'd know unambiguously whether it's
 met. Match altitude to type per the rubric above.
+
+Grooming flags only a DEC-4 stop (a MAJOR step the operator has not approved, or a fact only
+he has). It MUST NOT write an approval into acceptance criteria; an approval comes from the
+operator, not from the groomer.
 
 ### 5. Polish what's clearly wrong (full polish)
 
