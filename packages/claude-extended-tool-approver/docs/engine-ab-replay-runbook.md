@@ -54,6 +54,31 @@ XDG_DATA_HOME=<snapshot> ./ceta-post evaluate --format json
 `evaluate`. Fine for an A/B since both arms omit it, but the full deployed pipeline is only
 covered by probes driven through the wrapper.
 
+## Long runs: telling a slow run from a hang
+
+Neither `evaluate` nor `replay` prints progress; nothing is emitted until the whole run is done.
+Measured on the live corpus (2026-12-31): `evaluate --format json` over 274,503 rows (791 MB of
+output) takes about 5-6 minutes, and a full `replay` of 53,205 shapes did not finish in 20
+minutes. Both are slow, not hung. A first-time runner SHOULD NOT wait on the full run to
+check an engine change; use the shape subset below.
+
+Shape subset recipe: `replay` takes `--shapes` and `--out`, and `shapes.jsonl` is one JSON
+object per line, so select the shapes the change can touch and replay only those.
+
+```bash
+ART=${XDG_STATE_HOME:-$HOME/.local/state}/claude-extended-tool-approver/phase4
+# 1. regenerate shapes.jsonl once (the `shapes` subcommand)
+# 2. keep only the shapes the change can affect (a plain grep over the lines is enough)
+rg -F '<distinguishing token of the change, e.g. a command name>' "$ART/shapes.jsonl" > "$ART/shapes.subset.jsonl"
+wc -l "$ART/shapes.subset.jsonl"      # a few hundred shapes replay in ~30 s per binary
+# 3. replay the subset with each binary (pre and post), then diff the two outputs
+./ceta-pre  replay --shapes "$ART/shapes.subset.jsonl" --out "$ART/replay.pre.jsonl"
+./ceta-post replay --shapes "$ART/shapes.subset.jsonl" --out "$ART/replay.post.jsonl"
+```
+
+A subset of about 700 shapes ran in about 30 s per binary. To check that a long run is alive and
+not hung, watch its CPU time (`ps -o time= -p <pid>`) rise; a run still burning CPU is working.
+
 ## Asklog read access — three distinct failures
 
 **As of pg2-cbihz, this is no longer something a caller of the binary's own subcommands has to
