@@ -10,7 +10,10 @@ setup() {
   export HOME="$work/home" GOCACHE="$work/gocache" GOPATH="$work/gopath" \
     GOLANGCI_LINT_CACHE="$work/lintcache" GOPROXY=off
   mkdir -p "$HOME"
-  unset NIX_BUILD_TOP IN_NIX_BUILD GOFLAGS PG_GOLANGCI_BASE_REV PG_TEST_RUNNER_TMP_ROOT
+  # The hooks skip themselves when NIX_BUILD_TOP is set. NIX_ENFORCE_PURITY goes with
+  # it: the nix cc wrapper reads NIX_BUILD_TOP under `set -u` while purity is enforced,
+  # so cgo (and with it net/http) would not compile.
+  unset NIX_BUILD_TOP NIX_ENFORCE_PURITY IN_NIX_BUILD GOFLAGS PG_GOLANGCI_BASE_REV PG_TEST_RUNNER_TMP_ROOT
   repo="$work/repo"
   mkdir -p "$repo/packages/moda" "$repo/packages/modb"
   git -C "$repo" init -q -b main
