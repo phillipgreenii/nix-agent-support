@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/cmdparse"
@@ -351,5 +352,79 @@ func TestLoad_AbsentAndMalformed(t *testing.T) {
 	}
 	if cfg := Load(path); cfg == nil || len(cfg.ApprovedCommands) != 0 {
 		t.Errorf("malformed file: want zero Config, got %+v", cfg)
+	}
+}
+
+// TestLoad_RecipeRunners parses the documented example in full.
+func TestLoad_RecipeRunners(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.json")
+	const example = `{"buildtools": {"recipeRunners": [{
+		"tool": "just",
+		"roots": ["~/workspace"],
+		"requires": [{"ifExists": "common/just", "exists": "scripts/check-human-only.sh"}],
+		"humanFlag": "--i-am-a-human",
+		"excludedVerbs": ["dev-run", "guest-console"],
+		"displayArgs": [{
+			"verbs": ["terraform", "terraform-infra"],
+			"forms": [
+				{"command": ["output"], "when": "any-arg"},
+				{"command": ["show"], "when": "-json"},
+				{"command": ["state", "pull"], "when": "always"}
+			],
+			"message": "this prints secret values"
+		}],
+		"allowedEnv": ["CLUSTER", "TMPDIR"]
+	}]}}`
+	if err := os.WriteFile(path, []byte(example), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want := []RecipeRunner{{
+		Tool:          "just",
+		Roots:         []string{"~/workspace"},
+		Requires:      []RecipeRequirement{{IfExists: "common/just", Exists: "scripts/check-human-only.sh"}},
+		HumanFlag:     "--i-am-a-human",
+		ExcludedVerbs: []string{"dev-run", "guest-console"},
+		DisplayArgs: []RecipeDisplayArgs{{
+			Verbs: []string{"terraform", "terraform-infra"},
+			Forms: []RecipeDisplayForm{
+				{Command: []string{"output"}, When: RecipeDisplayAnyArg},
+				{Command: []string{"show"}, When: "-json"},
+				{Command: []string{"state", "pull"}, When: RecipeDisplayAlways},
+			},
+			Message: "this prints secret values",
+		}},
+		AllowedEnv: []string{"CLUSTER", "TMPDIR"},
+	}}
+	if got := Load(path).Buildtools.RecipeRunners; !reflect.DeepEqual(got, want) {
+		t.Errorf("RecipeRunners = %+v, want %+v", got, want)
+	}
+}
+
+// TestLoad_RecipeRunnersDropsInvalidEntries keeps the valid entries around an
+// entry that lacks a required field.
+func TestLoad_RecipeRunnersDropsInvalidEntries(t *testing.T) {
+	for name, entry := range map[string]string{
+		"no tool":          `{"roots": ["/r"], "humanFlag": "--human"}`,
+		"blank tool":       `{"tool": " ", "roots": ["/r"], "humanFlag": "--human"}`,
+		"no roots":         `{"tool": "task", "humanFlag": "--human"}`,
+		"empty roots":      `{"tool": "task", "roots": [], "humanFlag": "--human"}`,
+		"blank root":       `{"tool": "task", "roots": ["/r", ""], "humanFlag": "--human"}`,
+		"no human flag":    `{"tool": "task", "roots": ["/r"]}`,
+		"empty human flag": `{"tool": "task", "roots": ["/r"], "humanFlag": ""}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "rules.json")
+			valid := `{"tool": "just", "roots": ["/r"], "humanFlag": "--human"}`
+			if err := os.WriteFile(path, []byte(`{"buildtools": {"approvedTools": ["prove"], "recipeRunners": [`+entry+`, `+valid+`]}}`), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got := Load(path).Buildtools
+			if len(got.RecipeRunners) != 1 || got.RecipeRunners[0].Tool != "just" {
+				t.Errorf("RecipeRunners = %+v, want the valid entry only", got.RecipeRunners)
+			}
+			if len(got.ApprovedTools) != 1 {
+				t.Errorf("ApprovedTools = %v, want the rest of the block intact", got.ApprovedTools)
+			}
+		})
 	}
 }

@@ -140,6 +140,30 @@ consumer's `approvedCommands` entry argument-blind. It is reject-unless-exact fo
 It relies on the V1 answer above: a hook Reject wins over a matching Claude Code allow rule, so the
 Reject holds even where an allow rule exists; no allow list MAY name `pg-attention-actions`.
 
+## recipe-human-only rule
+
+Rule `recipe-human-only` (`internal/rules/recipehumanonly`) is registered SECOND in `RuleChain`, after
+`pg-attention-actions` and before `config-rules`, so an argument-blind `approvedCommands` entry cannot
+approve what it rejects. It reads `buildtools.recipeRunners` (see "Consumer configuration"), never
+approves, and does nothing without an entry there. ADR 0144 records the decision. For a configured recipe
+runner such as `just`, in every permission mode:
+
+- Reject `human-flag`: the runner's human-only flag is in an argument of the call, before or after the
+  recipe name, after quoting and the command's own variables are resolved.
+- Reject `human-flag-expansion`: the flag is anywhere in the command while an argument of the call is a
+  live expansion, or the flag is an argument of a command whose name cannot be resolved.
+- Reject `human-flag-evaluator`: the same inside text or argv that another program runs (a shell's `-c`
+  text, heredoc, here-string or piped input, `eval`, `source`, `xargs`, `ssh`, `direnv exec`, `tmux`,
+  `nix develop -c`, `find -exec`, `sudo` and similar launchers). The text is parsed like a command, so a
+  commit message, a search pattern, a written file or a path such as `common/just` is not a call.
+- Reject `display-secret`: a configured display form whose output reaches the transcript. Abstain
+  `display-pipe` when it goes into a pipe; no opinion when the call itself is redirected to a file.
+
+Every reason is `recipe-runner/<slug>: <text>`, and the text depends on the configuration only.
+Documented limits: a flag that is not in the command text (assembled at run time, read from a file or from
+an earlier Bash call), a script file or another interpreter (`python -c`) that calls the runner, and a
+command the parser cannot read.
+
 ## Decision Database
 
 Stored at `~/.local/share/claude-extended-tool-approver/asks.db` (or `$XDG_DATA_HOME/claude-extended-tool-approver/asks.db`).
@@ -325,6 +349,10 @@ to the integration suite, which is how `git-directory` shipped non-overridable h
 Rejects with unit coverage only. The list below is documentation and can lag; the code
 is authoritative.
 
+Two rules that protect human-only calls come before this list, because `config-rules` approves
+argument-blind: `pg-attention-actions` and then `recipe-human-only`, each described in its own section
+above.
+
 1.  **config-rules** -- consumer `rules.json` basename allow/block; an `approvedCommands` Approve is argument-blind and absolute for its leaf, so the whole early validator band below is skipped for that leaf (ADR 0040 -- see **approvedCommands** under "Consumer configuration" for the blast radius)
 2.  **git-directory** -- guards a repository's `.git/` directory by DIRECTION (Bash + file/search tools): a **write** Rejects (the hard block); a **copy-out**, a read whose destination is a write (`cp .git/config /tmp/x`, `cat .git/config > /tmp/x`, `ln -s .git/config /tmp/link`), Asks, because `.git/config` can carry a token in a remote URL; a **plain read** Abstains, so `secrets` and the zone checks below still run and settle it (an ordinary in-project `cat`/`ls`/`stat`/`readlink` of git metadata reaches `allow` via `safe-commands`). Note `secretpath` does not classify any `.git/` path as a secret, so today a plain `.git/config` read reaches `allow` in every spelling whose resolved path sits in a readable zone -- tracked as `pg2-dswtg`
 3.  **dangerous-commands** -- blanket Reject of inherently dangerous commands (`sudo`, `su`, `doas`, `dd`, `mkfs*`, `fdisk`, `parted`, `mount`, `umount`, `reboot`, `shutdown`, `halt`, `poweroff`, `wget`, `nc`/`ncat`/`netcat`, `telnet`, `sftp`)
@@ -414,6 +442,40 @@ or empty block leaves its rule at the safe base default (the command-aware
     // here is unchanged. Fails CLOSED: an unlisted flag costs a prompt, never an
     // approval.
     "allowedFlags": { "just": ["--quiet", "--verbose", "--dry-run"] },
+    // recipe runners whose human-only and secret-printing calls are rejected (the
+    // recipe-human-only rule). An entry without tool, roots or humanFlag is dropped.
+    // roots, requires, excludedVerbs and allowedEnv are conditions for a default
+    // approval and are not read by the reject rule.
+    "recipeRunners": [
+      {
+        "tool": "just",
+        "roots": ["~/workspace"],
+        // the repository that holds the recipe file must have `exists` if it has `ifExists`
+        "requires": [
+          {
+            "ifExists": "common/just",
+            "exists": "scripts/check-human-only.sh",
+          },
+        ],
+        "humanFlag": "--i-am-a-human",
+        "excludedVerbs": ["dev-shell"],
+        // recipes that pass their arguments to a program, and the argument forms that
+        // print a secret. `when`: "always", "any-arg" (one more argument follows) or a
+        // flag after the command (-x and --x are the same flag).
+        "displayArgs": [
+          {
+            "verbs": ["terraform"],
+            "forms": [
+              { "command": ["output"], "when": "any-arg" },
+              { "command": ["show"], "when": "-json" },
+              { "command": ["state", "pull"], "when": "always" },
+            ],
+            "message": "this prints secret values; plain `just terraform output` masks them",
+          },
+        ],
+        "allowedEnv": ["CLUSTER", "TMPDIR"],
+      },
+    ],
   },
 
   "ssh": {

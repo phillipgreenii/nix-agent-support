@@ -60,22 +60,24 @@ func sanitizeKubeContexts(m map[string]KubeContextRule) map[string]KubeContextRu
 	if len(m) == 0 {
 		return nil
 	}
-	blank := func(vs []string) bool {
-		for _, v := range vs {
-			if strings.TrimSpace(v) == "" {
-				return true
-			}
-		}
-		return false
-	}
 	out := make(map[string]KubeContextRule, len(m))
 	for name, r := range m {
-		if strings.TrimSpace(name) == "" || blank(r.Allow) || blank(r.AllowVerbs) {
+		if strings.TrimSpace(name) == "" || hasBlank(r.Allow) || hasBlank(r.AllowVerbs) {
 			continue
 		}
 		out[name] = r
 	}
 	return out
+}
+
+// hasBlank reports whether vs holds an empty or whitespace-only value.
+func hasBlank(vs []string) bool {
+	for _, v := range vs {
+		if strings.TrimSpace(v) == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // KubeContextRules converts KubeContexts into the engine's
@@ -314,6 +316,77 @@ type BuildtoolsConfig struct {
 	// not a flag name, or is bare `-` / `--`, is DROPPED — dropping narrows what is
 	// allowed, which is again the safe direction.
 	AllowedFlags map[string][]string `json:"allowedFlags"`
+	// RecipeRunners declares recipe runners (e.g. "just") whose recipes an agent
+	// may call unless the call carries the runner's human-only flag or would print
+	// a secret. It feeds the recipe-human-only rule (the rejects) and is the data
+	// for the default approval of the build-tools rule. Load drops an invalid
+	// entry (see sanitizeRecipeRunners). Empty by default: no runner is known.
+	RecipeRunners []RecipeRunner `json:"recipeRunners,omitempty"`
+}
+
+// RecipeRunner is one recipe runner's policy. Tool, Roots and HumanFlag are
+// required.
+type RecipeRunner struct {
+	// Tool is the runner's command basename, e.g. "just".
+	Tool string `json:"tool"`
+	// Roots are the directories whose recipe files are trusted; a leading "~/"
+	// is the user's home directory.
+	Roots []string `json:"roots"`
+	// Requires are conditions on the git repository that holds the recipe file.
+	Requires []RecipeRequirement `json:"requires"`
+	// HumanFlag is the flag only a person may pass, e.g. "--i-am-a-human".
+	HumanFlag string `json:"humanFlag"`
+	// ExcludedVerbs are recipe names that are never approved by default.
+	ExcludedVerbs []string `json:"excludedVerbs"`
+	// DisplayArgs are the recipe calls that print a secret value.
+	DisplayArgs []RecipeDisplayArgs `json:"displayArgs"`
+	// AllowedEnv are the only variables a call may set and still be approved.
+	AllowedEnv []string `json:"allowedEnv"`
+}
+
+// RecipeRequirement holds when IfExists is absent or Exists is present. Both
+// paths are relative to the root of the repository that holds the recipe file.
+type RecipeRequirement struct {
+	IfExists string `json:"ifExists"`
+	Exists   string `json:"exists"`
+}
+
+// RecipeDisplayArgs names the recipes (Verbs) that pass their arguments on to a
+// program, the argument Forms with which that program prints a secret value, and
+// the Message that tells the caller what to do instead.
+type RecipeDisplayArgs struct {
+	Verbs   []string            `json:"verbs"`
+	Forms   []RecipeDisplayForm `json:"forms"`
+	Message string              `json:"message"`
+}
+
+// The non-flag values of RecipeDisplayForm.When.
+const (
+	RecipeDisplayAlways = "always"
+	RecipeDisplayAnyArg = "any-arg"
+)
+
+// RecipeDisplayForm matches the subcommand words Command, after any options of
+// the program, when When holds: RecipeDisplayAlways, RecipeDisplayAnyArg (at
+// least one more argument follows) or a flag that appears after the command
+// ("-x" and "--x" are the same flag).
+type RecipeDisplayForm struct {
+	Command []string `json:"command"`
+	When    string   `json:"when"`
+}
+
+// sanitizeRecipeRunners drops every entry with an empty tool, roots or human
+// flag, or a blank root. Such an entry approves nothing.
+func sanitizeRecipeRunners(rs []RecipeRunner) []RecipeRunner {
+	var out []RecipeRunner
+	for _, r := range rs {
+		if strings.TrimSpace(r.Tool) == "" || strings.TrimSpace(r.HumanFlag) == "" ||
+			len(r.Roots) == 0 || hasBlank(r.Roots) {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // VerbScopedApproval approves Tool only when its first subcommand is Verb.
@@ -376,6 +449,7 @@ func Load(path string) *Config {
 		return &Config{}
 	}
 	cfg.KubeContexts = sanitizeKubeContexts(cfg.KubeContexts)
+	cfg.Buildtools.RecipeRunners = sanitizeRecipeRunners(cfg.Buildtools.RecipeRunners)
 	return &cfg
 }
 

@@ -264,7 +264,8 @@ Go source.
   to this list — the bar is "I trust this command with any argument it is handed," and removal
   (not a code change) is the escalation path if that trust turns out to be wrong.
 - **Structured per-tool blocks** — `kubectl`, `buildtools`, `ssh`, `vault`, `curl`, `monorepo` each
-  feed one config-driven rule module (ADR 0033). An absent or empty block leaves that rule at its
+  feed one config-driven rule module (ADR 0033); `buildtools.recipeRunners` also feeds
+  `recipe-human-only`, a reject rule that runs before `config-rules` (ADR 0144). An absent or empty block leaves that rule at its
   safe default (most of these Abstain/defer until configured).
 - **The schema itself is documented outside this repo**, in the consuming machine's config. For the
   `monorepod` machine that is `homelab/development/agent-support/ceta/schema.md` — a 500+ line,

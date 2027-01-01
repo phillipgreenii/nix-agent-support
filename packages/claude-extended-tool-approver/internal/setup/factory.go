@@ -47,6 +47,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/primarycommit"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/primarypush"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/rcpreflight"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/recipehumanonly"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/safecmds"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/secrets"
 	sqlite3rule "github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/sqlite3"
@@ -199,6 +200,11 @@ func RuleChain(eng *engine.Engine, pe *patheval.PathEvaluator, cfg *configrules.
 		// argument-blind, so a later position would let such an entry approve
 		// `pg-attention-actions run <id> --human`. The rule is reject-unless-exact.
 		pgattentionactions.New(),
+		// recipe-human-only is SECOND, before config-rules, for the same reason: an
+		// approvedCommands entry for a recipe runner would approve the human-only flag
+		// and the calls that print a secret argument-blind. Not applicable without a
+		// buildtools.recipeRunners entry.
+		recipehumanonly.New(cfg.Buildtools.RecipeRunners),
 		configrules.NewFromConfig(cfg),
 		// denied-roots runs FIRST among the generic security validators (pg2-fxu7k):
 		// a fabricated-absolute-root reference (a machine-configured root known not
