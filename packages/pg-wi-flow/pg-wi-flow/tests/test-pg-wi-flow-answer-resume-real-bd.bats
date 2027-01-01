@@ -44,6 +44,8 @@ setup() {
     skip "throwaway bd database is not embedded; refusing to run"
 
   export PG_WI_FLOW_IDENT="aaaaaaaa-main-worker"
+  # Only the interactive session (role main) may settle a q:intent question.
+  MAIN_IDENT="aaaaaaaa-main-main"
 }
 
 teardown() {
@@ -107,7 +109,7 @@ question_of() {
   run --separate-stderr $SCRIPT context "$id"
   [[ $output == *"WI_MUST_ESCALATE=true"* ]]
 
-  run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
+  PG_WI_FLOW_IDENT="$MAIN_IDENT" run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
   [ "$status" -eq 0 ] || {
     echo "resolve failed: $stderr" >&2
     return 1
@@ -131,7 +133,7 @@ question_of() {
   run --separate-stderr $SCRIPT escalate "$id" --question "which release is newest?" --trigger q:intent --concern intent
   [ "$status" -eq 0 ]
   qid="$(question_of "$id")"
-  run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
+  PG_WI_FLOW_IDENT="$MAIN_IDENT" run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
   [ "$status" -eq 0 ]
 
   run --separate-stderr $SCRIPT context --render "$id"
@@ -146,7 +148,7 @@ question_of() {
   block_at_final_round "$id"
   run --separate-stderr $SCRIPT escalate "$id" --question "which release is newest?" --trigger q:intent --concern intent
   qid="$(question_of "$id")"
-  run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
+  PG_WI_FLOW_IDENT="$MAIN_IDENT" run --separate-stderr $SCRIPT resolve "$qid" --answer "A: the newest stable release"
   [ "$status" -eq 0 ]
 
   record "$id" intent gaps
