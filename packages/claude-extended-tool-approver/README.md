@@ -164,6 +164,31 @@ Documented limits: a flag that is not in the command text (assembled at run time
 an earlier Bash call), a script file or another interpreter (`python -c`) that calls the runner, and a
 command the parser cannot read.
 
+## Recipe runner default (buildtools)
+
+With a valid `buildtools.recipeRunners` entry for a tool such as `just`, the `buildtools` rule approves
+a call of it by default (`recipe-runner/approved: ...`) when all of these hold, and otherwise
+refuses it (the NoOpinion floor, which no later rule lifts) with the slug of the failed condition.
+Without an entry nothing changes. The recipe-human-only rule runs earlier and rejects the human-only
+flag and the calls that print a secret; a redirect or a pipe is not a condition here.
+
+| Slug                  | Condition that failed                                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flag`                | a flag before the recipe fails the strict check of `valueFlags` and `allowedFlags` (leave `--no-deps` out of `allowedFlags`), or a variable in front of the recipe resolves to a flag or to nothing |
+| `target-unknown`      | the justfile cannot be found, `-f` names a missing file, or the directory is unknown (an unresolvable `cd`, `env -C`, a `cd` the rule cannot follow)                                                |
+| `outside-roots`       | the justfile that runs (`-f` wins over `-d`; symlinks resolved on both sides) is not under `roots` (`~/` is the home directory)                                                                     |
+| `marker-missing`      | the repository that holds the justfile has `requires.ifExists` but not `requires.exists`; a justfile in no repository skips this                                                                    |
+| `env-variable`        | a variable set on the call or exported earlier is not in `allowedEnv`; a plain assignment to a name the session exports, or under `set -a`, counts as exported                                      |
+| `recipe-name`         | the recipe word holds `/`, `::` or `=`                                                                                                                                                              |
+| `excluded-recipe`     | a word after the flags is in `excludedVerbs` or starts with `_` (so `just build dev-run` refuses)                                                                                                   |
+| `shell-character`     | an argument, after the command's variables and `for` lists are resolved (every candidate), holds one of semicolon, pipe, ampersand, dollar, a backtick, angle brackets, parentheses or a newline    |
+| `unresolved-argument` | an argument cannot be read from the command text (unknown variable, substitution, glob, leading `~`)                                                                                                |
+
+Bare `just` and `--list`, `--show`, `--summary`, `--usage` need only the directory check. The justfile
+lookup is specific to `just`. Documented limits: arguments with shell characters, globs and unknown
+variables still raise a dialog; a `cd` in a subshell or pipeline, `cd -` and `cd ~` make the directory
+unknown.
+
 ## Decision Database
 
 Stored at `~/.local/share/claude-extended-tool-approver/asks.db` (or `$XDG_DATA_HOME/claude-extended-tool-approver/asks.db`).
@@ -391,7 +416,7 @@ above.
 24. **pg-ccaudit** -- hardcoded (not consumer-configured) allowlist for the first-party pg-ccaudit CLI's command family (bead `pg2-xu4aq`, follow-up to `pg2-amzvw`'s plugin-conformance-check allowlisting it), classified per `packages/pg-ccaudit/cmd/pg-ccaudit/main.go`'s own usage text: `status`/`query`/`queries`/`schema`/`candidates`/`classify`/`report`/`evaluate`/`gold`/`cost`/`version`/`help` (its "read-only" band, and metadata commands) and a bare invocation → Approve; `ingest` (a real, potentially long-running write to the persistent index, which the tool-error-waste-review skill requires operator authorization before running) → Ask. Any other/unlisted subcommand Abstains
 25. **safecmds** -- safe commands with path checks (runs AFTER curl/ssh/vault so a configured command-aware leaf is decided by its dedicated rule). A path argument that is DYNAMICALLY EXPANDED (`$VAR`, `${VAR}`, `$(…)`, backtick) is not statically determinable, so the command is NOT approved -- for READS (`cat`/`head`/`tail`/`less`/`more`/`wc`/`diff`/`sort`/`uniq`/`awk`/`jq`/`tq`/`xxd`/`strings`, plus `sed`/`yq`/`gofmt`/`grep`/`rg` reads, `jar tf|xf`, `bash -n`) exactly as for writes (`rm`/`cp`/`mv`/`mkdir`/`touch`/`chmod`/`tee`). Reads were previously exempt, and one variable hop therefore erased the credential deny-list entirely: `cat ~/.ssh/id_rsa` denied while `F=~/.ssh/id_rsa; cat $F` auto-approved. A credential read is an exfiltration primitive, so the read path warrants the refusal at least as much as the write path. Three exceptions, each deliberate: the **browsing** commands (`ls`/`find`/`du`/`stat`/`file`/`lsof`) expose names, sizes and timestamps but never file CONTENT, so a dynamic path there is not gated; the PROGRAM operand of `awk`/`sed`/`jq` is code whose literal `$` (an awk field reference, a sed end-of-line anchor, a jq `--arg` variable) is not a shell expansion, so it is judged only against the bare-expansion shapes (`awk $F` is still refused, `awk '{print $1}' f` is not); and the refusal is a NON-APPROVAL (the call returns to Claude Code's prompt), not a deny -- restoring a deny would require resolving the variable by intra-command dataflow. Host scalars and scratch writes (bead `pg2-b1lir` W4/W6, ruling `pg2-r9kv7`): `uuidgen` is unconditionally safe; `sysctl [-n] <name>...` (a bare MIB name, never a `name=value` write or `-w`/`-f`/`-a`) and `pmset -g [topic]` (a known report name) read; `mktemp` and `tar -x` write only inside a writable temp root (`hostprobes.go`: `tar` needs a readable archive, a destination under a temp root, and refuses `-P`, `--absolute-names`, program-running options and absolute or `..` member operands). `shift` (`pg2-xu4aq`) is unconditionally safe (`alwaysSafe`): it only mutates the invoking shell's own positional-parameter list, and its sole optional operand is a shift count, never a file/path -- same class as `break`/`continue`/`return`/`exit`
 26. **kubectl** -- Kubernetes operations (`kubectl` block extensions)
-27. **buildtools** -- gradle, pre-commit, bats, etc. (`buildtools` block extensions). The base (non-consumer-configured) tool set also includes a first-party plugin-prescribed entry added by `pg2-xu4aq`: `pg-go-mutate` (the mutation-testing driver `claude-marketplace/pg-go-mutate`'s go-test-gaps skill prescribes -- no more permissive than the already-approved bare `go`, since it only ever runs the target package's own existing test suite). Bead `pg2-pla9d.17` adds `pg-hooks` and its `pre-commit-fix` alias (the per-clone hook bundle CLI from `phillipg-nix-repo-base`: `status`/`list`/`explain` are read-only, `run` drives the bundle's own `prek` which is already approved, `fix` runs the repo's declared fixers over staged files and restages only what they changed -- no wider than the already-approved `prek` plus a formatter and `git add`)
+27. **buildtools** -- gradle, pre-commit, bats, etc. (`buildtools` block extensions); a configured recipe runner is approved by default, see "Recipe runner default (buildtools)". The base (non-consumer-configured) tool set also includes a first-party plugin-prescribed entry added by `pg2-xu4aq`: `pg-go-mutate` (the mutation-testing driver `claude-marketplace/pg-go-mutate`'s go-test-gaps skill prescribes -- no more permissive than the already-approved bare `go`, since it only ever runs the target package's own existing test suite). Bead `pg2-pla9d.17` adds `pg-hooks` and its `pre-commit-fix` alias (the per-clone hook bundle CLI from `phillipg-nix-repo-base`: `status`/`list`/`explain` are read-only, `run` drives the bundle's own `prek` which is already approved, `fix` runs the repo's declared fixers over staged files and restages only what they changed -- no wider than the already-approved `prek` plus a formatter and `git add`)
 28. **sqlite3** -- sqlite3 read/write/DDL classification
 
 ### Consumer configuration (`rules.json`)
@@ -442,10 +467,11 @@ or empty block leaves its rule at the safe base default (the command-aware
     // here is unchanged. Fails CLOSED: an unlisted flag costs a prompt, never an
     // approval.
     "allowedFlags": { "just": ["--quiet", "--verbose", "--dry-run"] },
-    // recipe runners whose human-only and secret-printing calls are rejected (the
-    // recipe-human-only rule). An entry without tool, roots or humanFlag is dropped.
-    // roots, requires, excludedVerbs and allowedEnv are conditions for a default
-    // approval and are not read by the reject rule.
+    // recipe runners: their human-only and secret-printing calls are rejected (the
+    // recipe-human-only rule) and their other calls are approved by default (the
+    // buildtools rule, "Recipe runner default"). An entry without tool, roots or
+    // humanFlag is dropped. With an entry, the tool's verbScopedApprovals rows are
+    // not consulted; its valueFlags and allowedFlags are the strict flag check.
     "recipeRunners": [
       {
         "tool": "just",

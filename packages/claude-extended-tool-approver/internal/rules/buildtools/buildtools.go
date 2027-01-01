@@ -86,6 +86,10 @@ type Rule struct {
 	// allowedFlags is tool -> flag -> true. The PRESENCE of a tool key (even with
 	// an empty set) puts that tool in STRICT flag checking; see flagPolicy.
 	allowedFlags map[string]map[string]bool
+	// runners is tool basename -> its recipe runner policy (recipe.go). A tool
+	// with an entry here is judged only by the runner default and no longer by
+	// verbScoped.
+	runners map[string]*recipeRunner
 }
 
 // flagPolicy is the per-tool flag knowledge firstSubcommand resolves a verb with.
@@ -120,6 +124,7 @@ func New(pe *patheval.PathEvaluator, cfg configrules.BuildtoolsConfig) *Rule {
 		verbScopedDirs:     map[string]map[string][]string{},
 		valueFlags:         map[string]map[string]int{},
 		allowedFlags:       map[string]map[string]bool{},
+		runners:            newRecipeRunners(cfg.RecipeRunners),
 	}
 	for _, vs := range cfg.VerbScopedApprovals {
 		if r.verbScoped[vs.Tool] == nil {
@@ -260,8 +265,13 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 	if cwd == "" && r.pe != nil {
 		cwd = r.pe.ProjectRoot()
 	}
-	for _, pc := range parsed {
+	for i, pc := range parsed {
 		basename := filepath.Base(pc.Executable)
+		// A configured recipe runner is judged by the runner default alone: the
+		// tool's approvedTools, verbScopedApprovals and script rows are not consulted.
+		if res, handled, err := r.recipeLeaf(input, parsed, i, cwd); handled {
+			return res, err
+		}
 		if r.approvedTools[basename] {
 			return hookio.RuleResult{
 				Decision: hookio.Approve,
@@ -484,10 +494,23 @@ func baseVerbIs(args []string, tool, verb string) bool {
 // value (`-E/tmp/x`), a clustered short group (`-nq`), a value glued onto a flag
 // declared boolean (`--quiet=x`), and the end-of-flags separator `--`.
 func firstSubcommand(args []string, p flagPolicy) string {
+	i, ok := scanFlags(args, p)
+	if !ok || i >= len(args) {
+		return ""
+	}
+	return args[i]
+}
+
+// scanFlags walks the flags in front of the verb under p, exactly as
+// firstSubcommand's doc describes, and returns the index of the first word that
+// is not a flag or a flag's value (len(args) when the arguments hold none).
+// ok is false when resolution stopped early: a flag the strict policy refuses,
+// or a value flag with too few tokens after it.
+func scanFlags(args []string, p flagPolicy) (int, bool) {
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if a == "" || a[0] != '-' {
-			return a
+			return i, true
 		}
 		name, glued := a, false
 		if eq := strings.IndexByte(a, '='); eq >= 0 {
@@ -496,7 +519,7 @@ func firstSubcommand(args []string, p flagPolicy) string {
 		n, ok := p.valueFlags[name]
 		// bareAllowed is the ONE shape a non-value-flag dash-token may take under a
 		// strict policy: a declared allowed flag, spelled BARE. An allowed flag is
-		// boolean by declaration, so `--allowed=value` contradicts the declaration —
+		// boolean by declaration, so `--allowed=value` contradicts the declaration --
 		// which is exactly how a mis-declared dangerous flag (`--shell` listed as
 		// allowed) would otherwise smuggle its value past the verb slot. The
 		// condition is NAMED rather than inlined as `!(p.allowed[name] && !glued)`
@@ -507,7 +530,7 @@ func firstSubcommand(args []string, p flagPolicy) string {
 		if p.strict && !ok && !bareAllowed {
 			// Neither a declared value flag nor a bare declared allowed flag: verb
 			// resolution ends here, and "" can never approve.
-			return ""
+			return len(args), false
 		}
 		if !ok {
 			continue
@@ -516,8 +539,11 @@ func firstSubcommand(args []string, p flagPolicy) string {
 			n--
 		}
 		i += n
+		if i >= len(args) {
+			return len(args), false
+		}
 	}
-	return ""
+	return len(args), true
 }
 
 // --- tc-mgb6: target-aware deploy/terraform verb scoping ---
