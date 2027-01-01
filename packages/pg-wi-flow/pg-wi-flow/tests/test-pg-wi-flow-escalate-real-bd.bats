@@ -190,8 +190,10 @@ show_json() {
   }
   [ "$(show_json "$qid" | jq -r '.status')" = closed ]
   docs="$(bd list --label kind:docs --json --limit 0 |
-    jq -c --arg p "$parent" '(if type=="object" and has("data") then .data else . end) | map(select(.id | startswith($p + ".")))')"
+    jq -c '(if type=="object" and has("data") then .data else . end)')"
   [ "$(jq 'length' <<<"$docs")" -eq 1 ]
+  # A sibling of the approved item, not its child: the item stays a leaf.
+  [ "$(jq -r --arg p "$parent" '.[0].id | startswith($p + ".")' <<<"$docs")" = false ]
 }
 
 # A multi-stage, non-primary workflow: the question must resolve the stage,
