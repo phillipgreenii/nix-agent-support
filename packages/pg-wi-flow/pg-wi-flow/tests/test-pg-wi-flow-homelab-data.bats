@@ -283,7 +283,7 @@ make_destructive_question() {
 
 kind_docs_children() {
   bd list --label kind:docs --json --limit 0 |
-    jq -c --arg p "$1" '(if type=="object" and has("data") then .data else . end) | map(select(.id | startswith($p + ".")))'
+    jq -c '(if type=="object" and has("data") then .data else . end)'
 }
 
 @test "resolve --decision on a destructive-actions question files a kind:docs follow-up under the blocked parent" {
@@ -298,6 +298,24 @@ kind_docs_children() {
   docs_json="$(kind_docs_children "$parent")"
   [ "$(jq 'length' <<<"$docs_json")" -eq 1 ]
   [[ "$(jq -r '.[0].title' <<<"$docs_json")" == "Write the authorizing doc for the destructive action approved in $qid"* ]]
+}
+
+@test "resolve --decision without an authorizing doc keeps the approved item a leaf at its stage, so next reserves it" {
+  local parent qid labels
+  parent="$(make_item "parent needing a destructive action" --labels stage:implement)"
+  qid="$(make_destructive_question "$parent")"
+
+  run --separate-stderr $SCRIPT resolve "$qid" --decision "yes, drop it" --rationale "scratch data"
+  [ "$status" -eq 0 ]
+
+  labels="$(bd show "$parent" --json | jq -r '(if type=="array" then .[0] else . end) | .labels | join(",")')"
+  [[ $labels != *container* ]]
+  [[ $labels == *stage:implement* ]]
+  [ "$(bd children "$parent" --json 2>/dev/null | jq 'if type=="object" and has("data") then .data else . end | length')" -eq 0 ]
+
+  run --separate-stderr $SCRIPT next --stage implement --id "$parent"
+  [ "$status" -eq 0 ]
+  [[ $output == *"$parent"* ]]
 }
 
 @test "resolve --decision --authorizing-doc on a destructive-actions question files no kind:docs follow-up" {

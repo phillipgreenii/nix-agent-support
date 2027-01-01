@@ -1732,7 +1732,7 @@ pgwf_cmd_resolve() {
     pgwf_tracker_update "$id" "$actor" --append-notes "decision: ${decision}; rationale: ${rationale}" >/dev/null || return 1
     pgwf_record_answer_on_parents "$id" "$actor" "${id} decision: ${decision}; rationale: ${rationale}" || return 1
     # A destructive-actions question approved with NO authorizing doc files
-    # a kind:docs follow-up under every parent it blocked, so the next
+    # a kind:docs follow-up (a sibling of every parent it blocked), so the next
     # occurrence of the same action has a doc to cite. The question is
     # recognized by the originating concern recorded at escalate time
     # (metadata key $PGWF_CONCERN_METADATA_KEY == destructive-actions); a
@@ -1748,7 +1748,11 @@ pgwf_cmd_resolve() {
       local da_parent
       while IFS= read -r da_parent; do
         [[ -z $da_parent ]] && continue
-        pgwf_cmd_create_child "$da_parent" --kind docs \
+        # --blocked-by the parent itself makes the docs bead a SIBLING of
+        # it, so the approved item stays a leaf at its stage and is not
+        # turned into a container (a child would have left nobody to
+        # implement the item itself).
+        pgwf_cmd_create_child "$da_parent" --kind docs --blocked-by "$da_parent" \
           --title "Write the authorizing doc for the destructive action approved in $id: $decision" >/dev/null || return 1
       done < <(jq -r '.[].id' <<<"$da_parents")
     fi

@@ -366,7 +366,8 @@ dep_fixture() {
   grep -q -- "^close tc-qd1" "$MOCK_BD_LOG"
   [ "$(grep -c '^create' "$MOCK_BD_LOG")" -eq 1 ]
   create_line="$(grep '^create' "$MOCK_BD_LOG")"
-  [[ "$create_line" == *"--parent tc-parentD"* ]]
+  [[ "$create_line" != *"--parent tc-parentD"* ]]
+  [[ "$create_line" == *"blocked-by:tc-parentD"* ]]
   [[ "$create_line" == *"--labels kind:docs"* ]]
   [[ "$create_line" == *"--no-inherit-labels"* ]]
 }
