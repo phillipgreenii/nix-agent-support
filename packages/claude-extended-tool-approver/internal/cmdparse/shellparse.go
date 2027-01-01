@@ -385,6 +385,11 @@ type lowering struct {
 	// because ParseShell appends the data leaves AFTER the command leaves.
 	dataSpans []sourceSpan
 	pipeSeq   int
+	// pipeStageDepth counts the pipeline stages the walk is presently inside. A
+	// compound body lowered while it is 0 is not a stage of any pipeline, so each
+	// of its statements gets its own PipelineID; inside a stage they keep the
+	// stage's coordinates (lowerStmtList's doc).
+	pipeStageDepth int
 	// subshellSeq is the source of fresh SUBSHELL IDs (pg2-4ak2k), mirroring
 	// pipeSeq/nextPipelineID: each `( … )` the walk enters gets its own id from
 	// nextSubshellID, so two subshells at the SAME nesting depth still get
@@ -910,14 +915,30 @@ func (lw *lowering) lowerStmtsFresh(stmts []*syntax.Stmt) {
 // Statements at the SAME index are not stages of each other, which is correct:
 // DownstreamStages requires a strictly greater index, so `b` is not reported as
 // downstream of `a` inside the group.
-func (lw *lowering) lowerStmtList(stmts []*syntax.Stmt, pid, idx int) {
+//
+// EXCEPTION: a subshell or block with no redirections of its own, outside any
+// pipeline stage (splitPipes, pipeStageDepth 0), has stage coordinates that relate
+// to nothing, so a multi-stage pipeline statement in it gets its own fresh
+// PipelineID: otherwise `(cd d && just a | tail; just b | tail)` gave cd and the
+// second pipeline the same PipelineID. Other statements keep the shared pid.
+func (lw *lowering) lowerStmtList(stmts []*syntax.Stmt, pid, idx int, splitPipes bool) {
 	for _, st := range stmts {
+		if splitPipes && lw.pipeStageDepth == 0 && isPipeStmt(st) {
+			lw.lowerStmt(st, lw.nextPipelineID(), 0, lw.startChain(st))
+			continue
+		}
 		// EACH entry gets its OWN fresh AndChainID (pg2-70g51) via startChain, never
 		// one shared across the list the way pid/idx are: a `;`/newline still breaks
 		// the "&&" guarantee between two statements sharing a compound BODY exactly as
 		// it does at the top level, even though they share this body's pipeline stage.
 		lw.lowerStmt(st, pid, idx, lw.startChain(st))
 	}
+}
+
+// isPipeStmt reports whether st is a pipeline (`a | b`) with no redirections of its own.
+func isPipeStmt(st *syntax.Stmt) bool {
+	bc, ok := st.Cmd.(*syntax.BinaryCmd)
+	return ok && len(st.Redirs) == 0 && (bc.Op == syntax.Pipe || bc.Op == syntax.PipeAll)
 }
 
 // flattenPipe collects the stages of a pipeline in SOURCE order. `a | b | c`
@@ -981,7 +1002,9 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 				// Each stage gets its OWN fresh AndChainID (pg2-70g51): `a | b` runs b
 				// regardless of a's exit status, so a pipe stage boundary is never a
 				// safe "&&" continuation.
+				lw.pipeStageDepth++
 				lw.lowerStmt(stage, pid, idx+i, lw.startChain(stage))
+				lw.pipeStageDepth--
 			}
 			// A pipeline that itself carries redirections (only reachable when the
 			// whole pipeline is a redirected compound) still owes its redirection leaf.
@@ -1013,12 +1036,12 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 		// lowerStmtList mints its OWN fresh AndChainID per body statement (pg2-70g51);
 		// chain here is used only below, for the subshell's OWN emitCompoundRedirs.
 		lw.scopePath = append(lw.scopePath, lw.nextSubshellID())
-		lw.lowerStmtList(cmd.Stmts, pid, idx)
+		lw.lowerStmtList(cmd.Stmts, pid, idx, len(st.Redirs) == 0)
 		lw.scopePath = lw.scopePath[:len(lw.scopePath)-1]
 		lw.emitCompoundRedirs(st, pid, idx, chain)
 
 	case *syntax.Block:
-		lw.lowerStmtList(cmd.Stmts, pid, idx)
+		lw.lowerStmtList(cmd.Stmts, pid, idx, len(st.Redirs) == 0)
 		lw.emitCompoundRedirs(st, pid, idx, chain)
 
 	case *syntax.IfClause:
@@ -1026,7 +1049,7 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 		// but executedness is a RUNTIME property and I14's binding form is the static
 		// surrogate, so the untaken branch is judged too. That is the conservative
 		// direction and the correct one.
-		lw.lowerStmtList(cmd.Cond, pid, idx)
+		lw.lowerStmtList(cmd.Cond, pid, idx, false)
 		lw.lowerStmtsFresh(cmd.Then)
 		for els := cmd.Else; els != nil; els = els.Else {
 			lw.lowerStmtsFresh(els.Cond)
@@ -1039,7 +1062,7 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 		// `cat .git/config | while read l; do …; done` the `read` IS the stage
 		// downstream of the cat, and losing that would lose the relation.
 		lw.loopDepth++
-		lw.lowerStmtList(cmd.Cond, pid, idx)
+		lw.lowerStmtList(cmd.Cond, pid, idx, false)
 		lw.lowerStmtsFresh(cmd.Do)
 		lw.loopDepth--
 		lw.emitCompoundRedirs(st, pid, idx, chain)
@@ -1069,7 +1092,7 @@ func (lw *lowering) lowerStmt(st *syntax.Stmt, pid, idx, chain int) {
 			lw.loopVarStack = append(lw.loopVarStack, LoopVarBinding{Name: name, Values: values})
 		}
 		lw.loopDepth++
-		lw.lowerStmtList(cmd.Do, pid, idx)
+		lw.lowerStmtList(cmd.Do, pid, idx, false)
 		lw.loopDepth--
 		lw.loopRegionStack = lw.loopRegionStack[:len(lw.loopRegionStack)-1]
 		lw.loopNameStack = lw.loopNameStack[:nameMark]
