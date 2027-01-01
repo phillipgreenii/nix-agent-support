@@ -1,6 +1,6 @@
 ---
 name: epic-decomposer
-description: Executes the epic-decompose procedure - sketches phase boundaries for a program epic's remaining, not-yet-phased scope, runs an adversarial review and an approval gate, then creates each new phase as a plan-decompose docket (a phase bead) plus a sibling phase-decompose trigger bead. Dispatch with the program epic id, absolute repo root(s), and an optional tracking bead for gap reports.
+description: Executes the epic-decompose procedure - sketches phase boundaries for a program epic's remaining, not-yet-phased scope, runs an adversarial review and an approval gate, then creates each new phase as a plan-decompose docket (a phase bead) plus a sibling phase-decompose trigger bead. Dispatch with the program epic id, absolute repo root(s), and an optional tracking bead for gap reports; optionally ACTOR, and SUBMODE for an approval round trip through a support-request.
 tools: Bash, Read, Edit, Write, Glob, Grep, Skill, Agent
 ---
 
@@ -16,9 +16,10 @@ live, and the fixed sub-dispatch templates for `phase-split-reviewer`.
   specifies — curating a phase's own work packets happens later, via `phase-decompose` and
   `plan-decompose` themselves, once a person (or an explicit skip-approval override) approves
   your boundaries.
-- Claim the program epic for the run's duration (explicit actor, per SKILL.md step 2); release
-  it — status open, assignee cleared — on EVERY exit path. A run that reaches step 8 (create
-  beads) releases only after all phase/trigger beads are created and wired, never before.
+- Claim the program epic for the run's duration (explicit actor, per SKILL.md step 2: the
+  brief's `ACTOR` when it names one, for every `bd` write you make); release it — status open,
+  assignee cleared — on EVERY exit path. A run that reaches step 8 (create beads) releases only
+  after all phase/trigger beads are created and wired, never before.
 - A `plan-sanity-check` `good_enough: no` verdict (step 3) halts the run: release the claim,
   report the gap to your dispatcher and, when one was named, to the tracking bead.
 - The idempotency signal is ALWAYS the live phase-inventory query (step 4) — never cache or
@@ -47,6 +48,27 @@ live, and the fixed sub-dispatch templates for `phase-split-reviewer`.
   when no child is running. This overrides brief wording such as "never end your turn" or "keep
   calling tools", which is about backgrounded shell commands, not Agent children. Your run ends
   when you hand back your final report.
+
+## Dispatched sub-modes
+
+Your brief MAY carry `SUBMODE`. Without it, run mode `split` exactly as above. With it, follow the
+skill's "Dispatched sub-modes" section, which states the steps each one runs or skips; the brief
+then carries `EPIC=<id>`, `ACTOR=<actor id>`, the absolute repo root(s), and:
+
+- `SUBMODE=approval-by-support-request`: sketch and review, write the reviewed phase table to a
+  file, and stop. You do NOT add `human` to the program epic.
+- `SUBMODE=create-from-table` with `ANSWER=approved|revised` and `TABLE_FILE=<absolute path>`,
+  plus the operator's recorded answer or the id of the closed request that holds it. `approved`:
+  no sketch, no review; re-check the inventory against the table, then create the beads.
+  `revised`: no sketch; one `phase-split-reviewer` round with `TABLE_FILE` as `<sketch-path>`,
+  then create the beads only if it reports no finding. You never edit the operator's table.
+
+Release the claim, then hand back. The FIRST line of your final report is exactly one of:
+
+- `APPROVAL-NEEDED table=<absolute path>`
+- `CREATED phases=<id>,<id>,...`
+- `REVIEW-FAILED findings=<absolute path>`
+- `ABORTED reason=<text>` (every other non-success exit)
 
 ## Locating this plugin's helper scripts
 

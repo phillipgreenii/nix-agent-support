@@ -120,7 +120,9 @@ whether the _prior_ phase is actually fully implemented, not just decomposed.
 **`epic-decompose` ran in the background and I don't see any new beads — where's the phase split
 it proposed?**
 Check the program epic for the `human` label and a report comment; it halted for approval rather
-than creating beads.
+than creating beads. A run dispatched with `SUBMODE=approval-by-support-request` sets no label: its
+report starts with `APPROVAL-NEEDED table=<absolute path>`, and its dispatcher asks for the approval
+through a support-request ("Dispatched sub-modes" in `skills/epic-decompose/SKILL.md`).
 
 **A human-labeled bead showed up under my phase — what do I do?**
 Read it (it's self-contained by design); edit the named phase bead's design field per its "To

@@ -31,7 +31,8 @@ Decision 2), matching the convention `plan-decomposer.md` already uses for
 `plan-decompose:epic-decompose` — never the self-referential `epic-decompose:epic-decompose`,
 since no plugin named `epic-decompose` exists.
 
-Single mode: `split`. There are no sub-modes.
+Single mode: `split`. A dispatch brief MAY run it as one of two sub-modes, selected with `SUBMODE`
+("Dispatched sub-modes" below). Without `SUBMODE`, `split` runs exactly as its steps state.
 
 ## Concepts
 
@@ -69,7 +70,8 @@ ambiguous "same source, different intended round" case.
    order; see `plan-decompose-beads`'s `create-docket` mapping).
 
 2. **Claim the program epic** for the run's duration: standard bd claim hygiene, explicit
-   actor. This prevents two concurrent `epic-decompose` runs from both reading the phase
+   actor (the brief's `ACTOR` when it names one; a dispatcher that already holds the epic under
+   that actor makes this the idempotent same-actor claim). This prevents two concurrent `epic-decompose` runs from both reading the phase
    inventory and creating overlapping phase/trigger beads. Release it — status open, assignee
    cleared — on EVERY exit path; a run that reaches step 8 (create beads) releases only after
    all beads are created and wired. This claim/release discipline is reused directly from
@@ -260,6 +262,71 @@ ambiguous "same source, different intended round" case.
 unresolvable ambiguity in step 5, a stalled approval at its own cap) creates no beads, releases
 the claim, and leaves the program epic's phase inventory exactly as step 4 found it —
 `write-report` states what was attempted.
+
+## Dispatched sub-modes (`SUBMODE`)
+
+For a dispatcher that collects the approval itself, through a support-request, instead of
+through step 7's `human` label. The round trip is two dispatches: the first returns the reviewed
+phase table, the second creates the beads from the answered table.
+
+The brief carries the absolute repo root(s) and these keys:
+
+| Key          | Value                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| `EPIC`       | the program epic id                                                                             |
+| `ACTOR`      | the dispatcher's actor id, used for the step 2 claim and every other `bd` write                 |
+| `SUBMODE`    | `approval-by-support-request` (first dispatch) or `create-from-table` (after an answer)         |
+| `ANSWER`     | `create-from-table` only: `approved` or `revised`                                               |
+| `TABLE_FILE` | `create-from-table` only: absolute path of the file holding the approved or revised phase table |
+
+A `create-from-table` brief MUST also quote the operator's recorded answer (who, when, his
+words) or name the closed support-request that holds it. Approving phase boundaries is his
+decision, so a dispatcher's own `ANSWER` never stands in for his words, and neither does a
+request an agent answered (DEC-4).
+
+What each sub-mode runs of mode `split`:
+
+| Step              | `approval-by-support-request` | `create-from-table`, `approved`      | `create-from-table`, `revised`                     |
+| ----------------- | ----------------------------- | ------------------------------------ | -------------------------------------------------- |
+| 1 to 3            | run                           | run                                  | run                                                |
+| 4 (inventory)     | run                           | run, then re-check the table (below) | read only: input to the review and to choosing `k` |
+| 5 (sketch)        | run                           | skip                                 | skip                                               |
+| 6 (review)        | run                           | skip                                 | run ONCE, with `TABLE_FILE` as the sketch file     |
+| 7 (approval gate) | replaced by the hand-back     | already passed                       | already passed, once the review passes             |
+| 8 and 9 (create)  | skip                          | run                                  | run only when the review passes                    |
+
+- **`approval-by-support-request`**: write the reviewed step 7 table, in that format, to a
+  scratch file, and name each covered design element by its heading or number, because the second
+  dispatch has only the table and the design to rebuild each phase slice from. Do NOT add `human`
+  to the program epic and do NOT write the table to it: the dispatcher's request carries it.
+- **`approved`**: the re-check fails when a design element in the table is already covered by an
+  inventory phase or is no longer in the design, or when a `depends-on` names an existing phase
+  the inventory does not hold. A failed re-check creates nothing and hands back `ABORTED`.
+- **`revised`**: the operator's table is never edited or re-sketched here. Any review finding, or
+  a file that holds no phase table, creates nothing and hands back `REVIEW-FAILED`; the findings
+  go to a scratch file. The number of rounds is bounded by his answers, not by step 6's cap.
+- **Phase slices** in `create-from-table` are copied from the design's sections the table names,
+  plus the design's whole "Major decisions" section verbatim: `phase-decompose` runs
+  `plan-sanity-check` on the slice, which fails without it.
+
+Release the claim on every exit, as step 2 states, then hand back. The report's FIRST line is
+exactly one of these; details start on the second line:
+
+- `APPROVAL-NEEDED table=<absolute path>`: the reviewed table is in that file; no beads exist.
+- `CREATED phases=<id>,<id>,...`: the phase bead ids, in phase order; their triggers exist too.
+- `REVIEW-FAILED findings=<absolute path>`: a revised table failed its review; no beads exist.
+- `ABORTED reason=<text>`: every other non-success exit: a brief with a missing key, an unknown
+  value, no operator answer or a skip-approval override next to `SUBMODE`; a refused claim; a
+  `plan-sanity-check` `no`; step 6 unresolved at its cap; a failed re-check; a step 8 partial
+  failure, whose details name the beads that were created.
+
+**The dispatcher's side.** On `APPROVAL-NEEDED`, file a support-request on the `human` rung
+(`support-request file --kind question --rung human --options-file <table>`) that blocks the bead
+waiting for the split, and ask the operator to reply `approve` or to reply with a revised phase
+table. Once it is answered, a response whose trimmed text is `approve` (any case) is
+`ANSWER=approved`, with `TABLE_FILE` holding the request's own table; any other response, an
+empty one included, is `ANSWER=revised`, with `TABLE_FILE` holding the response verbatim. On
+`REVIEW-FAILED`, file a new request with the findings and the revised table.
 
 ## Consumers
 

@@ -78,3 +78,40 @@ section() {
   [[ "$agent" == *"pass it to the binding's \`create-docket\` as the docket's parent"* ]]
   [[ "$agent" == *'when it is not, create the docket without a parent'* ]]
 }
+
+@test "epic-decompose and its agent document the SUBMODE brief keys and the ACTOR input" {
+  for f in "$PLUGIN/skills/epic-decompose/SKILL.md" "$PLUGIN/agents/epic-decomposer.md"; do
+    for key in EPIC ACTOR SUBMODE ANSWER TABLE_FILE approval-by-support-request create-from-table approved revised; do
+      grep -qw -- "$key" "$f" || {
+        echo "missing $key in $f"
+        return 1
+      }
+    done
+  done
+}
+
+@test "epic-decompose and its agent state the same four hand-back lines" {
+  for f in "$PLUGIN/skills/epic-decompose/SKILL.md" "$PLUGIN/agents/epic-decomposer.md"; do
+    run grep -oE '^- `(APPROVAL-NEEDED|CREATED|REVIEW-FAILED|ABORTED) [^`]*`' "$f"
+    [ "$status" -eq 0 ]
+    [ "$output" = '- `APPROVAL-NEEDED table=<absolute path>`
+- `CREATED phases=<id>,<id>,...`
+- `REVIEW-FAILED findings=<absolute path>`
+- `ABORTED reason=<text>`' ]
+  done
+}
+
+@test "the dispatched sub-modes never label the epic human and never take ANSWER as the approval" {
+  body="$(section "$PLUGIN/skills/epic-decompose/SKILL.md" '## Dispatched sub-modes (`SUBMODE`)' | tr '\n' ' ' | tr -s ' ')"
+  [[ "$body" == *'Do NOT add `human` to the program epic'* ]]
+  [[ "$body" == *"MUST also quote the operator's recorded answer"* ]]
+  [[ "$body" == *"a dispatcher's own \`ANSWER\` never stands in for his words"* ]]
+  [[ "$body" == *'"Major decisions" section verbatim'* ]]
+}
+
+@test "without SUBMODE, mode split keeps its human-label approval gate" {
+  skill="$PLUGIN/skills/epic-decompose/SKILL.md"
+  grep -q 'Without `SUBMODE`, `split` runs exactly as its steps state' "$skill"
+  grep -q 'the label `human` to the program epic' "$skill"
+  grep -q 'Without it, run mode `split` exactly as above' "$PLUGIN/agents/epic-decomposer.md"
+}
