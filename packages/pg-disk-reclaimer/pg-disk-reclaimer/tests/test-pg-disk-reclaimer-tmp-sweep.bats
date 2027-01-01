@@ -32,6 +32,9 @@ setup() {
   ENVROOT="$(mktemp -d)"
   pgdr_test_isolate "$ENVROOT"
   pgdr_test_assert_hermetic "$ENVROOT"
+  # The nix check exports the package's pinned lsof, and the pin wins over PATH, so the
+  # PATH shims that make lsof fail would never run. The pin has its own tests below.
+  unset PGDR_TOOL_LSOF
   LIB="${PGDR_TMP_SWEEP_LIB:-$SCRIPTS_DIR/pgdr-tmp-sweep.bash}"
   FX="$(mktemp -d /tmp/pgts.XXXXXX 2>/dev/null || mktemp -d)"
   FX="$(cd -P "$FX" && pwd -P)"
@@ -1168,7 +1171,9 @@ jobpath() {
 
 # tsweep MODE: the claude-code-tmp sweep (depth 3) with the time box forced to run
 # out at the OVER-th check (the library's pgdr_tmp_over_budget is a seam, so no
-# test depends on the clock), and the resume cursor kept in $FX/state.
+# test depends on the clock), and the resume cursor kept in $FX/state. The depth-1
+# entries are walked in sorted order: find lists them in directory order, which the
+# filesystem chooses, so where the box runs out would differ from host to host.
 tsweep() {
   run env PATH="${SWEEP_PATH:-$PATH}" PGDR_TMP_SWEEP_STATE_DIR="$FX/state" OVER="${OVER:-0}" \
     "$BASH" -c '
@@ -1178,6 +1183,15 @@ tsweep() {
         n=0
         pgdr_tmp_over_budget() { n=$((n + 1)); [ "$n" -ge "$OVER" ]; }
       fi
+      eval "real_$(declare -f pgdr_tmp_children)"
+      pgdr_tmp_children() {
+        local x
+        real_pgdr_tmp_children "$@"
+        [ "$2" = 1 ] && [ "${#_PGDR_K1[@]}" -gt 0 ] || return 0
+        set -- "${_PGDR_K1[@]}"
+        _PGDR_K1=()
+        while IFS= read -r x; do _PGDR_K1+=("$x"); done < <(printf "%s\n" "$@" | LC_ALL=C sort)
+      }
       pgdr_tmp_sweep "$@"' _ "$LIB" "$1" "$ROOT" .claude-code-tmp-root claude_code_tmp 60 3 claude-session
 }
 
