@@ -1,8 +1,10 @@
 package goldencorpus
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -181,4 +183,48 @@ func TestCorpusSettingsAllowDoesNotMaskAMustRejectRow(t *testing.T) {
 		return
 	}
 	t.Fatalf("corpus does not contain the expected row %q", wantCase)
+}
+
+// TestCorpusRecipeRunnerRows checks that every row tagged recipe-runner states
+// the runner policy it assumes, with the required fields and no misspelled key
+// (Row's own decoding ignores an unknown one), and that all three verdicts are
+// represented.
+func TestCorpusRecipeRunnerRows(t *testing.T) {
+	data, err := os.ReadFile(corpusPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		Case            string
+		Tags            []string
+		ExpectedVerdict Verdict `json:"expected_verdict"`
+		RulesConfig     struct {
+			RecipeRunners json.RawMessage `json:"recipe_runners"`
+		} `json:"rules_config"`
+	}
+	if err := json.Unmarshal(data, &rows); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[Verdict]int{}
+	for _, r := range rows {
+		if !slices.Contains(r.Tags, "recipe-runner") {
+			continue
+		}
+		seen[r.ExpectedVerdict]++
+		var runners []RecipeRunner
+		dec := json.NewDecoder(bytes.NewReader(r.RulesConfig.RecipeRunners))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&runners); err != nil {
+			t.Errorf("case %q: recipe_runners: %v", r.Case, err)
+			continue
+		}
+		if len(runners) != 1 || runners[0].Tool == "" || len(runners[0].Roots) == 0 || runners[0].HumanFlag == "" {
+			t.Errorf("case %q: recipe_runners = %+v, want one entry with tool, roots and humanFlag", r.Case, runners)
+		}
+	}
+	for _, v := range []Verdict{Approve, Reject, NotApprove} {
+		if seen[v] == 0 {
+			t.Errorf("no recipe-runner row expects %q", v)
+		}
+	}
 }

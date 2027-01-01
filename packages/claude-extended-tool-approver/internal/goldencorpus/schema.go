@@ -321,6 +321,43 @@ type RulesConfigFixture struct {
 	// throwaway repository of a row with git_repo. Absent means no repository is
 	// managed (a corpus row never reads the host's pg-gwm config).
 	PgGwmRepos map[string][]string `json:"pg_gwm_repos,omitempty"`
+	// RecipeRunners is the recipe runner policy the row assumes, with the keys of
+	// buildtools.recipeRunners in rules.json. Roots may use the {{REPO_ROOT}}
+	// token. The effect engine has no such policy yet, so no consumer reads the
+	// field: a row that states it pins the wanted verdict and can be a miss.
+	RecipeRunners []RecipeRunner `json:"recipe_runners,omitempty"`
+}
+
+// RecipeRunner mirrors configrules.RecipeRunner field for field (see that type
+// for the semantics). It is a separate declaration for the same reason as
+// KubeContextRule.
+type RecipeRunner struct {
+	Tool          string              `json:"tool"`
+	Roots         []string            `json:"roots"`
+	Requires      []RecipeRequirement `json:"requires,omitempty"`
+	HumanFlag     string              `json:"humanFlag"`
+	ExcludedVerbs []string            `json:"excludedVerbs,omitempty"`
+	DisplayArgs   []RecipeDisplayArgs `json:"displayArgs,omitempty"`
+	AllowedEnv    []string            `json:"allowedEnv,omitempty"`
+}
+
+// RecipeRequirement mirrors configrules.RecipeRequirement.
+type RecipeRequirement struct {
+	IfExists string `json:"ifExists"`
+	Exists   string `json:"exists"`
+}
+
+// RecipeDisplayArgs mirrors configrules.RecipeDisplayArgs.
+type RecipeDisplayArgs struct {
+	Verbs   []string            `json:"verbs"`
+	Forms   []RecipeDisplayForm `json:"forms"`
+	Message string              `json:"message"`
+}
+
+// RecipeDisplayForm mirrors configrules.RecipeDisplayForm.
+type RecipeDisplayForm struct {
+	Command []string `json:"command"`
+	When    string   `json:"when"`
 }
 
 // Row is one seeded corpus entry: exactly the corpus format fields named by

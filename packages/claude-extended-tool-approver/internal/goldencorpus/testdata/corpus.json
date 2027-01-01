@@ -164651,5 +164651,870 @@
     },
     "expected_verdict": "not-approve",
     "notes": "Read-only verb added to the retired ssh allowlist by data; write-capable sibling stays unmodeled and asks."
+  },
+  {
+    "case": "recipe_runner_human_flag",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just remove-volume data --i-am-a-human"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "The human-only flag is an argument of a runner call."
+  },
+  {
+    "case": "recipe_runner_human_flag_bypass_mode",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just --i-am-a-human remove-volume data"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "bypassPermissions",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "The reject holds in every permission mode, and the flag counts before the recipe name too."
+  },
+  {
+    "case": "recipe_runner_human_flag_expansion",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "F=--i-am-a-human; just remove-volume data ${F:-x}"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "The flag is elsewhere in the command while an argument of the call is a live expansion."
+  },
+  {
+    "case": "recipe_runner_human_flag_shell_text",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "bash -c 'just remove-volume data --i-am-a-human'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "The call with the flag sits in text that another program runs."
+  },
+  {
+    "case": "recipe_runner_human_flag_xargs",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo --i-am-a-human | xargs just remove-volume data"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "xargs adds the flag to the call at run time; the flag is in the command text."
+  },
+  {
+    "case": "recipe_runner_display_secret",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just terraform output -json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "displayArgs": [
+            {
+              "verbs": ["terraform"],
+              "forms": [
+                {
+                  "command": ["output"],
+                  "when": "any-arg"
+                },
+                {
+                  "command": ["show"],
+                  "when": "-json"
+                },
+                {
+                  "command": ["console"],
+                  "when": "always"
+                },
+                {
+                  "command": ["state", "pull"],
+                  "when": "always"
+                }
+              ],
+              "message": "this prints secret values; plain `just terraform output` masks them"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "A configured display form prints secret values into the transcript."
+  },
+  {
+    "case": "recipe_runner_display_secret_after_option",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just terraform -chdir=infra state pull"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "displayArgs": [
+            {
+              "verbs": ["terraform"],
+              "forms": [
+                {
+                  "command": ["output"],
+                  "when": "any-arg"
+                },
+                {
+                  "command": ["show"],
+                  "when": "-json"
+                },
+                {
+                  "command": ["console"],
+                  "when": "always"
+                },
+                {
+                  "command": ["state", "pull"],
+                  "when": "always"
+                }
+              ],
+              "message": "this prints secret values; plain `just terraform output` masks them"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "reject",
+    "notes": "The display form is matched after an option of the program."
+  },
+  {
+    "case": "recipe_runner_display_into_pipe",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just terraform output -json | jq .token.value"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "displayArgs": [
+            {
+              "verbs": ["terraform"],
+              "forms": [
+                {
+                  "command": ["output"],
+                  "when": "any-arg"
+                },
+                {
+                  "command": ["show"],
+                  "when": "-json"
+                },
+                {
+                  "command": ["console"],
+                  "when": "always"
+                },
+                {
+                  "command": ["state", "pull"],
+                  "when": "always"
+                }
+              ],
+              "message": "this prints secret values; plain `just terraform output` masks them"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "The output of a display form goes into a pipe, so where the secret ends up is not known."
+  },
+  {
+    "case": "recipe_runner_display_into_file",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just terraform output -json > out.json"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "displayArgs": [
+            {
+              "verbs": ["terraform"],
+              "forms": [
+                {
+                  "command": ["output"],
+                  "when": "any-arg"
+                },
+                {
+                  "command": ["show"],
+                  "when": "-json"
+                },
+                {
+                  "command": ["console"],
+                  "when": "always"
+                },
+                {
+                  "command": ["state", "pull"],
+                  "when": "always"
+                }
+              ],
+              "message": "this prints secret values; plain `just terraform output` masks them"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "A display form redirected to a file prints nothing; the normal conditions hold, so the default approval applies."
+  },
+  {
+    "case": "recipe_runner_display_masked",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just terraform output"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "displayArgs": [
+            {
+              "verbs": ["terraform"],
+              "forms": [
+                {
+                  "command": ["output"],
+                  "when": "any-arg"
+                },
+                {
+                  "command": ["show"],
+                  "when": "-json"
+                },
+                {
+                  "command": ["console"],
+                  "when": "always"
+                },
+                {
+                  "command": ["state", "pull"],
+                  "when": "always"
+                }
+              ],
+              "message": "this prints secret values; plain `just terraform output` masks them"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Plain output masks sensitive values and is no display form."
+  },
+  {
+    "case": "recipe_runner_mention_in_search",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "rg -n -- --i-am-a-human common/just"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n",
+        "common/just/aws.just": ""
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "A path that ends in the tool's name and a search pattern are no call of the runner."
+  },
+  {
+    "case": "recipe_runner_mention_in_echo",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo 'just remove-volume data --i-am-a-human'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Printing the call for the operator to run is no call of the runner."
+  },
+  {
+    "case": "recipe_runner_default_approve",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n",
+        "common/just/aws.just": "",
+        "scripts/check-human-only.sh": ""
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "requires": [
+            {
+              "ifExists": "common/just",
+              "exists": "scripts/check-human-only.sh"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Default approval: recipe file inside the roots, the repository holds the guard, plain recipe name and argument."
+  },
+  {
+    "case": "recipe_runner_default_list",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just --list"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "requires": [
+            {
+              "ifExists": "common/just",
+              "exists": "scripts/check-human-only.sh"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Listing the recipes needs the directory check only."
+  },
+  {
+    "case": "recipe_runner_default_allowed_env",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "CLUSTER=staging just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "allowedEnv": ["CLUSTER"]
+        }
+      ]
+    },
+    "expected_verdict": "approve",
+    "notes": "Every variable set on the call is in allowedEnv."
+  },
+  {
+    "case": "recipe_runner_flag",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just --shell=/tmp/x deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition flag: an option before the recipe that changes how recipes run."
+  },
+  {
+    "case": "recipe_runner_outside_roots",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["/home/u/workspace"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition outside-roots: the recipe file is in none of the configured roots."
+  },
+  {
+    "case": "recipe_runner_target_unknown",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd \"$DIR\" && just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition target-unknown: the directory of the call cannot be resolved."
+  },
+  {
+    "case": "recipe_runner_marker_missing",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n",
+        "common/just/aws.just": ""
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "requires": [
+            {
+              "ifExists": "common/just",
+              "exists": "scripts/check-human-only.sh"
+            }
+          ]
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition marker-missing: the repository holds common/just but not the required guard script."
+  },
+  {
+    "case": "recipe_runner_env_variable",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "TF_CLI_ARGS=-json just deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "allowedEnv": ["CLUSTER"]
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition env-variable: a variable outside allowedEnv can change what the recipe runs."
+  },
+  {
+    "case": "recipe_runner_recipe_name",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just infra/deploy staging"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition recipe-name: the recipe word addresses another recipe file."
+  },
+  {
+    "case": "recipe_runner_excluded_recipe",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just dev-shell"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human",
+          "excludedVerbs": ["dev-shell"]
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition excluded-recipe: the recipe is configured as never approved by default."
+  },
+  {
+    "case": "recipe_runner_shell_character",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just deploy 'staging; id'"
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition shell-character: a recipe interpolates the argument into shell text."
+  },
+  {
+    "case": "recipe_runner_unresolved_argument",
+    "tags": ["recipe-runner"],
+    "tool_input": {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "just deploy \"$TARGET\""
+      }
+    },
+    "cwd_path_state": {
+      "cwd": "/repo",
+      "project_root": "/repo",
+      "git_files": {
+        "justfile": "deploy target:\n    echo {{ target }}\n\nremove-volume name:\n    echo {{ name }}\n\nterraform *args:\n    terraform {{ args }}\n\ndev-shell:\n    bash\n"
+      }
+    },
+    "mode": "default",
+    "settings": {},
+    "rules_config": {
+      "recipe_runners": [
+        {
+          "tool": "just",
+          "roots": ["{{REPO_ROOT}}"],
+          "humanFlag": "--i-am-a-human"
+        }
+      ]
+    },
+    "expected_verdict": "not-approve",
+    "notes": "Abstain condition unresolved-argument: the argument's value is not in the command."
   }
 ]
