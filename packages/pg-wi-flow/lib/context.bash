@@ -93,24 +93,64 @@ pgwf_context_title_terms() {
 
 # --- classification (Axis 1/2/3) ----------------------------------------
 
-# pgwf_context_class CONFIG_JSON ITEM_JSON -- WI_CLASS
+# PGWF_CLASS_JQ -- jq definition of wi_class($labels; $counts): the WI_CLASS
+# of the item in `.`, where $labels is the config's label map and $counts is
+# the item's pgwf_tracker_child_counts. The ONE definition of the
+# classification, shared by pgwf_context_class (one item) and
+# pgwf_context_classify_rows (`list`). First match wins:
+#   question      carries the question label.
+#   legacy-human  carries the human label: the item itself is what the operator
+#                 is asked about, so it stays an attention item even when it has
+#                 children (Axis 2, "Legacy human items"; C-4).
+#   container     has children, open or closed, whether or not it carries the
+#                 container label (Coexistence, G-7); or carries the container
+#                 label; or carries the docket label (an epic whose children
+#                 plan-decompose writes, possibly not yet there).
+#   stage         everything else, INCLUDING an epic without children: nothing
+#                 has decomposed it, so it is worked through its stages.
+# shellcheck disable=SC2016 # jq program text, not shell expansion
+PGWF_CLASS_JQ='
+  def wi_class($labels; $counts):
+    def has($key; $default): (.labels // []) | index($labels[$key] // $default) != null;
+    if has("question"; "question") then "question"
+    elif has("human"; "human") then "legacy-human"
+    elif (($counts.total // 0) > 0) or has("container"; "container") or has("docket"; "docket") then "container"
+    else "stage" end;
+'
+
+# pgwf_context_class CONFIG_JSON ITEM_JSON COUNTS_JSON -- WI_CLASS
 # (stage|question|container|legacy-human) [design: ## Components ->
-# "Rendered prompt contract"]. A legacy `human` item is one carrying the
-# human label but NOT the question label (Axis 2, "Legacy human items").
+# "Rendered prompt contract"], per PGWF_CLASS_JQ. COUNTS_JSON is the item's
+# pgwf_tracker_child_counts.
 pgwf_context_class() {
-  local config_json="$1" item_json="$2" question_label container_label human_label
-  question_label="$(pgwf_config_label "$config_json" question question)"
-  container_label="$(pgwf_config_label "$config_json" container container)"
-  human_label="$(pgwf_config_label "$config_json" human human)"
-  if pgwf_context_has_label "$item_json" "$question_label"; then
-    printf 'question\n'
-  elif pgwf_context_has_label "$item_json" "$container_label"; then
-    printf 'container\n'
-  elif pgwf_context_has_label "$item_json" "$human_label"; then
-    printf 'legacy-human\n'
-  else
-    printf 'stage\n'
+  local config_json="$1" item_json="$2" counts_json="$3"
+  printf '%s\n' "$config_json" "$counts_json" "$item_json" |
+    jq -rs "$PGWF_CLASS_JQ"' (.[0].labels // {}) as $labels | .[1] as $counts | .[2] | wi_class($labels; $counts)'
+}
+
+# pgwf_context_classify_rows CONFIG_JSON ROWS_JSON -- ROWS_JSON (the rows of
+# one ready query) with `wi_class` added to every row, and to every container
+# row `wi_open_children` plus `wi_waiting`: true when it has open children but
+# none of its descendants, at any depth, is among ROWS_JSON, so there is
+# nothing to descend to. Costs one extra `bd list`; an empty array costs none.
+pgwf_context_classify_rows() {
+  local config_json="$1" rows_json="$2" index_json
+  if [[ "$(jq 'length' <<<"$rows_json")" -eq 0 ]]; then
+    printf '%s\n' "$rows_json"
+    return 0
   fi
+  index_json="$(pgwf_tracker_family_index)" || return 1
+  # limit(64): the same guard against a malformed parent chain as
+  # pgwf_workflow_for's bounded walk.
+  printf '%s\n' "$config_json" "$index_json" "$rows_json" |
+    jq -cs "$PGWF_CLASS_JQ"' (.[0].labels // {}) as $labels | .[1] as $index | .[2]
+      | (map([limit(64; .id | recurse($index.parents[.] // empty))][1:][] | {key: ., value: true}) | from_entries) as $has_ready
+      | map(($index.counts[.id] // {open: 0, total: 0}) as $counts
+          | wi_class($labels; $counts) as $class
+          | . + {wi_class: $class}
+          + (if $class == "container"
+             then {wi_open_children: $counts.open, wi_waiting: ($counts.open > 0 and ($has_ready[.id] | not))}
+             else {} end))'
 }
 
 # pgwf_context_classification_stage CONFIG_JSON WORKFLOW -- WORKFLOW's
@@ -516,7 +556,7 @@ pgwf_context_stage_for_class() {
 # the two output shapes can never disagree on an underlying value.
 pgwf_context_facts() {
   local config_json="$1" id="$2"
-  local item_json class stage workflow kind_prefix component_prefix kind component
+  local item_json counts class stage workflow kind_prefix component_prefix kind component
   local parent worktree premise stale round must_escalate legacy_human type title description
   local acceptance design labels
   local classification_stage kinds_rendered topics_rendered topics_nl
@@ -524,7 +564,8 @@ pgwf_context_facts() {
   local duplicates related docs siblings blocked_parents same_fp questions concern_names_nl answers
 
   item_json="$(pgwf_tracker_show_json "$id")" || return 1
-  class="$(pgwf_context_class "$config_json" "$item_json")"
+  counts="$(pgwf_tracker_child_counts "$id")" || return 1
+  class="$(pgwf_context_class "$config_json" "$item_json" "$counts")" || return 1
   parent="$(pgwf_tracker_item_parent "$item_json")"
   stage="$(pgwf_context_stage_for_class "$config_json" "$id" "$parent" "$class")" || return 1
   workflow="$(pgwf_workflow_for "$config_json" "$id")" || return 1

@@ -31,11 +31,16 @@ Commands:
   list [--stage S]... [--attended] [--questions] [--unpooled]
        [--stale --days N | --stale --reserved-hours H]
       Print (as a JSON array) the items the query would admit, or one of
-      the special --unpooled/--stale views.
+      the special --unpooled/--stale views. Query rows carry wi_class;
+      a container row also carries wi_open_children and wi_waiting (true
+      when none of its open children is ready).
 
   next [--stage S]... [--attended | --questions] | next --id ID
-      Reserve the next claimable item (leaf, or a container's descent per
-      the state model), printing "ID STAGE WORKFLOW" or "none". With --id,
+      Reserve the next claimable item, printing "ID STAGE WORKFLOW" or
+      "none". An item with children is a container, with or without the
+      container label: its highest-ranked ready descendant is reserved, or
+      the container itself, at its workflow's closing stage, once all its
+      children are closed. With --id,
       scopes to exactly that one bead instead of the general ready set
       (--stage is accepted but ignored in that mode); never claims any
       other bead.

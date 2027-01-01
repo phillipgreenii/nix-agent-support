@@ -199,6 +199,53 @@ show_fixture() {
   [ -z "$output" ]
 }
 
+# --- what is a container: children, not only the label ---
+
+@test "next resolve target: an unlabeled epic with an open child is descended into, with no write" {
+  show_fixture tc-epic '{"id":"tc-epic","issue_type":"epic","labels":[],"metadata":{}}'
+  show_fixture tc-child '{"id":"tc-child","labels":[],"metadata":{}}'
+  printf '[{"id":"tc-child","status":"open"}]' >"$MOCK_BD_CHILDREN_DIR/tc-epic.json"
+  printf '[{"id":"tc-child"}]' >"$MOCK_BD_READY_PARENT_DIR/tc-epic.json"
+  run pgwf_next_resolve_target '{}' tc-epic
+  [ "$status" -eq 0 ]
+  [ "$output" = "tc-child" ]
+  run grep '^update ' "$MOCK_BD_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "next resolve target: an unlabeled epic whose children are all closed goes to the closing stage" {
+  show_fixture tc-epic '{"id":"tc-epic","issue_type":"epic","labels":[],"metadata":{}}'
+  printf '[{"id":"tc-child","status":"closed"}]' >"$MOCK_BD_CHILDREN_DIR/tc-epic.json"
+  config='{"workflows":{"homelab":{"primary":true,"stages":{"groom":{"order":1,"entry":true},"learn":{"order":2,"closes":true}}}}}'
+  run pgwf_next_resolve_target "$config" tc-epic
+  [ "$status" -eq 0 ]
+  [ "$output" = "tc-epic" ]
+  grep -q -- '^update tc-epic --add-label stage:learn' "$MOCK_BD_LOG"
+}
+
+@test "next resolve target: a finished container already at its closing stage is not relabeled" {
+  show_fixture tc-epic '{"id":"tc-epic","labels":["stage:learn"],"metadata":{}}'
+  printf '[{"id":"tc-child","status":"closed"}]' >"$MOCK_BD_CHILDREN_DIR/tc-epic.json"
+  config='{"workflows":{"homelab":{"primary":true,"stages":{"groom":{"order":1,"entry":true},"learn":{"order":2,"closes":true}}}}}'
+  run pgwf_next_resolve_target "$config" tc-epic
+  [ "$status" -eq 0 ]
+  [ "$output" = "tc-epic" ]
+  run grep '^update ' "$MOCK_BD_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "class: question, then human, then container (children, container or docket label), else stage" {
+  none='{"open":0,"total":0}'
+  some='{"open":0,"total":2}'
+  [ "$(pgwf_context_class '{}' '{"labels":["question","human"]}' "$some")" = question ]
+  [ "$(pgwf_context_class '{}' '{"labels":["human","container"]}' "$some")" = legacy-human ]
+  [ "$(pgwf_context_class '{}' '{"issue_type":"epic"}' "$some")" = container ]
+  [ "$(pgwf_context_class '{}' '{"labels":["container"]}' "$none")" = container ]
+  [ "$(pgwf_context_class '{}' '{"labels":["docket"]}' "$none")" = container ]
+  [ "$(pgwf_context_class '{}' '{"issue_type":"epic","labels":[]}' "$none")" = stage ]
+  [ "$(pgwf_context_class '{"labels":{"container":"box"}}' '{"labels":["box"]}' "$none")" = container ]
+}
+
 # --- cmd_next: end-to-end including the iteration_bound retry ---
 
 @test "cmd_next: none when the ready set is empty" {

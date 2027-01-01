@@ -34,10 +34,19 @@ pgwf_current_actor() {
   pgwf_compose_actor "$PGWF_EXPLICIT_ACTOR" "$stage"
 }
 
+# PGWF_NEXT_STAGES -- the --stage values of the running `next`, empty when it
+# has none (and for --id, which ignores --stage). Read by
+# pgwf_next_resolve_target so a stage-restricted run never moves a finished
+# container to a closing stage it was not asked to work.
+PGWF_NEXT_STAGES=()
+
 # pgwf_next_resolve_target CONFIG_JSON ID [QUERY_ARGS...] -- container
-# descent, all four cases [design: ## State model -> "Containers", quoted
-# verbatim in this packet]. Prints the resolved target id on success, or
-# nothing (empty output, status 0) for case 4 ("skip, `next` continues").
+# descent, all four cases [design: ## State model -> "Containers"]. Prints
+# the resolved target id on success, or nothing (empty output, status 0) when
+# there is nothing to reserve under ID ("skip, `next` continues").
+# What counts as a container is pgwf_context_class's decision: children, not
+# only the `container` label, so an epic that predates this CLI is descended
+# into and never reserved as one work item (Coexistence, G-7).
 # QUERY_ARGS are the same filter args the caller's overall `next` query was
 # built with, applied to descent so a container's descendant still has to
 # match the caller's --stage restriction. Composes its own stage-scoped
@@ -49,16 +58,25 @@ pgwf_next_resolve_target() {
   shift 2
   local -a query_args=("$@")
 
-  if ! pgwf_tracker_has_label "$id" container; then
-    printf '%s\n' "$id" # case 1: leaf
+  local item_json counts class
+  item_json="$(pgwf_tracker_show_json "$id")" || return 1
+  counts="$(pgwf_tracker_child_counts "$id")" || return 1
+  class="$(pgwf_context_class "$config_json" "$item_json" "$counts")" || return 1
+
+  if [[ $class != container ]]; then
+    printf '%s\n' "$id" # case 1: leaf (also a question or a human item)
     return 0
   fi
 
-  local open_children
-  open_children="$(pgwf_tracker_open_children "$id")" || return 1
+  if [[ "$(jq '.open' <<<"$counts")" -eq 0 ]]; then
+    # A docket epic without any child yet: plan-decompose writes its
+    # children, so there is neither work to descend to nor anything finished.
+    if [[ "$(jq '.total' <<<"$counts")" -eq 0 ]] &&
+      ! pgwf_context_has_label "$item_json" "$(pgwf_config_label "$config_json" container container)"; then
+      return 0
+    fi
 
-  if [[ $(jq 'length' <<<"$open_children") -eq 0 ]]; then
-    # case 3: childless container -- the container itself is the work item.
+    # case 3: no open children -- the container itself is the work item.
     # Advance it to its workflow's closing stage through the SAME code
     # path `advance` uses (reason "children complete"), THEN dispatch it.
     local workflow stages closing stage actor
@@ -66,6 +84,9 @@ pgwf_next_resolve_target() {
     stages="$(pgwf_workflow_stages_by_name "$config_json" "$workflow")"
     closing="$(pgwf_workflow_closing_stage "$stages")"
     if [[ -n $closing ]]; then
+      if [[ ${#PGWF_NEXT_STAGES[@]} -gt 0 && " ${PGWF_NEXT_STAGES[*]} " != *" $closing "* ]]; then
+        return 0
+      fi
       stage="$(pgwf_effective_stage_name "$config_json" "$id")" || return 1
       actor="$(pgwf_current_actor "$stage")" || return 1
       pgwf_advance_stage "$config_json" "$id" "$closing" "$actor" "children complete" || return 1
@@ -75,14 +96,20 @@ pgwf_next_resolve_target() {
   fi
 
   # case 2: take the highest-ranked ready descendant instead (recursively
-  # -- `--parent` already resolves descendants at any depth).
-  local ready_json ready_id
+  # -- `--parent` already resolves descendants at any depth). A descendant
+  # that is itself a container with nothing to reserve does not end the
+  # descent: the next-ranked one is tried.
+  local ready_json ready_id target
   ready_json="$(pgwf_tracker_ready_under "$id" "${query_args[@]}")" || return 1
-  ready_id="$(jq -r '.[0].id // empty' <<<"$ready_json")"
-  if [[ -z $ready_id ]]; then
-    return 0 # case 4: open children, all unready -> skip
-  fi
-  pgwf_next_resolve_target "$config_json" "$ready_id" "${query_args[@]}"
+  while IFS= read -r ready_id; do
+    [[ -z $ready_id ]] && continue
+    target="$(pgwf_next_resolve_target "$config_json" "$ready_id" "${query_args[@]}")" || return 1
+    if [[ -n $target ]]; then
+      printf '%s\n' "$target"
+      return 0
+    fi
+  done < <(jq -r '.[].id' <<<"$ready_json")
+  return 0 # case 4: open children, all unready -> skip
 }
 
 # pgwf_cmd_query [--stage s]... [--attended] -- prints the fully built
@@ -124,7 +151,9 @@ pgwf_cmd_query() {
 # pgwf_cmd_list [--stage s]... [--attended] [--questions] [--unpooled]
 # [--stale --days N | --stale --reserved-hours H] -- items the query would
 # admit [design: ## Components, read-verb table row for list, quoted in
-# full in this packet]. Prints a compact JSON array on stdout.
+# full in this packet]. Prints a compact JSON array on stdout; the query rows
+# (not the --unpooled/--stale views) carry `wi_class`, and a container row
+# `wi_open_children` and `wi_waiting` (pgwf_context_classify_rows).
 pgwf_cmd_list() {
   local -a stage_args=()
   local attended=0 unpooled=0 stale=0 days="" hours=""
@@ -195,7 +224,11 @@ pgwf_cmd_list() {
   else
     mapfile -t query_args < <(pgwf_query_build "$config_json" default)
   fi
-  pgwf_tracker_ready "${query_args[@]}"
+  # Containers stay in the output (C-4: never a query exclusion), marked so a
+  # reader can tell them from work `next` would reserve.
+  local rows
+  rows="$(pgwf_tracker_ready "${query_args[@]}")" || return 1
+  pgwf_context_classify_rows "$config_json" "$rows"
 }
 
 # pgwf_list_stale_days CONFIG_JSON DAYS -- questions and legacy human items
@@ -272,10 +305,11 @@ pgwf_list_unpooled() {
 # the ready set. `pgwf_cmd_next`'s ready-set loop upholds that invariant by
 # construction (it only ever calls resolve_target with ids it just read out
 # of the ready set); an --id caller bypasses that loop, so it must establish
-# the same invariant itself: a non-container id MUST be confirmed a member
-# of the ready set before being treated as claimable at all. A container id
-# skips that membership check and goes straight to descent, matching the
-# design's own container-id semantics ("its descent", unconditionally).
+# the same invariant itself: an id that would be reserved ITSELF (a leaf, or
+# a container with no open children) MUST be confirmed a member of the ready
+# set before being treated as claimable at all. Only a container with open
+# children skips that membership check and goes straight to descent, matching
+# the design's own container-id semantics ("its descent", unconditionally).
 #
 # Fixes a bug where a fixed-id `/drain <id>` run claimed (and dispatched a
 # worker against) an unrelated live bead before ever reaching <id>: the OLD
@@ -287,11 +321,15 @@ pgwf_next_claim_id() {
   shift 2
   local -a query_args=("$@")
 
-  if ! pgwf_tracker_has_label "$id" container; then
-    local ready_json member
-    ready_json="$(pgwf_tracker_ready "${query_args[@]}")" || return 1
-    member="$(jq -r --arg id "$id" '[.[] | select(.id == $id)] | length' <<<"$ready_json")"
-    if [[ $member -eq 0 ]]; then
+  local ready_json member
+  ready_json="$(pgwf_tracker_ready "${query_args[@]}")" || return 1
+  member="$(jq -r --arg id "$id" '[.[] | select(.id == $id)] | length' <<<"$ready_json")"
+  if [[ $member -eq 0 ]]; then
+    local item_json counts class
+    item_json="$(pgwf_tracker_show_json "$id")" || return 1
+    counts="$(pgwf_tracker_child_counts "$id")" || return 1
+    class="$(pgwf_context_class "$config_json" "$item_json" "$counts")" || return 1
+    if [[ $class != container || "$(jq '.open' <<<"$counts")" -eq 0 ]]; then
       echo none
       return 0
     fi
@@ -371,16 +409,23 @@ pgwf_cmd_next() {
     mapfile -t query_args < <(pgwf_query_build "$config_json" default)
   fi
 
+  PGWF_NEXT_STAGES=()
   if [[ -n $target_id ]]; then
     pgwf_next_claim_id "$config_json" "$target_id" "${query_args[@]}"
     return $?
   fi
+  PGWF_NEXT_STAGES=("${stage_args[@]}")
 
   local iteration_bound
   iteration_bound="$(pgwf_config_iteration_bound "$config_json")"
 
   local candidates_json
   candidates_json="$(pgwf_tracker_ready "${query_args[@]}")" || return 1
+  # Drop the containers this same ready set shows to be case 4 (open children,
+  # none of them ready). pgwf_next_resolve_target would skip each one as well,
+  # but at several `bd` calls apiece.
+  candidates_json="$(pgwf_context_classify_rows "$config_json" "$candidates_json")" || return 1
+  candidates_json="$(jq -c 'map(select(.wi_waiting != true) | {id})' <<<"$candidates_json")" || return 1
 
   local -i n
   n="$(jq 'length' <<<"$candidates_json")"

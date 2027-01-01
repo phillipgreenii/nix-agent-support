@@ -22,12 +22,32 @@ inside Claude Code; an explicit `--actor` override only outside it).
   requested query shape, one flag/value per line.
 - **`list [--stage S]... [--attended] [--questions] [--unpooled] [--stale --days N | --stale --reserved-hours H]`**
   -- print (as a JSON array) the items the query would admit, or one of the special
-  `--unpooled`/`--stale` views.
+  `--unpooled`/`--stale` views. Each row of the first form carries `wi_class` (see "What is a
+  container"). A container row also carries `wi_open_children`, and `wi_waiting`: true when none of
+  its open children is ready, so `next` skips it.
 - **`next [--stage S]...`** -- reserve the next claimable item (leaf, or a container's descent
   per the state model), printing `ID STAGE WORKFLOW` or `none`.
 - **`claim ID`** -- transfer a reservation to the caller's identity, printing
   `ID STAGE WORKFLOW` followed by the full assembled prompt.
 - **`release ID`** -- release `ID`, clearing the assignee in the same call as the status change.
+
+### What is a container
+
+An item with children, open or closed, is a container (`WI_CLASS=container`), whether or not it
+carries the `container` label: an epic that predates this CLI is never relabeled. `next` treats it
+like this:
+
+- Open children: `next` descends to the highest-ranked ready descendant. When none is ready
+  (blocked, deferred, or excluded by label), the container is skipped.
+- Children, all closed: the container itself is reserved at its workflow's closing stage, whose
+  instructions (`stages/learn.md`) check every acceptance criterion before the close. A
+  `--stage`-restricted `next` does this only when the closing stage was asked for.
+- No children: an epic is undecomposed work and is reserved as an ordinary item. Two labels change
+  that: an item labeled `container` counts as finished, and an epic labeled `docket` (config key
+  `labels.docket`) is skipped, because plan-decompose writes its children.
+
+An item labeled `human` is the thing the operator is asked about, so it is never descended into,
+even when it has children. `next --id ID` reserves `ID` itself only when `ID` is ready.
 
 ### Render engine (tc-9ddu3.1.2)
 

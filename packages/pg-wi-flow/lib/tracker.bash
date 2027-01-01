@@ -357,6 +357,36 @@ pgwf_tracker_any_children() {
   jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
 }
 
+# pgwf_tracker_child_counts ID -- {"open":N,"total":M} for ID's direct
+# children (compact JSON on stdout); open means any status but closed. This is
+# what tells a container from a leaf: an item that gained its children before
+# this CLI existed carries no `container` label, and is never relabeled for it
+# [design: ## Coexistence with existing beads (G-7)].
+pgwf_tracker_child_counts() {
+  local children
+  children="$(pgwf_tracker_any_children "$1")" || return 1
+  jq -c '{open: (map(select(.status != "closed")) | length), total: length}' <<<"$children"
+}
+
+# pgwf_tracker_family_index -- the parent-child structure of the whole
+# tracker from a single `bd list`, as {"parents": {"<id>": "<parent id>"},
+# "counts": {"<id>": {"open":N,"total":M}}} (counts as in
+# pgwf_tracker_child_counts, only for items that have children). For callers
+# that look at many rows (`list`, `next`), where a `bd children` call per row
+# would be slow.
+pgwf_tracker_family_index() {
+  local rows
+  rows="$(pgwf_tracker_list --status all --brief)" || return 1
+  # `--brief` (ids and edges without the long texts) wraps the rows in
+  # {"issues": [...], "meta": {...}}, unlike a plain `bd list`.
+  jq -c '(if type == "object" and has("issues") then .issues else . end)
+    | [.[] | select((.parent // "") != "") | {id, parent, status}]
+    | {parents: (map({key: .id, value: .parent}) | from_entries),
+       counts: (group_by(.parent)
+         | map({key: .[0].parent, value: {open: (map(select(.status != "closed")) | length), total: length}})
+         | from_entries)}' <<<"$rows"
+}
+
 # pgwf_tracker_update ID ACTOR ARGS... -- generic `bd update` write wrapper,
 # shared by every write verb this packet adds (annotate, record-verdict,
 # round's counter increment, advance's container add, create-child's parent
@@ -488,6 +518,13 @@ pgwf_advance_stage() {
   local stage_prefix cur_stage
   stage_prefix="$(pgwf_config_label "$config_json" stage_prefix 'stage:')"
   cur_stage="$(pgwf_tracker_item_stage "$config_json" "$id")" || return 1
+
+  # Already there: nothing to write. bd applies --remove-label AFTER
+  # --add-label, so removing and adding the same label in one update would
+  # strip it and drop the item back to the entry stage.
+  if [[ $cur_stage == "$to_stage" ]]; then
+    return 0
+  fi
 
   local -a remove_args=()
   if [[ -n $cur_stage ]]; then

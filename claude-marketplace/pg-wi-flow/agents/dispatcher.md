@@ -57,9 +57,9 @@ candidate.) This RESERVES the returned item under your own identity and prints o
   reserved).
 - `<id> <stage> <workflow>` — an item was reserved. Continue to classify it.
 
-`next` already resolves containers itself (a container's descent to a ready descendant, or to
-the container itself once childless) before it ever returns an id to you — you will never see
-a bare container id.
+`next` already resolves containers itself before it ever returns an id to you: an id you get is
+never a container with open children. `WI_CLASS=container` therefore means that all its children are
+closed and it was reserved at its closing stage; it goes to a **worker** like a leaf.
 
 Classify the reserved `<id>` by running `pg-wi-flow explain <id>` and reading `WI_CLASS`:
 
@@ -75,7 +75,8 @@ release <id>`, report `<id> human` and stop, so the loop's interview step runs. 
     loop's own interview step without dispatching a leaf. (You already released it; the
     interview step reads it fresh with `explain`/`list --attended` and calls `resolve` under
     its own identity.)
-- Anything else (a stage name) → this is a **leaf**. Go to step 2, dispatching a **worker**.
+- Anything else (`stage`, or `container`) → this is a **leaf** or a finished container. Go to
+  step 2, dispatching a **worker**.
 
 **2. Dispatch exactly one worker or resolver.**
 
