@@ -50,7 +50,8 @@ integer suffix — the same minting discipline `epic-decompose` uses for
 `<program-epic>#phase<n>`, just scoped to one docket's leftover slice instead of a whole
 program epic's phase split. `create-docket` then runs normally against that new `pd_source`,
 with the deferred design slice (read from the partial docket's not-decomposed list / report)
-as the new docket's design text.
+as the new docket's design text, plus the original design's whole "Major decisions" section
+verbatim, without which `plan-sanity-check` fails the slice.
 
 ## `create-docket`
 

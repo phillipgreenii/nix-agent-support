@@ -106,7 +106,21 @@ section() {
   [[ "$body" == *'Do NOT add `human` to the program epic'* ]]
   [[ "$body" == *"MUST also quote the operator's recorded answer"* ]]
   [[ "$body" == *"a dispatcher's own \`ANSWER\` never stands in for his words"* ]]
-  [[ "$body" == *'"Major decisions" section verbatim'* ]]
+}
+
+@test "every new phase slice carries the design's Major decisions section, stated once in step 8" {
+  skill="$PLUGIN/skills/epic-decompose/SKILL.md"
+  step8="$(awk '/^8\. \*\*Create beads\*\*/ { on = 1 } /^9\. / { on = 0 } on' "$skill" | tr '\n' ' ' | tr -s ' ')"
+  [[ "$step8" == *'whole "Major decisions" section, heading included, copied verbatim, whichever path led to this step'* ]]
+  [[ "$step8" == *'never write, shorten or fill one'* ]]
+  [ "$(grep -c 'Major decisions' "$skill")" -eq 1 ]
+  submodes="$(section "$skill" '## Dispatched sub-modes (`SUBMODE`)')"
+  [[ "$submodes" == *'step 8'\''s "Slice content" rule applies'* ]]
+}
+
+@test "a remainder docket's design text carries the Major decisions section too" {
+  body="$(section "$BINDING" '## `find-docket`' | tr '\n' ' ' | tr -s ' ')"
+  [[ "$body" == *'whole "Major decisions" section verbatim'* ]]
 }
 
 @test "without SUBMODE, mode split keeps its human-label approval gate" {

@@ -157,6 +157,14 @@ ambiguous "same source, different intended round" case.
      without them the phase bead inherits every label the program epic carries, including
      `phased-epic` on a second phasing round, silently polluting the phase bead's label set.
      Title: `Phase <k>: <phase scope>`.
+
+     **Slice content**: `<phase-slice-file>` holds the design's sections for this phase plus the
+     design's whole "Major decisions" section, heading included, copied verbatim, whichever path
+     led to this step. `phase-decompose` step 2 runs `plan-sanity-check` on the slice, and a slice
+     without that section fails it, so the phase would go to a person instead of being
+     decomposed. Copy entries, never write, shorten or fill one: an entry counts only in the
+     operator's own words.
+
    - **Trigger bead**: a plain task, sibling of the phase bead — SAME `--parent` as the phase
      bead in this same step, NOT a child of it:
      ``bd create <title> -t task --parent <program-epic> --no-inherit-labels --label phase-trigger -p <phase-priority> -d "Run \`phase-decompose\` on \`<phase-bead-id>\`."``,
@@ -305,9 +313,8 @@ What each sub-mode runs of mode `split`:
 - **`revised`**: the operator's table is never edited or re-sketched here. Any review finding, or
   a file that holds no phase table, creates nothing and hands back `REVIEW-FAILED`; the findings
   go to a scratch file. The number of rounds is bounded by his answers, not by step 6's cap.
-- **Phase slices** in `create-from-table` are copied from the design's sections the table names,
-  plus the design's whole "Major decisions" section verbatim: `phase-decompose` runs
-  `plan-sanity-check` on the slice, which fails without it.
+- **Phase slices** in `create-from-table` are rebuilt from the design's sections the table names;
+  step 8's "Slice content" rule applies to them unchanged.
 
 Release the claim on every exit, as step 2 states, then hand back. The report's FIRST line is
 exactly one of these; details start on the second line:
