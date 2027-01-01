@@ -64,6 +64,15 @@ note in the description: "do not claim this container bead for direct work". Dra
 `--exclude-type epic` keeps epics out of its queue — that exclusion lives in drain, NOT in bd
 (`bd ready` itself returns epics).
 
+**Optional parent**: when the caller supplies a parent epic (the `plan-decomposer` brief field
+`PARENT_EPIC=<epic id>`), create the docket with
+`--parent <epic> --no-inherit-labels --label docket`, the flag combination `create-packet.sh`
+already uses for packets: the docket carries `docket` and none of the epic's own labels. The
+docket then sits under the epic being decomposed, so the epic does not come back as a finished
+candidate with only a closed task under it. Use `--parent` ONLY when a parent is given; without
+one the docket is created exactly as described above. The parent applies at creation only: a
+docket `find-docket` already found is never re-parented.
+
 **Phase-bead usage** (epic-decompose/phase-decompose): epic-decomposer reuses this same
 operation AS-IS to create each phase bead — with the full field set plan-decompose's own step 2
 sets on a freshly-created docket (`pd_rev=1`, `pd_phase` set explicitly to `precheck`, never

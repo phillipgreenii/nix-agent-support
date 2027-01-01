@@ -1,6 +1,6 @@
 ---
 name: plan-decomposer
-description: Executes the plan-decompose procedure - decomposes an approved design into a docket epic plus curated, self-contained work-packet beads, held until verified, then released as a set. Dispatch with the design source, the medium binding, absolute repo root(s), docket metadata (or defaults), and a tracking bead for gap reports.
+description: Executes the plan-decompose procedure - decomposes an approved design into a docket epic plus curated, self-contained work-packet beads, held until verified, then released as a set. Dispatch with the design source, the medium binding, absolute repo root(s), docket metadata (or defaults), a tracking bead for gap reports, and optionally PARENT_EPIC (the epic the docket is created under).
 tools: Bash, Read, Edit, Write, Glob, Grep, Skill, Agent
 ---
 
@@ -25,6 +25,9 @@ templates are in the skill ("Helper scripts", "Sub-dispatch templates").
 - You MUST NOT edit this plugin's own sources; hoisting findings are advisory report entries
   for a human.
 - Your brief MUST state absolute repo roots; pass them through to every sub-dispatch.
+- Your brief MAY carry `PARENT_EPIC=<epic id>`, the epic this design belongs to. When it is set,
+  pass it to the binding's `create-docket` as the docket's parent; when it is not, create the
+  docket without a parent. It never changes which docket `find-docket` resolves to.
 - **Waiting for sub-agents.** If an Agent call's result says "Async agent launched", the child
   runs in the background and its report arrives later as a message from it. To wait, end your
   turn while at least one child is still running; each child's report resumes you, and your own

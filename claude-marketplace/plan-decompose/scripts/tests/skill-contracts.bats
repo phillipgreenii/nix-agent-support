@@ -59,3 +59,22 @@ BINDING="$PLUGIN/skills/plan-decompose-beads/SKILL.md"
     [ -x "$PLUGIN/scripts/$s" ]
   done
 }
+
+# Prints the body of one "## " section of a markdown file.
+section() {
+  awk -v h="$2" '$0 == h { on = 1; next } on && /^## / { exit } on' "$1"
+}
+
+@test "create-docket documents an optional parent with the label-safe flag combination" {
+  body="$(section "$BINDING" '## `create-docket`')"
+  [[ "$body" == *'--parent <epic> --no-inherit-labels --label docket'* ]]
+  [[ "$body" == *'PARENT_EPIC=<epic id>'* ]]
+  [[ "$body" == *'Use `--parent` ONLY when a parent is given'* ]]
+}
+
+@test "the plan-decomposer agent passes PARENT_EPIC to create-docket, and only when set" {
+  agent="$(tr '\n' ' ' <"$PLUGIN/agents/plan-decomposer.md" | tr -s ' ')"
+  [[ "$agent" == *'`PARENT_EPIC=<epic id>`'* ]]
+  [[ "$agent" == *"pass it to the binding's \`create-docket\` as the docket's parent"* ]]
+  [[ "$agent" == *'when it is not, create the docket without a parent'* ]]
+}
