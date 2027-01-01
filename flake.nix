@@ -2529,7 +2529,10 @@
                     cp ${./home/programs/agent-rules/pgii-agent-rules.md} home/programs/agent-rules/pgii-agent-rules.md
                     cp ${./packages/claude-extended-tool-approver/internal/rules/pggwmworktree/rule.go} packages/claude-extended-tool-approver/internal/rules/pggwmworktree/rule.go
                     cp ${./packages/claude-extended-tool-approver/internal/rules/nixoutlink/rule.go} packages/claude-extended-tool-approver/internal/rules/nixoutlink/rule.go
-                    chmod +x scripts/check-pg-gwm-marker-parity.sh
+                    # The sandbox has no /usr/bin/env, so the copied script's shebang
+                    # (#!/usr/bin/env bash) cannot resolve when the bats cases exec it.
+                    chmod u+wx scripts/check-pg-gwm-marker-parity.sh
+                    patchShebangs scripts
                     bats tests/check-pg-gwm-marker-parity.bats
                     touch $out
                   '';
