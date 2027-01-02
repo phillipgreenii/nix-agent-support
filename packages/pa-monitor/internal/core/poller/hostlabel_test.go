@@ -79,11 +79,16 @@ func TestAssemble_TerminalHostFromRecorderFactRunsNoExec(t *testing.T) {
 
 	calls := installExecRecorder(t)
 	now := time.Unix(1_776_000_300, 0)
+	// The subshell count is a separate provider: off darwin it deliberately runs
+	// `pgrep -P <pid> -l` per session (see subshell/count.go). Stub it so this
+	// test measures only the terminal-host label path.
+	providers := provider.New(func() time.Time { return now })
+	providers.FetchSubshell = func(int) (int, error) { return 0, nil }
 	p := &Poller{
 		IdleThreshold: time.Hour,
 		Now:           func() time.Time { return now },
 		Monitor:       corpus.New(e.Facts, hostDiscovery{inner: e.Discovery(), hosts: hosts}),
-		Providers:     provider.New(func() time.Time { return now }),
+		Providers:     providers,
 	}
 	tree, _, err := assembleAndSnapshot(t, p, context.Background())
 	if err != nil {

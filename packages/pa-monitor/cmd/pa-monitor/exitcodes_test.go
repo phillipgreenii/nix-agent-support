@@ -34,6 +34,9 @@ func TestExitCodeContract(t *testing.T) {
 	base := []string{
 		"HOME=" + home, "XDG_CACHE_HOME=" + filepath.Join(home, ".cache"),
 		"XDG_STATE_HOME=" + filepath.Join(home, ".state"),
+		// On Linux the daemon socket lives under XDG_RUNTIME_DIR; pin it so a
+		// real daemon on the host is never reached.
+		"XDG_RUNTIME_DIR=" + filepath.Join(home, ".run"),
 		// Shrink the client dial deadline (production default 2 s) so the
 		// daemon-unavailable cases fail fast.
 		rpcclient.DialTimeoutEnv + "=5ms",
