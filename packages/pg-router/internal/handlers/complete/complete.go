@@ -232,7 +232,9 @@ func OnFailure(ctx context.Context, br beads.Runner, action roles.FailureAction,
 	if action == roles.Escalate {
 		return beads.AddLabel(ctx, br, beadID, beads.LabelEscalated)
 	}
-	return beads.Unclaim(ctx, br, beadID)
+	// A bead closed while the session was failing must stay closed: UnclaimHeld
+	// reads it first and skips the write.
+	return beads.UnclaimHeld(ctx, br, beadID)
 }
 
 // OnDeath applies the configured failure action for a session that is GONE

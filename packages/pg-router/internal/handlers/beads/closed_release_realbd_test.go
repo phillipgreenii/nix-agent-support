@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/phillipgreenii/pg-router/internal/handlers/beads"
+	"github.com/phillipgreenii/pg-router/internal/handlers/complete"
 	"github.com/phillipgreenii/pg-router/internal/handlers/dtest"
+	"github.com/phillipgreenii/pg-router/internal/handlers/roles"
 )
 
 // Real-bd guard (V-3): a release path run against a bead that was closed after
@@ -65,6 +67,9 @@ func TestRelease_RealBD_ClosedBeadStaysClosed(t *testing.T) {
 		},
 		"AddHumanAndUnclaimHeld": func(ctx context.Context, r *beads.CLIRunner, id string) error {
 			return beads.AddHumanAndUnclaimHeld(ctx, r, id, "note")
+		},
+		"OnFailureUnclaim": func(ctx context.Context, r *beads.CLIRunner, id string) error {
+			return complete.OnFailure(ctx, r, roles.Unclaim, id)
 		},
 		"EscalateAndUnclaimHeld": func(ctx context.Context, r *beads.CLIRunner, id string) error {
 			return beads.EscalateAndUnclaimHeld(ctx, r, id, "note")

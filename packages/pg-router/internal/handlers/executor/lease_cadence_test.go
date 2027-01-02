@@ -273,8 +273,9 @@ func TestWaitShow_windowIsThreePollsCappedAt30s(t *testing.T) {
 
 // maxActiveShows is the bound for an active row over the 5-minute run: one read
 // per 30 s window, 5 m / 30 s = 10, plus the two reads of the deadline poll (its
-// ordinary read and the final check).
-const maxActiveShows = 10 + 2
+// ordinary read and the final check), plus the fresh read that guards the
+// failure release against a bead closed meanwhile.
+const maxActiveShows = 10 + 3
 
 func TestWaitShow_activeRowReadsAtMostEvery30s(t *testing.T) {
 	bd, t0, err := showWait(t, false, func(time.Duration) ccpool.SessionState { return ccpool.StateWorking })
@@ -288,7 +289,7 @@ func TestWaitShow_activeRowReadsAtMostEvery30s(t *testing.T) {
 	if len(shows) < 10 {
 		t.Errorf("bd show count = %d: the bead must still be read about every 30 s (want >= 10)", len(shows))
 	}
-	for i := 1; i < len(shows)-2; i++ { // the last two are the deadline poll's
+	for i := 1; i < len(shows)-3; i++ { // the last three are the deadline poll's and the release guard's
 		if gap := shows[i].Sub(shows[i-1]); gap < 30*time.Second {
 			t.Errorf("reads %d and %d are %v apart, want >= 30s while the row is active", i-1, i, gap)
 		}

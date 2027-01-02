@@ -86,7 +86,11 @@ module as an **implementer** of `INTF-HANDLER`/`INTF-SOURCE`.
   MUST NOT be a bare `bd reclaim` (a lapsed lease does not prove the session is gone). A release that
   fails (including a guard that went stale because the claim changed hands) MUST NOT be discarded: it
   MUST be logged, MUST be counted as one `death_release_failed` eventlog record, and the dispatch MUST
-  report no unclaim/escalation verb for it. Bead `pg2-qyc3h`.
+  report no unclaim/escalation verb for it. Bead `pg2-qyc3h`. A claim release of any kind (the
+  death release above, the `on_failure` unclaim, the stall and hand-up releases) MUST read the
+  bead first and MUST NOT write to a bead found closed: the release writes status open, which would
+  reopen a bead another agent closed after the dispatch and lose its close reason. A closed bead is a
+  skipped release, not a failed one.
 - **`INV-CCH-8`** — when preparing per-bead isolation (leasing the checkout from pg-gwm) is refused
   because the filesystem has run out of room, the handler MUST NOT treat it as a failure of that bead — a full
   disk is a transient, system-wide condition that would hit whichever bead happened to dispatch
