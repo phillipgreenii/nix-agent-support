@@ -752,7 +752,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git branch -h: \"-c, --[no-]copy       copy a branch and its reflog\""
             }
           },
           "--delete": {
@@ -812,7 +812,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git branch -h: \"-m, --[no-]move       move/rename a branch and its reflog\""
             }
           },
           "--no-contains": {
@@ -908,7 +908,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git branch -h: \"-c, --[no-]copy       copy a branch and its reflog\""
             }
           },
           "-d": {
@@ -944,7 +944,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git branch -h: \"-m, --[no-]move       move/rename a branch and its reflog\""
             }
           },
           "-r": {
@@ -1520,7 +1520,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git checkout -h: \"-b <branch>           create and checkout a new branch\""
             }
           }
         },
@@ -1547,7 +1547,7 @@
             "whenFlags": ["-b"],
             "refMoving": true,
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git checkout -h: \"-b <branch>           create and checkout a new branch\" -- creating a branch writes a new ref under the repository's .git"
             }
           }
         ],
@@ -2115,7 +2115,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config set [<file-option>] [--type=<type>] [--all] [--value=<pattern>] [--fixed-value] <name> <value>\"; git-config(1), OPTIONS: --add is the older spelling that appends a value to <name> without altering existing values"
             }
           },
           "--comment": {
@@ -2127,7 +2127,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git-config(1), OPTIONS: \"--comment <message>\" appends a comment to the value written; it takes one argument (git config -h lists the set form it modifies)"
             }
           },
           "--default": {
@@ -2139,7 +2139,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config get [<file-option>] [<display-option>] [--includes] [--all] [--regexp] [--value=<pattern>] [--fixed-value] [--default=<default>] [--url=<url>] <name>\""
             }
           },
           "--file": {
@@ -2235,7 +2235,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config set [<file-option>] [--type=<type>] [--all] [--value=<pattern>] [--fixed-value] <name> <value>\"; git-config(1), OPTIONS: --replace-all is the older spelling of set --all (replace all lines matching <name>)"
             }
           },
           "--show-origin": {
@@ -2271,7 +2271,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config set [<file-option>] [--type=<type>] [--all] [--value=<pattern>] [--fixed-value] <name> <value>\""
             }
           },
           "--unset": {
@@ -2283,7 +2283,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config unset [<file-option>] [--all] [--value=<pattern>] [--fixed-value] <name>\"; git-config(1), OPTIONS: --unset is the older spelling of the unset verb"
             }
           },
           "--unset-all": {
@@ -2295,7 +2295,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git config -h: \"or: git config unset [<file-option>] [--all] [--value=<pattern>] [--fixed-value] <name>\"; git-config(1), OPTIONS: --unset-all is the older spelling of unset --all"
             }
           },
           "--worktree": {
@@ -2343,7 +2343,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git-config(1), OPTIONS: \"-t <type>, --type <type>\" (short form of --type, listed as [--type=<type>] in git config -h)"
             }
           }
         },
@@ -4002,7 +4002,7 @@
             "whenNoPositionals": true,
             "whenFlags": ["--all"],
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fetch -h: \"or: git fetch --all [<options>]\" and \"--[no-]all            fetch from all remotes\""
             }
           }
         ],
@@ -5551,16 +5551,16 @@
         "provenance": "git version 2.56.1, git help ls-remote",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git ls-remote -h: \"usage: git ls-remote [--branches] [--tags] [--refs] [--upload-pack=<exec>] [-q | --quiet] [--exit-code] [--get-url] [--sort=<key>] [--symref] [<repository> [<patterns>...]]\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git ls-remote -h: \"usage: git ls-remote [--branches] [--tags] [--refs] ... [<repository> [<patterns>...]]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git ls-remote -h: \"usage: git ls-remote [--branches] [--tags] [--refs] ... [<repository> [<patterns>...]]\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git ls-remote -h: full option table reviewed (--quiet, --upload-pack, --tags, --branches, --refs, --get-url, --sort, --exit-code, --symref, --server-option); the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -5573,7 +5573,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git help ls-remote, OPTIONS: \"--heads, --tags: Limit to only refs/heads and refs/tags, respectively\" (--heads is the older spelling of the \"-b, --[no-]branches   limit to branches\" option in git ls-remote -h)"
             }
           },
           "--quiet": {
@@ -5585,7 +5585,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git ls-remote -h: \"-q, --[no-]quiet      do not print remote URL\""
             }
           },
           "--refs": {
@@ -5597,7 +5597,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git ls-remote -h: \"--[no-]refs           do not show peeled tags\""
             }
           },
           "--tags": {
@@ -5609,7 +5609,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git ls-remote -h: \"-t, --[no-]tags       limit to tags\""
             }
           },
           "-q": {
@@ -5621,7 +5621,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git ls-remote -h: \"-q, --[no-]quiet      do not print remote URL\""
             }
           }
         },
@@ -5642,7 +5642,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git ls-remote -h: \"[<repository> [<patterns>...]]\""
           }
         },
         "implicitEffects": [
@@ -5655,7 +5655,7 @@
             "dynamic": true,
             "whenNoPositionals": true,
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git ls-remote -h: \"[<repository> [<patterns>...]]\" -- <repository> is optional; git help ls-remote: \"<repository>: ... When unspecified, the default remote (or the current branch's remote) is used\""
             }
           }
         ],
@@ -10965,7 +10965,7 @@
                 },
                 "target": ".git/worktrees",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git worktree -h: \"or: git worktree prune [-n] [-v] [--expire <expire>]\" -- prune removes stale administrative entries under the repository's .git/worktrees (git-worktree(1), prune)"
                 }
               }
             ],
