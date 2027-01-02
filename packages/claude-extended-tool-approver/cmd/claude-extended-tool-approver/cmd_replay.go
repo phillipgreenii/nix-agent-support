@@ -461,12 +461,13 @@ func writeReplayJSONL(w io.Writer, entries []replayEntry) error {
 }
 
 type replayOpts struct {
-	since  string
-	db     string
-	shapes string
-	out    string
-	corpus string
-	src    sourceFlags
+	since   string
+	db      string
+	shapes  string
+	out     string
+	corpus  string
+	audited string
+	src     sourceFlags
 }
 
 func newReplayCmd() *cobra.Command {
@@ -488,7 +489,9 @@ is excluded from the gates. A tool the adapter does not map (and a shape whose
 representative row cannot be read) is reported as abstain and counted.
 
 The ask log (or, under --source tracker, the tracker database) is opened
-read-only and is never written. Replay is offline and single-threaded: the
+read-only and is never written. After the summary it prints the coverage gate
+(operator ruling 2027-01-01): conditions (i) to (iv), each PASS or FAIL with
+shape and row counts, then gate overall. Replay is offline and single-threaded: the
 state twins temporarily change the process environment.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -500,6 +503,7 @@ state twins temporarily change the process environment.`,
 	cmd.Flags().StringVar(&o.shapes, "shapes", "", "Shapes file (default: ART/shapes.jsonl)")
 	cmd.Flags().StringVar(&o.out, "out", "", "Output file (default: ART/replay.jsonl)")
 	cmd.Flags().StringVar(&o.corpus, "corpus", "", "Golden corpus read for the fixture-covered count (default: "+defaultReplayCorpus+")")
+	cmd.Flags().StringVar(&o.audited, "audited", "", "File of shape keys (one per line) whose all-agree audit the operator recorded; counted toward gate (iii)")
 	addSourceFlags(cmd, &o.src)
 	return cmd
 }
@@ -567,7 +571,19 @@ func runReplay(stdout, stderr io.Writer, o replayOpts) error {
 	if err := writeUncoveredJSONL(unc, entries); err != nil {
 		return fmt.Errorf("write %s: %w", unc, err)
 	}
-	writeReplaySummary(stdout, entries, fixtureCoveredKeys(o.corpus, stderr))
+	covered := fixtureCoveredKeys(o.corpus, stderr)
+	writeReplaySummary(stdout, entries, covered)
+	audited := map[string]bool{}
+	if o.audited != "" {
+		keys, err := readShapeKeys(o.audited)
+		if err != nil {
+			return fmt.Errorf("read --audited: %w", err)
+		}
+		for _, k := range keys {
+			audited[k] = true
+		}
+	}
+	writeGateReport(stdout, entries, readCorpusShapeClaims(o.corpus, stderr), covered, audited)
 	return nil
 }
 
