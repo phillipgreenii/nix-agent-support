@@ -533,7 +533,7 @@
           "--target"
         ],
         "citation": {
-          "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"mount\"]"
+          "source": "mount --help: \"mount [-lhV]\" and \"mount -a [options]\" synopses take no source/directory operand: with no positional the command only reads and lists the mounted filesystems (mount(8)); the whenFlags list names the option-only flags from the Options section that keep that no-operand form, e.g. \"-r, --ro, --read-only   mount the filesystem read-only (same as -o ro)\""
         }
       },
       {

@@ -306,7 +306,7 @@
         "target": ".",
         "whenNoPositionals": true,
         "citation": {
-          "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"du\"]"
+          "source": "du --help: \"Usage: du [OPTION]... [FILE]...\" and \"Summarize device usage of the set of FILEs, recursively for directories.\" -- FILE is optional; with none given du summarizes the current directory (info '(coreutils) du invocation')"
         }
       }
     ],

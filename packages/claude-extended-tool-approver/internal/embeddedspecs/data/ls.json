@@ -318,7 +318,7 @@
         "target": ".",
         "whenNoPositionals": true,
         "citation": {
-          "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ls\"]"
+          "source": "ls --help: \"List information about the FILEs (the current directory by default).\""
         }
       }
     ],

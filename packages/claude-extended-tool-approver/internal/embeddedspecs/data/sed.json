@@ -10,7 +10,7 @@
         "source": "sed --help: \"-E, -r, --regexp-extended use extended regular expressions in the script\" — a regex-dialect toggle (alias of -E), not a recursive/force effect (tc-6v2dm)."
       },
       "longOptionPrefix": {
-        "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"sed\"]"
+        "source": "sed --help: long options are spelled --quiet, --silent, --expression=script, --file=script-file, --in-place[=SUFFIX], --line-length=N, --regexp-extended, --null-data; GNU getopt_long accepts any unambiguous prefix of these (getopt_long(3), abbreviated long options)"
       },
       "provenance": {
         "source": "sed --help: \"Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...\""
