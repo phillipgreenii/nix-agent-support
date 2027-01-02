@@ -40,7 +40,7 @@ setup() {
 @test "one long wait replaces retry-twice-then-ask" {
   grep -qF -- '`--wait 20m`' "$SKILL"
   grep -qF 'stopped-pending' "$SKILL"
-  ! grep -qF 'at most twice' "$SKILL"
+  if grep -qF 'at most twice' "$SKILL"; then return 1; fi
 }
 
 @test "an agent never leaves a land stopped and aborts after tracking" {
@@ -57,7 +57,7 @@ setup() {
 }
 
 @test "no bead ids in the skill" {
-  ! grep -qE '\bpg2-[a-z0-9]+' "$SKILL"
+  if grep -qE '\bpg2-[a-z0-9]+' "$SKILL"; then return 1; fi
 }
 
 @test "no command line in the skill uses a resume flag without --repo" {
@@ -72,7 +72,7 @@ setup() {
 }
 
 @test "exit 75 is never described as host load" {
-  ! grep -qiE 'host.load|load average' "$SKILL"
+  if grep -qiE 'host.load|load average' "$SKILL"; then return 1; fi
 }
 
 @test "a busy outcome is reported and other work continues; the handler does not ask" {

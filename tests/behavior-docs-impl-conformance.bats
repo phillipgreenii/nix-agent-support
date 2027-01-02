@@ -94,7 +94,7 @@ GO
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^  decision +DEC-WIRE-1'
   # NOT reported as an imports-table row, which the set neither has nor needs.
-  ! echo "$output" | grep -qE '^  external +DEC-WIRE-1'
+  if echo "$output" | grep -qE '^  external +DEC-WIRE-1'; then return 1; fi
 }
 
 @test "id-family (impl-traces): an IMPL- citation resolving to the sibling decision area is not a FAIL" {

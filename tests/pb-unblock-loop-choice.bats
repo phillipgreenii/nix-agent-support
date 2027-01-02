@@ -48,7 +48,7 @@ choice() {
 @test "the --monitor-if-empty restart text carries --old" {
   joined "$PBUL_CMD" | grep -qF 'args: "/pb:unblock-human-beads --old --monitor-if-empty'
   joined "$PBUL_CMD" | grep -qF '`/pb:unblock-human-beads --old --monitor-if-empty …`'
-  ! joined "$PBUL_CMD" | grep -qE '/pb:unblock-human-beads --monitor-if-empty'
+  if joined "$PBUL_CMD" | grep -qE '/pb:unblock-human-beads --monitor-if-empty'; then return 1; fi
 }
 
 @test "the frontmatter names --old" {

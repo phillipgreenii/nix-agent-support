@@ -35,15 +35,15 @@ teardown() {
 
 @test "a copy with one case name changed is detected" {
   sed -i.bak 's/one answered/one answeRed/' "$work/mirror.json"
-  ! cmp -s "$FOLD_SOURCE" "$work/mirror.json"
+  if cmp -s "$FOLD_SOURCE" "$work/mirror.json"; then return 1; fi
 }
 
 @test "a copy with one want list changed is detected" {
   jq '.[1].want = ["r-changed"]' "$work/mirror.json" >"$work/mutant.json"
-  ! cmp -s "$FOLD_SOURCE" "$work/mutant.json"
+  if cmp -s "$FOLD_SOURCE" "$work/mutant.json"; then return 1; fi
 }
 
 @test "a copy with one trailing byte added is detected" {
   printf ' ' >>"$work/mirror.json"
-  ! cmp -s "$FOLD_SOURCE" "$work/mirror.json"
+  if cmp -s "$FOLD_SOURCE" "$work/mirror.json"; then return 1; fi
 }

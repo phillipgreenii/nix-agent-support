@@ -193,7 +193,7 @@ populate() {
   [ "$(grep -oF 'claude-session 1440 )' "$REG_CLAUDE" | wc -l)" -eq 4 ]
   grep -qF 'top-level go-build-* caches idle 1440 min' "$REG_CLAUDE"
   grep -qF 'none )' "$REG_BUILD"
-  ! grep -qF 'go-build' "$REG_BUILD"
+  if grep -qF 'go-build' "$REG_BUILD"; then return 1; fi
 }
 
 @test "claude-code-tmp: a top-level go-build-* cache idle 2 days is removed at level 1 while session scratch idle 2 days and a fresh cache are kept" {

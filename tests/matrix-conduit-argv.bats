@@ -144,7 +144,7 @@ snapshot() {
   [ ! -e "$W/config/alice.password" ]
   pw="$(sed -nE 's/^alice password \(shown once, not stored anywhere\): (.+)$/\1/p' <<<"$output")"
   [ -n "$pw" ]
-  ! grep -rqF -- "$pw" "$W/config"
+  if grep -rqF -- "$pw" "$W/config"; then return 1; fi
 }
 
 @test "a missing password file for an existing account stops and names --reset" {

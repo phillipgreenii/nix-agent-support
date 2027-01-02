@@ -111,7 +111,7 @@ add_workspace_sibling() {
   [ "$status" -eq 0 ]
   [ "$(cat "$BATS_TEST_TMPDIR/gowork")" = "off" ]
   grep -qx 'example.com/fixpkg' "$BATS_TEST_TMPDIR/list-all"
-  ! grep -q 'example.com/sib' "$BATS_TEST_TMPDIR/list-all"
+  if grep -q 'example.com/sib' "$BATS_TEST_TMPDIR/list-all"; then return 1; fi
 }
 
 @test "a library module whose regenerated toml leaks a sibling fails before the attr probe" {
@@ -120,7 +120,7 @@ add_workspace_sibling() {
   run env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash "$SCRIPT" "$PKG"
   [ "$status" -eq 3 ]
   [[ $output == *"fixpkg: cachePackages entry example.com/sib belongs to workspace module example.com/sib"* ]]
-  ! grep -q 'hasAttr' "$BATS_TEST_TMPDIR/nix-called"
+  if grep -q 'hasAttr' "$BATS_TEST_TMPDIR/nix-called"; then return 1; fi
 }
 
 @test "a library module with an in-scope toml passes the scope check and succeeds" {

@@ -52,7 +52,7 @@ setup() {
   [ "$(cat "$W/ran")" = ran ]
   [ "$(printf '%s\n' "$stderr" | wc -l)" -eq 1 ]
   [[ "$stderr" == *warning* ]]
-  ! printf '%s\n' "$stderr" | grep -Eq 'Z +ERROR '
+  if printf '%s\n' "$stderr" | grep -Eq 'Z +ERROR '; then return 1; fi
 }
 
 @test "a missing resolver config is treated as no nameserver" {

@@ -54,22 +54,22 @@ mutate_without() { grep -vF -- "$1" "$HR_DOC" >"$mutant" || true; }
 }
 
 @test "the document contains no bead id" {
-  ! grep -qE 'pg2-[a-z0-9]+' "$HR_DOC"
+  if grep -qE 'pg2-[a-z0-9]+' "$HR_DOC"; then return 1; fi
 }
 
 @test "mutant without the snapshot rule fails" {
   mutate_without 'pg-router-health-snapshot'
-  ! has_text "$mutant" 'MUST start by running `pg-router-health-snapshot`'
+  if has_text "$mutant" 'MUST start by running `pg-router-health-snapshot`'; then return 1; fi
 }
 
 @test "mutant without the per-section rule fails" {
   mutate_without 'ONE bead comment'
-  ! has_text "$mutant" 'ONE bead comment'
+  if has_text "$mutant" 'ONE bead comment'; then return 1; fi
 }
 
 @test "mutant without the wrap-up rule fails" {
   mutate_without 'wrap-up or reminder message'
-  ! has_text "$mutant" 'wrap-up or reminder message'
+  if has_text "$mutant" 'wrap-up or reminder message'; then return 1; fi
 }
 
 @test "mutant with a bead id fails the no-id check" {

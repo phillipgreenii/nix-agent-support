@@ -94,7 +94,7 @@ MD
   run resolve-imports "$OWNER" "$IMPL"
   [ "$status" -ne 0 ]
   echo "$output" | grep -qE '^  FAIL .*no owner UUID and is not marked external'
-  ! echo "$output" | grep -qE '^  external .*INTF-ORPHAN'
+  if echo "$output" | grep -qE '^  external .*INTF-ORPHAN'; then return 1; fi
 }
 
 @test "insec-reset (#2): External-references section state does not leak across concatenated md files" {
@@ -117,7 +117,7 @@ MD
   run resolve-imports "$OWNER" "$IMPL"
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^  ok .*INTF-SOURCE'
-  ! echo "$output" | grep -qE 'INTF-GHOST'
+  if echo "$output" | grep -qE 'INTF-GHOST'; then return 1; fi
 }
 
 @test "separator-row (#3): an alignment-colon separator (:---:) is skipped, not parsed as a data row" {
@@ -193,7 +193,7 @@ MD
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^  ok .*INTF-SOURCE'
   # The other seam's row MUST NOT be classified at all on this invocation.
-  ! echo "$output" | grep -qE 'INV-OTHER-1'
+  if echo "$output" | grep -qE 'INV-OTHER-1'; then return 1; fi
 }
 
 @test "multi-owner (#6): the seam filter does NOT swallow a no-UUID row's failure" {
@@ -269,7 +269,7 @@ MD
   run resolve-imports "$OWNER" "$IMPL"
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^  ok .*INTF-SOURCE'
-  ! echo "$output" | grep -q 'INTF-HANDLER'
+  if echo "$output" | grep -q 'INTF-HANDLER'; then return 1; fi
 }
 
 @test "D5 shape: a link whose text is NOT a UUID -> FAIL, and the url's UUID is not harvested" {
@@ -278,7 +278,7 @@ MD
   run resolve-imports "$OWNER" "$IMPL"
   [ "$status" -ne 0 ]
   echo "$output" | grep -qE '^  FAIL .*link whose text is not a UUID'
-  ! echo "$output" | grep -qE '^  ok '
+  if echo "$output" | grep -qE '^  ok '; then return 1; fi
 }
 
 @test "D5 shape: a table MID-MIGRATION with an old-shape and a D5 row resolves BOTH" {
@@ -319,7 +319,7 @@ MD
   run resolve-imports "$OWNER" "$IMPL"
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^  ok .*INTF-SOURCE'
-  ! echo "$output" | grep -qE 'INV-OTHER-1'
+  if echo "$output" | grep -qE 'INV-OTHER-1'; then return 1; fi
 }
 
 # --- Citable id families (bead pg2-rlu3m) --------------------------------------
@@ -390,7 +390,7 @@ MD
   # to no owner definition — that is the `|| true` regression this guards against.
   # One TRAILING negation, per the suite's convention: SC2314 is an ERROR for any
   # earlier one, and `run !` cannot wrap a pipeline.
-  ! echo "$output" | grep -q 'divergence'
+  if echo "$output" | grep -q 'divergence'; then return 1; fi
 }
 
 # --- Shipped corpus is genuinely exercised (#5) --------------------------------
@@ -556,7 +556,7 @@ MD
 MD
   run reconcile-imports "$RO" "$RI"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'INV-OTHER-1'
+  if echo "$output" | grep -q 'INV-OTHER-1'; then return 1; fi
 }
 
 @test "reconcile: an element the implementer DEFINES itself is not cited-but-undeclared" {
@@ -606,7 +606,7 @@ MD
 MD
   run reconcile-imports "$RO" "$RI"
   echo "$output" | grep -q 'owner defines 2 element(s)'
-  ! echo "$output" | grep -q 'owner defines 0 element(s)'
+  if echo "$output" | grep -q 'owner defines 0 element(s)'; then return 1; fi
 }
 
 @test "id-family (reconcile-imports): a DEC- owner element cited with no imports row is cited-but-undeclared" {
@@ -717,7 +717,7 @@ MD
   echo "$output" | grep -q 'clean (no ID name is defined in two sets that reference each other)'
   # LAST, deliberately: in bats a `!` whose status is discarded asserts nothing
   # (SC2314), so the negative assertion has to be the test's final command.
-  ! echo "$output" | grep -q 'FAIL ambiguous ID name'
+  if echo "$output" | grep -q 'FAIL ambiguous ID name'; then return 1; fi
 }
 
 @test "collisions: a reference edge declared BY NAME (INV-3 interim) still FAILs (class 1)" {
@@ -825,7 +825,7 @@ MD
 MD
   run name-collisions --strict "$A" "$Bd"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'some-long-repo-name'
+  if echo "$output" | grep -q 'some-long-repo-name'; then return 1; fi
 }
 
 # --- Class-2 refinements: table rows, own vocabulary, bead ids (bead pg2-9lhwb) ---
@@ -887,7 +887,7 @@ MD
   [ "$status" -ne 0 ]
   echo "$output" | grep -q 'CANDIDATE .* asserts `owner-emit` beside its citation of INTF-CLI'
   # the neighbouring row's own vocabulary is NOT reported
-  ! echo "$output" | grep -q 'command-busy'
+  if echo "$output" | grep -q 'command-busy'; then return 1; fi
 }
 
 @test "class 2 (table): a line after a table with no blank line is not part of its last row" {
@@ -1064,7 +1064,7 @@ MD
   # the over-relaxed evaluator PASSES the planted violation, which is exactly the
   # regression the real-script tests above (v2/v3) exist to catch.
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'CANDIDATE'
+  if echo "$output" | grep -q 'CANDIDATE'; then return 1; fi
 }
 
 @test "mutation: a substring own-vocabulary match hides the planted violation" {
@@ -1077,7 +1077,7 @@ MD
   m=$(mutate_script 'if (has_word(INDEP, tok)) continue' 'if (index(INDEP, tok) > 0) continue')
   run bash "$m" --strict "$BATS_TEST_TMPDIR/m2a" "$BATS_TEST_TMPDIR/m2b"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'CANDIDATE'
+  if echo "$output" | grep -q 'CANDIDATE'; then return 1; fi
 }
 
 @test "mutation: a bead-id pattern that matches every token hides the planted violation" {
@@ -1085,7 +1085,7 @@ MD
   m=$(mutate_script 'if (tok ~ /^[a-z]+[0-9]+-[a-z0-9]+$/) continue' 'if (tok ~ /^[a-z]/) continue')
   run bash "$m" --strict "$BATS_TEST_TMPDIR/m3a" "$BATS_TEST_TMPDIR/m3b"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'CANDIDATE'
+  if echo "$output" | grep -q 'CANDIDATE'; then return 1; fi
 }
 
 @test "mutation: dropping the own-vocabulary exemption makes the own-vocabulary table fail" {

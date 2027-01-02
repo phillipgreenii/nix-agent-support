@@ -67,7 +67,7 @@ MD
   run_selfchecks
   [ "$status" -eq 0 ]
   # No inline-status phrase present anywhere in the output.
-  ! echo "$output" | grep -qi "unmet by the current implementation"
+  if echo "$output" | grep -qi "unmet by the current implementation"; then return 1; fi
 }
 
 @test "floor-leakage (INV-2/10): FAIL fixture is flagged" {
@@ -118,7 +118,7 @@ MD
   run_selfchecks
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "ADVISORY: no '## Realization gaps' section"
-  ! echo "$output" | grep -qE '^[[:space:]]*FAIL[[:space:]]'
+  if echo "$output" | grep -qE '^[[:space:]]*FAIL[[:space:]]'; then return 1; fi
 }
 
 @test "realization-register (INV-23): a present register with no OQ- misuse is clean" {
@@ -234,7 +234,7 @@ MD
   # Neither new defect fires on a well-formed set. A single trailing negation
   # (the test's last command) is functionally correct in Bats and stays at
   # SC2314 style-level, which the shellcheck hook's --severity=warning tolerates.
-  ! echo "$output" | grep -qiE "dual identity|orphan carrier"
+  if echo "$output" | grep -qiE "dual identity|orphan carrier"; then return 1; fi
 }
 
 # --- Citable id families (bead pg2-rlu3m) --------------------------------------
@@ -255,7 +255,7 @@ MD
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "DEC-SEAM-1"
   # Trailing negation, per the suite's convention (SC2314 is an error for an earlier one).
-  ! echo "$output" | grep -qi "orphan carrier"
+  if echo "$output" | grep -qi "orphan carrier"; then return 1; fi
 }
 
 @test "id-family: an IMPL- captured-entry carrier is a definition, not an orphan" {
@@ -267,7 +267,7 @@ MD
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "IMPL-1"
   # Trailing negation, per the suite's convention (SC2314 is an error for an earlier one).
-  ! echo "$output" | grep -qi "orphan carrier"
+  if echo "$output" | grep -qi "orphan carrier"; then return 1; fi
 }
 
 @test "id-family: an UNRECOGNIZED family is still FAILed as an orphan carrier, naming the UUID" {
@@ -283,7 +283,7 @@ MD
   echo "$output" | grep -qi "orphan carrier"
   echo "$output" | grep -q "55555555-5555-4555-8555-555555555555"
   # The admitted family in the same set is NOT dragged into the finding.
-  ! echo "$output" | grep -qi "orphan carrier.*33333333-3333-4333-8333-333333333333"
+  if echo "$output" | grep -qi "orphan carrier.*33333333-3333-4333-8333-333333333333"; then return 1; fi
 }
 
 @test "self-checks fails on a MISSING dir AND on an empty set (no .md files)" {
@@ -308,7 +308,7 @@ MD
 MD
   run_selfchecks
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -qi "to be implemented by an implementer"
+  if echo "$output" | grep -qi "to be implemented by an implementer"; then return 1; fi
 }
 
 @test "inline-status (#7): genuine status framing 'yet to be implemented' is still flagged" {
@@ -383,7 +383,7 @@ corpus_intra_dir() {
   run self-checks "$C/realization-register/pass"
   [ "$status" -eq 0 ]
   echo "$output" | grep -q 'register section present'
-  ! echo "$output" | grep -q 'FAIL realization gap recorded inside an open question'
+  if echo "$output" | grep -q 'FAIL realization gap recorded inside an open question'; then return 1; fi
 }
 
 @test "corpus intra (#5): every fail/pass fixture is genuinely exercised (self-checks runs to completion)" {
@@ -415,7 +415,7 @@ corpus_intra_dir() {
   echo "$output" | grep -qi "unmet by the current implementation"
   run self-checks "$C/inline-status/pass"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -qi "unmet by the current implementation"
+  if echo "$output" | grep -qi "unmet by the current implementation"; then return 1; fi
 }
 
 @test "corpus intra (#5): floor-leakage fail fixture is mechanically flagged; pass reports none obvious" {
@@ -561,10 +561,10 @@ _Requires:_ `INV-1`, `INV-2`.
 MD
   run trace-extract "$T"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'INV-DISP-1'
+  if echo "$output" | grep -q 'INV-DISP-1'; then return 1; fi
   run trace-extract --strict "$T"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'INV-DISP-1'
+  if echo "$output" | grep -q 'INV-DISP-1'; then return 1; fi
 }
 
 @test "traceability: a reference resolving through the imports table is NOT dangling" {
@@ -591,7 +591,7 @@ _Requires:_ `INV-1`, `INV-2`.
 MD
   run trace-extract --strict "$T"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'INV-90'
+  if echo "$output" | grep -q 'INV-90'; then return 1; fi
 }
 
 @test "traceability: a set with NO listings reports NOT ADOPTED and does not fail by default" {
@@ -734,7 +734,7 @@ MD
   # citation resolved rather than merely warned.
   run trace-extract --strict "$T"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'dangling in prose: DEC-SEAM-1'
+  if echo "$output" | grep -q 'dangling in prose: DEC-SEAM-1'; then return 1; fi
 }
 
 @test "id-family (trace-extract): an IMPL- reference resolving to the sibling decision area is NOT dangling" {
@@ -758,7 +758,7 @@ _Requires:_ `INV-1`, `INV-2`.
 MD
   run trace-extract --strict "$T"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -q 'dangling in prose: IMPL-1'
+  if echo "$output" | grep -q 'dangling in prose: IMPL-1'; then return 1; fi
 }
 
 @test "id-family (trace-extract): a DEC- reference the decision area does NOT define still dangles" {
@@ -787,7 +787,7 @@ MD
   [ "$status" -ne 0 ]
   echo "$output" | grep -q 'FAIL dangling in prose: DEC-SEAM-9'
   # The entry that DOES exist is not dragged into the finding.
-  ! echo "$output" | grep -q 'dangling in prose: DEC-SEAM-1'
+  if echo "$output" | grep -q 'dangling in prose: DEC-SEAM-1'; then return 1; fi
 }
 
 @test "id-family (trace-extract): a set with NO sibling decision area is unaffected" {
@@ -1053,7 +1053,7 @@ MD
 MD
   run relocation-check "$SET"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -qi FAIL
+  if echo "$output" | grep -qi FAIL; then return 1; fi
 }
 
 @test "relocation step 3: no sibling decision area is reported, not an error" {
@@ -1114,7 +1114,7 @@ MD
 MD
   run relocation-check "$SET"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -qi FAIL
+  if echo "$output" | grep -qi FAIL; then return 1; fi
 }
 
 @test "relocation step 5: legitimate prose using 'relocated to' as ACTIVE behavior is NOT flagged" {
@@ -1129,7 +1129,7 @@ because they are the same rule relocated to its correct owner.
 MD
   run relocation-check "$SET"
   [ "$status" -eq 0 ]
-  ! echo "$output" | grep -qi FAIL
+  if echo "$output" | grep -qi FAIL; then return 1; fi
 }
 
 @test "relocation: a usage error exits 2, distinct from a finding" {
