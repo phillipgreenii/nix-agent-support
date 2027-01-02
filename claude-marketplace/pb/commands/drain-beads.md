@@ -4,10 +4,21 @@ description: >-
   delegate the implementation to a subagent, validate, land through a lander subagent, close,
   cooperating with concurrent /drain-beads sessions through atomic claims. A bead the loop
   cannot finish is filed as support-requests through `pb:drain-stuck`, never labeled `human` by the loop.
-argument-hint: "[optional narrowing scope: a bead id, --label X, --priority N, --parent ID, or 'one'; optionally --monitor-if-empty]"
+  By DEFAULT it runs the new pg-wi-flow loop (/pg-wi-flow:drain); pass `--old` for the procedure below.
+argument-hint: "[--old for the old procedure below; otherwise the arguments of /pg-wi-flow:drain. With --old: optional narrowing scope: a bead id, --label X, --priority N, --parent ID, or 'one'; optionally --monitor-if-empty]"
 ---
 
 # /drain-beads
+
+## Loop choice (FIRST, before the actor id)
+
+Look for `--old` in `$ARGUMENTS`, wherever it stands.
+
+- **`--old` ABSENT (default):** invoke `Skill({ skill: "pg-wi-flow:drain", args: "<$ARGUMENTS unchanged>" })`,
+  follow that skill and STOP reading this file. If it reports that it does not know an argument (for example
+  `--label` or `--monitor-if-empty`), relay the report and tell the operator to name `--old`; never drop it.
+  If the `/pg-wi-flow:drain` skill is not available, STOP and tell the operator to name `--old`. Never fall back by yourself.
+- **`--old` PRESENT:** remove `--old` from `$ARGUMENTS`, then run everything below on the remaining arguments.
 
 You are the ORCHESTRATOR of one of several concurrent Claude Code sessions cooperatively
 draining the beads work queue in this pn-workspace (the workspace containing your current
@@ -144,7 +155,8 @@ sequence), and it MUST NOT be a reason to park, defer, `human`-label or block a 
 
 An argument that changes ONLY what a SUCCESSFUL empty CLAIM result does: instead of stopping,
 write the DL-4 summary, then arm a recurring check and end the turn:
-`Skill({ skill: "loop", args: "/pb:drain-beads --monitor-if-empty <the other $ARGUMENTS>" })`.
+`Skill({ skill: "loop", args: "/pb:drain-beads --old --monitor-if-empty <the other $ARGUMENTS>" })`
+(the restart carries `--old`, or a wake-up would switch loops).
 This is a delegation to the `loop` skill, which owns the `ScheduleWakeup` call; this command
 MUST NOT call `ScheduleWakeup` directly, with or without the flag. `/pb:stop-draining-beads`
 and `session-wrapup:wrap-up-session` each cancel the monitor. The wake behavior (a bead found

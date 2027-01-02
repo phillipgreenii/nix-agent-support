@@ -3068,6 +3068,38 @@
                     touch $out
                   '';
 
+              # Loop choice of /pb:drain-beads: the new pg-wi-flow loop by default, the old
+              # procedure behind --old, and pg-wi-flow under uses in the plugin.
+              test-pb-drain-loop-choice =
+                let
+                  pbDrainLoopSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace/pb;
+                    fileset = lib.fileset.unions [
+                      ./claude-marketplace/pb/commands/drain-beads.md
+                      ./claude-marketplace/pb/skills/drain-one/references/loop-monitor.md
+                      ./claude-marketplace/pb/.claude-plugin/plugin.json
+                    ];
+                  };
+                in
+                pkgs.runCommand "test-pb-drain-loop-choice"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.jq
+                      pkgs.gawk
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBDL_CMD="${pbDrainLoopSrc}/commands/drain-beads.md"
+                    export PBDL_MONITOR="${pbDrainLoopSrc}/skills/drain-one/references/loop-monitor.md"
+                    export PBDL_PLUGIN="${pbDrainLoopSrc}/.claude-plugin/plugin.json"
+                    export HOME="$TMPDIR"
+                    bats --verbose-run ${./tests/pb-drain-loop-choice.bats}
+                    touch $out
+                  '';
+
               # Loop choice of /pb:unblock-human-beads: the new pg-wi-flow loop by default,
               # the old procedure behind --old, and pg-wi-flow under uses in the plugin.
               test-pb-unblock-loop-choice =

@@ -14,7 +14,7 @@ condition that otherwise means Goal met and STOP.
   end the turn:
 
   ```
-  Skill({ skill: "loop", args: "/pb:drain-beads --monitor-if-empty <carry
+  Skill({ skill: "loop", args: "/pb:drain-beads --old --monitor-if-empty <carry
     forward any other $ARGUMENTS this session was invoked with>" })
   ```
 
@@ -24,8 +24,8 @@ condition that otherwise means Goal met and STOP.
   command MUST NOT call `ScheduleWakeup` directly, with or without this flag.
   Only the `loop` skill's own dynamic (self-paced) mode owns that mechanism: it
   arms the recurring `ScheduleWakeup` (a fallback-heartbeat-style delay) and
-  re-invokes the SAME command text (`/pb:drain-beads --monitor-if-empty …`) on
-  each wake, exactly as any other `/loop` dynamic-mode target.
+  re-invokes the SAME command text (`/pb:drain-beads --old --monitor-if-empty …`) on
+  each wake (the restart carries `--old`, or a wake-up would switch loops), exactly as any other `/loop` dynamic-mode target.
 
   **On each wake** (this command running again, invoked by `loop`, from
   "Startup / resume" below): the CLAIM query in Main loop step 1 runs exactly
