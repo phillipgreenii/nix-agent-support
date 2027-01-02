@@ -7404,7 +7404,7 @@
         "provenance": "git version 2.56.1, git help remote",
         "citations": {
           "interpreter": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git remote -h: \"usage: git remote [-v | --verbose]\" followed by the add, rename, remove, set-head, show, prune, update, set-branches, get-url and set-url forms -- a verb-dispatching command, so it is parsed by the git-remote interpreter"
           },
           "provenance": {
             "source": "git remote --help: \"usage: git remote [-v | --verbose]\""
@@ -7557,16 +7557,16 @@
             "provenance": "git version 2.56.1, git help remote",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\""
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: the get-url form documents only --push and --all; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
               }
             },
             "flags": {
@@ -7579,7 +7579,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\"; git help remote, get-url: \"With --all, all URLs for the remote will be listed.\""
                 }
               },
               "--push": {
@@ -7591,7 +7591,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\"; git help remote, get-url: \"With --push, push URLs are queried rather than fetch URLs.\""
                 }
               }
             },
@@ -7611,7 +7611,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\""
               }
             },
             "implicitEffects": [
@@ -7621,7 +7621,7 @@
                 },
                 "target": ".git",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote get-url [--push] [--all] <name>\" -- the URL is read from the remote.<name>.url configuration of the repository (git help remote, get-url)"
                 }
               }
             ],
@@ -7894,19 +7894,19 @@
             "provenance": "git version 2.56.1, git help remote",
             "citations": {
               "interpreter": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\" -- the verb rewrites remote.<name>.url configuration, so it is parsed by the git-remote-url-write interpreter (git help remote, set-url: \"Changes URLs for the remote.\")"
               },
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\""
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\" (no explicit stdout wording in the reviewed text; classified \"none\": the verb only rewrites configuration)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: the set-url forms document only --push, --add and --delete; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
               }
             },
             "flags": {
@@ -7919,7 +7919,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote set-url --add <name> <newurl>\""
                 }
               },
               "--push": {
@@ -7931,7 +7931,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\"; git help remote, set-url: \"With --push, push URLs are manipulated instead of fetch URLs.\""
                 }
               }
             },
@@ -7945,7 +7945,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote set-url [--push] <name> <newurl> [<oldurl>]\""
               }
             },
             "stdin": "never",
@@ -7959,16 +7959,16 @@
             "provenance": "git version 2.56.1, git help remote",
             "citations": {
               "provenance": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\""
               },
               "stdin": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
               },
               "stdout": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
               },
               "unknownFlag": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: the show form documents only -n; the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
               }
             },
             "flags": {
@@ -7981,7 +7981,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\"; git help remote, show: \"With -n option, the remote heads are not queried first with git ls-remote <name>; cached information is used instead.\""
                 }
               }
             },
@@ -7996,7 +7996,7 @@
                 }
               },
               "citation": {
-                "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\""
               }
             },
             "implicitEffects": [
@@ -8006,7 +8006,7 @@
                 },
                 "target": ".git",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+                  "source": "git remote -h: \"or: git remote [-v | --verbose] show [-n] <name>\" -- reads the remote's configuration and remote-tracking refs from the repository's .git (git help remote, show)"
                 }
               }
             ],
@@ -8022,16 +8022,16 @@
         "provenance": "git version 2.54.0, git reset -h",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reset -h: \"usage: git reset [--mixed | --soft | --hard | --merge | --keep] [-q] [<commit>]\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reset -h: \"usage: git reset [--mixed | --soft | --hard | --merge | --keep] [-q] [<commit>]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reset -h: \"-q, --[no-]quiet      be quiet, only report errors\" (classified \"none\": without output of its own beyond diagnostics)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reset -h: full option table reviewed (--quiet, --refresh, --mixed, --soft, --hard, --merge, --keep, --recurse-submodules, --patch, --pathspec-from-file); the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -8044,7 +8044,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--keep               reset HEAD but keep local changes\""
             }
           },
           "--merge": {
@@ -8056,7 +8056,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--merge              reset HEAD, index and working tree\""
             }
           },
           "--mixed": {
@@ -8068,7 +8068,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--mixed              reset HEAD and index\""
             }
           },
           "--quiet": {
@@ -8080,7 +8080,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"-q, --[no-]quiet      be quiet, only report errors\""
             }
           },
           "--soft": {
@@ -8092,7 +8092,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--soft               reset only HEAD\""
             }
           },
           "-q": {
@@ -8104,7 +8104,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"-q, --[no-]quiet      be quiet, only report errors\""
             }
           }
         },
@@ -8118,7 +8118,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reset -h: \"usage: git reset [--mixed | --soft | --hard | --merge | --keep] [-q] [<commit>]\" and \"or: git reset [-q] [<tree-ish>] [--] <pathspec>...\""
           }
         },
         "implicitEffects": [
@@ -8129,7 +8129,7 @@
             "target": ".git",
             "refMoving": true,
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--soft               reset only HEAD\" -- every mode moves HEAD (and the current branch ref) inside the repository's .git"
             }
           },
           {
@@ -8139,7 +8139,7 @@
             "target": ".",
             "whenFlags": ["--keep", "--merge"],
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reset -h: \"--merge              reset HEAD, index and working tree\" and \"--keep               reset HEAD but keep local changes\" -- both modes update files in the working tree"
             }
           }
         ],
