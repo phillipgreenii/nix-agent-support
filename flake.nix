@@ -3068,6 +3068,36 @@
                     touch $out
                   '';
 
+              # Loop choice of /pb:unblock-human-beads: the new pg-wi-flow loop by default,
+              # the old procedure behind --old, and pg-wi-flow under uses in the plugin.
+              test-pb-unblock-loop-choice =
+                let
+                  pbLoopSrc = lib.fileset.toSource {
+                    root = ./claude-marketplace/pb;
+                    fileset = lib.fileset.unions [
+                      ./claude-marketplace/pb/commands/unblock-human-beads.md
+                      ./claude-marketplace/pb/.claude-plugin/plugin.json
+                    ];
+                  };
+                in
+                pkgs.runCommand "test-pb-unblock-loop-choice"
+                  {
+                    nativeBuildInputs = [
+                      pkgs.bats
+                      pkgs.jq
+                      pkgs.gawk
+                      pkgs.gnugrep
+                      pkgs.coreutils
+                    ];
+                  }
+                  ''
+                    export PBUL_CMD="${pbLoopSrc}/commands/unblock-human-beads.md"
+                    export PBUL_PLUGIN="${pbLoopSrc}/.claude-plugin/plugin.json"
+                    export HOME="$TMPDIR"
+                    bats --verbose-run ${./tests/pb-unblock-loop-choice.bats}
+                    touch $out
+                  '';
+
               # ccpool-pools Grafana dashboard guard (bead pg2-om899.8): the JSON
               # parses, carries the fixed uid, and every panel query references only
               # the metric names the plan enumerates (a typo'd or invented series

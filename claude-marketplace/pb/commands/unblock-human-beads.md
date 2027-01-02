@@ -9,11 +9,31 @@ description: >-
   RELEASE it back to the drain pool. It does NOT complete or land beads (narrow
   carve-outs below for close/substrate). Assumes `pn workspace apply` ran before
   invocation. Parallel-safe via atomic claims; accepts optional narrowing
-  $ARGUMENTS.
-argument-hint: "[optional narrowing scope: a bead id, --label X, --priority N, --parent ID, or 'one'; optionally --monitor-if-empty and/or --no-engage]"
+  $ARGUMENTS. By DEFAULT this command runs the new pg-wi-flow loop
+  (/pg-wi-flow:drain --attended); pass `--old` to run the procedure described
+  below instead.
+argument-hint: "[--old to run the old procedure below; otherwise the arguments of /pg-wi-flow:drain --attended. With --old: optional narrowing scope: a bead id, --label X, --priority N, --parent ID, or 'one'; optionally --monitor-if-empty and/or --no-engage]"
 ---
 
 # /unblock-human-beads
+
+## Loop choice (decide this FIRST, before anything else, including the actor id)
+
+Look for the flag `--old` in `$ARGUMENTS`, wherever it stands.
+
+- **`--old` ABSENT (default): run the new loop.** Invoke the `/pg-wi-flow:drain` skill with
+  `--attended` followed by the whole of `$ARGUMENTS`, unchanged:
+  `Skill({ skill: "pg-wi-flow:drain", args: "--attended <$ARGUMENTS unchanged>" })`.
+  Then follow that skill and STOP reading this file: none of the rest of it applies.
+  - If the new loop stops and reports that it does not know an argument (for example
+    `--label` or `--monitor-if-empty`, which only the old procedure accepts), relay its
+    report and tell the operator to name `--old` to run the old procedure with that argument.
+    Never drop the argument silently.
+  - If the `/pg-wi-flow:drain` skill is not available (the pg-wi-flow plugin is not enabled on
+    this machine), STOP and tell the operator to name `--old`. Never fall back to the old
+    procedure by yourself.
+- **`--old` PRESENT: run the old procedure.** Remove `--old` from `$ARGUMENTS` first, then run
+  everything below on the remaining arguments, which are what "`$ARGUMENTS`" means from here on.
 
 You are the UNBLOCKER of one of several concurrent Claude Code sessions clearing the
 `human`-blocked beads in this pn-workspace (the workspace containing your current working
@@ -321,7 +341,7 @@ being empty, and they STOP unconditionally regardless of this flag.
 - **Flag PRESENT:** instead of stopping, ARM a recurring self-paced check and end the turn:
 
   ```
-  Skill({ skill: "loop", args: "/pb:unblock-human-beads --monitor-if-empty <carry
+  Skill({ skill: "loop", args: "/pb:unblock-human-beads --old --monitor-if-empty <carry
     forward any other $ARGUMENTS this session was invoked with>" })
   ```
 
@@ -330,8 +350,8 @@ being empty, and they STOP unconditionally regardless of this flag.
   tool description scopes it to `/loop` dynamic mode and explicitly says not to call it
   from an orchestrator session directly. Only the `loop` skill's own dynamic (self-paced)
   mode arms the recurring `ScheduleWakeup` (a fallback-heartbeat-style delay) and
-  re-invokes the SAME command text (`/pb:unblock-human-beads --monitor-if-empty …`) on
-  each wake.
+  re-invokes the SAME command text (`/pb:unblock-human-beads --old --monitor-if-empty …`) on
+  each wake; the restarted command carries `--old`, or a wake-up would switch to the new loop.
 
   **On each wake** (this command running again, invoked by `loop`, from "Startup / resume"
   below — a FRESH invocation, so its in-memory `left` and `acted` sets start empty): the CLAIM
@@ -351,7 +371,7 @@ being empty, and they STOP unconditionally regardless of this flag.
   cancellation path for a monitor armed here is `session-wrapup:wrap-up-session`'s
   close-out: its Preamble cancels `ScheduleWakeup({stop: true})` unconditionally,
   regardless of which command armed it. To stop a monitoring
-  `/pb:unblock-human-beads --monitor-if-empty` session, invoke that skill directly.
+  `/pb:unblock-human-beads --old --monitor-if-empty` session, invoke that skill directly.
 
 ## Startup / resume (survives compaction)
 

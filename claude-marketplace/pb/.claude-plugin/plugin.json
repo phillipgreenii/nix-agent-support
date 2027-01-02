@@ -12,6 +12,7 @@
     "support-request",
     "pn",
     "pg-hooks",
-    "pg-go-mutate"
+    "pg-go-mutate",
+    "pg-wi-flow"
   ]
 }
