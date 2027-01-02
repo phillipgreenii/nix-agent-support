@@ -188,3 +188,19 @@ func TestStateAsksForJSONBeforeTheID(t *testing.T) {
 		t.Fatalf("flag must precede the id (Go flag parsing stops at the first non-flag): %q", got)
 	}
 }
+
+func TestReplyPassesCommandOnlyForSlashPrompt(t *testing.T) {
+	for _, tc := range []struct {
+		prompt  string
+		command bool
+	}{{"hello", false}, {"/plugin:skill arg", true}, {"   /plugin:skill", true}, {"a /b", false}} {
+		log := fakeCLI(t, "")
+		if _, err := (CLI{}).Reply(bg, "7", tc.prompt); err != nil {
+			t.Fatal(err)
+		}
+		got := strings.Contains(strings.Join(logLines(t, log+".args"), " "), "--command")
+		if got != tc.command {
+			t.Errorf("prompt %q: --command = %v, want %v", tc.prompt, got, tc.command)
+		}
+	}
+}

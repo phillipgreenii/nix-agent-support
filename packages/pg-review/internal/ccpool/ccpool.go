@@ -229,7 +229,12 @@ func (c CLI) Start(ctx context.Context, o StartOpts) error {
 
 // Reply implements Client.
 func (c CLI) Reply(ctx context.Context, externalID, prompt string) (string, error) {
-	out, err := c.run(ctx, "reply", externalID, prompt, "--no-wait")
+	args := []string{externalID, prompt, "--no-wait"}
+	// ccpool reply refuses a prompt starting with "/" unless --command is given.
+	if strings.HasPrefix(strings.TrimSpace(prompt), "/") {
+		args = append(args, "--command")
+	}
+	out, err := c.run(ctx, "reply", args...)
 	if err != nil {
 		return "", err
 	}

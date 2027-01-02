@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Fake ccpool CLI for unit tests. FAKE_CCPOOL_SCENARIO names a file of
 # VAR=value lines that selects the behaviour; FAKE_CCPOOL_LOG receives one line
 # per command: "<command> CCPOOL_POOL=<value or UNSET>". Synthetic values only.

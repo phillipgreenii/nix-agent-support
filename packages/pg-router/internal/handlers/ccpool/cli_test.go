@@ -1131,3 +1131,25 @@ func TestGetMeta_argvAndDecode(t *testing.T) {
 		t.Error("a ccpool failure must be an error")
 	}
 }
+
+func TestSend_commandFlagOnlyForSlashPrompt(t *testing.T) {
+	cases := []struct {
+		prompt string
+		want   []string
+	}{
+		{"/pg-wi-flow:drain b-1 --unattended", []string{"reply", "s", "/pg-wi-flow:drain b-1 --unattended", "--no-wait", "--command"}},
+		{"  \n/x", []string{"reply", "s", "  \n/x", "--no-wait", "--command"}},
+		{"plain prompt", []string{"reply", "s", "plain prompt", "--no-wait"}},
+		{"see /x", []string{"reply", "s", "see /x", "--no-wait"}},
+	}
+	for _, tc := range cases {
+		cli, got, _ := newSpy()
+		cli.ConfirmIngest = 0
+		if err := cli.Send(context.Background(), "s", tc.prompt, ModeNoWait); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual((*got)[0], tc.want) {
+			t.Errorf("prompt %q argv = %v, want %v", tc.prompt, (*got)[0], tc.want)
+		}
+	}
+}

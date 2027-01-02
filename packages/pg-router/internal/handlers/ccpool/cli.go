@@ -328,6 +328,11 @@ func (c *CLIRunner) Send(ctx context.Context, externalID, prompt string, mode Se
 	if c.ConfirmIngest > 0 && mode == ModeNoWait {
 		args = append(args, "--confirm-ingest", c.ConfirmIngest.String())
 	}
+	// ccpool reply refuses a prompt starting with "/" (a slash command or skill)
+	// unless --command is given; pass it exactly for such prompts.
+	if isSlashPrompt(prompt) {
+		args = append(args, "--command")
+	}
 	_, err := c.ccpool(ctx, replyTimeout(c.ConfirmIngest, mode), args...)
 	if err != nil {
 		// Surface a confirmed dropped nudge (exit 25) as ErrPromptNotIngested so the
@@ -343,6 +348,11 @@ func (c *CLIRunner) Send(ctx context.Context, externalID, prompt string, mode Se
 		return err
 	}
 	return nil
+}
+
+// isSlashPrompt reports whether the first non-blank character of prompt is "/".
+func isSlashPrompt(prompt string) bool {
+	return strings.HasPrefix(strings.TrimSpace(prompt), "/")
 }
 
 func (c *CLIRunner) Cancel(ctx context.Context, externalID string) error {
