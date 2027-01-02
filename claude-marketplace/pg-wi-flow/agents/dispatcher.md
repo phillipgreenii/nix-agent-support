@@ -75,6 +75,12 @@ release <id>`, report `<id> human` and stop, so the loop's interview step runs. 
     loop's own interview step without dispatching a leaf. (You already released it; the
     interview step reads it fresh with `explain`/`list --attended` and calls `resolve` under
     its own identity.)
+- `WI_CLASS=phase-trigger` → this is a **phase-trigger** task (plan-decompose's request to run
+  `phase-decompose` for one phase). Do not dispatch a worker or resolver. Dispatch the
+  `plan-decompose:phase-decomposer` agent with the trigger id, the absolute repo root (the
+  session's working directory) and your actor as ACTOR, and relay its final line as your report
+  (`<id> <verb> <≤80 chars>`). The item is already reserved for you; if the decomposer ends
+  without closing or parking the trigger, `pg-wi-flow release <id>` as for any non-clean outcome.
 - Anything else (`stage`, or `container`) → this is a **leaf** or a finished container. Go to
   step 2, dispatching a **worker**.
 

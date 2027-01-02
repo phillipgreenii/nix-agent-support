@@ -102,6 +102,10 @@ pgwf_context_title_terms() {
 #   legacy-human  carries the human label: the item itself is what the operator
 #                 is asked about, so it stays an attention item even when it has
 #                 children (Axis 2, "Legacy human items"; C-4).
+#   phase-trigger carries the phase-trigger label: a task that asks for
+#                 plan-decompose's phase-decompose run, which the dispatcher
+#                 hands to plan-decompose:phase-decomposer instead of a worker
+#                 (it is not groomed like ordinary work).
 #   container     has children, open or closed, whether or not it carries the
 #                 container label (Coexistence, G-7); or carries the container
 #                 label; or carries the docket label (an epic whose children
@@ -114,12 +118,13 @@ PGWF_CLASS_JQ='
     def has($key; $default): (.labels // []) | index($labels[$key] // $default) != null;
     if has("question"; "question") then "question"
     elif has("human"; "human") then "legacy-human"
+    elif has("phase_trigger"; "phase-trigger") then "phase-trigger"
     elif (($counts.total // 0) > 0) or has("container"; "container") or has("docket"; "docket") then "container"
     else "stage" end;
 '
 
 # pgwf_context_class CONFIG_JSON ITEM_JSON COUNTS_JSON -- WI_CLASS
-# (stage|question|container|legacy-human) [design: ## Components ->
+# (stage|question|container|legacy-human|phase-trigger) [design: ## Components ->
 # "Rendered prompt contract"], per PGWF_CLASS_JQ. COUNTS_JSON is the item's
 # pgwf_tracker_child_counts.
 pgwf_context_class() {

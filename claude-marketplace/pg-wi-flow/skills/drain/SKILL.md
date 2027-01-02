@@ -146,7 +146,11 @@ If the tracker is unreachable (any `pg-wi-flow`/`bd` call fails to connect): sto
 operator — never fall back to a local tracker or guess.
 
 On stop, print ONE line summarizing the run: items worked, items parked awaiting the operator
-(with the command to review them — `pg-wi-flow list --attended`), and errors.
+(with the command to review them — `pg-wi-flow list --attended`), containers still waiting, and
+errors. Containers still waiting are the rows of `pg-wi-flow list` with `wi_waiting` true: an
+epic or other container whose open children are none of them ready (blocked, deferred or held).
+Name each by id with its `wi_open_children` count, so a waiting epic is reported rather than
+silently skipped.
 
 ## Boundaries
 

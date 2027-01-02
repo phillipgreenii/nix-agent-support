@@ -46,6 +46,9 @@ like this:
   that: an item labeled `container` counts as finished, and an epic labeled `docket` (config key
   `labels.docket`) is skipped, because plan-decompose writes its children.
 
+A task labeled `phase-trigger` (config key `labels.phase_trigger`) has `WI_CLASS=phase-trigger`: the
+dispatcher hands it to `plan-decompose:phase-decomposer` and no worker grooms it.
+
 An item labeled `human` is the thing the operator is asked about, so it is never descended into,
 even when it has children. `next --id ID` reserves `ID` itself only when `ID` is ready.
 

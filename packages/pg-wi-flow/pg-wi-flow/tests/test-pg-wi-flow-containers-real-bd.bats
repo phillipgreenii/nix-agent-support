@@ -298,3 +298,27 @@ fact() {
   wi next
   [ "$output" = "$child groom main" ]
 }
+
+# --- a phase-trigger task is routed to plan-decompose ----------------------
+
+@test "a phase-trigger task is classed phase-trigger by explain, context and list, and next still reserves it" {
+  local trig
+  trig="$(make task "Run phase-decompose" -p 1 --labels phase-trigger)"
+
+  wi explain "$trig"
+  [ "$(fact WI_CLASS)" = phase-trigger ]
+  wi context "$trig"
+  [ "$(fact WI_CLASS)" = phase-trigger ]
+  wi list
+  [ "$(jq -r --arg id "$trig" '.[] | select(.id == $id) | .wi_class' <<<"$output")" = phase-trigger ]
+  wi next
+  [ "$output" = "$trig groom main" ]
+}
+
+@test "an ordinary task stays class stage next to a phase-trigger task" {
+  local other
+  make task "Run phase-decompose" -p 1 --labels phase-trigger >/dev/null
+  other="$(make task "ordinary" -p 3)"
+  wi explain "$other"
+  [ "$(fact WI_CLASS)" = stage ]
+}
