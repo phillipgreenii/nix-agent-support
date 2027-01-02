@@ -1413,6 +1413,8 @@
                     runHook preBuild
                     export HOME="$TMPDIR" GOCACHE="$TMPDIR/go-build"
                     export GOFLAGS=''${GOFLAGS//-trimpath/}
+                    # One `bd init` for every package of the run (pg-router dtest/realbd.go).
+                    export REALBD_TEMPLATE_DIR="$TMPDIR/realbd-template"
                     log="$TMPDIR/${pname}.log"
                     if ! go test -count=1 -v -tags ${tags} -timeout 30m -run '${runRegex}' ${lib.escapeShellArgs testPackages} > "$log" 2>&1; then
                       cat "$log"
@@ -8978,6 +8980,7 @@
                 gomod2nixToml = ./packages/pg-router/gomod2nix.toml;
                 runRegex = "^Test(Terminal|Park|Triage|Split)_RealBD_";
                 testPackages = [
+                  "./internal/handlers/dtest/"
                   "./internal/handlers/watchdog/"
                   "./internal/handlers/executor/"
                   "./cmd/pg-router-handler-command/"
