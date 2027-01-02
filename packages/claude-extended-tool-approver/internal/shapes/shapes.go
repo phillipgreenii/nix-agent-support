@@ -167,10 +167,34 @@ func defaultRegistry() cmddesc.Registry {
 // Normalize reduces a row to its shape. It never reads the recorded decision or
 // outcome.
 func Normalize(row asklog.DecisionRow) Shape {
+	if row.ToolName == "Monitor" {
+		if s, ok := normalizeMonitor(row); ok {
+			return s
+		}
+	}
 	if row.ToolName != ToolBash {
 		return normalizeNonBash(row)
 	}
 	return normalizeBash(row)
+}
+
+// normalizeMonitor shapes a Monitor call that names a shell command by that
+// command, exactly as the engine judges it (as the same text in Bash). Keying
+// it by tool alone collapsed every Monitor row into one shape whose
+// representative row stood for commands of any risk. A Monitor call without a
+// command (a ws source, a malformed input) keeps the tool-only shape.
+func normalizeMonitor(row asklog.DecisionRow) (Shape, bool) {
+	var in struct {
+		Command *string `json:"command"`
+	}
+	if err := json.Unmarshal([]byte(row.ToolInputJSON), &in); err != nil || in.Command == nil || strings.TrimSpace(*in.Command) == "" {
+		return Shape{}, false
+	}
+	bash := row
+	bash.ToolName = ToolBash
+	s := normalizeBash(bash)
+	s.Tool = "Monitor"
+	return s, true
 }
 
 // ---- non-Bash tools ----

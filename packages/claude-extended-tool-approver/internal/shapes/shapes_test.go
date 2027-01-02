@@ -245,9 +245,17 @@ func TestShapeNonBashToolsKeyedByToolAndDiscriminator(t *testing.T) {
 	if got := Normalize(toolRow("mcp__HA__x", `{}`)).Subcommand; got != "mcp__HA__x" {
 		t.Fatalf("mcp subcommand = %q", got)
 	}
-	mon := Normalize(toolRow("Monitor", `{"command":"tail -f x"}`))
-	if mon.Subcommand != "" || len(mon.FlagList()) != 0 || len(mon.PathClassList()) != 0 || mon.Program != "" {
-		t.Fatalf("Monitor must key by tool only: %+v", mon)
+	tail := Normalize(toolRow("Monitor", `{"command":"tail -f x"}`))
+	rm := Normalize(toolRow("Monitor", `{"command":"rm -rf x"}`))
+	if tail.Tool != "Monitor" || tail.Program != "tail" || tail.Key() == rm.Key() {
+		t.Fatalf("Monitor with a command must key by its command: %+v %+v", tail, rm)
+	}
+	if tail.Key() == Normalize(toolRow("Bash", `{"command":"tail -f x"}`)).Key() {
+		t.Fatal("Monitor and Bash shapes must differ by tool")
+	}
+	ws := Normalize(toolRow("Monitor", `{"ws":{"url":"wss://h/x"}}`))
+	if ws.Subcommand != "" || ws.Program != "" || len(ws.FlagList()) != 0 {
+		t.Fatalf("Monitor without a command must key by tool only: %+v", ws)
 	}
 	for _, tc := range []struct {
 		tool, input, class string

@@ -78,7 +78,7 @@ func TestShapeTableCountsEveryRowAndSortsByRowsThenKey(t *testing.T) {
 	for _, e := range table {
 		if e.Tool == "Monitor" {
 			sawMonitor = true
-			if e.Family != "Monitor" || e.Program != "" || len(e.Programs) != 0 {
+			if e.Family != "Monitor" || e.Program != "tail" || len(e.Programs) != 1 {
 				t.Fatalf("Monitor entry = %+v", e)
 			}
 		}
