@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -35,6 +36,7 @@ type corpusPromoteOpts struct {
 	dryRun       bool
 	minCoverage  float64
 	operatorOnly bool
+	redactIDs    string
 	src          sourceFlags
 }
 
@@ -78,6 +80,7 @@ report and writes nothing.`,
 	f.BoolVar(&o.dryRun, "dry-run", false, "Print the report and write nothing")
 	f.Float64Var(&o.minCoverage, "min-coverage", 100, "Stop promoting once coverage percent reaches N")
 	f.BoolVar(&o.operatorOnly, "operator-reviewed-only", false, "Ignore labels that do not begin operator-reviewed:")
+	f.StringVar(&o.redactIDs, "redact-ids", "", "File of tracker ids, one per line; each exact id in a written row becomes "+idPlaceholder)
 	addSourceFlags(cmd, &o.src)
 	return cmd
 }
@@ -320,6 +323,12 @@ func runCorpusPromote(stdout, stderr io.Writer, o corpusPromoteOpts) error {
 			return err
 		}
 	}
+	var redactor *idRedactor
+	if o.redactIDs != "" {
+		if redactor, err = loadIDRedactor(o.redactIDs); err != nil {
+			return err
+		}
+	}
 	labeled, err := loadPromoteLabels(o, since)
 	if err != nil {
 		return err
@@ -399,6 +408,10 @@ func runCorpusPromote(stdout, stderr io.Writer, o corpusPromoteOpts) error {
 		}
 		row.Case = caseName
 		row.Tags = []string{"decision-db", "family:" + e.Family, "shape:" + e.ShapeKey}
+		// Redaction runs last: a shape key that embeds a tracker id is
+		// redacted in its tag and notes too (such a shape no longer matches
+		// its replay key; the case name still prevents a duplicate).
+		row = redactor.row(row)
 		cases[caseName] = true
 		rows = append(rows, row)
 		num += e.Rows
@@ -434,4 +447,95 @@ func runCorpusPromote(stdout, stderr io.Writer, o corpusPromoteOpts) error {
 		return err
 	}
 	return os.WriteFile(corpusPath, out, 0o644)
+}
+
+// idPlaceholder replaces a tracker id in a written corpus row.
+const idPlaceholder = "tc-REDACTED"
+
+var idTokenRE = regexp.MustCompile(`tc-[a-z0-9]+(?:\.[0-9]+)*`)
+
+// idRedactor replaces tracker ids (an input list, never committed) in the free
+// text of a row. A nil redactor changes nothing.
+type idRedactor struct{ ids map[string]bool }
+
+func loadIDRedactor(path string) (*idRedactor, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read --redact-ids file: %w", err)
+	}
+	r := &idRedactor{ids: map[string]bool{}}
+	for _, l := range strings.Split(string(data), "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			r.ids[l] = true
+		}
+	}
+	return r, nil
+}
+
+// text replaces every word-bounded exact id, longest match first (a dotted
+// child id wins over its parent).
+func (r *idRedactor) text(s string) string {
+	if r == nil {
+		return s
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range idTokenRE.FindAllStringIndex(s, -1) {
+		start, end := m[0], m[1]
+		// A preceding letter or digit is allowed on purpose: a URL-encoded
+		// slash (%2F) ends in one, and over-redacting a longer word is safe.
+		tok := s[start:end]
+		for tok != "" && !r.ids[tok] {
+			i := strings.LastIndexByte(tok, '.')
+			if i < 0 {
+				tok = ""
+				break
+			}
+			tok = tok[:i]
+		}
+		if tok == "" {
+			continue
+		}
+		end = start + len(tok)
+		if end < len(s) && strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", rune(s[end])) {
+			continue
+		}
+		b.WriteString(s[last:start])
+		b.WriteString(idPlaceholder)
+		last = end
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
+func (r *idRedactor) value(v any) any {
+	switch t := v.(type) {
+	case string:
+		return r.text(t)
+	case []any:
+		for i := range t {
+			t[i] = r.value(t[i])
+		}
+	case map[string]any:
+		for k := range t {
+			t[k] = r.value(t[k])
+		}
+	}
+	return v
+}
+
+// row redacts the tool input, the cwd and the notes of a corpus row.
+func (r *idRedactor) row(row goldencorpus.Row) goldencorpus.Row {
+	if r == nil {
+		return row
+	}
+	if m, ok := r.value(row.ToolInput.ToolInput).(map[string]any); ok {
+		row.ToolInput.ToolInput = m
+	}
+	row.CWDPathState.CWD = r.text(row.CWDPathState.CWD)
+	row.Notes = r.text(row.Notes)
+	for i, tg := range row.Tags {
+		row.Tags[i] = r.text(tg)
+	}
+	return row
 }

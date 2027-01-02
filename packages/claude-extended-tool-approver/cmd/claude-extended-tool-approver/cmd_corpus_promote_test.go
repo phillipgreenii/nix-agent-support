@@ -254,3 +254,37 @@ func TestCorpusPromoteResolveLabelExcluded(t *testing.T) {
 		t.Fatalf("reason %q", reason)
 	}
 }
+
+func TestCorpusPromoteRedactsTrackerIDs(t *testing.T) {
+	f := newPromoteFixture(t)
+	ids := filepath.Join(t.TempDir(), "ids.txt")
+	if err := os.WriteFile(ids, []byte("tc-ab1\ntc-ab1.3\ntc-ab1.3.1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r, err := loadIDRedactor(ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{
+		"bd show tc-ab1.3.1 && tc-ab1.3x tc-ab1":                          "bd show tc-REDACTED && tc-ab1.3x tc-REDACTED",
+		"tc-ab1.md tc-ab1.7 tc-support tc-secrets":                        "tc-REDACTED.md tc-REDACTED.7 tc-support tc-secrets",
+		"xtc-ab1 %2Ftc-ab1 pd-tc-ab1/x tc-ab1-foo /w/.worktrees/tc-ab1.3": "xtc-REDACTED %2Ftc-REDACTED pd-tc-REDACTED/x tc-REDACTED-foo /w/.worktrees/tc-REDACTED",
+	}
+	for in, want := range cases {
+		if got := r.text(in); got != want {
+			t.Errorf("text(%q) = %q, want %q", in, got, want)
+		}
+	}
+	row := r.row(goldencorpus.Row{
+		ToolInput:    goldencorpus.ToolInputFixture{ToolName: "Bash", ToolInput: map[string]any{"command": "bd show tc-ab1"}},
+		CWDPathState: goldencorpus.PathStateFixture{CWD: "/w/tc-ab1"}, Notes: "shape tc-ab1", Tags: []string{"shape:tc-ab1"},
+	})
+	if row.ToolInput.ToolInput["command"] != "bd show tc-REDACTED" || row.CWDPathState.CWD != "/w/tc-REDACTED" || row.Notes != "shape tc-REDACTED" || row.Tags[0] != "shape:tc-REDACTED" {
+		t.Errorf("row not redacted: %+v", row)
+	}
+	var nilR *idRedactor
+	if nilR.text("tc-ab1") != "tc-ab1" {
+		t.Error("nil redactor must not change text")
+	}
+	_ = f
+}
