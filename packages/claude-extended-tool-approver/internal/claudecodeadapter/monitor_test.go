@@ -14,6 +14,9 @@ import (
 // as Bash, so the same text gets the same verdict and reason from either tool,
 // in every permission mode.
 func TestMonitorCommandJudgedLikeBash(t *testing.T) {
+	// The nix test builder sets HOME to its temporary directory, where deleting
+	// ~/workspace is rightly approved. Pin a HOME outside every temporary root.
+	t.Setenv("HOME", "/home/example-user")
 	root := fixture(t)
 	cases := []struct {
 		command string
