@@ -978,16 +978,16 @@
         "provenance": "ccpool zombies --help and ccpool --help (list dead working sessions across every registered pool, as JSON), ccpool 0.0.0-48e55a29, this host 2026-11-17",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+            "source": "ccpool --help command table: zombies list dead working sessions (state=working, not live) across every registered pool, as JSON (packages/ccpool/cmd/ccpool/dispatch.go:52)"
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+            "source": "ccpool --help command table: zombies list dead working sessions (state=working, not live) across every registered pool, as JSON; runZombies (packages/ccpool/cmd/ccpool/zombies.go:138) never reads stdin, classified \"never\""
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+            "source": "ccpool --help command table: zombies ... \"as JSON\"; runZombies prints the rendered rows with fmt.Println (packages/ccpool/cmd/ccpool/zombies.go:152), classified \"content\" (the JSON rows are the command's output)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+            "source": "packages/ccpool/cmd/ccpool/zombies.go:139 runZombies parses args with flag.NewFlagSet(\"zombies\", flag.ExitOnError) and declares no flags, so any flag other than -h/-help exits with an error; an unlisted flag stays \"insufficient\" (fail-closed)"
           }
         },
         "flags": {
@@ -1000,7 +1000,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+              "source": "packages/ccpool/cmd/ccpool/zombies.go:139 runZombies parses with Go's flag package (flag.NewFlagSet), which answers -h and -help/--help by printing usage and exiting without side effects"
             }
           },
           "-h": {
@@ -1012,7 +1012,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+              "source": "packages/ccpool/cmd/ccpool/zombies.go:139 runZombies parses with Go's flag package (flag.NewFlagSet), which answers -h and -help/--help by printing usage and exiting without side effects"
             }
           }
         },
@@ -1026,7 +1026,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"ccpool\"]"
+            "source": "packages/ccpool/cmd/ccpool/zombies.go:138-146 runZombies takes no operands: it parses args with a flag set that declares none and reads the pool registry itself (ccpool --help command table: zombies ... across every registered pool)"
           }
         },
         "stdin": "never",

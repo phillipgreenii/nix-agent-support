@@ -2350,19 +2350,19 @@
         "provenance": "kubectl v1.36.3 (client), kubectl --help / kubectl <verb> --help / kubectl options, this host 2026-09-07",
         "citations": {
           "interpreter": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: \"Usage: kubectl kustomize DIR [flags] [options]\" and \"Use \\\"kubectl options\\\" for a list of global command-line options\" -- the verb takes the kubectl-kustomize interpreter because its options (--enable-helm, --helm-command, --mount, --load-restrictor) drive kustomize builds, not generic kubectl verbs"
           },
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: \"Build a set of KRM resources using a 'kustomization.yaml' file.\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: \"Usage: kubectl kustomize DIR [flags] [options]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: \"-o, --output='': If specified, write output to this path.\" (without it the built resources go to stdout; classified \"content\")"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: full option listing reviewed (--as-current-user, --enable-alpha-plugins, --enable-helm, --env, --helm-*, --load-restrictor, --mount, --network, --network-name, --output); the text documents no behavior for an unrecognized flag, so the fail-closed default (\"insufficient\") applies"
           }
         },
         "positionals": {
@@ -2381,7 +2381,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+            "source": "kubectl kustomize --help: \"Usage: kubectl kustomize DIR [flags] [options]\" and \"The DIR argument must be a path to a directory containing 'kustomization.yaml'\""
           }
         },
         "implicitEffects": [
@@ -2392,7 +2392,7 @@
             "target": ".",
             "whenNoPositionals": true,
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+              "source": "kubectl kustomize --help: \"If DIR is omitted, '.' is assumed.\""
             }
           }
         ],
@@ -2955,7 +2955,7 @@
                 },
                 "remoteFamily": "kubectl",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+                  "source": "kubectl rollout history --help: \"View previous rollout revisions and configurations.\" -- the command only reads rollout history from the cluster API (target \"kubectl\", role \"remote\" read)"
                 }
               }
             ],
@@ -3143,7 +3143,7 @@
                 },
                 "remoteFamily": "kubectl",
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"kubectl\"]"
+                  "source": "kubectl rollout status --help: \"Show the status of the rollout.\" -- the command only reads rollout status from the cluster API (target \"kubectl\", role \"remote\" read)"
                 }
               }
             ],
