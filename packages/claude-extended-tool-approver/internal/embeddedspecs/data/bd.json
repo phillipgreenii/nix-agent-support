@@ -282,7 +282,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -367,7 +367,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -452,7 +452,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -537,7 +537,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -646,7 +646,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -731,7 +731,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -816,7 +816,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -1421,7 +1421,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -1533,7 +1533,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -1618,7 +1618,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -1727,7 +1727,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -2317,7 +2317,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -2523,7 +2523,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -2826,7 +2826,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -2935,7 +2935,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3044,7 +3044,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3129,7 +3129,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3214,7 +3214,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3323,7 +3323,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3410,7 +3410,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -3580,7 +3580,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3665,7 +3665,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3750,7 +3750,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3835,7 +3835,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -3920,7 +3920,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4005,7 +4005,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4090,7 +4090,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4175,7 +4175,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4284,7 +4284,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4369,7 +4369,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4478,7 +4478,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4563,7 +4563,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -4674,7 +4674,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -4759,7 +4759,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -4844,7 +4844,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -4929,7 +4929,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5014,7 +5014,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5147,7 +5147,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5232,7 +5232,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5317,7 +5317,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5402,7 +5402,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5487,7 +5487,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5572,7 +5572,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5716,7 +5716,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5825,7 +5825,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -5995,7 +5995,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -6080,7 +6080,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -6189,7 +6189,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -6274,7 +6274,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -6386,7 +6386,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -6471,7 +6471,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -6580,7 +6580,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -6665,7 +6665,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -6956,7 +6956,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -7065,7 +7065,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -7174,7 +7174,7 @@
                   "kind": "none"
                 },
                 "citation": {
-                  "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+                  "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
                 }
               },
               "--directory": {
@@ -7382,7 +7382,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7467,7 +7467,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7576,7 +7576,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7685,7 +7685,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7794,7 +7794,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7879,7 +7879,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -7964,7 +7964,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8073,7 +8073,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8182,7 +8182,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8267,7 +8267,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8473,7 +8473,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8582,7 +8582,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8691,7 +8691,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8800,7 +8800,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8909,7 +8909,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -8994,7 +8994,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9079,7 +9079,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9164,7 +9164,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9273,7 +9273,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9358,7 +9358,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9443,7 +9443,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9553,7 +9553,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9662,7 +9662,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9771,7 +9771,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9880,7 +9880,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -9989,7 +9989,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -10098,7 +10098,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -10183,7 +10183,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -10268,7 +10268,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -10353,7 +10353,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -10438,7 +10438,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -11113,7 +11113,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -11198,7 +11198,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
@@ -11307,7 +11307,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"bd\"]"
+              "source": "bd <verb> --help, Global Flags section (printed identically under every bd verb, e.g. bd assign --help): \"--db string Database path (default: auto-discover .beads/*.db). In proxied-server mode, a value that isn't an existing path is treated as a database name override (see --database)\""
             }
           },
           "--directory": {
