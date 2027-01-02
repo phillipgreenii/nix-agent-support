@@ -11767,6 +11767,10 @@
                 # the drain unit (drainOnly never sets it, so it stays at its
                 # `null` default).
                 assert lib.elem "CCPOOL_POOL=/state/pg-router-ccpool" daemonService.Environment;
+                # Both units pin the OTLP service name, so an inherited
+                # OTEL_SERVICE_NAME=claude-code cannot relabel pg-router's logs.
+                assert lib.elem "OTEL_SERVICE_NAME=pg-router" daemonService.Environment;
+                assert lib.elem "OTEL_SERVICE_NAME=pg-router" drainService.Environment;
                 assert !(lib.any (v: lib.hasPrefix "CCPOOL_POOL" v) drainService.Environment);
                 # The host-load gate is gone: no unit or launchd script carries a
                 # backoff threshold variable.
@@ -11930,6 +11934,7 @@
                 assert
                   drainService.Environment == [
                     "PG_ROUTER_REPO_ROOT=/repo"
+                    "OTEL_SERVICE_NAME=pg-router"
                     "PG_ROUTER_CONFIG=${pkgs.writeText "pg-router-drain-config.toml" baseConfigText}"
                   ];
                 # A role with a handler renders name/enabled/binds plus handler,

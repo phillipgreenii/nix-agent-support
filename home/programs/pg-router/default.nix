@@ -227,6 +227,13 @@ let
     }:
     [
       "PG_ROUTER_REPO_ROOT=${repoRoot}"
+      # Pin the OTLP service name. A user unit inherits the systemd user
+      # manager's environment, where a Claude Code session exports
+      # OTEL_SERVICE_NAME=claude-code; pg-router's log bridge honours that
+      # variable first, so without this line its logs land as
+      # service_name="claude-code" and the {service_name="pg-router"}
+      # stream the alert rules select on never exists.
+      "OTEL_SERVICE_NAME=pg-router"
     ]
     ++ lib.optional (beadsPrefix != null) "PG_ROUTER_BEADS_PREFIX=${beadsPrefix}"
     ++ [

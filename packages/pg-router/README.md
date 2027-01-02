@@ -741,6 +741,13 @@ operator invocation); `run`/`run-until-idle`'s shared `prepareRun` then fans the
 `WARN`/`ERROR` operational line reaches Loki as `{service_name="pg-router"}` once the
 daemon's OTLP endpoint is configured.
 
+The systemd units the nix module renders (`periodicDrain` and `daemon`) pin
+`OTEL_SERVICE_NAME=pg-router` in their `Environment`. A user unit inherits the systemd user
+manager's environment, where a Claude Code session exports `OTEL_SERVICE_NAME=claude-code`; because
+the bridge honours that variable first, an unpinned unit's logs reach Loki as
+`{service_name="claude-code"}` and the `{service_name="pg-router"}` stream the alert rules select on
+never exists. The module's eval test asserts the pin on both units.
+
 The budget watchdog ALSO writes a structured per-run event stream as JSONL (one JSON
 object per line) conforming to the phillipgreenii JSONL logging standard: every
 record carries `time` (RFC3339Nano, UTC), `level` (lowercase
