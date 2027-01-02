@@ -21,10 +21,11 @@ func runReply(args []string) int {
 	noWait := fs.Bool("no-wait", false, "deliver and return immediately")
 	queue := fs.Bool("queue-message", false, "deliver into Claude's native queue (fire-and-forget)")
 	interrupt := fs.Bool("interrupt", false, "cancel the current turn, then deliver")
+	command := fs.Bool("command", false, "the prompt is a slash command or skill (/plugin:skill args): deliver it as typed, without the leading-slash guard")
 	confirmIngest := fs.Duration("confirm-ingest", 0, "after a fire-and-forget delivery, confirm the model started a turn within this window; exit 25 if not, exit 26 if the recorder could not say (0 = no check)")
 	pos := parseInterspersed(fs, args) // flags may follow the positional external_id/prompt
 	if len(pos) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: ccpool reply <external_id> <prompt> [--no-wait] [--queue-message] [--interrupt] [--confirm-ingest dur]")
+		fmt.Fprintln(os.Stderr, "usage: ccpool reply <external_id> <prompt> [--no-wait] [--queue-message] [--interrupt] [--command] [--confirm-ingest dur]")
 		return 2
 	}
 	externalID := pos[0]
@@ -72,7 +73,11 @@ func runReply(args []string) int {
 	case *noWait:
 		mode = session.ModeNoWait
 	}
-	res, err := svc.SendWithConfirm(context.Background(), externalID, prompt, mode, *confirmIngest)
+	send := svc.SendWithConfirm
+	if *command {
+		send = svc.SendCommandWithConfirm
+	}
+	res, err := send(context.Background(), externalID, prompt, mode, *confirmIngest)
 	if err != nil {
 		// This one call site covers both genuinely-unexpected failures AND the
 		// named, dedicated-exit-code business outcomes replyExitCode maps below

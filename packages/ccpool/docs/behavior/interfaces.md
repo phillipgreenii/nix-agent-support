@@ -38,7 +38,10 @@ flowchart LR
 
 - **In (caller → ccpool), dispatch** — a prompt for a named session, with a mode: wait for the
   outcome, fire-and-forget, or fire-and-forget with ingestion confirmation
-  (`INV-SESS-3`); optionally marked autonomous (`INV-AUTON-1`).
+  (`INV-SESS-3`); optionally marked autonomous (`INV-AUTON-1`). A prompt whose first character
+  is `/` is delivered as a message (space-guarded) unless the caller marks it a command
+  (`reply --command`), which delivers it verbatim so a slash command or skill such as
+  `/plugin:skill args` runs; the guarded form never starts a turn under the control channel.
 - **Out (ccpool → caller), dispatch reply** — the turn's outcome when waiting, or an immediate
   acknowledgement for fire-and-forget; a busy refusal when the target session is `working`
   (`INV-SESS-2`).

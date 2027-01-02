@@ -326,3 +326,22 @@ func TestEnsure_existingRowRecorderDownFailsClearlyAndKeepsRow(t *testing.T) {
 		t.Errorf("a launch happened: %v", ft.newCalls)
 	}
 }
+
+func TestSendCommand_deliversVerbatimOverTmuxNotControl(t *testing.T) {
+	ctl := &fakeControl{}
+	tm := &sendTmux{live: true}
+	s := feedService(t, fakeTranscript{}, tm)
+	s.d.Control = ctl
+	if _, err := s.SendCommandWithConfirm(context.Background(), "a", "/plugin:skill item --flag", ModeNoWait, 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctl.submits) != 0 {
+		t.Errorf("control submit used for a slash command (it refuses or drops a leading /): %q", ctl.submits)
+	}
+	if len(tm.pasted) != 1 || tm.pasted[0] != "/plugin:skill item --flag" {
+		t.Errorf("pasted = %q; want the command verbatim with no leading space", tm.pasted)
+	}
+	if len(tm.keys) == 0 || tm.keys[len(tm.keys)-1][0] != "Enter" {
+		t.Errorf("want a trailing Enter, keys=%v", tm.keys)
+	}
+}

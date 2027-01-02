@@ -41,7 +41,7 @@ func (s *Service) Send(ctx context.Context, externalID, prompt string, mode Mode
 	var res Result
 	err := s.withLock(externalID, func() error {
 		var e error
-		res, e = s.sendLocked(ctx, externalID, prompt, mode)
+		res, e = s.sendLocked(ctx, externalID, prompt, mode, false)
 		return e
 	})
 	return res, err
@@ -72,6 +72,19 @@ func markBounded(ctx context.Context, fw FeedWaiter) (string, error) {
 // within window it returns ErrPromptNotIngested (the dropped-nudge case). A zero
 // window, or a waiting mode, behaves exactly like Send.
 func (s *Service) SendWithConfirm(ctx context.Context, externalID, prompt string, mode Mode, window time.Duration) (Result, error) {
+	return s.sendWithConfirm(ctx, externalID, prompt, mode, window, false)
+}
+
+// SendCommandWithConfirm is SendWithConfirm for an intentional slash command or
+// skill invocation (`/plugin:skill args`). The text is delivered as typed: it is
+// not space-guarded and not sent through pg-claude-control, which refuses a
+// leading "/" and silently drops the space-guarded form, so the session would
+// never start a turn.
+func (s *Service) SendCommandWithConfirm(ctx context.Context, externalID, command string, mode Mode, window time.Duration) (Result, error) {
+	return s.sendWithConfirm(ctx, externalID, command, mode, window, true)
+}
+
+func (s *Service) sendWithConfirm(ctx context.Context, externalID, prompt string, mode Mode, window time.Duration, raw bool) (Result, error) {
 	var res Result
 	err := s.withLock(externalID, func() error {
 		var e error
@@ -94,7 +107,7 @@ func (s *Service) SendWithConfirm(ctx context.Context, externalID, prompt string
 		} else {
 			feed = false
 		}
-		res, e = s.sendLocked(ctx, externalID, prompt, mode)
+		res, e = s.sendLocked(ctx, externalID, prompt, mode, raw)
 		if e != nil {
 			return e
 		}
@@ -267,7 +280,7 @@ func (s *Service) confirmIngested(ctx context.Context, externalID string, window
 	return ErrPromptNotIngested
 }
 
-func (s *Service) sendLocked(ctx context.Context, externalID, prompt string, mode Mode) (Result, error) {
+func (s *Service) sendLocked(ctx context.Context, externalID, prompt string, mode Mode, raw bool) (Result, error) {
 	tmuxName := TmuxName(s.d.Prefix, externalID)
 	row, ok, err := s.d.Store.GetByExternalID(ctx, externalID)
 	if err != nil {
@@ -308,7 +321,7 @@ func (s *Service) sendLocked(ctx context.Context, externalID, prompt string, mod
 	// The reply of this send is written after this instant: it floors the
 	// post-send reply read.
 	sentAt := s.now()
-	if err := s.deliverPrompt(ctx, externalID, tmuxName, row.ClaudeSessionID, prompt); err != nil {
+	if err := s.deliverPrompt(ctx, externalID, tmuxName, row.ClaudeSessionID, prompt, raw); err != nil {
 		return Result{}, fmt.Errorf("deliver prompt: %w", err)
 	}
 
@@ -328,9 +341,15 @@ func (s *Service) sendLocked(ctx context.Context, externalID, prompt string, mod
 // submits with Enter. Each step is recorded to the event log as an ordered input
 // action (nil-safe). The paste detail is a short note — NEVER the prompt body —
 // so prompt contents stay out of the log.
-func (s *Service) deliverPrompt(ctx context.Context, externalID, tmuxName, claudeSessionID, prompt string) error {
-	body := guardLeadingSlash(prompt)
-	if s.d.Control != nil && claudeSessionID != "" {
+//
+// raw delivers an intentional slash command verbatim over tmux: no guard, and no
+// control submit (it refuses a leading "/").
+func (s *Service) deliverPrompt(ctx context.Context, externalID, tmuxName, claudeSessionID, prompt string, raw bool) error {
+	body := prompt
+	if !raw {
+		body = guardLeadingSlash(prompt)
+	}
+	if !raw && s.d.Control != nil && claudeSessionID != "" {
 		err := s.d.Control.Submit(ctx, claudeSessionID, body)
 		if err == nil {
 			_ = s.d.Events.Input(s.d.Now(), externalID, "control-submit", "prompt delivered")
