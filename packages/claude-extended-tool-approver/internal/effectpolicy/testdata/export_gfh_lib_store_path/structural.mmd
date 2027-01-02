@@ -1,0 +1,4 @@
+flowchart LR
+    n0["command: export GFH_LIB=/nix/store/abc-git-fixture-harness.bash"]
+    n1{{"env: GFH_LIB"}}
+    n0 -->|"assign: GFH_LIB=/nix/store/abc-git-fixture-harness.bash"| n1

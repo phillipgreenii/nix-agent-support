@@ -682,6 +682,7 @@ var knownInertEnvVars = map[string]string{
 	"PN_WORKSPACE_ROOT":       "operator ruling (Phillip, 2026-12-29): approve; the phillipg-nix-repo-base plugin skill instructs exporting it and the name only locates the pn workspace",
 	"BD_JSON_ENVELOPE":        "operator ruling (Phillip, 2026-12-29: approve); home/programs/beads/default.nix exports BD_JSON_ENVELOPE=1 for every bd invocation and the name only opts bd's --json output into the envelope, selecting no program, config or path",
 	"PG_WI_FLOW_IDENT":        "operator ruling (Phillip, 2026-12-29: approve); packages/pg-wi-flow/lib/actor.bash: the value is only the identity prefix composed into the actor name, which selects no program, config or path",
+	"GFH_LIB":                 "operator ruling (Phillip, 2027-01-02: approve any path, so tests and version moves keep working); home/programs/agent-rules/code-file-standards.md: it names the git-fixture-harness file the bats suites source, so it is listed by ruling and not because it is inert",
 
 	"TC_SECRETS_NONINTERACTIVE": "homelab development/tc-secrets cmd/tc-secrets/main.go:79: 1 or true only forbids the Bitwarden prompt, like --non-interactive; it selects no program or path",
 }

@@ -991,6 +991,10 @@ var goldenCases = []goldenCase{
 	// as it did when EffectEnv rode the (now closed) unjudged-effect hole.
 	// `-f` (functions, not variables) is deliberately unmodeled.
 	{"export_foo_bar", "export FOO=bar", evalcontract.Abstain, nil},
+	// GFH_LIB approves for any path (operator ruling, Phillip, 2027-01-02),
+	// the nix-repo-base file and a store path alike.
+	{"export_gfh_lib_repo_path", "export GFH_LIB=/home/u/workspace/nix-repo-base/lib/scripts/git-fixture-harness.bash", evalcontract.Approve, nil},
+	{"export_gfh_lib_store_path", "export GFH_LIB=/nix/store/abc-git-fixture-harness.bash", evalcontract.Approve, nil},
 	{"export_f_unmodeled", "export -f myfunc", evalcontract.Abstain, nil},
 	// export_n_foo: slice 3g — `-n` (unexport) is removed from exportSchema's
 	// Flags entirely (see its doc comment), so it is now an unknown flag:
