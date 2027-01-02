@@ -69,6 +69,8 @@ if [ -n "$wcode" ]; then printf '%s' "$code"; fi
 if [ -z "$wcode" ] && [ "$code" != 200 ]; then exit 22; fi
 exit 0
 STUB
+  # a nix build sandbox has no /usr/bin/env, so point the stub at the running bash
+  sed -i "1s|.*|#!$BASH|" "$W/bin/curl"
   chmod +x "$W/bin/curl"
   export HERMES_MATRIX_LOCK_DIR="$W/lock"
   unset HERMES_MATRIX_LOCK_HELD

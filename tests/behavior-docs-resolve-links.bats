@@ -27,8 +27,16 @@ setup() {
   # the system git config, and sets GIT_CEILING_DIRECTORIES to $GFH_WORK. Every
   # repo this suite needs comes from gfh_init_repo. Nothing in this file needs
   # an exported variable outside the allowlist (PATH is kept), so there is
-  # nothing to gfh_save_env / gfh_restore_env around the reset.
+  # nothing to gfh_save_env / gfh_restore_env around the reset, except
+  # LOCALE_ARCHIVE: a nix build sandbox has no en_US.UTF-8 of its own, and the
+  # locale-invariance case needs the archive the check hands in to survive.
+  local had_locale=0
+  if [[ -n ${LOCALE_ARCHIVE:-} ]]; then
+    had_locale=1
+    gfh_save_env LOCALE_ARCHIVE
+  fi
   gfh_setup "$SUITE"
+  if [[ $had_locale -eq 1 ]]; then gfh_restore_env; fi
 
   WS="$GFH_WORK/ws"
   mkdir -p "$WS"

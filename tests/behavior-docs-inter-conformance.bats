@@ -1011,7 +1011,8 @@ real_name_collisions() {
   # The PATH entry is a one-line wrapper: `exec <script> "$@"`.
   local w
   w=$(command -v name-collisions)
-  sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$w"
+  # the wrapper is `exec [<bash>] <script> "$@"`; print the script (the last word)
+  sed -n 's/^exec .*[ ]\([^ ]*\) "\$@"$/\1/p' "$w"
 }
 
 # mutate_script <old> <new> — write a mutated copy of name-collisions.sh whose lib

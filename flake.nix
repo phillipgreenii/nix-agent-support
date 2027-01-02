@@ -17085,20 +17085,23 @@
               test-behavior-docs-intra-conformance =
                 let
                   selfChecks = pkgs.writeShellScriptBin "self-checks" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/self-checks.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/self-checks.sh "$@"
                   '';
                   traceExtract = pkgs.writeShellScriptBin "trace-extract" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/trace-extract.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/trace-extract.sh "$@"
                   '';
                   capturePrefix = pkgs.writeShellScriptBin "capture-prefix-snapshots" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/capture-prefix-snapshots.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/capture-prefix-snapshots.sh "$@"
                   '';
                   relocationCheck = pkgs.writeShellScriptBin "relocation-check" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/relocation-check.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-intra-conformance/scripts/relocation-check.sh "$@"
                   '';
                 in
                 pkgs.runCommand "test-behavior-docs-intra-conformance"
                   {
+                    # the locale-invariance cases select en_US.UTF-8, which a build sandbox
+                    # lacks; without it bash prints a setlocale warning into the output
+                    LOCALE_ARCHIVE = lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glibcLocales}/lib/locale/locale-archive";
                     nativeBuildInputs = [
                       pkgs.bats
                       pkgs.git
@@ -17139,13 +17142,13 @@
               test-behavior-docs-inter-conformance =
                 let
                   resolveImports = pkgs.writeShellScriptBin "resolve-imports" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/resolve-imports.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/resolve-imports.sh "$@"
                   '';
                   reconcileImports = pkgs.writeShellScriptBin "reconcile-imports" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/reconcile-imports.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/reconcile-imports.sh "$@"
                   '';
                   nameCollisions = pkgs.writeShellScriptBin "name-collisions" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/name-collisions.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/name-collisions.sh "$@"
                   '';
                   # resolve-links.sh (bead pg2-2oupw) is driven by its OWN bats
                   # file below, sharing this derivation's PATH wiring rather than
@@ -17153,11 +17156,12 @@
                   # why the check itself is deliberately NOT part of `nix flake
                   # check`'s real-corpus gate.
                   resolveLinks = pkgs.writeShellScriptBin "resolve-links" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/resolve-links.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-inter-conformance/scripts/resolve-links.sh "$@"
                   '';
                 in
                 pkgs.runCommand "test-behavior-docs-inter-conformance"
                   {
+                    LOCALE_ARCHIVE = lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glibcLocales}/lib/locale/locale-archive";
                     nativeBuildInputs = [
                       pkgs.bats
                       pkgs.git
@@ -17194,11 +17198,12 @@
               test-behavior-docs-impl-conformance =
                 let
                   implTraces = pkgs.writeShellScriptBin "impl-traces" ''
-                    exec ${behaviorDocsConformanceScripts}/skills/behavior-docs-impl-conformance/scripts/impl-traces.sh "$@"
+                    exec ${pkgs.bash}/bin/bash ${behaviorDocsConformanceScripts}/skills/behavior-docs-impl-conformance/scripts/impl-traces.sh "$@"
                   '';
                 in
                 pkgs.runCommand "test-behavior-docs-impl-conformance"
                   {
+                    LOCALE_ARCHIVE = lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.glibcLocales}/lib/locale/locale-archive";
                     nativeBuildInputs = [
                       pkgs.bats
                       pkgs.git
