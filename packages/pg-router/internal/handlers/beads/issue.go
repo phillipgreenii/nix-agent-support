@@ -191,13 +191,21 @@ func IsGuardStale(err error) bool {
 // that is not in_progress under a named assignee, or that cannot be read, gets
 // no guard (the legacy unguarded update, which the claim guard does not refuse
 // for an unassigned bead).
-func heldGuard(ctx context.Context, r Runner, id string) []string {
+//
+// A CLOSED bead is never released: the release writes --status=open, which
+// would reopen a bead another agent closed after the dispatch (losing its close
+// reason and closed_at). heldGuard reports that as closed=true and the caller
+// writes nothing.
+func heldGuard(ctx context.Context, r Runner, id string) (guard []string, closed bool) {
 	iss, err := ShowObj(ctx, r, id)
 	if err != nil {
-		return nil
+		return nil, false
 	}
-	return guardOf(iss)
+	return guardOf(iss), isClosed(iss)
 }
+
+// isClosed reports whether a release (--status=open) must skip iss.
+func isClosed(iss Issue) bool { return iss.Status == "closed" }
 
 // guardOf is heldGuard for a bead the caller has already read: the guard flags
 // of an in_progress bead under a named assignee, nil otherwise.
@@ -212,7 +220,12 @@ func guardOf(iss Issue) []string {
 // session that held it is gone): `bd update <id> --status=open --assignee=`
 // plus the guard flags of heldGuard.
 func UnclaimHeld(ctx context.Context, r Runner, id string) error {
-	args := append([]string{"update", id, "--status=open", "--assignee="}, heldGuard(ctx, r, id)...)
+	guard, closed := heldGuard(ctx, r, id)
+	if closed {
+		slog.Info("release skipped: the bead was closed meanwhile", "bead", id)
+		return nil
+	}
+	args := append([]string{"update", id, "--status=open", "--assignee="}, guard...)
 	if _, err := r.Run(ctx, args...); err != nil {
 		slog.Error("release of a dead session's claim failed; the bead keeps its claim",
 			"bead", id, "guard_stale", IsGuardStale(err), "err", err)
@@ -253,6 +266,10 @@ func HeldBySession(iss Issue, roleActor, claudeSessionID string) bool {
 // claim changed hands; nothing was written and the caller decides what that
 // means.
 func UnclaimObserved(ctx context.Context, r Runner, iss Issue) error {
+	if isClosed(iss) {
+		slog.Info("release skipped: the bead is closed", "bead", iss.ID)
+		return nil
+	}
 	args := append([]string{"update", iss.ID, "--status=open", "--assignee="}, guardOf(iss)...)
 	if _, err := r.Run(ctx, args...); err != nil {
 		return fmt.Errorf("unclaim %s: %w", iss.ID, err)
@@ -367,7 +384,12 @@ func AddHumanAndUnclaim(ctx context.Context, r Runner, id, note string) error {
 // claim changed hands since the read) writes nothing and is returned; see
 // IsGuardStale.
 func AddHumanAndUnclaimHeld(ctx context.Context, r Runner, id, note string) error {
-	return addHumanAndUnclaim(ctx, r, id, note, heldGuard(ctx, r, id))
+	guard, closed := heldGuard(ctx, r, id)
+	if closed {
+		slog.Info("park skipped: the bead was closed meanwhile", "bead", id)
+		return nil
+	}
+	return addHumanAndUnclaim(ctx, r, id, note, guard)
 }
 
 func addHumanAndUnclaim(ctx context.Context, r Runner, id, note string, guard []string) error {
@@ -411,7 +433,12 @@ const DefaultEscalateNote = "Handler findings: this bead was escalated by the pg
 // and does not stop the update (retried once after it); a failed update is
 // logged and returned.
 func EscalateAndUnclaimHeld(ctx context.Context, r Runner, id, note string) error {
-	return escalateAndUnclaim(ctx, r, id, note, func() []string { return heldGuard(ctx, r, id) })
+	guard, closed := heldGuard(ctx, r, id)
+	if closed {
+		slog.Info("escalation skipped: the bead was closed meanwhile", "bead", id)
+		return nil
+	}
+	return escalateAndUnclaim(ctx, r, id, note, func() []string { return guard })
 }
 
 // EscalateAndUnclaim is EscalateAndUnclaimHeld for a bead whose claim the

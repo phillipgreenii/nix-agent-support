@@ -64,7 +64,7 @@ func TestOnDeath_escalateReleasesClaimInOneUpdateWithoutHuman(t *testing.T) {
 	if err := OnDeath(context.Background(), fr, roles.Escalate, "zr-w1", "findings"); err != nil {
 		t.Fatal(err)
 	}
-	if len(fr.calls) != 3 || fr.calls[0] != "comment zr-w1 findings" || fr.calls[1] != "show zr-w1 --json" || fr.calls[2] != "update zr-w1 --add-label escalated --status=open --assignee=" {
+	if len(fr.calls) != 3 || fr.calls[0] != "show zr-w1 --json" || fr.calls[1] != "comment zr-w1 findings" || fr.calls[2] != "update zr-w1 --add-label escalated --status=open --assignee=" {
 		t.Errorf("escalate death must comment, then add escalated AND release in one update, never human; calls=%v", fr.calls)
 	}
 }
