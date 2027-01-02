@@ -69,6 +69,7 @@ var knownSubcommands = map[string]bool{
 	"version":              true,
 	"compare-tracker":      true,
 	"corpus-rows":          true,
+	"corpus-promote":       true,
 	"completion":           true, // cobra builtin
 	"help":                 true, // cobra builtin
 	"-h":                   true,
@@ -96,6 +97,7 @@ and analyzing the decision log.`,
 	root.AddCommand(newCompareCmd())
 	root.AddCommand(newCompareTrackerCmd())
 	root.AddCommand(newCorpusRowsCmd())
+	root.AddCommand(newCorpusPromoteCmd())
 	root.AddCommand(newEvaluateCmd())
 	root.AddCommand(newLabelProposeCmd())
 	root.AddCommand(newLintCmd())
