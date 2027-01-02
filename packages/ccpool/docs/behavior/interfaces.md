@@ -39,9 +39,11 @@ flowchart LR
 - **In (caller → ccpool), dispatch** — a prompt for a named session, with a mode: wait for the
   outcome, fire-and-forget, or fire-and-forget with ingestion confirmation
   (`INV-SESS-3`); optionally marked autonomous (`INV-AUTON-1`). A prompt whose first character
-  is `/` is delivered as a message (space-guarded) unless the caller marks it a command
+  is `/` is refused, before anything is delivered, unless the caller marks it a command
   (`reply --command`), which delivers it verbatim so a slash command or skill such as
-  `/plugin:skill args` runs; the guarded form never starts a turn under the control channel.
+  `/plugin:skill args` runs; a guarded plain-message form would never start a turn, so
+  `reply` refuses with a message naming `--command` and the usage exit code 2 rather than
+  drop it silently.
 - **Out (ccpool → caller), dispatch reply** — the turn's outcome when waiting, or an immediate
   acknowledgement for fire-and-forget; a busy refusal when the target session is `working`
   (`INV-SESS-2`).
@@ -61,7 +63,7 @@ flowchart LR
   silently (`INV-SESS-2`).
 - **Exit codes** — the CLI reports these outcomes as exit codes, using the shared codes of the
   workspace `exitcode` package where one fits and app codes in 20 to 63 otherwise; 1 stays the
-  generic error and 2 the usage error. `reply` on a waiting dispatch: 0 reply printed, 6 timed out
+  generic error and 2 the usage error (also a `reply` prompt starting with `/` without `--command`). `reply` on a waiting dispatch: 0 reply printed, 6 timed out
   (shared Timeout), 21 the turn stopped for human input, 22 the turn failed. `reply` refusals and
   delivery outcomes: 20 usage window at its limit (also `new`), 23 the target session is working
   (busy), 24 an interrupt could not be confirmed (also `cancel`), 25 the prompt was confirmed

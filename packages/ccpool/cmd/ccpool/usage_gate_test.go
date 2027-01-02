@@ -13,6 +13,7 @@ import (
 	"github.com/phillipgreenii/ccpool/internal/config"
 	"github.com/phillipgreenii/ccpool/internal/session"
 	"github.com/phillipgreenii/ccpool/internal/usagelimit"
+	"github.com/phillipgreenii/x/exitcode"
 )
 
 // fakeChecker is a usagelimit.Checker returning a canned reading.
@@ -166,6 +167,34 @@ func TestRunReply_refusesWhileUsageLimitHit(t *testing.T) {
 	out, code := captureStderr(t, func() int { return runReply([]string{"alpha", "do the thing", "--no-wait"}) })
 	if code != exitUsageLimited {
 		t.Fatalf("runReply = %d, want %d (stderr: %s)", code, exitUsageLimited, out)
+	}
+	a.assertNoLaunch(t)
+}
+
+// TestRunReply_slashPromptNeedsCommandFlag: a prompt starting with "/" without
+// --command is refused with the usage exit code before any gate, session
+// resolution or delivery; with --command it passes the guard (here it reaches
+// the usage-limit gate), and a plain prompt is unaffected.
+func TestRunReply_slashPromptNeedsCommandFlag(t *testing.T) {
+	a := armedLaunchEnv(t)
+	useUsageChecker(t, &fakeChecker{limit: fiveHourLimit()})
+	for _, prompt := range []string{"/pg-wi-flow:drain", "  /etc/hosts please"} {
+		out, code := captureStderr(t, func() int { return runReply([]string{"alpha", prompt, "--no-wait"}) })
+		if code != exitcode.Usage {
+			t.Fatalf("runReply(%q) = %d, want %d (stderr: %s)", prompt, code, exitcode.Usage, out)
+		}
+		if !strings.Contains(out, "--command") {
+			t.Errorf("stderr %q does not name --command", out)
+		}
+	}
+	for name, args := range map[string][]string{
+		"slash with --command": {"alpha", "/pg-wi-flow:drain", "--command", "--no-wait"},
+		"plain prompt":         {"alpha", "do the thing", "--no-wait"},
+	} {
+		out, code := captureStderr(t, func() int { return runReply(args) })
+		if code != exitUsageLimited {
+			t.Errorf("%s: runReply = %d, want %d past the guard (stderr: %s)", name, code, exitUsageLimited, out)
+		}
 	}
 	a.assertNoLaunch(t)
 }

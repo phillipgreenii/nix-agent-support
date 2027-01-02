@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/phillipgreenii/ccpool/internal/clock"
@@ -30,6 +31,14 @@ func runReply(args []string) int {
 	}
 	externalID := pos[0]
 	prompt := pos[1]
+	// A prompt starting with "/" is a slash command to Claude, which drops the
+	// space-guarded form silently (no turn, no transcript). Refuse before
+	// anything is resolved or delivered rather than lose it; --command delivers
+	// it verbatim.
+	if !*command && startsWithSlash(prompt) {
+		fmt.Fprintln(os.Stderr, "reply: the prompt starts with \"/\", which Claude treats as a slash command; pass --command to deliver a slash command or skill as typed (a plain message cannot start with \"/\")")
+		return exitcode.Usage
+	}
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -118,6 +127,11 @@ func runReply(args []string) int {
 		return exitcode.Timeout
 	}
 	return 0
+}
+
+// startsWithSlash reports whether the first non-blank character of prompt is "/".
+func startsWithSlash(prompt string) bool {
+	return strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/")
 }
 
 // replyExitCode maps a Send error to reply's CLI exit code (see exitcodes.go).
