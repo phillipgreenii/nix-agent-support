@@ -457,16 +457,16 @@
         "provenance": "pjira link-create --help (the verb's command definition in pjira's own source, phillipg-nix-repo-base modules/jira/cmd/pjira/main.go; this host 2026-10-14)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-create command definition (Use and Short strings of the pinned pjira binary): \"Link KEY to OTHER-KEY. TYPE is the raw Jira link type name (for example Blocks).\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-create: \"link-create <KEY> <TYPE> <inward|outward> <OTHER-KEY>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-create: \"link-create <KEY> <TYPE> <inward|outward> <OTHER-KEY>\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-create: \"link-create <KEY> <TYPE> <inward|outward> <OTHER-KEY>\" documents four positionals and no flags beyond cobra's help flag; the reviewed text documents no behavior for an unrecognized flag, so the fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -479,7 +479,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-create --help: cobra's built-in \"-h, --help help for link-create\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           },
           "-h": {
@@ -491,7 +491,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-create --help: cobra's built-in \"-h, --help help for link-create\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           }
         },
@@ -519,7 +519,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-create: \"link-create <KEY> <TYPE> <inward|outward> <OTHER-KEY>\""
           }
         },
         "implicitEffects": [
@@ -530,7 +530,7 @@
             },
             "target": "jira",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-create: \"Link KEY to OTHER-KEY.\" -- creates an issue link in Jira (the binary posts to /rest/api/3/issueLink), a tracker write"
             }
           }
         ],
@@ -544,16 +544,16 @@
         "provenance": "pjira link-delete --help (the verb's command definition in pjira's own source, phillipg-nix-repo-base modules/jira/cmd/pjira/main.go; this host 2026-10-14)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-delete command definition (Use and Short strings of the pinned pjira binary): \"Delete an issue link by its id (links[].id from `pjira issue`); writes {id,deleted} JSON\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-delete: \"link-delete <LINK-ID>\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-delete: \"writes {id,deleted} JSON\" (classified \"metadata\": the output reports the id and a deleted flag, not content)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-delete: \"link-delete <LINK-ID>\" documents one positional and no flags beyond cobra's help flag; the reviewed text documents no behavior for an unrecognized flag, so the fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -566,7 +566,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-delete --help: cobra's built-in \"-h, --help help for link-delete\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           },
           "-h": {
@@ -578,7 +578,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-delete --help: cobra's built-in \"-h, --help help for link-delete\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           }
         },
@@ -597,7 +597,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-delete: \"link-delete <LINK-ID>\""
           }
         },
         "implicitEffects": [
@@ -608,7 +608,7 @@
             },
             "target": "jira",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-delete: \"Delete an issue link by its id\" -- deletes an issue link in Jira (the binary issues the delete against /rest/api/3/issueLink), a tracker write"
             }
           }
         ],
@@ -622,16 +622,16 @@
         "provenance": "pjira link-types --help (this host 2026-10-05)",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-types command definition (Short string of the pinned pjira binary): \"List every issue link type the Jira instance declares.\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-types: \"List every issue link type the Jira instance declares.\" (no explicit stdin wording in the reviewed text; classified \"never\": the command takes no operand)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-types: \"List every issue link type the Jira instance declares. `name` is the TYPE that link-create and create --link take\" (classified \"content\": the command prints the link type listing)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-types: takes no operands and documents only the --config and help flags (as every pjira verb, e.g. pjira search --help); the reviewed text documents no behavior for an unrecognized flag, so the fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -644,7 +644,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira search --help: \"--config string path to config TOML (default: $XDG_CONFIG_HOME/pjira/config.toml)\" (the same flag as every pjira verb registers; link-types uses it to load the Jira config)"
             }
           },
           "--help": {
@@ -656,7 +656,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-types --help: cobra's built-in \"-h, --help help for link-types\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           },
           "-h": {
@@ -668,7 +668,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-types --help: cobra's built-in \"-h, --help help for link-types\" flag (pjira commands are cobra commands; the binary carries cobra's help machinery)"
             }
           }
         },
@@ -682,7 +682,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+            "source": "pjira link-types: no positional operands are documented for the verb (it lists every link type the instance declares)"
           }
         },
         "implicitEffects": [
@@ -693,7 +693,7 @@
             },
             "target": "jira",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"pjira\"]"
+              "source": "pjira link-types: \"List every issue link type the Jira instance declares.\" -- reads link types from Jira (the binary requests /rest/api/3/issueLinkType), a tracker read"
             }
           }
         ],
