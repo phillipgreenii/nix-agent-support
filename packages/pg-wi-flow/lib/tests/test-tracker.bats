@@ -474,3 +474,17 @@ show_fixture() {
   run pgwf_tracker_item_parent '{"id":"y"}'
   [ -z "$output" ]
 }
+
+@test "pgwf_query_build default and stage: exclude no-drain, at the configured label" {
+  run pgwf_query_build '{}' default
+  [[ "${lines[*]}" == *"--exclude-label no-drain" ]]
+  run pgwf_query_build '{"labels":{"no_drain":"hands-off"}}' default
+  [[ "${lines[*]}" == *"--exclude-label hands-off" ]]
+  run pgwf_query_build '{}' stage implement
+  [[ "${lines[*]}" == *"--exclude-label no-drain" ]]
+}
+
+@test "pgwf_query_build attended: does not exclude no-drain" {
+  run pgwf_query_build '{}' attended
+  [[ "${lines[*]}" != *"no-drain"* ]]
+}

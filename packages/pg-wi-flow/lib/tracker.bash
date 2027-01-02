@@ -220,15 +220,26 @@ pgwf_query_build() {
     [[ -z $e ]] && continue
     printf -- '--exclude-label\n%s\n' "$e"
   done < <(pgwf_config_exclude_labels "$config_json")
+
+  # no-drain: set by a person; no drain queue (default, stage) ever offers
+  # that bead (it covers that bead only, never its subtree). The attended
+  # queue is the one that still works it when it carries human, so attended
+  # mode adds no such exclusion.
+  if [[ $mode != attended ]]; then
+    printf -- '--exclude-label\n%s\n' "$(pgwf_config_label "$config_json" no_drain no-drain)"
+  fi
 }
 
 # pgwf_tracker_ready ARGS... -- `bd ready ARGS... --json`'s data array
-# (compact JSON on stdout), sorted by bd's default priority sort.
+# (compact JSON on stdout), sorted by bd's default priority sort. Template
+# issues (is_template true, e.g. a cooked molecule proto) are dropped: bd
+# ready returns them, and once claimed a template is read-only and cannot be
+# released, so no query shape may ever offer one for a claim.
 pgwf_tracker_ready() {
   local -a args=("$@")
   local bd_out
   bd_out="$(_pgwf_bd_json "bd ready" ready "${args[@]}" --limit 0 --json)" || return 1
-  jq -c '(if type == "object" and has("data") then .data else . end)' <<<"$bd_out"
+  jq -c '(if type == "object" and has("data") then .data else . end) | map(select(.is_template != true))' <<<"$bd_out"
 }
 
 # pgwf_tracker_list ARGS... -- `bd list ARGS... --json`'s data array
