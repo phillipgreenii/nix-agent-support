@@ -567,3 +567,14 @@ func resolveWords(args []string, live func(int) bool, vars map[string]string, lo
 	}
 	return out
 }
+
+// JudgeRunnerLeaf judges leaf `at` of leaves when its command is a configured
+// recipe runner, for a caller outside the rule chain (the effect engine's
+// adapter). handled is false for any other command. The verdict is the runner
+// default alone: an Approve, or a refusal (Decision NoOpinion) whose reason
+// names the failed condition. cwd is the directory the call runs in; the caller
+// sets input.ParsedRoot only when that directory already follows the `cd`
+// commands before the call (see directoryMoves).
+func (r *Rule) JudgeRunnerLeaf(input *hookio.HookInput, leaves []cmdparse.ParsedCommand, at int, cwd string) (hookio.RuleResult, bool, error) {
+	return r.recipeLeaf(input, leaves, at, cwd)
+}

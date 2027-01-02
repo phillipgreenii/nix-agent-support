@@ -535,3 +535,8 @@ func (r *Rule) Evaluate(input *hookio.HookInput) (hookio.RuleResult, error) {
 	}
 	return hookio.NotApplicable()
 }
+
+// SanitizeRecipeRunners is the load-time filter of buildtools.recipeRunners for a
+// caller that builds the entries itself (the golden corpus rows): it drops every
+// entry that approves nothing.
+func SanitizeRecipeRunners(rs []RecipeRunner) []RecipeRunner { return sanitizeRecipeRunners(rs) }

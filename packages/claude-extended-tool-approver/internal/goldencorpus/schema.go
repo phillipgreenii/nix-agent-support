@@ -323,8 +323,7 @@ type RulesConfigFixture struct {
 	PgGwmRepos map[string][]string `json:"pg_gwm_repos,omitempty"`
 	// RecipeRunners is the recipe runner policy the row assumes, with the keys of
 	// buildtools.recipeRunners in rules.json. Roots may use the {{REPO_ROOT}}
-	// token. The effect engine has no such policy yet, so no consumer reads the
-	// field: a row that states it pins the wanted verdict and can be a miss.
+	// token. cmd_evaluate hands it to the effect engine as buildtools.recipeRunners.
 	RecipeRunners []RecipeRunner `json:"recipe_runners,omitempty"`
 }
 

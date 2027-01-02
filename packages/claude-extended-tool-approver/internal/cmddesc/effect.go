@@ -299,6 +299,16 @@ type Effect struct {
 	CWDs       string
 	CWDUnknown bool
 
+	// RunnerJudged, RunnerApproved and RunnerReason carry the verdict of the
+	// recipe runner default on the EffectExec of a configured runner's call
+	// (effectpolicy's pre-pass sets them; nothing in cmddesc does). When
+	// RunnerJudged is true the verdict replaces the operator's verb-scoped
+	// declaration: RunnerApproved is Permitted, otherwise the effect is Unknown
+	// with RunnerReason. Provenance, so String() does not render them.
+	RunnerJudged   bool
+	RunnerApproved bool
+	RunnerReason   string
+
 	// EffectProgram fields.
 	Program string
 	Dialect string

@@ -124,6 +124,9 @@ type PolicyContext struct {
 	// (Abstain), the safe default, exactly like KubeContexts' own nil
 	// default treats every context as unconfigured.
 	TargetSpec *targetspec.Lookup
+	// RecipeRunnerJudge judges a call of a configured recipe runner (ADR 0144);
+	// see the type. Nil: no runner is configured.
+	RecipeRunnerJudge RecipeRunnerJudge
 }
 
 // TargetSpecClass returns the P8 target-spec class for (name, kind) and
@@ -952,6 +955,13 @@ func (EnvAssignment) Judge(e cmddesc.Effect, ctx PolicyContext) (Finding, bool) 
 		// explicit here rather than relied upon implicitly, so the switch
 		// below can dispatch on it like any other class.
 		class = envVarUnclassified
+	}
+	// A variable set on a configured recipe runner's own call is judged by the
+	// runner default, whose allowedEnv is the operator's list of variables a
+	// call may set (ADR 0144); the injector and vault-redirect classes stay
+	// forbidden whatever that list says.
+	if e.RunnerJudged && e.RunnerApproved && class != envVarInjector && class != envVarVaultRedirect {
+		return Finding{Verdict: Permitted, Reason: "set for a recipe runner call that its allowedEnv lists"}, true
 	}
 	switch class {
 	case envVarInjector:
@@ -2327,6 +2337,12 @@ func judgeExecDir(e cmddesc.Effect, dir string, stamped bool, ctx PolicyContext)
 //
 // Any OTHER Class value is Unknown ("not yet judged by this policy").
 func judgeBuildToolVerb(e cmddesc.Effect, abs string, ctx PolicyContext) (Finding, bool) {
+	// A call of a configured recipe runner is judged by the runner default
+	// alone (ADR 0144, decision 1); the operator's verb declarations and the
+	// workspace's own verbs are not consulted for it.
+	if e.RunnerJudged {
+		return judgeRunnerEffect(e), true
+	}
 	if e.Dynamic {
 		return Finding{Verdict: Unknown, Reason: "verb is a runtime expansion"}, true
 	}

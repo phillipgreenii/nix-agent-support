@@ -83,6 +83,27 @@ func Evaluate(req evalcontract.Request, reg cmddesc.Registry, policies []Policy,
 	return EvaluateGraph(structural, interpreted, policies, graphPolicies, BuildPolicyContext(req))
 }
 
+// EvaluateWithContext is Evaluate with the PolicyContext supplied by the
+// caller: the adapter starts from BuildPolicyContext(req) and adds what a
+// Request cannot carry (the recipe runner judge, which reads the filesystem).
+func EvaluateWithContext(req evalcontract.Request, reg cmddesc.Registry, policies []Policy, graphPolicies []GraphPolicy, pctx PolicyContext) (resp evalcontract.Response) {
+	defer func() {
+		if r := recover(); r != nil {
+			resp = evalcontract.Response{Decision: evalcontract.Abstain, Reason: fmt.Sprintf("recovered panic: %v", r)}
+		}
+	}()
+	sp := cmdparse.ParseShell(req.Command)
+	if sp.Unparseable {
+		reason := "unparseable"
+		if sp.Reason != "" {
+			reason += ": " + sp.Reason
+		}
+		return evalcontract.Response{Decision: evalcontract.Abstain, Reason: reason}
+	}
+	ctx := cmddesc.Context{CWD: req.CWD, Env: req.Env, KnownEnv: req.KnownEnv, ApprovedCommands: req.ApprovedCommands}
+	return EvaluateGraph(effectgraph.BuildStructural(sp), effectgraph.BuildInterpreted(sp, reg, ctx), policies, graphPolicies, pctx)
+}
+
 // BuildPolicyContext derives a PolicyContext from a Request: the
 // PathEvaluator (rooted at req.ProjectRoot, or patheval.DetectProjectRoot's
 // guess from req.CWD when ProjectRoot is empty) plus every operator-
@@ -157,7 +178,9 @@ func EvaluateGraph(structural, interpreted effectgraph.Graph, policies []Policy,
 
 	for i := range g.Nodes {
 		if g.Nodes[i].Kind == effectgraph.NodeCommand {
+			rv := runnerPre(&g.Nodes[i], pctx)
 			judgeNode(&g.Nodes[i], policies, pctx)
+			runnerPost(&g.Nodes[i], rv)
 		}
 	}
 	for _, gp := range graphPolicies {

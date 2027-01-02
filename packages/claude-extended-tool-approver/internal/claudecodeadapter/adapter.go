@@ -48,6 +48,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/knownenv"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/patheval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pggwmconfig"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/configrules"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/sweptroots"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/targetspec"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/userconfig"
@@ -117,6 +118,10 @@ type RequestConfig struct {
 	KubeContextDefaultAllow []string
 	RemotePaths             map[string][]evalcontract.RemotePathRule
 	BuildToolVerbs          []evalcontract.VerbScopedApproval
+	// Buildtools is the buildtools block of rules.json. The effect engine reads
+	// buildtools.recipeRunners from it (ADR 0144), with the flag data the
+	// build-tools rule keeps next to it; nothing else of the block is read.
+	Buildtools configrules.BuildtoolsConfig
 	// BlockedCommands/ApprovedCommands: see evalcontract.Request.
 	BlockedCommands  []string
 	ApprovedCommands []string
@@ -479,11 +484,7 @@ func Evaluate(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, 
 func evaluateTool(input *hookio.HookInput, cfg RequestConfig, reg cmddesc.Registry, policies []effectpolicy.Policy, graphPolicies []effectpolicy.GraphPolicy) (evalcontract.Response, error) {
 	switch {
 	case input.ToolName == "Bash":
-		req, err := BuildBashRequest(input, cfg)
-		if err != nil {
-			return evalcontract.Response{}, err
-		}
-		return effectpolicy.Evaluate(req, reg, policies, graphPolicies), nil
+		return evaluateBash(input, cfg, reg, policies, graphPolicies)
 	case IsFileEditTool(input.ToolName):
 		structural, interpreted, err := BuildFileToolGraph(input)
 		if err != nil {

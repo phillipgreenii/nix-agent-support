@@ -16,6 +16,7 @@ import (
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/goldencorpus"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/hookio"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/pggwmconfig"
+	"github.com/phillipgreenii/claude-extended-tool-approver/internal/rules/configrules"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/settingseval"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/settlegrade"
 	"github.com/phillipgreenii/claude-extended-tool-approver/internal/setup"
@@ -584,6 +585,31 @@ func convertBuildToolVerbs(in []goldencorpus.VerbScopedApproval) []evalcontract.
 	return out
 }
 
+// convertRecipeRunners adapts a row's recipe_runners to the rules.json type the
+// effect engine reads, expanding the {{REPO_ROOT}} token in the roots against the
+// row's throwaway tree.
+func convertRecipeRunners(tree goldencorpus.MarkerTree, in []goldencorpus.RecipeRunner) []configrules.RecipeRunner {
+	out := make([]configrules.RecipeRunner, len(in))
+	for i, r := range in {
+		c := configrules.RecipeRunner{Tool: r.Tool, HumanFlag: r.HumanFlag, ExcludedVerbs: r.ExcludedVerbs, AllowedEnv: r.AllowedEnv}
+		for _, root := range r.Roots {
+			c.Roots = append(c.Roots, tree.Expand(root))
+		}
+		for _, q := range r.Requires {
+			c.Requires = append(c.Requires, configrules.RecipeRequirement{IfExists: q.IfExists, Exists: q.Exists})
+		}
+		for _, d := range r.DisplayArgs {
+			cd := configrules.RecipeDisplayArgs{Verbs: d.Verbs, Message: d.Message}
+			for _, f := range d.Forms {
+				cd.Forms = append(cd.Forms, configrules.RecipeDisplayForm{Command: f.Command, When: f.When})
+			}
+			c.DisplayArgs = append(c.DisplayArgs, cd)
+		}
+		out[i] = c
+	}
+	return out
+}
+
 // loadCorpusRows reads and concatenates every corpus JSON file named by
 // paths. internal/goldencorpus exposes no loader of its own outside its
 // _test.go files (unexported, package-private), so this reads the
@@ -693,6 +719,7 @@ func evaluateCorpusRows(rows []goldencorpus.Row) ([]corpusEvalResult, map[string
 			KubeContexts:     convertKubeContexts(row.RulesConfig.KubeContexts),
 			RemotePaths:      convertRemotePaths(row.RulesConfig.RemotePaths),
 			BuildToolVerbs:   convertBuildToolVerbs(row.RulesConfig.BuildToolVerbs),
+			Buildtools:       configrules.BuildtoolsConfig{RecipeRunners: convertRecipeRunners(tree, row.RulesConfig.RecipeRunners)},
 			BlockedCommands:  row.RulesConfig.BlockedCommands,
 			ApprovedCommands: row.RulesConfig.ApprovedCommands,
 			SSHAllowedUsers:  row.RulesConfig.SSHAllowedUsers,
