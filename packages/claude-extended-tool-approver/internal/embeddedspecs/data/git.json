@@ -4196,16 +4196,16 @@
         "provenance": "git version 2.54.0, git help fsck",
         "citations": {
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git fsck -h: \"usage: git fsck [--tags] [--root] [--unreachable] [--cache] [--no-reflogs] [--[no-]full] [--strict] [--verbose] [--lost-found] [--[no-]dangling] [--[no-]progress] [--connectivity-only] [--[no-]name-objects] [--[no-]references] [<object>...]\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git fsck -h: \"usage: git fsck [--tags] [--root] ... [<object>...]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git fsck -h: \"usage: git fsck [--tags] [--root] ... [<object>...]\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git fsck -h: full option table reviewed (--verbose, --unreachable, --dangling, --tags, --root, --cache, --reflogs, --full, --connectivity-only, --strict, --lost-found, --progress, --name-objects, --references); the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -4218,7 +4218,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]cache          make index objects head nodes\""
             }
           },
           "--connectivity-only": {
@@ -4230,7 +4230,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]connectivity-only check only connectivity\""
             }
           },
           "--dangling": {
@@ -4242,7 +4242,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]dangling       show dangling objects\""
             }
           },
           "--full": {
@@ -4254,7 +4254,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]full           also consider packs and alternate objects\""
             }
           },
           "--no-dangling": {
@@ -4266,7 +4266,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]dangling       show dangling objects\" (the --no- form negates it)"
             }
           },
           "--no-full": {
@@ -4278,7 +4278,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]full           also consider packs and alternate objects\" (the --no- form negates it)"
             }
           },
           "--no-progress": {
@@ -4290,7 +4290,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]progress       show progress\" (the --no- form negates it)"
             }
           },
           "--no-reflogs": {
@@ -4302,7 +4302,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]reflogs        make reflogs head nodes (default)\" (the --no- form negates it)"
             }
           },
           "--progress": {
@@ -4314,7 +4314,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]progress       show progress\""
             }
           },
           "--root": {
@@ -4326,7 +4326,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]root           report root nodes\""
             }
           },
           "--strict": {
@@ -4338,7 +4338,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]strict         enable more strict checking\""
             }
           },
           "--tags": {
@@ -4350,7 +4350,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]tags           report tags\""
             }
           },
           "--unreachable": {
@@ -4362,7 +4362,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"--[no-]unreachable    show unreachable objects\""
             }
           },
           "--verbose": {
@@ -4374,7 +4374,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"-v, --[no-]verbose    be verbose\""
             }
           },
           "-v": {
@@ -4386,7 +4386,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"-v, --[no-]verbose    be verbose\""
             }
           }
         },
@@ -4400,7 +4400,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git fsck -h: \"usage: git fsck [--tags] [--root] ... [<object>...]\""
           }
         },
         "implicitEffects": [
@@ -4410,7 +4410,7 @@
             },
             "target": ".git",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git fsck -h: \"usage: git fsck [--tags] [--root] ... [<object>...]\" -- with no <object> it checks the objects of the repository's own .git database (git-fsck(1))"
             }
           }
         ],
@@ -7228,22 +7228,22 @@
         "provenance": "git version 2.54.0, git help reflog",
         "citations": {
           "interpreter": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\" -- the show form takes git-log(1) options, so the verb is parsed by the git-reflog interpreter rather than a flat option table"
           },
           "numericCount": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\"; <log-options> are git-log(1) options, which accept the -<number> shorthand for --max-count=<number> (git-log(1), Commit Limiting)"
           },
           "provenance": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\""
           },
           "stdin": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\" (no explicit stdin wording in the reviewed text; classified \"never\" from the documented operand/argument shape in this same synopsis)"
           },
           "stdout": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\" (no explicit stdout wording in the reviewed text; classified \"metadata\" from the documented operand/argument shape in this same synopsis)"
           },
           "unknownFlag": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: full usage reviewed (show, list, exists, write, delete, drop, expire); the reviewed text documents no behavior for an unrecognized/unmodeled flag, so this repo's fail-closed default (\"insufficient\") applies"
           }
         },
         "flags": {
@@ -7256,7 +7256,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --abbrev-commit is a git-log(1) Commit Formatting option (git-log(1), --abbrev-commit)"
             }
           },
           "--all": {
@@ -7268,7 +7268,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog drop [--all [--single-worktree] | <refs>...]\" and \"git reflog expire ... [--all [--single-worktree] | <refs>...]\"; --all also selects every ref in the show form's git-log(1) options (git-log(1), --all)"
             }
           },
           "--date": {
@@ -7280,7 +7280,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --date=<format> is a git-log(1) Commit Formatting option (git-log(1), --date=<format>)"
             }
           },
           "--format": {
@@ -7292,7 +7292,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --format=<format> is a git-log(1) Commit Formatting option (git-log(1), --pretty[=<format>], --format=<format>)"
             }
           },
           "--max-count": {
@@ -7304,7 +7304,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --max-count=<number> is a git-log(1) Commit Limiting option (git-log(1), -<number>, -n <number>, --max-count=<number>)"
             }
           },
           "--no-abbrev-commit": {
@@ -7316,7 +7316,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --no-abbrev-commit is the negation of the git-log(1) --abbrev-commit option (git-log(1), --abbrev-commit)"
             }
           },
           "--oneline": {
@@ -7328,7 +7328,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --oneline is a git-log(1) Commit Formatting option (git-log(1), --oneline)"
             }
           },
           "--pretty": {
@@ -7340,7 +7340,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --pretty[=<format>] is a git-log(1) Commit Formatting option (git-log(1), --pretty[=<format>])"
             }
           },
           "--relative-date": {
@@ -7352,7 +7352,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; --relative-date is a git-log(1) Commit Formatting option (git-log(1), --relative-date)"
             }
           },
           "-n": {
@@ -7364,7 +7364,7 @@
               "kind": "none"
             },
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"git reflog [show] [<log-options>] [<ref>]\"; -n <number> is a git-log(1) Commit Limiting option (git-log(1), -n <number>, --max-count=<number>); in \"git reflog delete/expire ... [--dry-run | -n]\" -n means --dry-run"
             }
           }
         },
@@ -7378,7 +7378,7 @@
             }
           },
           "citation": {
-            "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+            "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\""
           }
         },
         "implicitEffects": [
@@ -7388,7 +7388,7 @@
             },
             "target": ".git",
             "citation": {
-              "source": "internal/cmddesc/registry.go: cmddesc.DefaultRegistry()[\"git\"]"
+              "source": "git reflog -h: \"usage: git reflog [show] [<log-options>] [<ref>]\" -- <ref> is optional, and the reflog is read from the repository's own .git logs directory (git-reflog(1))"
             }
           }
         ],
